@@ -76,9 +76,10 @@ afterEach(() => {
 describe("SetupPanel", () => {
   it("holds the switches of every machine, then the machine shown", async () => {
     const { panel } = await openSetup();
-    expect(await panel.findByRole("switch", { name: "Thông báo kết quả" })).toBeChecked();
+    expect(await panel.findByRole("switch", { name: "Thông báo Windows" })).toBeChecked();
     expect(panel.getByRole("switch", { name: "Tự đặt" })).toBeChecked();
-    expect(panel.getByText("06:00 mỗi sáng, máy thức 05:50")).toBeVisible();
+    // Switches alone: no words under them.
+    expect(panel.queryByText(/máy thức/)).not.toBeInTheDocument();
     const machine = within(await panel.findByRole("region", { name: "Máy 1" }));
     expect(await machine.findByRole("button", { name: /^Tài khoản/ })).toBeVisible();
     expect(machine.queryByRole("switch")).not.toBeInTheDocument(); // the first always books
@@ -122,7 +123,7 @@ describe("SetupPanel switches", () => {
     const { panel, fetch, replies } = await openSetup();
     replies["PUT /api/notifications"] = reply({ enabled: false, language: "vi" });
 
-    fireEvent.click(await panel.findByRole("switch", { name: "Thông báo kết quả" }));
+    fireEvent.click(await panel.findByRole("switch", { name: "Thông báo Windows" }));
 
     await waitFor(async () =>
       expect(await bodies(fetch, "PUT /api/notifications")).toEqual([
@@ -136,7 +137,6 @@ describe("SetupPanel switches", () => {
       status: schedule({ enabled: false }),
     });
     expect(panel.getByRole("switch", { name: "Tự đặt" })).toBeEnabled();
-    expect(panel.getByText("06:00 mỗi sáng, máy thức 05:50")).toBeVisible();
   });
 
   it("does not turn itself on, but asks for it", async () => {
@@ -295,60 +295,30 @@ describe("SetupPanel book now", () => {
 describe("SetupPanel Zalo", () => {
   const LINKED = { linked: true, name: "Hậu", enabled: true };
 
-  it("links a bot from its token, once someone wrote to it", async () => {
-    const { panel, fetch } = await openSetup({
-      extra: {
-        "GET /api/zalo": reply({ linked: false, name: null, enabled: true }),
-        "POST /api/zalo/link": reply(LINKED),
-      },
-    });
-    fireEvent.click(await panel.findByRole("button", { name: "Kết nối" }));
-    const form = within(panel.getByRole("form", { name: "Gửi về Zalo" }));
-    expect(form.getByText(/^Nhắn một tin bất kỳ cho bot/)).toBeVisible();
-    expect(form.getByRole("button", { name: "Kết nối" })).toBeDisabled();
-
-    fireEvent.change(form.getByLabelText("Token của bot"), { target: { value: " 1234:abc-xyz " } });
-    fireEvent.click(form.getByRole("button", { name: "Kết nối" }));
-
-    expect(await panel.findByText("Gửi cho Hậu")).toBeVisible();
-    expect(await bodies(fetch, "POST /api/zalo/link")).toEqual([{ token: "1234:abc-xyz" }]);
-  });
-
-  it("says why a link failed", async () => {
-    const { panel } = await openSetup({
-      extra: {
-        "GET /api/zalo": reply({ linked: false, name: null, enabled: true }),
-        "POST /api/zalo/link": reply({ error: "zalo_no_message", detail: "none" }, 409),
-      },
-    });
-    fireEvent.click(await panel.findByRole("button", { name: "Kết nối" }));
-    const form = within(panel.getByRole("form", { name: "Gửi về Zalo" }));
-    fireEvent.change(form.getByLabelText("Token của bot"), { target: { value: "1234:abc-xyz" } });
-    fireEvent.click(form.getByRole("button", { name: "Kết nối" }));
-
-    expect(await form.findByRole("alert")).toHaveTextContent(/^Chưa thấy tin nhắn nào gửi cho bot/);
-  });
-
-  it("switches sending off, sends a test, and unlinks after a question", async () => {
+  it("switches sending off, by the switch alone", async () => {
     const { panel, fetch } = await openSetup({
       extra: {
         "GET /api/zalo": reply(LINKED),
         "PUT /api/zalo": reply({ ...LINKED, enabled: false }),
-        "POST /api/zalo/test": { status: 204, body: null },
-        "DELETE /api/zalo": { status: 204, body: null },
       },
     });
-    fireEvent.click(await panel.findByRole("switch", { name: "Gửi về Zalo" }));
+    const toggle = await panel.findByRole("switch", { name: "Thông báo Zalo" });
+    expect(toggle).toBeChecked();
+    expect(panel.queryByText(/Hậu/)).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+
     await waitFor(() => expect(requestsTo(fetch, "PUT /api/zalo")).toBe(1));
     expect(await bodies(fetch, "PUT /api/zalo")).toEqual([{ enabled: false }]);
+  });
 
-    fireEvent.click(panel.getByRole("button", { name: "Gửi tin thử qua Zalo" }));
-    expect(await panel.findByText("Đã gửi tin thử cho Hậu")).toBeVisible();
-
-    fireEvent.click(panel.getByRole("button", { name: "Bỏ kết nối Zalo" }));
-    expect(panel.getByText("Bỏ kết nối? Muốn nối lại cần token.")).toBeVisible();
-    expect(requestsTo(fetch, "DELETE /api/zalo")).toBe(0);
-    fireEvent.click(panel.getByRole("button", { name: "Bỏ" }));
-    await waitFor(() => expect(requestsTo(fetch, "DELETE /api/zalo")).toBe(1));
+  it("waits for a bot linked on the Setup page", async () => {
+    const { panel } = await openSetup({
+      extra: { "GET /api/zalo": reply({ linked: false, name: null, enabled: true }) },
+    });
+    const toggle = await panel.findByRole("switch", { name: "Thông báo Zalo" });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toBeDisabled();
+    expect(panel.queryByRole("button", { name: "Kết nối" })).not.toBeInTheDocument();
   });
 });

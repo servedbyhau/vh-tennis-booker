@@ -10,11 +10,11 @@ uses [Semantic Versioning](https://semver.org/).
 - A real run sends its outcome and the picture of each ticket it booked to the user's Zalo,
   through their own Zalo Bot, once linked (`/api/zalo`, `zalo_notification`); the bot's token
   stays in Windows Credential Manager.
-- "Send to Zalo" in the Settings links the bot from its token, in three short steps, then sends
-  a test message, unlinks after a question and switches sending off.
-- A Setup page (`/setup`) takes a new PC through six steps, each checked by the app: the PC kept
-  on, MuMu Player, the machines, the Vinhomes app on each, the accounts, then a dry run and
-  Auto-book. It opens on the first step not done and counts those done.
+- "Send to Zalo" in the Setup links the bot from its token, in three short steps, then sends a
+  test message and unlinks after a question; "Zalo notification" in the Settings switches sending.
+- A Setup page (`/setup`) takes a new PC through seven steps, each checked by the app: the PC
+  kept on, MuMu Player, the machines, the Vinhomes app on each, the accounts, Zalo, then a dry
+  run and Auto-book. It opens on the first step not done and counts those done.
 - The header counts the Setup's steps left in red, and the status line says when a machine that
   books lacks MuMu Player, its MuMu instance or the Vinhomes app, its words leading to that step.
 - A machine without its MuMu instance says in the Setup when the PC lacks the RAM or the disk
@@ -56,6 +56,8 @@ uses [Semantic Versioning](https://semver.org/).
   on a machine without its MuMu instance leads.
 - The header lists Setup first, then Booking and Management. The button that opens a machine's
   MuMu, now a power button, moved from Settings to each machine in the Setup.
+- The Settings' switches stand alone: "Windows notification" and "Zalo notification", and
+  Auto-book without its times under it.
 - `GET /api/setup` tells each MuMu instance apart (screen, cores and RAM, the Vinhomes app), the
   app as last seen while the instance is off, and waits around the scheduled run and while a run
   or a task uses MuMu.

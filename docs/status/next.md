@@ -26,8 +26,8 @@ instead of 0.07-0.26 s).
 Asked by the user on 2026-11-28, through their own Zalo Bot (the official way for one person:
 Zalo OA and ZNS are for businesses, personal-account libraries risk a ban). First the user's own
 chat (they forward to customers); sending straight to each customer, who writes to the bot
-once, may follow. Two stacked branches: sending and the routes (`feat/zalo-send`), then the
-Settings row that links the bot (`feat/zalo-settings`). Not known from the docs, to try for
+once, may follow. Built in #346 and #347; the link is a Setup step and the Settings only
+switch sending (`feat/zalo-setup`). Not known from the docs, to try for
 real: whether the bot may still write after a night or days without a message from the user
 (error 422), and the free plan's monthly quota (3,000 messages and 50 people per bot by
 third-party pages). Then a release with the Setup page (installed since #344).

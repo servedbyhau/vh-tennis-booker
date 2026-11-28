@@ -22,6 +22,9 @@ function report(fields: Partial<SetupReport> = {}): SetupReport {
 /** Machine 1 books with an account of Anh An. */
 const CUSTOMERS = [customer("c1", { accounts: [account("a1", { device: 0 })] })];
 
+const LINKED = { linked: true, name: "Hậu", enabled: true };
+const UNLINKED = { linked: false, name: null, enabled: true };
+
 interface Backend {
   setup?: Reply;
   keepOn?: boolean;
@@ -41,6 +44,7 @@ async function openPage(path: string, backend: Backend = {}) {
     "GET /api/customers": reply(customers),
     "GET /api/runs": reply([]),
     "GET /api/notifications": reply({ enabled: true, language: "vi" }),
+    "GET /api/zalo": reply(LINKED),
     ...extra,
   };
   const app = renderApp(path, replies);
@@ -69,9 +73,9 @@ describe("SetupPage", () => {
     });
 
     const app = await stepNamed("App Vinhomes");
-    expect(app.getByText("Bước 4/6")).toBeVisible();
+    expect(app.getByText("Bước 4/7")).toBeVisible();
     expect(app.getByText("Chưa có app")).toBeVisible();
-    expect(screen.getByText("5/6 bước xong")).toBeVisible();
+    expect(screen.getByText("6/7 bước xong")).toBeVisible();
     expect(router.state.location.search).toBe("?step=app");
     const steps = within(screen.getByRole("list", { name: "Các bước" }));
     expect(steps.getByRole("button", { name: /App Vinhomes/ })).toHaveTextContent("Cần làm");
@@ -108,7 +112,7 @@ describe("SetupPage", () => {
     await i18n.changeLanguage("en");
     await openPage("/setup?step=power");
     const power = await stepNamed("Keep the PC on");
-    expect(power.getByText("Step 1 of 6")).toBeVisible();
+    expect(power.getByText("Step 1 of 7")).toBeVisible();
     expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
   });
 });
@@ -238,6 +242,66 @@ describe("SetupPage steps", () => {
     const accounts = await stepNamed("Tài khoản");
     expect(accounts.getByText("Chưa chọn tài khoản")).toBeVisible();
     expect(accounts.getByRole("link", { name: "Chọn ở Đặt sân" })).toHaveAttribute("href", "/");
+  });
+
+  it("links a Zalo bot from its token, once someone wrote to it", async () => {
+    const { fetch } = await openPage("/setup?step=zalo", {
+      extra: {
+        "GET /api/zalo": reply(UNLINKED),
+        "POST /api/zalo/link": reply(LINKED),
+      },
+    });
+    const zalo = await stepNamed("Gửi về Zalo");
+    const form = within(await zalo.findByRole("form", { name: "Gửi về Zalo" }));
+    expect(form.getByText(/^Nhắn một tin bất kỳ cho bot/)).toBeVisible();
+    expect(form.getByRole("button", { name: "Kết nối" })).toBeDisabled();
+
+    fireEvent.change(form.getByLabelText("Token của bot"), { target: { value: " 1234:abc-xyz " } });
+    fireEvent.click(form.getByRole("button", { name: "Kết nối" }));
+
+    expect(await zalo.findByText("Gửi cho Hậu")).toBeVisible();
+    const sent = fetch.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.method === "POST" && request.url.endsWith("/api/zalo/link"));
+    expect(await Promise.all(sent.map((request) => request.clone().json()))).toEqual([
+      { token: "1234:abc-xyz" },
+    ]);
+    // Sending is switched in the Settings, not here.
+    expect(zalo.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("says why a Zalo link failed", async () => {
+    await openPage("/setup?step=zalo", {
+      extra: {
+        "GET /api/zalo": reply(UNLINKED),
+        "POST /api/zalo/link": reply({ error: "zalo_no_message", detail: "none" }, 409),
+      },
+    });
+    const zalo = await stepNamed("Gửi về Zalo");
+    const form = within(await zalo.findByRole("form", { name: "Gửi về Zalo" }));
+    fireEvent.change(form.getByLabelText("Token của bot"), { target: { value: "1234:abc-xyz" } });
+    fireEvent.click(form.getByRole("button", { name: "Kết nối" }));
+
+    expect(await form.findByRole("alert")).toHaveTextContent(/^Chưa thấy tin nhắn nào gửi cho bot/);
+  });
+
+  it("sends a Zalo test, and unlinks after a question", async () => {
+    const { fetch } = await openPage("/setup?step=zalo", {
+      extra: {
+        "POST /api/zalo/test": { status: 204, body: null },
+        "DELETE /api/zalo": { status: 204, body: null },
+      },
+    });
+    const zalo = await stepNamed("Gửi về Zalo");
+
+    fireEvent.click(await zalo.findByRole("button", { name: "Gửi tin thử qua Zalo" }));
+    expect(await zalo.findByText("Đã gửi tin thử")).toBeVisible();
+
+    fireEvent.click(zalo.getByRole("button", { name: "Bỏ kết nối Zalo" }));
+    expect(zalo.getByText("Bỏ kết nối? Muốn nối lại cần token.")).toBeVisible();
+    expect(requestsTo(fetch, "DELETE /api/zalo")).toBe(0);
+    fireEvent.click(zalo.getByRole("button", { name: "Bỏ" }));
+    await waitFor(() => expect(requestsTo(fetch, "DELETE /api/zalo")).toBe(1));
   });
 
   it("ends with the daily booking and a dry run, not a booking now", async () => {

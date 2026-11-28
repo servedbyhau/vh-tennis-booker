@@ -308,28 +308,10 @@
     },
     "setup": {
       "daily": {
-        "title": "Auto-book",
-        "times": "Daily at {{start}}, PC wakes {{wake}}"
+        "title": "Auto-book"
       },
-      "notify": "Result notifications",
-      "zalo": {
-        "title": "Send to Zalo",
-        "off": "Results and ticket pictures, through your Zalo bot",
-        "to": "Sends to {{name}}",
-        "sent": "Test message sent to {{name}}",
-        "link": "Link",
-        "linking": "Looking for your message…",
-        "cancel": "Cancel",
-        "step1": "In Zalo, open the Zalo Bot Creator mini app and create a bot. Zalo sends you its token.",
-        "step2": "Send the bot any message.",
-        "step3": "Paste the token here and press Link.",
-        "token": "The bot's token",
-        "test": "Send a test message to Zalo",
-        "unlink": "Unlink Zalo",
-        "ask": "Unlink? Linking again needs the token.",
-        "yes": "Unlink",
-        "no": "Keep"
-      },
+      "notify": "Windows notification",
+      "zalo": "Zalo notification",
       "keepOn": {
         "title": "Keep the PC on",
         "on": "Plugged in: no sleep, no hibernation, closing the lid does nothing; the screen turns off after 5 minutes",
@@ -444,6 +426,23 @@
         "why": "Log in to the app in the machine once, then choose its account.",
         "none": "No account chosen",
         "choose": "Choose on Booking"
+      },
+      "zalo": {
+        "title": "Send to Zalo",
+        "why": "Each real run's outcome and ticket pictures come to your Zalo, through a bot of your own.",
+        "to": "Sends to {{name}}",
+        "sent": "Test message sent",
+        "link": "Link",
+        "linking": "Looking for your message…",
+        "step1": "In Zalo, find Zalo Bot Manager and press Create bot (its name starts with Bot). Zalo sends you its token.",
+        "step2": "Send the bot any message.",
+        "step3": "Paste the token here and press Link.",
+        "token": "The bot's token",
+        "test": "Send a test message to Zalo",
+        "unlink": "Unlink Zalo",
+        "ask": "Unlink? Linking again needs the token.",
+        "yes": "Unlink",
+        "no": "Keep"
       },
       "daily": {
         "title": "Dry run and Auto-book",

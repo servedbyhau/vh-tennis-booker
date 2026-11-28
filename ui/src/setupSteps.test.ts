@@ -29,6 +29,7 @@ function facts(fields: Partial<SetupFacts> = {}, both = false): SetupFacts {
     report: READY,
     machines: machinesOf(chosen, [0, 1]),
     customers: [customer("c1", { accounts: [account("a1", { device: 0 })] })],
+    zalo: true,
     daily: true,
     ...fields,
   };
@@ -42,6 +43,7 @@ describe("stepsDone", () => {
       machines: true,
       app: true,
       accounts: true,
+      zalo: true,
       daily: true,
     });
   });
@@ -60,7 +62,13 @@ describe("stepsDone", () => {
 
   it("counts nothing not read yet as done", () => {
     const done = stepsDone(
-      facts({ keepOn: undefined, report: undefined, customers: undefined, daily: undefined }),
+      facts({
+        keepOn: undefined,
+        report: undefined,
+        customers: undefined,
+        zalo: undefined,
+        daily: undefined,
+      }),
     );
     expect(Object.values(done).some(Boolean)).toBe(false);
   });

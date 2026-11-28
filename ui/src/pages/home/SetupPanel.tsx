@@ -4,14 +4,13 @@ import { machineAt, useMachines } from "../../machines";
 import { AccountPicker } from "./AccountPicker";
 import { DryRun } from "./DryRun";
 import styles from "./SetupPanel.module.css";
-import { DailyRow, MachineRow, NotifyRow } from "./SetupSwitches";
-import { ZaloRow } from "./ZaloRow";
+import { DailyRow, MachineRow, NotifyRow, ZaloNotifyRow } from "./SetupSwitches";
 
 /**
  * The Settings beside the ticket, what is used day to day: what holds for every machine (the
- * daily booking, the result notification and Zalo), then the machine shown (whether the runs book with
- * it, and the account it books with), and the dry run at the foot. What a new PC needs once is
- * on the Setup page.
+ * daily booking, the Windows and the Zalo notification, switches alone), then the machine shown
+ * (whether the runs book with it, and the account it books with), and the dry run at the foot.
+ * What a new PC needs once, the Zalo bot linked too, is on the Setup page.
  */
 export function SetupPanel({ machine }: { machine: number }) {
   const { t } = useTranslation();
@@ -29,7 +28,7 @@ export function SetupPanel({ machine }: { machine: number }) {
           <div className={styles.card}>
             <DailyRow schedule={overview.data.schedule} running={running} />
             <NotifyRow />
-            <ZaloRow />
+            <ZaloNotifyRow />
           </div>
         )}
         {shown.mumuIndex !== null && (
