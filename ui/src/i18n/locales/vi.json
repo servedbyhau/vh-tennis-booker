@@ -308,28 +308,10 @@
     },
     "setup": {
       "daily": {
-        "title": "Tự đặt",
-        "times": "{{start}} mỗi sáng, máy thức {{wake}}"
+        "title": "Tự đặt"
       },
-      "notify": "Thông báo kết quả",
-      "zalo": {
-        "title": "Gửi về Zalo",
-        "off": "Kết quả và ảnh vé, qua bot Zalo của bạn",
-        "to": "Gửi cho {{name}}",
-        "sent": "Đã gửi tin thử cho {{name}}",
-        "link": "Kết nối",
-        "linking": "Đang tìm tin nhắn…",
-        "cancel": "Huỷ",
-        "step1": "Trong Zalo, mở mini app Zalo Bot Creator và tạo bot. Zalo gửi token cho bạn.",
-        "step2": "Nhắn một tin bất kỳ cho bot đó.",
-        "step3": "Dán token vào đây rồi bấm Kết nối.",
-        "token": "Token của bot",
-        "test": "Gửi tin thử qua Zalo",
-        "unlink": "Bỏ kết nối Zalo",
-        "ask": "Bỏ kết nối? Muốn nối lại cần token.",
-        "yes": "Bỏ",
-        "no": "Giữ"
-      },
+      "notify": "Thông báo Windows",
+      "zalo": "Thông báo Zalo",
       "keepOn": {
         "title": "Giữ máy luôn chạy",
         "on": "Khi cắm sạc: không ngủ, không ngủ đông, gập máy vẫn chạy; màn hình tắt sau 5 phút",
@@ -444,6 +426,23 @@
         "why": "Đăng nhập app trong máy ảo lần đầu, rồi chọn tài khoản cho máy.",
         "none": "Chưa chọn tài khoản",
         "choose": "Chọn ở Đặt sân"
+      },
+      "zalo": {
+        "title": "Gửi về Zalo",
+        "why": "Kết quả và ảnh vé của mỗi lần đặt thật gửi về Zalo của bạn, qua bot của riêng bạn.",
+        "to": "Gửi cho {{name}}",
+        "sent": "Đã gửi tin thử",
+        "link": "Kết nối",
+        "linking": "Đang tìm tin nhắn…",
+        "step1": "Trong Zalo, tìm Zalo Bot Manager, bấm Tạo bot (tên bắt đầu bằng Bot). Zalo nhắn token cho bạn.",
+        "step2": "Nhắn một tin bất kỳ cho bot đó.",
+        "step3": "Dán token vào đây rồi bấm Kết nối.",
+        "token": "Token của bot",
+        "test": "Gửi tin thử qua Zalo",
+        "unlink": "Bỏ kết nối Zalo",
+        "ask": "Bỏ kết nối? Muốn nối lại cần token.",
+        "yes": "Bỏ",
+        "no": "Giữ"
       },
       "daily": {
         "title": "Chạy thử và Tự đặt",

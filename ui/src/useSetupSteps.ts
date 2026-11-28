@@ -1,4 +1,4 @@
-import { useCustomers, useKeepOn, useOverview, useSetupReport } from "./api/queries";
+import { useCustomers, useKeepOn, useOverview, useSetupReport, useZalo } from "./api/queries";
 import { useMachines } from "./machines";
 import { type SetupFacts, STEPS, type StepId, stepsDone } from "./setupSteps";
 
@@ -11,6 +11,7 @@ export function useSetupSteps(background = false) {
   const report = useSetupReport(background);
   const keepOn = useKeepOn();
   const customers = useCustomers();
+  const zalo = useZalo();
   const overview = useOverview();
   const machines = useMachines();
   const facts: SetupFacts = {
@@ -18,10 +19,16 @@ export function useSetupSteps(background = false) {
     report: report.data,
     machines,
     customers: customers.data,
+    zalo: zalo.data?.linked,
     daily: overview.data?.schedule.enabled,
   };
   const done = stepsDone(facts);
-  const read = report.isFetched && keepOn.isFetched && customers.isFetched && overview.isFetched;
+  const read =
+    report.isFetched &&
+    keepOn.isFetched &&
+    customers.isFetched &&
+    zalo.isFetched &&
+    overview.isFetched;
   const left: StepId[] | null =
     report.data === undefined || !read ? null : STEPS.filter((step) => !done[step]);
   return { report, overview, facts, done, read, left };

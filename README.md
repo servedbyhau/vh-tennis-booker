@@ -190,23 +190,18 @@ Management**. On the booking page:
   they happen; those of the 06:00 race (from a minute before to the last slot) show once it is
   over, so writing them takes nothing from the booking.
 - **Cài đặt / Settings** on the right, what is used day to day: the daily switch (it creates
-  or removes the Windows task; a dry run is not needed first), the Windows notification,
-  **Gửi về Zalo / Send to Zalo** (see below), whether the machine shown books (switching on one whose MuMu instance is not on the PC yet
+  or removes the Windows task; a dry run is not needed first), the Windows notification and
+  the Zalo notification (switches alone; the Zalo one waits for a bot linked in the Setup), whether
+  the machine shown books (switching on one whose MuMu instance is not on the PC yet
   leads to the Setup page, where it is made), the account it books with (its phone number and
   name), picked by customer first, then by phone number, a dry run and **Book now**. Before booking, a run reads the phone number logged in on the machine's Vinhomes app,
   and logs out and in if it is not the chosen account's, trying the password once; a machine
   that cannot be sure books nothing.
-- **Gửi về Zalo / Send to Zalo**: after each real run, its outcome and the picture of each ticket
-  booked (whose account, court, day, slot and code) come to your Zalo, to forward to customers.
-  It goes through a bot of your own, free: in Zalo open the **Zalo Bot Creator** mini app,
-  create a bot (Zalo sends you its token), send the bot any message, then press **Kết nối /
-  Link** and paste the token. The bot writes back at once; the row then names the chat, with a
-  test message, unlinking and its switch. The token stays in Windows Credential Manager.
 - **A tab per machine** on top of the ticket, one for each MuMu instance on the PC, three at
   least: the others (each logged in to another account) book alongside the first once their
   switch in the Setup is on.
 
-The **Setup** page holds what a new PC needs once, in six steps from top to bottom, each
+The **Setup** page holds what a new PC needs once, in seven steps from top to bottom, each
 checked by the app (a tick once done, and how many are; **Check again** reads them anew). It
 opens on the first step not done:
 
@@ -223,7 +218,14 @@ opens on the first step not done:
    machine has it. A machine that has been off since it was last checked is not known: its
    button opens it.
 5. **Accounts**: the machines that book without an account chosen.
-6. **Dry run and Auto-book**: the daily switch and a dry run.
+6. **Gửi về Zalo / Send to Zalo**: after each real run, its outcome and the picture of each
+   ticket booked (whose account, court, day, slot and code) come to your Zalo, to forward to
+   customers. It goes through a bot of your own, free, with only your Zalo account (no other
+   sign-up): in Zalo find **Zalo Bot Manager**, press **Tạo bot** (its name starts with "Bot";
+   Zalo sends you its token), send the bot any message, then paste the token here and press
+   **Kết nối / Link**. The bot writes back at once; the step then names the chat, with a test
+   message and unlinking. The token stays in Windows Credential Manager.
+7. **Dry run and Auto-book**: the daily switch and a dry run.
 
 On the **Management** page:
 

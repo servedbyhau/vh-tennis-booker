@@ -6,8 +6,9 @@ import {
   useSwitchInstance,
   useSwitchKeepOn,
   useSwitchSchedule,
+  useSwitchZalo,
 } from "../../api/mutations";
-import { useKeepOn, useMumuInstances, useNotifications } from "../../api/queries";
+import { useKeepOn, useMumuInstances, useNotifications, useZalo } from "../../api/queries";
 import type { ScheduleState } from "../../api/types";
 import { Switch } from "../../components/Switch";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "../../i18n";
@@ -21,7 +22,7 @@ interface DailyProps {
   running: boolean;
 }
 
-/** The booking of every morning; a switch still off is set off. A dry run is not needed. */
+/** The booking of every morning, by its switch; one still off is set off. No dry run needed. */
 export function DailyRow({ schedule, running }: DailyProps) {
   const { t } = useTranslation();
   const toggle = useSwitchSchedule();
@@ -30,7 +31,6 @@ export function DailyRow({ schedule, running }: DailyProps) {
     <SetupRow
       icon="alarm"
       title={title}
-      hint={t("pages.setup.daily.times", { start: schedule.start_at, wake: schedule.wake_at })}
       problem={toggle.isError ? errorMessage(t, toggle.error) : null}
       remind={!schedule.enabled}
     >
@@ -67,6 +67,33 @@ export function NotifyRow() {
   );
 }
 
+/**
+ * The run's outcome and tickets sent to Zalo, by its switch alone; the bot is linked on the
+ * Setup page, and the switch waits for it. It shows once the backend is read.
+ */
+export function ZaloNotifyRow() {
+  const { t } = useTranslation();
+  const zalo = useZalo();
+  const toggle = useSwitchZalo();
+  if (zalo.data === undefined) {
+    return null;
+  }
+  const title = t("pages.setup.zalo");
+  return (
+    <SetupRow
+      icon="send"
+      title={title}
+      problem={toggle.isError ? errorMessage(t, toggle.error) : null}
+    >
+      <Switch
+        label={title}
+        checked={zalo.data.linked && zalo.data.enabled}
+        disabled={!zalo.data.linked || toggle.isPending}
+        onChange={(on) => toggle.mutate(on)}
+      />
+    </SetupRow>
+  );
+}
 /**
  * The PC kept on while plugged in (no sleep, no hibernation, nothing on closing the lid), read
  * from Windows; off gives back the values it had. It shows once Windows is read, not when

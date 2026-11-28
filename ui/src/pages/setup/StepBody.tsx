@@ -14,6 +14,7 @@ import { NewMachineRow } from "../home/NewMachine";
 import { SetupRow } from "../home/SetupRow";
 import { DailyRow, KeepOnRow } from "../home/SetupSwitches";
 import styles from "./StepBody.module.css";
+import { ZaloBody } from "./ZaloBody";
 
 interface BodyProps {
   facts: SetupFacts;
@@ -210,6 +211,7 @@ const BODIES: Record<StepId, (props: BodyProps) => React.JSX.Element | null> = {
   machines: MachinesBody,
   app: AppBody,
   accounts: AccountsBody,
+  zalo: ZaloBody,
   daily: DailyBody,
 };
 

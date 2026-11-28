@@ -6,7 +6,7 @@
 import type { Customer, SetupReport } from "./api/types";
 import { accountOn, enabledMachines, type Machine } from "./machines";
 
-export const STEPS = ["power", "mumu", "machines", "app", "accounts", "daily"] as const;
+export const STEPS = ["power", "mumu", "machines", "app", "accounts", "zalo", "daily"] as const;
 
 export type StepId = (typeof STEPS)[number];
 
@@ -17,6 +17,8 @@ export interface SetupFacts {
   report: SetupReport | undefined;
   machines: readonly Machine[];
   customers: readonly Customer[] | undefined;
+  /** Whether a Zalo bot is linked; `undefined` while not read. */
+  zalo: boolean | undefined;
   /** Whether the daily booking is on; `undefined` while not read. */
   daily: boolean | undefined;
 }
@@ -66,6 +68,7 @@ export function stepsDone(facts: SetupFacts): Record<StepId, boolean> {
       report !== undefined && report.machines.length > 0 && missingMachines(facts).length === 0,
     app: report !== undefined && present(facts).length > 0 && appMissing(facts).length === 0,
     accounts: facts.customers !== undefined && accountMissing(facts).length === 0,
+    zalo: facts.zalo === true,
     daily: facts.daily === true,
   };
 }
@@ -78,7 +81,7 @@ export type SetupProblem =
  * Return what keeps a machine the runs book with from booking, worst first: no MuMu Player, a
  * MuMu instance not made, the Vinhomes app not there (one not known yet is no problem); else
  * `null`. The other steps have words of their own (the daily switch, the accounts) or keep
- * nothing from booking (the PC kept on).
+ * nothing from booking (the PC kept on, Zalo).
  */
 export function setupProblem(facts: SetupFacts): SetupProblem | null {
   const report = facts.report;
