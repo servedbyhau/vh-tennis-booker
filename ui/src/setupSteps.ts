@@ -6,7 +6,7 @@
 import type { Customer, SetupReport } from "./api/types";
 import { accountOn, enabledMachines, type Machine } from "./machines";
 
-export const STEPS = ["power", "mumu", "app", "accounts", "zalo", "daily"] as const;
+export const STEPS = ["power", "mumu", "app", "accounts", "zalo"] as const;
 
 export type StepId = (typeof STEPS)[number];
 
@@ -21,8 +21,6 @@ export interface SetupFacts {
   customers: readonly Customer[] | undefined;
   /** Whether a Zalo bot is linked; `undefined` while not read. */
   zalo: boolean | undefined;
-  /** Whether the daily booking is on; `undefined` while not read. */
-  daily: boolean | undefined;
 }
 
 /** Return the MuMu instances of the machines the runs book with. */
@@ -73,7 +71,6 @@ export function stepsDone(facts: SetupFacts): Record<StepId, boolean> {
     app: report !== undefined && present(facts).length > 0 && appMissing(facts).length === 0,
     accounts: facts.customers !== undefined && accountMissing(facts).length === 0,
     zalo: facts.zalo === true,
-    daily: facts.daily === true,
   };
 }
 

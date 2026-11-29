@@ -108,12 +108,7 @@ export function SetupPage() {
                 {errorMessage(t, report.error)}
               </p>
             )}
-            <StepBody
-              step={shown}
-              facts={facts}
-              schedule={overview.data?.schedule}
-              running={running}
-            />
+            <StepBody step={shown} facts={facts} running={running} />
             <div className={styles.foot}>
               {previous !== undefined ? (
                 <Button onClick={() => go(previous)}>

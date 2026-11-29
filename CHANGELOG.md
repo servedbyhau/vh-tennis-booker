@@ -16,9 +16,9 @@ uses [Semantic Versioning](https://semver.org/).
   stays in Windows Credential Manager.
 - "Send to Zalo" in the Setup links the bot from its token, in three short steps, then sends a
   test message and unlinks after a question; "Zalo notification" in the Settings switches sending.
-- A Setup page (`/setup`) takes a new PC through six steps, each checked by the app: Windows
+- A Setup page (`/setup`) takes a new PC through five steps, each checked by the app: Windows
   (the PC kept on, its clock), MuMu Player with the machines, the Vinhomes app on each, the
-  accounts, Zalo, then a dry run and Auto-book. It opens on the first step not done and counts those done.
+  accounts and Zalo; the dry run and Auto-book stay on the booking page. It opens on the first step not done and counts those done.
 - The header counts the Setup's steps left in red, and the status line says when a machine that
   books lacks MuMu Player, its MuMu instance or the Vinhomes app, its words leading to that step.
 - A machine without its MuMu instance says in the Setup when the PC lacks the RAM or the disk
@@ -64,7 +64,8 @@ uses [Semantic Versioning](https://semver.org/).
   play day with its weekday, the court and how many slots, then the slots booked; a ticket's
   picture is captioned with its court, day and slot. Reasons, accounts and repairs are left to
   the app.
-- The Setup's first step is "Windows", and its clock switch says when it sets the clock.
+- The Setup's first step is "Windows", and its clock switch says when it sets the clock. The
+  Settings name no machine: the first always books, the others show "Book with this machine".
 - The Settings' switches stand alone: "Windows notification" and "Zalo notification", and
   Auto-book without its times under it.
 - `GET /api/setup` tells each MuMu instance apart (screen, cores and RAM, the Vinhomes app), the

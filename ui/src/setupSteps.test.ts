@@ -31,7 +31,6 @@ function facts(fields: Partial<SetupFacts> = {}, both = false): SetupFacts {
     machines: machinesOf(chosen, [0, 1]),
     customers: [customer("c1", { accounts: [account("a1", { device: 0 })] })],
     zalo: true,
-    daily: true,
     ...fields,
   };
 }
@@ -44,7 +43,6 @@ describe("stepsDone", () => {
       app: true,
       accounts: true,
       zalo: true,
-      daily: true,
     });
   });
 
@@ -73,7 +71,6 @@ describe("stepsDone", () => {
         report: undefined,
         customers: undefined,
         zalo: undefined,
-        daily: undefined,
       }),
     );
     expect(Object.values(done).some(Boolean)).toBe(false);
@@ -87,7 +84,7 @@ describe("stepsDone", () => {
 
 describe("firstOpen", () => {
   it("is the first step not done, else the first", () => {
-    expect(firstOpen(stepsDone(facts({ daily: false })))).toBe("daily");
+    expect(firstOpen(stepsDone(facts({ zalo: false })))).toBe("zalo");
     expect(firstOpen(stepsDone(facts()))).toBe("power");
   });
 });

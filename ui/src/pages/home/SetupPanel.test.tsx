@@ -82,7 +82,9 @@ describe("SetupPanel", () => {
     expect(panel.queryByText(/máy thức/)).not.toBeInTheDocument();
     const machine = within(await panel.findByRole("region", { name: "Máy 1" }));
     expect(await machine.findByRole("button", { name: /^Tài khoản/ })).toBeVisible();
-    expect(machine.queryByRole("switch")).not.toBeInTheDocument(); // the first always books
+    // The first always books: no switch, nor a row naming it again.
+    expect(machine.queryByRole("switch")).not.toBeInTheDocument();
+    expect(machine.queryByText("Đặt sân bằng máy này")).not.toBeInTheDocument();
   });
 
   it("follows the machine shown, leaving nothing of the last one", async () => {
@@ -92,6 +94,7 @@ describe("SetupPanel", () => {
     fireEvent.click(tabs.getByRole("button", { name: /^Máy 3/ }));
     const third = within(panel.getByRole("region", { name: "Máy 3" }));
     expect(third.getByRole("switch", { name: "Đặt sân bằng máy 3 (MuMu 2)" })).not.toBeChecked();
+    expect(third.getByText("Đặt sân bằng máy này")).toBeVisible();
 
     fireEvent.click(tabs.getByRole("button", { name: /^Máy 1/ }));
     const first = within(panel.getByRole("region", { name: "Máy 1" }));

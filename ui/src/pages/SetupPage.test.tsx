@@ -76,9 +76,9 @@ describe("SetupPage", () => {
     });
 
     const app = await stepNamed("App Vinhomes");
-    expect(app.getByText("Bước 3/6")).toBeVisible();
+    expect(app.getByText("Bước 3/5")).toBeVisible();
     expect(app.getByText("Chưa có app")).toBeVisible();
-    expect(screen.getByText("5/6 bước xong")).toBeVisible();
+    expect(screen.getByText("4/5 bước xong")).toBeVisible();
     expect(router.state.location.search).toBe("?step=app");
     const steps = within(screen.getByRole("list", { name: "Các bước" }));
     expect(steps.getByRole("button", { name: /App Vinhomes/ })).toHaveTextContent("Cần làm");
@@ -95,9 +95,9 @@ describe("SetupPage", () => {
     fireEvent.click(app.getByRole("button", { name: "Bước trước" }));
     await stepNamed("MuMu Player");
 
-    fireEvent.click(screen.getByRole("button", { name: /Chạy thử và Tự đặt/ }));
-    const daily = await stepNamed("Chạy thử và Tự đặt");
-    expect(daily.getByRole("link", { name: "Xong, về Đặt sân" })).toHaveAttribute("href", "/");
+    fireEvent.click(screen.getByRole("button", { name: /Gửi về Zalo/ }));
+    const zalo = await stepNamed("Gửi về Zalo");
+    expect(zalo.getByRole("link", { name: "Xong, về Đặt sân" })).toHaveAttribute("href", "/");
   });
 
   it("checks again on demand, and says why the checks waited", async () => {
@@ -115,7 +115,7 @@ describe("SetupPage", () => {
     await i18n.changeLanguage("en");
     await openPage("/setup?step=power");
     const power = await stepNamed("Windows");
-    expect(power.getByText("Step 1 of 6")).toBeVisible();
+    expect(power.getByText("Step 1 of 5")).toBeVisible();
     expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
   });
 });
@@ -343,14 +343,6 @@ describe("SetupPage steps", () => {
     expect(requestsTo(fetch, "DELETE /api/zalo")).toBe(0);
     fireEvent.click(zalo.getByRole("button", { name: "Bỏ" }));
     await waitFor(() => expect(requestsTo(fetch, "DELETE /api/zalo")).toBe(1));
-  });
-
-  it("ends with the daily booking and a dry run, not a booking now", async () => {
-    await openPage("/setup?step=daily");
-    const daily = await stepNamed("Chạy thử và Tự đặt");
-    expect(daily.getByRole("switch", { name: "Tự đặt" })).toBeChecked();
-    expect(daily.getByRole("button", { name: "Chạy thử" })).toBeVisible();
-    expect(daily.queryByRole("button", { name: "Đặt ngay" })).not.toBeInTheDocument();
   });
 });
 
