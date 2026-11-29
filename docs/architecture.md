@@ -498,7 +498,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   Settings) beside it: `SetupSwitches.tsx` (the daily booking, the Windows and the Zalo
   notification, switches alone, the Zalo one disabled until a bot is linked; and, for
   a machine beside the first, its own, `PUT /api/instances/{mumu_index}`; switched on while its
-  MuMu instance is not on the PC, it leads to `/setup?step=machines` instead; the first and the
+  MuMu instance is not on the PC, it leads to `/setup?step=mumu` instead; the first and the
   last locked while a run goes on), the account of the machine chosen on the ticket, which `HomePage` holds, and the dry run
   (`DryRun`) with the booking now beside it (`BookNow`: after a question, from the wake time to
   21:00 by `useNow`'s clock). `AccountPicker` shows the account in use under its title and, once pressed, the
@@ -529,14 +529,15 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   "Theo tài khoản"), else Origami; pressing one saves it, keeps the sport if the subdivision
   has it (else its first sport) and takes the first court. The UI never calls
   `POST /api/notifications/test` (the route stays for the command line and tools).
-- `pages/SetupPage.tsx` (`/setup`): the steps of a new PC (`setupSteps.ts`: the PC kept on,
-  MuMu Player, the machines, the Vinhomes app, the accounts, Zalo, the dry run and the daily
-  booking), each done once every machine the runs book with has what it needs, from
+- `pages/SetupPage.tsx` (`/setup`): the steps of a new PC (`setupSteps.ts`: Windows (the PC kept on
+  and its clock), MuMu Player with the machines, the Vinhomes app, the accounts, Zalo, the dry
+  run and the daily booking), each done once every machine the runs book with has what it needs, from
   `GET /api/setup` (read on each visit and focus, never retried, as the backend refuses it
   while MuMu is in use), the keep-on state, the customers, the Zalo link and the schedule. The list on the
   left ticks the steps done; the step shown (`?step=`, else the first not done, then kept in the
   address so it stays put as its switch is pressed) holds its rows (`setup/StepBody.tsx`):
-  `KeepOnRow` and `TimeSyncRow` (the PC step is done once both are on), `NewMachineRow`,
+  `KeepOnRow` and `TimeSyncRow` (the PC step is done once both are on), MuMu Player then
+  each machine (shown once MuMu is there, the step done once both are) with `NewMachineRow`,
   `AppInstallRow`, `ZaloBody` (the steps to make a bot and its
   token field, waiting on `POST /api/zalo/link`; once linked, the chat's name, a test message and
   unlinking after a question), `DailyRow` and `DryRun` without "Book now".

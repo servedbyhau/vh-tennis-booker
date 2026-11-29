@@ -76,13 +76,13 @@ describe("SetupPage", () => {
     });
 
     const app = await stepNamed("App Vinhomes");
-    expect(app.getByText("Bước 4/7")).toBeVisible();
+    expect(app.getByText("Bước 3/6")).toBeVisible();
     expect(app.getByText("Chưa có app")).toBeVisible();
-    expect(screen.getByText("6/7 bước xong")).toBeVisible();
+    expect(screen.getByText("5/6 bước xong")).toBeVisible();
     expect(router.state.location.search).toBe("?step=app");
     const steps = within(screen.getByRole("list", { name: "Các bước" }));
     expect(steps.getByRole("button", { name: /App Vinhomes/ })).toHaveTextContent("Cần làm");
-    expect(steps.getByRole("button", { name: /Máy ảo/ })).toHaveTextContent("Xong");
+    expect(steps.getByRole("button", { name: /MuMu Player/ })).toHaveTextContent("Xong");
   });
 
   it("goes from step to step", async () => {
@@ -91,8 +91,8 @@ describe("SetupPage", () => {
     expect(mumu.getByText("Đã có MuMu Player")).toBeVisible();
 
     fireEvent.click(mumu.getByRole("button", { name: "Bước tiếp" }));
-    const machines = await stepNamed("Máy ảo");
-    fireEvent.click(machines.getByRole("button", { name: "Bước trước" }));
+    const app = await stepNamed("App Vinhomes");
+    fireEvent.click(app.getByRole("button", { name: "Bước trước" }));
     await stepNamed("MuMu Player");
 
     fireEvent.click(screen.getByRole("button", { name: /Chạy thử và Tự đặt/ }));
@@ -115,7 +115,7 @@ describe("SetupPage", () => {
     await i18n.changeLanguage("en");
     await openPage("/setup?step=power");
     const power = await stepNamed("Windows");
-    expect(power.getByText("Step 1 of 7")).toBeVisible();
+    expect(power.getByText("Step 1 of 6")).toBeVisible();
     expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
   });
 });
@@ -176,26 +176,28 @@ describe("SetupPage steps", () => {
     const mumu = await stepNamed("MuMu Player");
     expect(mumu.getByText("Chưa có MuMu Player")).toBeVisible();
     expect(mumu.getByText(/^Tải ở mumuplayer.com/)).toBeVisible();
+    // Its machines come once MuMu Player is there.
+    expect(mumu.queryByRole("button", { name: "Tạo máy ảo" })).not.toBeInTheDocument();
   });
 
   it("tells each machine, and one switched off stays off", async () => {
-    await openPage("/setup?step=machines", {
+    await openPage("/setup?step=mumu", {
       setup: reply(report({ machines: [machine(0, { performance: "fixable" }), machine(1)] })),
     });
-    const machines = await stepNamed("Máy ảo");
+    const machines = await stepNamed("MuMu Player");
     expect(machines.getByText("Tự chỉnh 2 nhân, 2 GB, 540×1600 khi chạy")).toBeVisible();
     expect(machines.getByText("2 nhân · 2 GB · 540×1600 · đang tắt")).toBeVisible();
     expect(machines.getByRole("button", { name: "Tạo máy ảo" })).toBeEnabled();
   });
 
   it("opens each machine, and says why one did not", async () => {
-    const { fetch } = await openPage("/setup?step=machines", {
+    const { fetch } = await openPage("/setup?step=mumu", {
       extra: {
         "POST /api/machines/0/open": { status: 204, body: null },
         "POST /api/machines/1/open": reply({ error: "lock_held", detail: "busy" }, 409),
       },
     });
-    const machines = await stepNamed("Máy ảo");
+    const machines = await stepNamed("MuMu Player");
 
     fireEvent.click(machines.getByRole("button", { name: "Mở MuMu 0 để xem màn hình" }));
     await waitFor(() => expect(requestsTo(fetch, "POST /api/machines/0/open")).toBe(1));
@@ -206,23 +208,23 @@ describe("SetupPage steps", () => {
 
   it("opens no machine while a run uses them", async () => {
     const running = { trigger: "scheduled", pid: 1, since: "2026-10-15T05:45:00", runs: [] };
-    await openPage("/setup?step=machines", {
+    await openPage("/setup?step=mumu", {
       extra: { "GET /api/status": reply({ ...overview(), running }) },
     });
-    const machines = await stepNamed("Máy ảo");
+    const machines = await stepNamed("MuMu Player");
 
     expect(machines.getByRole("button", { name: "Mở MuMu 0 để xem màn hình" })).toBeDisabled();
   });
 
   it("makes the MuMu instance of a machine that has none, after a question", async () => {
     const TASK = { code: null, machine: 0, started_at: "2026-10-15T10:00:00" };
-    const { fetch } = await openPage("/setup?step=machines", {
+    const { fetch } = await openPage("/setup?step=mumu", {
       extra: {
         "POST /api/machines/new": reply({ ...TASK, running: true, exit_code: null }, 202),
         "GET /api/machines/new": reply({ ...TASK, running: false, exit_code: 0 }),
       },
     });
-    const machines = await stepNamed("Máy ảo");
+    const machines = await stepNamed("MuMu Player");
 
     fireEvent.click(machines.getByRole("button", { name: "Tạo máy ảo" }));
     expect(machines.getByText(/^Nhân bản máy ảo của Máy 1/)).toBeVisible();
@@ -234,10 +236,10 @@ describe("SetupPage steps", () => {
   });
 
   it("says the PC lacks the RAM for another machine, and does not offer it", async () => {
-    await openPage("/setup?step=machines", {
+    await openPage("/setup?step=mumu", {
       extra: { "GET /api/machines/room": reply({ room: false, reason: "ram" }) },
     });
-    const machines = await stepNamed("Máy ảo");
+    const machines = await stepNamed("MuMu Player");
 
     expect(await machines.findByText(/^Máy tính không đủ RAM cho máy ảo này/)).toBeVisible();
     expect(machines.getByRole("button", { name: "Tạo máy ảo" })).toBeDisabled();

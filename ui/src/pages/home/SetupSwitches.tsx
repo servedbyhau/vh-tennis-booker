@@ -205,7 +205,7 @@ export function MachineRow({ machine, running }: { machine: Machine; running: bo
           disabled={mumuIndex === null || running || use.isPending}
           onChange={(enabled) => {
             if (enabled && missing) {
-              void navigate(`${paths.setup}?step=machines`);
+              void navigate(`${paths.setup}?step=mumu`);
             } else if (mumuIndex !== null) {
               use.mutate({ mumuIndex, enabled });
             }

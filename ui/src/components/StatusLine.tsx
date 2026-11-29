@@ -92,7 +92,10 @@ export function StatusLine({
           });
     return (
       <p className={styles.status}>
-        <Link to={`${paths.setup}?step=${setup.kind}`} className={styles.todo}>
+        <Link
+          to={`${paths.setup}?step=${setup.kind === "app" ? "app" : "mumu"}`}
+          className={styles.todo}
+        >
           <span aria-hidden="true">● </span>
           {said}
         </Link>
