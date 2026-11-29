@@ -89,6 +89,8 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the status line no longer asks for one.
 
 ### Fixed
+- The window opens maximized and may be 600 high, so its bottom no longer hides behind the
+  taskbar on a screen Windows scales (1280 x 900 was taller than a 1080p screen at 125 %).
 - The RAM a new machine needs is checked against the RAM installed, not the less Windows may
   use: a PC of 8 GB was refused a second machine.
 - While a MuMu instance is made, the status line says so instead of "a run is in progress".
