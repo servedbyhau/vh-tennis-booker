@@ -16,7 +16,10 @@ Details live in the docstrings; this page says where things are and what must st
   `DeviceError` 3, `AppNotReadyError` 4, `LockHeldError` 5, Ctrl+C 130; a failed round 1). On
   every path it logs the summary, records the run, sends the
   Windows notification (`notify.py`) and, for a real run, the same words to the user's Zalo
-  (`zalo.py`), with whose account it booked with (a failure of either only logs a warning).
+  (`zalo.py`); a failure of either only logs a warning. The report is short on purpose
+  (`format_notification`): a mark (✅ all, ⚠️ some, ❌ none, ⏹ stopped), the play day with its
+  weekday, the court booked and how many slots, then the slots booked or "nothing booked, see
+  Court Booker"; reasons, accounts and the rest are in the app.
   After a real run with at
   least one round, `close_emulator` shuts MuMu down.
 - Other MuMu instances (`[[instances]]` in the config, each with its own account and its own
@@ -26,8 +29,8 @@ Details live in the docstrings; this page says where things are and what must st
   entry (`start_instances`: the same command with `--instance N`, without `--slots`,
   `--device`; console output dropped) and waits for them, holding its lock. Each such process
   is a whole run of its own with its instance's settings: its lock `run-mumu<N>.lock`, its log file
-  `court-booker-<date>-mumu<N>.log`, its history run, its notification titled "MuMu N · …"
-  (the first instance's too, as "MuMu 0"); it never clears stale runs. So an instance that
+  `court-booker-<date>-mumu<N>.log`, its history run, its notification (its court tells it from
+  the others'); it never clears stale runs. So an instance that
   fails or freezes holds up no other. Several instances need `mumu_manager` and
   `device = "auto"`; otherwise, or for an entry repeating an instance, the run books with its
   own instance alone (warning). Each run's `run_started` names its instance as `device`.
@@ -213,7 +216,7 @@ Details live in the docstrings; this page says where things are and what must st
   and that chat together in the vault (`Link`; the token never in a log, the config or an
   answer, and no address of the Bot API is logged, as each holds it). After a real run each
   process sends its outcome (`send_report`), and after the tickets the picture of each one it
-  booked with a caption (`send_tickets`: whose account, court, day, slot, code); a failure
+  booked with a caption (`send_tickets`: court, day and slot; the picture shows the rest); a failure
   skips that message only. `zalo_notification` switches it off; tests never reach the network
   (`tests/conftest.py`).
 - `prepare()` makes sure of the account (`check_account`) when a login is saved for the machine:

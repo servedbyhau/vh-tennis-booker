@@ -30,7 +30,7 @@ from court_booker.errors import (
     LockHeldError,
     RequestError,
 )
-from court_booker.events import Event, EventKind, LogSink, MultiSink, Reporter
+from court_booker.events import EventKind, LogSink, MultiSink, Reporter
 from court_booker.flow import Booker
 from court_booker.history import History, Holder, close_history, open_history
 from court_booker.lock import TAKE_OVER_AHEAD, RunLock, check_quiet_time
@@ -313,7 +313,7 @@ def read_tickets(
                 booker.config.mumu_index, found.tickets, found.photos, datetime.now()
             )
             report(EventKind.TICKETS_SAVED, tickets=len(found.tickets), photos=len(found.photos))
-        send_ticket_pictures(booker.config, found.tickets, found.photos, folder, history.holder)
+        send_ticket_pictures(booker.config, found.tickets, found.photos, folder)
     try:
         quota = read_quota(booker, play_date, AFTER, report)
     except DeviceNotRespondingError:
@@ -346,7 +346,6 @@ def send_ticket_pictures(
     tickets: Sequence[Ticket],
     photos: Mapping[str, str],
     folder: Path,
-    holder: Holder | None,
 ) -> None:
     """Send the picture of each ticket just booked to the user's Zalo, if linked."""
     if not photos:
@@ -360,11 +359,9 @@ def send_ticket_pictures(
         if name is None:
             continue
         caption = format_ticket_caption(
-            code=ticket.code,
             court=ticket.court,
             play_date=date.fromisoformat(ticket.play_date),
             slot=ticket.slot,
-            holder=holder_name(holder),
             language=config.notification_language,
         )
         pictures.append((folder / name, caption))
@@ -424,17 +421,6 @@ def run_status(results: list[RoundResult], error: str | None, interrupted: bool)
     return "partial" if booked else "failed"
 
 
-class AccountSink:
-    """Keep the account's subdivision the run read on the home screen, for the notification."""
-
-    def __init__(self) -> None:
-        self.subdivision: str | None = None
-
-    def emit(self, event: Event) -> None:
-        if event.kind is EventKind.ACCOUNT_SUBDIVISION:
-            self.subdivision = event.data.get("subdivision")
-
-
 def notify_outcome(
     config: Config,
     results: list[RoundResult],
@@ -443,15 +429,11 @@ def notify_outcome(
     dry_run: bool,
     interrupted: bool,
     target: date,
-    instance: int | None = None,
-    account: str | None = None,
-    repairs: int = 0,
-    holder: Holder | None = None,
 ) -> None:
     """Show the outcome as a Windows notification and send it to Zalo, each if it is on.
 
-    Only a real run goes to Zalo, with whose account it booked with (``holder``); a dry run is
-    watched at the PC. A failure only logs.
+    Both get the same short report. Only a real run goes to Zalo; a dry run is watched at the
+    PC. A failure only logs.
     """
     link = None if dry_run else zalo_link(config)
     if not config.windows_notification and link is None:
@@ -465,9 +447,6 @@ def notify_outcome(
             target=target,
             court=config.court,
             language=config.notification_language,
-            instance=instance,
-            account=account,
-            repairs=repairs,
         )
     except Exception:  # reporting never costs a booking
         logger.warning("Notification not written", exc_info=True)
@@ -478,7 +457,7 @@ def notify_outcome(
         except Exception:  # reporting never costs a booking
             logger.warning("Windows notification not shown", exc_info=True)
     if link is not None:
-        send_report(link, format_zalo_report(title, body, holder_name(holder)))
+        send_report(link, format_zalo_report(title, body))
 
 
 def setup_main(argv: list[str]) -> int:
@@ -579,8 +558,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     configure_logging(verbose=args.verbose)
     trigger = run_trigger(args)
-    account = AccountSink()
-    report = Reporter(MultiSink(LogSink(), account))
+    report = Reporter(MultiSink(LogSink()))
     history: History | None = None
     lock: RunLock | None = None
     started = False
@@ -612,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
         # Opened after the log file, so a database that cannot be opened is in the log.
         history = open_history(data_folder().database)
         if history is not None:
-            report = Reporter(MultiSink(LogSink(), account, history))
+            report = Reporter(MultiSink(LogSink(), history))
         logger.info("court-booker %s", __version__)
         # Shows whether the scheduled task ran the runner folder or a development checkout.
         logger.debug("Python %s, code in %s", sys.executable, Path(__file__).resolve().parent)
@@ -740,10 +718,6 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
             interrupted=code == EXIT_INTERRUPTED,
             target=(start or datetime.now()).date() + timedelta(days=DAYS_AHEAD),
-            instance=instance,
-            account=account.subdivision,
-            repairs=0 if supervisor is None else supervisor.repairs,
-            holder=None if history is None else history.holder,
         )
     tickets_froze = False
     if tickets and clock is not None and history is not None:

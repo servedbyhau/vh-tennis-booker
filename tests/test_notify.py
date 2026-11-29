@@ -45,126 +45,51 @@ def notification(results, error=None, language="vi", dry_run=False, interrupted=
     )
 
 
-def test_notification_has_a_line_per_round_in_vietnamese():
-    title, body = notification(RESULTS)
-
-    assert title == "Đặt sân 26/10: 1/2 thành công"
-    assert body.splitlines() == ["✅ 18:00 - 19:00 · S6", "❌ 19:00 - 20:00 · Hết chỗ"]
+def test_the_report_is_short_the_day_the_court_and_the_slots_booked():
+    assert notification(RESULTS) == ("⚠️ T2 26/10 · S6 · 1/2", "18:00–19:00")
+    assert notification(RESULTS, language="en") == ("⚠️ Mon 26 Oct · S6 · 1/2", "18:00–19:00")
 
 
-@pytest.mark.parametrize(
-    ("language", "line"),
-    [
-        ("vi", "🔧 Đã tự sửa 2 lỗi khi chuẩn bị"),
-        ("en", "🔧 Repaired 2 problem(s) while getting ready"),
-    ],
-)
-def test_notification_counts_the_repairs_made_while_getting_ready(language, line):
-    _, body = format_notification(
-        RESULTS,
-        None,
-        dry_run=False,
-        interrupted=False,
-        target=TARGET,
-        court=COURT,
-        language=language,
-        repairs=2,
-    )
+def test_every_slot_booked_is_marked_done():
+    both = [RoundResult("18:00 - 19:00", True, "booked", 4.2)] * 2
+    both[1] = RoundResult("19:00 - 20:00", True, "booked", 3.1)
 
-    assert body.splitlines()[-1] == line
+    assert notification(both) == ("✅ T2 26/10 · S6 · 2/2", "18:00–19:00, 19:00–20:00")
 
 
-def test_notification_without_repairs_says_nothing_of_them():
-    _, body = notification(RESULTS)
-
-    assert "🔧" not in body
-
-
-def test_notification_in_english():
-    title, body = notification(RESULTS, language="en")
-
-    assert title == "Courts for 26 Oct: 1/2 booked"
-    assert body.splitlines() == ["✅ 18:00 - 19:00 · S6", "❌ 19:00 - 20:00 · Fully booked"]
-
-
-def test_notification_names_the_court_the_app_booked():
+def test_the_report_names_the_court_the_app_booked():
     booked = [RoundResult("18:00 - 19:00", True, "booked", 4.2, court="S9 - Sân tennis")]
 
-    assert notification(booked)[1] == "✅ 18:00 - 19:00 · S9"
+    assert notification(booked)[0] == "✅ T2 26/10 · S9 · 1/1"
 
 
-@pytest.mark.parametrize(
-    ("language", "warning"),
-    [
-        ("vi", "⚠️ Tài khoản thuộc BS, sân S6 không thuộc phân khu này"),
-        ("en", "⚠️ The account is in BS; court S6 is not"),
-    ],
-)
-def test_notification_warns_of_a_court_outside_the_account(language, warning):
-    body = format_notification(
-        RESULTS,
-        None,
-        dry_run=False,
-        interrupted=False,
-        target=TARGET,
-        court=COURT,
-        language=language,
-        account="bs",
-    )[1]
+def test_nothing_booked_points_to_the_app():
+    failed = [RoundResult("19:00 - 20:00", False, "Slot 19:00 - 20:00 is fully booked", 2.1)]
 
-    assert body.splitlines()[-1] == warning
+    assert notification(failed) == ("❌ T2 26/10 · S6 · 0/1", "Không đặt được, xem Court Booker")
+    assert notification([], "MuMu did not start", language="en") == (
+        "❌ Mon 26 Oct · S6",
+        "Nothing booked, see Court Booker",
+    )
 
 
-@pytest.mark.parametrize("account", ["origami", None, "khu-b"])
-def test_notification_says_nothing_of_a_matching_or_unknown_account(account):
-    body = format_notification(
-        RESULTS,
-        None,
-        dry_run=False,
-        interrupted=False,
-        target=TARGET,
-        court=COURT,
-        account=account,
-    )[1]
-
-    assert len(body.splitlines()) == len(RESULTS)
-
-
-def test_notification_of_a_dry_run_says_so():
+def test_the_report_of_a_dry_run_says_so():
     passed = [RoundResult("18:00 - 19:00", True, "dry run passed", 3.0)]
 
-    assert notification(passed, dry_run=True)[0] == "Đặt sân 26/10: 1/1 thành công (chạy thử)"
-    assert notification(passed, dry_run=True, language="en")[0].endswith(": 1/1 booked (dry run)")
+    assert notification(passed, dry_run=True)[0] == "✅ T2 26/10 · S6 · 1/1 (chạy thử)"
+    assert notification(passed, dry_run=True, language="en")[0].endswith("1/1 (dry run)")
 
 
-def test_each_instance_of_a_run_with_several_names_itself():
-    title, _ = format_notification(
-        RESULTS, None, dry_run=True, interrupted=False, target=TARGET, court=COURT, instance=1
+def test_a_stopped_run_lists_the_slots_it_booked():
+    assert notification(RESULTS[:1], "interrupted", interrupted=True) == (
+        "⏹ T2 26/10 · S6 · đã dừng",
+        "18:00–19:00",
     )
-
-    assert title == "MuMu 1 · Đặt sân 26/10: 1/2 thành công (chạy thử)"
-
-
-def test_a_run_that_failed_before_its_rounds_gives_its_reason():
-    error = "Another run is in progress (dry_run, pid 42)"
-
-    assert notification([], error) == ("Đặt sân 26/10: không đặt được", "Đang có lần chạy khác")
-    assert notification([], "MuMu did not start", language="en") == (
-        "Courts for 26 Oct: not booked",
-        "Error, see the activity log",
-    )
-
-
-def test_a_stopped_run_lists_its_finished_rounds():
-    title, body = notification(RESULTS[:1], "interrupted", interrupted=True)
-
-    assert title == "Đặt sân 26/10: đã dừng"
-    assert body == "✅ 18:00 - 19:00 · S6"
-    assert notification([], "interrupted", interrupted=True) == ("Đặt sân 26/10: đã dừng", "")
+    assert notification([], "interrupted", interrupted=True) == ("⏹ T2 26/10 · S6 · đã dừng", "")
 
 
 def test_an_unknown_language_falls_back_to_vietnamese():
-    assert notification(RESULTS, language="fr")[0] == "Đặt sân 26/10: 1/2 thành công"
+    assert notification(RESULTS, language="fr")[0] == "⚠️ T2 26/10 · S6 · 1/2"
 
 
 @pytest.mark.parametrize(
@@ -385,35 +310,31 @@ def test_the_quota_warning_names_the_sport_in_its_language():
     assert body("vi").startswith("Sân Pickleball còn 1/8")
 
 
-def test_the_zalo_report_names_whose_account_it_booked_with():
-    text = format_zalo_report("Đặt sân 30/11: 1/1 thành công", "✅ 17:00 - 18:00 · S6", "An · BON")
-
-    assert text.splitlines() == [
-        "Đặt sân 30/11: 1/1 thành công",
-        "👤 An · BON",
-        "✅ 17:00 - 18:00 · S6",
-    ]
-    assert format_zalo_report("Title", "line") == "Title\nline"
+def test_the_zalo_report_is_the_same_as_windows():
+    assert format_zalo_report("✅ T2 30/11 · S6 · 1/1", "17:00–18:00") == (
+        "✅ T2 30/11 · S6 · 1/1\n17:00–18:00"
+    )
+    assert format_zalo_report("⏹ T2 30/11 · S6 · đã dừng", "") == "⏹ T2 30/11 · S6 · đã dừng"
 
 
 @pytest.mark.parametrize(
-    ("language", "lines"),
+    ("language", "caption"),
     [
-        ("vi", ["👤 An · BON", "S6 · 30/11 · 17:00 - 18:00", "Mã vé 1234567"]),
-        ("en", ["👤 An · BON", "S6 · 30 Nov · 17:00 - 18:00", "Ticket 1234567"]),
-        ("fr", ["👤 An · BON", "S6 · 30/11 · 17:00 - 18:00", "Mã vé 1234567"]),
+        ("vi", "S6 · T2 30/11 · 17:00–18:00"),
+        ("en", "S6 · Mon 30 Nov · 17:00–18:00"),
+        ("fr", "S6 · T2 30/11 · 17:00–18:00"),
     ],
 )
-def test_a_ticket_s_caption_says_whose_and_when(language, lines):
-    caption = format_ticket_caption(
-        code="1234567",
-        court="S6 - Sân tennis",
-        play_date=date(2026, 11, 30),
-        slot="17:00 - 18:00",
-        holder="An · BON",
-        language=language,
+def test_a_ticket_s_caption_is_its_court_day_and_slot(language, caption):
+    assert (
+        format_ticket_caption(
+            court="S6 - Sân tennis",
+            play_date=date(2026, 11, 30),
+            slot="17:00 - 18:00",
+            language=language,
+        )
+        == caption
     )
-    assert caption.splitlines() == lines
 
 
 def test_the_zalo_test_message_is_in_the_saved_language():

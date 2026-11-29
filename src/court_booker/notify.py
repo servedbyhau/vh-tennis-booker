@@ -12,7 +12,6 @@ from datetime import date
 from typing import Callable
 from xml.sax.saxutils import escape
 
-from court_booker import catalog
 from court_booker.app_language import ENGLISH_SPORTS
 from court_booker.config import SPORTS
 from court_booker.processes import powershell
@@ -53,36 +52,26 @@ $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
 DEFAULT_LANGUAGE = "vi"
 TEXTS = {
     "vi": {
-        "title": "Đặt sân {day}: {outcome}",
-        "booked": "{booked}/{total} thành công",
-        "not_booked": "không đặt được",
+        "not_booked": "Không đặt được, xem Court Booker",
         "stopped": "đã dừng",
         "dry_run": " (chạy thử)",
-        "otherSubdivision": "⚠️ Tài khoản thuộc {subdivision}, sân {court} không thuộc phân khu này",
-        "repaired": "🔧 Đã tự sửa {count} lỗi khi chuẩn bị",
         "quota_title": "Lần đặt tới thiếu hạn mức",
         "quota_body": "{account}{utility} còn {left}/{limit} của tháng {month}, mà đã chọn"
         " {slots} khung giờ. Đổi tài khoản trong Thiết lập.",
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
         "zalo_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
-        "ticket_code": "Mã vé {code}",
     },
     "en": {
-        "title": "Courts for {day}: {outcome}",
-        "booked": "{booked}/{total} booked",
-        "not_booked": "not booked",
+        "not_booked": "Nothing booked, see Court Booker",
         "stopped": "stopped",
         "dry_run": " (dry run)",
-        "otherSubdivision": "⚠️ The account is in {subdivision}; court {court} is not",
-        "repaired": "🔧 Repaired {count} problem(s) while getting ready",
         "quota_title": "Next booking short of quota",
         "quota_body": "{account}{utility}: {left}/{limit} left in {month}, {slots} slots chosen."
         " Choose another account in the Setup.",
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
         "zalo_test": "Court Booker is linked. Each booking and its tickets will come here.",
-        "ticket_code": "Ticket {code}",
     },
 }
 """Words of the notification, per language of the app's interface."""
@@ -160,6 +149,10 @@ _PATTERNS = [
 """The engine's reasons as it writes them, as in ``ui/src/reasons.ts``."""
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+_WEEKDAYS = {
+    "vi": ("T2", "T3", "T4", "T5", "T6", "T7", "CN"),
+    "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+}
 
 
 def court_name(court: str) -> str:
@@ -204,49 +197,42 @@ def format_notification(
     target: date,
     court: str,
     language: str = DEFAULT_LANGUAGE,
-    instance: int | None = None,
-    account: str | None = None,
-    repairs: int = 0,
 ) -> tuple[str, str]:
-    """Return the title and the text of the notification for a finished run.
+    """Return the title and the text of a finished run's report, the same on Windows and Zalo.
 
-    The text has one line per round: the slot and the court the app booked (``court``
-    if the round did not read it), or why it failed. A run that failed before its rounds
-    has one line for its error instead. The title names the MuMu ``instance`` if given, as
-    each instance of a run with several reports on its own. A last line warns when the
-    catalog lists ``court`` outside ``account``, the subdivision the home screen told, and
-    one says how many ``repairs`` the run made while getting ready.
+    Short on purpose: the outcome's mark, the play day, the court and how many slots were
+    booked, then the slots booked (or that none was). Why a slot failed, whose account and the
+    rest are in the app. The court is the one the app booked when a round read it, else
+    ``court``: it tells the reports of the machines apart.
     """
     if language not in TEXTS:  # the config is not validated when loaded
         language = DEFAULT_LANGUAGE
     texts = TEXTS[language]
+    booked = [result for result in results if result.ok]
     if interrupted:
-        outcome = texts["stopped"]
-    elif results:
-        booked = sum(result.ok for result in results)
-        outcome = texts["booked"].format(booked=booked, total=len(results))
+        mark, count = "⏹", texts["stopped"]
     else:
-        outcome = texts["not_booked"]
-    title = texts["title"].format(day=_day(target, language), outcome=outcome)
+        total = len(results)
+        count = f"{len(booked)}/{total}" if total else ""
+        mark = "✅" if total and len(booked) == total else "⚠️" if booked else "❌"
+    read = next((result.court for result in booked if result.court), None)
+    parts = [_day(target, language), court_name(read or court), count]
+    title = f"{mark} {' · '.join(part for part in parts if part)}"
     if dry_run:
         title += texts["dry_run"]
-    if instance is not None:
-        title = f"MuMu {instance} · {title}"
-    lines = [
-        f"✅ {result.slot} · {court_name(result.court or court)}"
-        if result.ok
-        else f"❌ {result.slot} · {failure_reason(result.detail, language)}"
-        for result in results
-    ]
-    if not results and not interrupted:
-        lines.append(failure_reason(error, language))
-    chosen = None if account is None else catalog.subdivision(account)
-    if chosen is not None and catalog.court_outside(account, court):
-        warning = texts["otherSubdivision"].format(subdivision=chosen.name, court=court_name(court))
-        lines.append(warning)
-    if repairs:
-        lines.append(texts["repaired"].format(count=repairs))
-    return title, "\n".join(lines)
+    if booked:
+        body = ", ".join(slot_text(result.slot) for result in booked)
+    elif interrupted:
+        body = ""
+    else:
+        body = texts["not_booked"]
+    return title, body
+
+
+def slot_text(slot: str) -> str:
+    """Return a slot as a report writes it: ``18:00–19:00`` for ``18:00 - 19:00``."""
+    start, separator, end = slot.partition(" - ")
+    return f"{start}–{end}" if separator else slot
 
 
 def format_quota_warning(
@@ -288,39 +274,28 @@ def format_quota_warning(
 
 
 def _day(day: date, language: str) -> str:
-    """Return ``day`` as the notification writes it: ``30/11``, or ``30 Nov`` in English."""
+    """Return ``day`` as a report writes it: ``T3 01/12``, or ``Tue 1 Dec`` in English."""
+    weekday = _WEEKDAYS[language][day.weekday()]
     if language == DEFAULT_LANGUAGE:
-        return f"{day.day}/{day.month}"
-    return f"{day.day} {_MONTHS[day.month - 1]}"
+        return f"{weekday} {day.day:02d}/{day.month:02d}"
+    return f"{weekday} {day.day} {_MONTHS[day.month - 1]}"
 
 
-def format_zalo_report(title: str, body: str, holder: str | None = None) -> str:
-    """Return a run's Zalo message: the notification's title, whose account, then its lines."""
-    lines = [title]
-    if holder:
-        lines.append(f"👤 {holder}")
-    if body:
-        lines.append(body)
-    return "\n".join(lines)
+def format_zalo_report(title: str, body: str) -> str:
+    """Return a run's Zalo message: the report's title, then its text."""
+    return f"{title}\n{body}" if body else title
 
 
 def format_ticket_caption(
-    *,
-    code: str,
-    court: str,
-    play_date: date,
-    slot: str,
-    holder: str | None = None,
-    language: str = DEFAULT_LANGUAGE,
+    *, court: str, play_date: date, slot: str, language: str = DEFAULT_LANGUAGE
 ) -> str:
-    """Return the caption of a ticket's picture: whose, the court, day and slot, its code."""
+    """Return the caption of a ticket's picture: the court, day and slot, as the chat lists it.
+
+    The picture shows the rest, the ticket's code included.
+    """
     if language not in TEXTS:  # the config is not validated when loaded
         language = DEFAULT_LANGUAGE
-    texts = TEXTS[language]
-    lines = [f"👤 {holder}"] if holder else []
-    lines.append(f"{court_name(court)} · {_day(play_date, language)} · {slot}")
-    lines.append(texts["ticket_code"].format(code=code))
-    return "\n".join(lines)
+    return f"{court_name(court)} · {_day(play_date, language)} · {slot_text(slot)}"
 
 
 def format_zalo_test(language: str = DEFAULT_LANGUAGE) -> str:
