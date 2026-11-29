@@ -1,4 +1,11 @@
-import { useCustomers, useKeepOn, useOverview, useSetupReport, useZalo } from "./api/queries";
+import {
+  useCustomers,
+  useKeepOn,
+  useOverview,
+  useSetupReport,
+  useTimeSync,
+  useZalo,
+} from "./api/queries";
 import { useMachines } from "./machines";
 import { type SetupFacts, STEPS, type StepId, stepsDone } from "./setupSteps";
 
@@ -10,12 +17,14 @@ import { type SetupFacts, STEPS, type StepId, stepsDone } from "./setupSteps";
 export function useSetupSteps(background = false) {
   const report = useSetupReport(background);
   const keepOn = useKeepOn();
+  const timeSync = useTimeSync();
   const customers = useCustomers();
   const zalo = useZalo();
   const overview = useOverview();
   const machines = useMachines();
   const facts: SetupFacts = {
     keepOn: keepOn.data?.on,
+    timeSync: timeSync.data?.on,
     report: report.data,
     machines,
     customers: customers.data,
@@ -26,6 +35,7 @@ export function useSetupSteps(background = false) {
   const read =
     report.isFetched &&
     keepOn.isFetched &&
+    timeSync.isFetched &&
     customers.isFetched &&
     zalo.isFetched &&
     overview.isFetched;

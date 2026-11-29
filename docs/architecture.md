@@ -331,6 +331,14 @@ Details live in the docstrings; this page says where things are and what must st
   time it still books, after it the run ends at once. The installed app's backend installs the
   task again when it starts (`server.refresh_daily_task`: only while it is on, never from the
   sources, around the scheduled run or while a run goes on), so an update's task settings apply.
+- `time_sync.py`: the Windows clock set to NTP time before each wake, since Android takes the
+  PC clock only when MuMu starts and the app opens by Android's clock (field notes). Switched on,
+  `court-booker time-sync install` runs elevated (`ShellExecuteExW` "runas", so Windows asks;
+  No is `TimeSyncDeclinedError`): Windows Time takes `time.google.com` and starts with Windows,
+  and a SYSTEM task `court-booker-timesync` runs `w32tm /resync /force` a minute and half a
+  minute before `wake_at`, waking the PC. A standard user cannot read that task, so the times set
+  are kept in the data folder (`time-sync.json`). Off removes the task (elevated too); Windows
+  keeps its time server. A change of `wake_at` leaves the task where it was.
 - `keep_on.py`: the PC kept on while plugged in, in the active power plan's plugged-in values
   (`powercfg /qh`, which shows the hidden ones too; a setting the PC lacks is left out): no
   sleep, no hibernation, nothing on closing the lid, the screen off after 5 minutes (never with
@@ -399,6 +407,7 @@ values 422 `invalid_request`.
 | `PUT /api/instances/{mumu_index}` | A machine beside the first on or off: adds its `[[instances]]` table (taking every setting from the top) or removes it; no `enabled` key, which an older runner would refuse |
 | `GET`/`PUT /api/notifications`, `POST .../test` | The Windows notification's switch and language; a sample notification |
 | `GET`/`PUT`/`DELETE /api/zalo`, `POST .../link`, `POST .../test` | Whether runs send to Zalo and the name of the chat (never the token), the switch, forgetting the link; linking a bot's token to whoever wrote to it last (400 `zalo_token`, 409 `zalo_no_message`, 503 `zalo`), a sample message (409 `zalo_unlinked`) |
+| `GET`/`PUT /api/time-sync` | Whether the clock is set to NTP time before each wake and when (`time_sync.py`); `PUT` switches it once Windows' question is answered, 409 `time_sync_declined` when it was not, 503 `time_sync` when setting up failed |
 | `GET`/`PUT /api/keep-on` | Whether the PC is kept on while plugged in (`keep_on.py`), and whether it has Modern Standby; `PUT` switches it, 503 `power` when `powercfg` fails |
 | `GET /api/setup` | What the PC has: MuMu Player, wake timers, and each MuMu instance's screen, cores and RAM, and app; nothing is changed (auto setup is the command line's). 409 `lock_held` around the scheduled run and while a run or a task uses MuMu |
 | `GET`/`PUT /api/schedule` | The task: state and times; switching on needs none and allows wake timers. Never switch it on from a development backend: the task would run the development Python |
@@ -524,7 +533,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   while MuMu is in use), the keep-on state, the customers, the Zalo link and the schedule. The list on the
   left ticks the steps done; the step shown (`?step=`, else the first not done, then kept in the
   address so it stays put as its switch is pressed) holds its rows (`setup/StepBody.tsx`):
-  `KeepOnRow`, `NewMachineRow`, `AppInstallRow`, `ZaloBody` (the steps to make a bot and its
+  `KeepOnRow` and `TimeSyncRow` (the PC step is done once both are on), `NewMachineRow`,
+  `AppInstallRow`, `ZaloBody` (the steps to make a bot and its
   token field, waiting on `POST /api/zalo/link`; once linked, the chat's name, a test message and
   unlinking after a question), `DailyRow` and `DryRun` without "Book now".
   An install or a new machine that ends reads the checks again.

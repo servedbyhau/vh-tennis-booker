@@ -8,6 +8,7 @@ import {
   getAppInstallTask,
   getCancel,
   getKeepOn,
+  getTimeSync,
   getMumuInstances,
   getNewMachineTask,
   getQuotaTask,
@@ -40,6 +41,7 @@ export const queryKeys = {
   notifications: ["notifications"] as const,
   zalo: ["zalo"] as const,
   keepOn: ["keepOn"] as const,
+  timeSync: ["timeSync"] as const,
   setup: ["setup"] as const,
   accounts: ["accounts"] as const,
   tickets: ["tickets"] as const,
@@ -215,6 +217,11 @@ export function useSetupReport(background = false) {
 /** Read whether the PC is kept on while plugged in; Windows is read again on each mount. */
 export function useKeepOn() {
   return useQuery({ queryKey: queryKeys.keepOn, queryFn: getKeepOn });
+}
+
+/** Read whether the Windows clock is set to NTP time before each wake. */
+export function useTimeSync() {
+  return useQuery({ queryKey: queryKeys.timeSync, queryFn: getTimeSync });
 }
 
 /** Read the notification settings. */

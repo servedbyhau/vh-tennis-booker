@@ -26,6 +26,7 @@ function facts(fields: Partial<SetupFacts> = {}, both = false): SetupFacts {
   const chosen = settings({ instances: both ? [{ ...settings(), mumu_index: 1 }] : [] });
   return {
     keepOn: true,
+    timeSync: true,
     report: READY,
     machines: machinesOf(chosen, [0, 1]),
     customers: [customer("c1", { accounts: [account("a1", { device: 0 })] })],
@@ -60,10 +61,16 @@ describe("stepsDone", () => {
     expect(stepsDone(facts({ report }, true)).machines).toBe(false);
   });
 
+  it("keeps the PC step open until the clock is synced too", () => {
+    expect(stepsDone(facts({ timeSync: false })).power).toBe(false);
+    expect(stepsDone(facts({ timeSync: undefined })).power).toBe(false);
+  });
+
   it("counts nothing not read yet as done", () => {
     const done = stepsDone(
       facts({
         keepOn: undefined,
+        timeSync: undefined,
         report: undefined,
         customers: undefined,
         zalo: undefined,

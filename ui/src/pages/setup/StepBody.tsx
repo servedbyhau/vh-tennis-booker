@@ -12,7 +12,7 @@ import { AppInstallRow } from "../home/AppInstall";
 import { DryRun } from "../home/DryRun";
 import { NewMachineRow } from "../home/NewMachine";
 import { SetupRow } from "../home/SetupRow";
-import { DailyRow, KeepOnRow } from "../home/SetupSwitches";
+import { DailyRow, KeepOnRow, TimeSyncRow } from "../home/SetupSwitches";
 import styles from "./StepBody.module.css";
 import { ZaloBody } from "./ZaloBody";
 
@@ -32,11 +32,12 @@ function checksOf(facts: SetupFacts, machine: Machine): MachineSetup | undefined
   return facts.report?.machines.find((item) => item.mumu_index === machine.mumuIndex);
 }
 
-/** The PC kept on, by its switch. */
+/** The PC kept on, and its clock set to standard time before each wake, by their switches. */
 function PowerBody() {
   return (
     <div className={styles.card}>
       <KeepOnRow />
+      <TimeSyncRow />
     </div>
   );
 }

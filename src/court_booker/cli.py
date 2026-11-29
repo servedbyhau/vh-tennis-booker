@@ -564,6 +564,10 @@ def main(argv: list[str] | None = None) -> int:
         from court_booker import quota_command
 
         return quota_command.main(argv[1:])
+    if argv[:1] == ["time-sync"]:
+        from court_booker import time_sync
+
+        return time_sync.main(argv[1:])
     if argv[:1] == ["install-app"]:
         from court_booker import app_install
 

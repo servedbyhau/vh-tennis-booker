@@ -172,7 +172,8 @@ morning booking stay. The button waits while a run is going on and around 06:00.
 In Windows Settings, open **Apps**, find **Court Booker** and choose **Uninstall**. This removes
 the app and its morning booking. Your settings and history stay in
 `%LOCALAPPDATA%\CourtBooker` (with the logs of every run, in `logs`); delete that folder to
-remove them too.
+remove them too. Switch **Sync to standard time** off before uninstalling: the uninstaller
+has no administrator rights to remove the clock task (it is harmless if left).
 
 ## Using the app
 
@@ -206,7 +207,11 @@ checked by the app (a tick once done, and how many are; **Check again** reads th
 opens on the first step not done:
 
 1. **Keep the PC on**: plugged in, no sleep, no hibernation, closing the lid does nothing, the
-   screen off after 5 minutes; off gives back the PC's own power settings.
+   screen off after 5 minutes; off gives back the PC's own power settings. **Sync to standard
+   time** beside it: the Vinhomes app opens its bookings by the emulator's clock, which takes
+   the PC clock when the emulator starts, so the PC clock is set to time.google.com a minute and
+   half a minute before the wake time each morning. Switching it on or off needs administrator
+   rights: Windows asks once, answer **Yes**.
 2. **MuMu Player**: installed, or where to get it.
 3. **Machines**: each MuMu instance (the app gives each 2 cores, 2 GB and a 540x1600 screen
    when it runs), with a button that opens it to see its screen (launched, or its window

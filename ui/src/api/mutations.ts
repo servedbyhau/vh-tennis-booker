@@ -24,6 +24,7 @@ import {
   switchInstance,
   switchKeepOn,
   switchSchedule,
+  switchTimeSync,
   importCustomers,
   linkZalo,
   switchZalo,
@@ -132,6 +133,18 @@ export function useSwitchKeepOn() {
     mutationFn: switchKeepOn,
     onSuccess: async (state) => {
       cache.setQueryData(queryKeys.keepOn, state);
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Set the clock before each wake, or stop, once Windows' question is answered. */
+export function useSwitchTimeSync() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: switchTimeSync,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.timeSync, state);
       await cache.invalidateQueries({ queryKey: ["events"] });
     },
   });

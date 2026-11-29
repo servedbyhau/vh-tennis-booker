@@ -144,10 +144,13 @@ clickable "Đóng"; the page beneath leaves the dump.
 
 - **Closed hours** (a tap on "Sân Tennis" before 06:00 or after 21:00): "Ban quản lý BQL Grand
   Park chỉ nhận đăng ký Sân Tennis từ 06:00 đến 21:00 mỗi ngày". Back closes it and the list
-  shows 0.1 s later. The app most likely checks the MuMu clock: on 2026-10-24, with MuMu 0.71 s
-  behind NTP time, taps every 0.35 s still opened the calendar at 21:00:00.73 NTP (21:00:00.02
-  on MuMu) and got the notice from 21:00:01.14 NTP on, 0.05 s after the tap like the calendar.
-  The flow closes it and taps again until `open_retry_seconds`.
+  shows 0.1 s later. The app checks Android's own clock, to the millisecond, not NTP time nor
+  the server: of 39 first taps at 06:00:00.100 NTP (2026-11-03 to 11-29), the 19 that came
+  while Android still read 05:59:59.795-.992 all got the notice, the 18 at 06:00:00.015-.111
+  none; on 2026-11-22 and 11-26 the PC clock was 3-4.5 s slow but Android right, and the
+  calendar opened. At 21:00 likewise (2026-10-24, MuMu 0.71 s behind NTP: the calendar still
+  opened at 21:00:00.73 NTP, 21:00:00.02 on MuMu). The notice comes about 0.08 s after the tap;
+  closing it and tapping again cost 0.4-0.6 s. The flow does so until `open_retry_seconds`.
 - **Quota**: each apartment may book 2 slots a day and 8 a month; once either is used the app
   shows "Căn hộ đã hết hạn mức đăng ký tiện ích cho phép." (the same message for the day and the
   month), usually after the calendar's "Tiếp tục" (0.9 s after the tap, 2026-10-24), once after
@@ -406,8 +409,14 @@ slots and the booked date and time read the same.
 - A screen read (dump) costs 60-75 ms with uiautomator2, 13 ms with the driver (8-31 ms; parsing
   1.2 ms). A uiautomator2 `click(x, y)` holds the touch about 100 ms (151-165 ms a tap); touch
   down + up takes 83-91 ms and the app takes every such tap.
-- The MuMu clock follows the PC clock (+15 ms). One NTP answer can be off by half its round trip
-  (a 0.57 s check read 0.12 s wrong). Windows Time sets the PC clock on its own schedule: at
+- Android takes the PC clock when its MuMu instance starts (within 3 ms) and then keeps its
+  own: a later change of the PC clock (`Set-Date` +2 s, `w32tm /resync`) does not reach it
+  until the instance starts again (2026-11-29). Both run at the same rate, so they stay
+  together; here the PC clock lost about 0.38 s a day between Windows Time's syncs (default
+  time.windows.com, rare polls), and Android 0.16-0.24 s behind at 06:00 on such days.
+  `adb shell date` reads Android's clock at about 89% of adb's round trip (r = 0.997 over 10
+  reads), so the round trip's middle shows Android 10-60 ms ahead of what it is. One NTP
+  answer can be off by half its round trip (a 0.57 s check read 0.12 s wrong). Windows Time sets the PC clock on its own schedule: at
   05:50:21 on 2026-10-19, after the run had measured it 0.757 s slow, so a wait on the PC clock
   tapped up to 0.76 s early. The run waits on `perf_counter` instead.
 - MuMu can freeze (twice on 2026-10-13 in dry runs, around the court list): device calls hang,

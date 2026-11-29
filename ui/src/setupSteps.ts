@@ -14,6 +14,8 @@ export type StepId = (typeof STEPS)[number];
 export interface SetupFacts {
   /** Whether the PC is kept on; `undefined` while Windows is not read. */
   keepOn: boolean | undefined;
+  /** Whether the clock is set to standard time before each wake; `undefined` while not read. */
+  timeSync: boolean | undefined;
   report: SetupReport | undefined;
   machines: readonly Machine[];
   customers: readonly Customer[] | undefined;
@@ -62,7 +64,7 @@ export function accountMissing(facts: SetupFacts): number[] {
 export function stepsDone(facts: SetupFacts): Record<StepId, boolean> {
   const report = facts.report;
   return {
-    power: facts.keepOn === true,
+    power: facts.keepOn === true && facts.timeSync === true,
     mumu: report !== undefined && report.mumu !== "user",
     machines:
       report !== undefined && report.machines.length > 0 && missingMachines(facts).length === 0,

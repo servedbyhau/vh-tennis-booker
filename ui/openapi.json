@@ -2118,6 +2118,98 @@
         }
       }
     },
+    "/api/time-sync": {
+      "get": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Read Time Sync",
+        "description": "Tell whether the clock sync was set up from this app.",
+        "operationId": "read_time_sync_api_time_sync_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeSyncState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Switch Time Sync",
+        "description": "Set the Windows clock to time.google.com a minute and half a minute before the wake time,\nwaking the PC for it, or remove that task. Windows asks for administrator rights first and\nthe answer waits for it. Records ``settings_saved``. 409 ``time_sync_declined`` when the\nrights were not given, 503 ``time_sync`` when setting it up failed.",
+        "operationId": "switch_time_sync_api_time_sync_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeSyncSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeSyncState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schedule": {
       "get": {
         "tags": [
@@ -4553,6 +4645,43 @@
         ],
         "title": "Ticket",
         "description": "One ticket of an account, as the app's history page last showed it."
+      },
+      "TimeSyncState": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "times": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Times"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "times"
+        ],
+        "title": "TimeSyncState",
+        "description": "Whether the clock is set to NTP time before each wake, and when (``HH:MM:SS``)."
+      },
+      "TimeSyncSwitch": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "TimeSyncSwitch",
+        "description": "Set the clock before each wake, or stop."
       },
       "ZaloLinkRequest": {
         "properties": {
