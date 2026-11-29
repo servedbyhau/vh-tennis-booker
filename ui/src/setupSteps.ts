@@ -3,10 +3,10 @@
  * step is done once every machine the runs book with has what it needs; one not known yet (the
  * checks not read) is not done.
  */
-import type { Customer, SetupReport } from "./api/types";
-import { accountOn, enabledMachines, type Machine } from "./machines";
+import type { SetupReport } from "./api/types";
+import { enabledMachines, type Machine } from "./machines";
 
-export const STEPS = ["power", "mumu", "app", "accounts", "zalo"] as const;
+export const STEPS = ["power", "mumu", "app", "zalo"] as const;
 
 export type StepId = (typeof STEPS)[number];
 
@@ -18,7 +18,6 @@ export interface SetupFacts {
   timeSync: boolean | undefined;
   report: SetupReport | undefined;
   machines: readonly Machine[];
-  customers: readonly Customer[] | undefined;
   /** Whether a Zalo bot is linked; `undefined` while not read. */
   zalo: boolean | undefined;
 }
@@ -52,12 +51,6 @@ export function appMissing(facts: SetupFacts): number[] {
     .map((item) => item.mumu_index);
 }
 
-/** Return the MuMu instances of booked machines without an account chosen. */
-export function accountMissing(facts: SetupFacts): number[] {
-  const customers = facts.customers ?? [];
-  return booked(facts.machines).filter((index) => accountOn(customers, index) === null);
-}
-
 /** Tell whether each step is done. */
 export function stepsDone(facts: SetupFacts): Record<StepId, boolean> {
   const report = facts.report;
@@ -69,7 +62,6 @@ export function stepsDone(facts: SetupFacts): Record<StepId, boolean> {
       report.machines.length > 0 &&
       missingMachines(facts).length === 0,
     app: report !== undefined && present(facts).length > 0 && appMissing(facts).length === 0,
-    accounts: facts.customers !== undefined && accountMissing(facts).length === 0,
     zalo: facts.zalo === true,
   };
 }

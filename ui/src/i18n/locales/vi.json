@@ -426,12 +426,6 @@
         "missing": "Chưa có app",
         "unknown": "Chưa biết · mở máy để kiểm tra"
       },
-      "accounts": {
-        "title": "Tài khoản",
-        "why": "Đăng nhập app trong máy ảo lần đầu, rồi chọn tài khoản cho máy.",
-        "none": "Chưa chọn tài khoản",
-        "choose": "Chọn ở Đặt sân"
-      },
       "zalo": {
         "title": "Gửi về Zalo",
         "why": "Kết quả và ảnh vé của mỗi lần đặt thật gửi về Zalo của bạn, qua bot của riêng bạn.",

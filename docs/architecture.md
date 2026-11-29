@@ -531,10 +531,10 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   has it (else its first sport) and takes the first court. The UI never calls
   `POST /api/notifications/test` (the route stays for the command line and tools).
 - `pages/SetupPage.tsx` (`/setup`): the steps of a new PC (`setupSteps.ts`: Windows (the PC kept on
-  and its clock), MuMu Player with the machines, the Vinhomes app, the accounts, and Zalo; the
-  dry run and the daily switch are on the booking page only), each done once every machine the runs book with has what it needs, from
+  and its clock), MuMu Player with the machines, the Vinhomes app and Zalo; the
+  dry run, the daily switch and the accounts are on the booking page only), each done once every machine the runs book with has what it needs, from
   `GET /api/setup` (read on each visit and focus, never retried, as the backend refuses it
-  while MuMu is in use), the keep-on state, the customers, the Zalo link and the schedule. The list on the
+  while MuMu is in use), the keep-on state, the clock sync and the Zalo link. The list on the
   left ticks the steps done; the step shown (`?step=`, else the first not done, then kept in the
   address so it stays put as its switch is pressed) holds its rows (`setup/StepBody.tsx`):
   `KeepOnRow` and `TimeSyncRow` (the PC step is done once both are on), MuMu Player then

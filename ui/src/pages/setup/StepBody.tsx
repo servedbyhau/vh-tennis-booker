@@ -1,12 +1,10 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
 import { errorMessage } from "../../api/errors";
 import { useOpenMachine } from "../../api/mutations";
 import type { MachineSetup } from "../../api/types";
 import { IconButton } from "../../components/IconButton";
-import { accountOn, type Machine } from "../../machines";
-import { paths } from "../../paths";
+import type { Machine } from "../../machines";
 import type { SetupFacts, StepId } from "../../setupSteps";
 import { AppInstallRow } from "../home/AppInstall";
 import { NewMachineRow } from "../home/NewMachine";
@@ -162,39 +160,10 @@ function AppBody({ facts, running }: BodyProps) {
   );
 }
 
-/** The account each booking machine books with, chosen on the booking page. */
-function AccountsBody({ facts }: BodyProps) {
-  const { t } = useTranslation();
-  const customers = facts.customers ?? [];
-  return (
-    <div className={styles.card}>
-      {facts.machines
-        .filter((machine) => machine.enabled && machine.mumuIndex !== null)
-        .map((machine) => {
-          const on = accountOn(customers, machine.mumuIndex ?? -1);
-          return (
-            <SetupRow
-              key={machine.key}
-              icon={on === null ? "warn" : "check"}
-              tone={on === null ? "bad" : "ok"}
-              title={machineTitle(t, machine)}
-              hint={on === null ? t("pages.setupPage.accounts.none") : on.customer.name}
-            >
-              <Link to={paths.overview} className={styles.link}>
-                {t("pages.setupPage.accounts.choose")}
-              </Link>
-            </SetupRow>
-          );
-        })}
-    </div>
-  );
-}
-
 const BODIES: Record<StepId, (props: BodyProps) => React.JSX.Element | null> = {
   power: PowerBody,
   mumu: MumuBody,
   app: AppBody,
-  accounts: AccountsBody,
   zalo: ZaloBody,
 };
 

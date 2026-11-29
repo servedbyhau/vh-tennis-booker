@@ -76,9 +76,9 @@ describe("SetupPage", () => {
     });
 
     const app = await stepNamed("App Vinhomes");
-    expect(app.getByText("Bước 3/5")).toBeVisible();
+    expect(app.getByText("Bước 3/4")).toBeVisible();
     expect(app.getByText("Chưa có app")).toBeVisible();
-    expect(screen.getByText("4/5 bước xong")).toBeVisible();
+    expect(screen.getByText("3/4 bước xong")).toBeVisible();
     expect(router.state.location.search).toBe("?step=app");
     const steps = within(screen.getByRole("list", { name: "Các bước" }));
     expect(steps.getByRole("button", { name: /App Vinhomes/ })).toHaveTextContent("Cần làm");
@@ -115,7 +115,7 @@ describe("SetupPage", () => {
     await i18n.changeLanguage("en");
     await openPage("/setup?step=power");
     const power = await stepNamed("Windows");
-    expect(power.getByText("Step 1 of 5")).toBeVisible();
+    expect(power.getByText("Step 1 of 4")).toBeVisible();
     expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
   });
 });
@@ -276,13 +276,6 @@ describe("SetupPage steps", () => {
     fireEvent.click(app.getByRole("button", { name: "Mở MuMu 0 để xem màn hình" }));
 
     await waitFor(() => expect(requestsTo(fetch, "POST /api/machines/0/open")).toBe(1));
-  });
-
-  it("tells the machines that book without an account chosen", async () => {
-    await openPage("/setup?step=accounts", { customers: [] });
-    const accounts = await stepNamed("Tài khoản");
-    expect(accounts.getByText("Chưa chọn tài khoản")).toBeVisible();
-    expect(accounts.getByRole("link", { name: "Chọn ở Đặt sân" })).toHaveAttribute("href", "/");
   });
 
   it("links a Zalo bot from its token, once someone wrote to it", async () => {
