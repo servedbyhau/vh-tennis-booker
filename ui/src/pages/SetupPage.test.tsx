@@ -114,7 +114,7 @@ describe("SetupPage", () => {
   it("is worded in English too", async () => {
     await i18n.changeLanguage("en");
     await openPage("/setup?step=power");
-    const power = await stepNamed("Keep the PC on");
+    const power = await stepNamed("Windows");
     expect(power.getByText("Step 1 of 7")).toBeVisible();
     expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
   });
@@ -123,7 +123,7 @@ describe("SetupPage", () => {
 describe("SetupPage steps", () => {
   it("keeps the PC on while plugged in, and gives the values back when off", async () => {
     const { fetch, replies } = await openPage("/setup?step=power", { keepOn: false });
-    const power = await stepNamed("Giữ máy luôn chạy");
+    const power = await stepNamed("Windows");
     const toggle = await power.findByRole("switch", { name: "Giữ máy luôn chạy" });
     expect(toggle).not.toBeChecked();
     replies["PUT /api/keep-on"] = reply({ on: true, modern_standby: false });
@@ -142,18 +142,18 @@ describe("SetupPage steps", () => {
         "PUT /api/time-sync": reply(SYNCED),
       },
     });
-    const power = await stepNamed("Giữ máy luôn chạy");
+    const power = await stepNamed("Windows");
     const toggle = await power.findByRole("switch", { name: "Đồng bộ giờ chuẩn" });
     expect(toggle).not.toBeChecked();
-    expect(power.getByText(/^Bật cần quyền quản trị/)).toBeVisible();
+    expect(power.getByText("Windows hỏi quyền quản trị một lần")).toBeVisible();
     const steps = within(screen.getByRole("list", { name: "Các bước" }));
-    expect(steps.getByRole("button", { name: /Giữ máy luôn chạy/ })).toHaveTextContent("Cần làm");
+    expect(steps.getByRole("button", { name: /^\d?Windows/ })).toHaveTextContent("Cần làm");
 
     fireEvent.click(toggle);
 
     await waitFor(() => expect(toggle).toBeChecked());
     expect(requestsTo(fetch, "PUT /api/time-sync")).toBe(1);
-    expect(power.getByText(/lúc 05:44:00, 05:44:30 mỗi sáng/)).toBeVisible();
+    expect(power.getByText("Chỉnh giờ theo time.google.com lúc 05:44:00, 05:44:30")).toBeVisible();
   });
 
   it("says nothing changed when Windows' question was declined", async () => {
@@ -163,7 +163,7 @@ describe("SetupPage steps", () => {
         "PUT /api/time-sync": reply({ error: "time_sync_declined", detail: "no" }, 409),
       },
     });
-    const power = await stepNamed("Giữ máy luôn chạy");
+    const power = await stepNamed("Windows");
 
     fireEvent.click(await power.findByRole("switch", { name: "Đồng bộ giờ chuẩn" }));
 

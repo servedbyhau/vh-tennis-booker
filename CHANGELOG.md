@@ -60,6 +60,11 @@ uses [Semantic Versioning](https://semver.org/).
   on a machine without its MuMu instance leads.
 - The header lists Setup first, then Booking and Management. The button that opens a machine's
   MuMu, now a power button, moved from Settings to each machine in the Setup.
+- The Windows notification and the Zalo message share one short report: a mark (✅ ⚠️ ❌ ⏹), the
+  play day with its weekday, the court and how many slots, then the slots booked; a ticket's
+  picture is captioned with its court, day and slot. Reasons, accounts and repairs are left to
+  the app.
+- The Setup's first step is "Windows", and its clock switch says when it sets the clock.
 - The Settings' switches stand alone: "Windows notification" and "Zalo notification", and
   Auto-book without its times under it.
 - `GET /api/setup` tells each MuMu instance apart (screen, cores and RAM, the Vinhomes app), the

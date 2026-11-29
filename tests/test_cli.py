@@ -211,8 +211,7 @@ def test_every_run_ends_with_a_windows_notification(monkeypatch, tmp_path, windo
     assert run_cli(monkeypatch, tmp_path, outcomes, args=["--dry-run"]) == cli.EXIT_ROUND_FAILED
     (title, body), *_ = windows_notifications
     # Booking day: 2026-10-08, the fake today, plus the default two days.
-    assert title == "Đặt sân 10/10: 1/2 thành công (chạy thử)"
-    assert body.splitlines() == ["✅ 18:00 - 19:00 · S10", "❌ 19:00 - 20:00 · Có lỗi, xem nhật ký"]
+    assert (title, body) == ("⚠️ T7 10/10 · S10 · 1/2 (chạy thử)", "18:00–19:00")
 
 
 def test_the_notification_reports_a_config_that_did_not_load(tmp_path, windows_notifications):
@@ -220,8 +219,9 @@ def test_the_notification_reports_a_config_that_did_not_load(tmp_path, windows_n
     path.write_text("slot = 1\n", encoding="utf-8")
 
     assert cli.main(["--config", str(path)]) == cli.EXIT_BAD_REQUEST
-    ((title, _body),) = windows_notifications
-    assert title.endswith(": không đặt được")
+    ((title, body),) = windows_notifications
+    assert title.startswith("❌ ")
+    assert body == "Không đặt được, xem Court Booker"
 
 
 def test_the_notification_follows_its_settings(monkeypatch, tmp_path, windows_notifications):
@@ -231,7 +231,7 @@ def test_the_notification_follows_its_settings(monkeypatch, tmp_path, windows_no
     monkeypatch.setattr(cli, "run_booking", fake_run([("18:00 - 19:00", True)]))
     monkeypatch.setattr(cli, "datetime", FixedDatetime)
     cli.main(["--config", str(path)])
-    assert windows_notifications[0][0] == "Courts for 10 Oct: 1/1 booked"
+    assert windows_notifications[0][0] == "✅ Sat 10 Oct · S10 · 1/1"
 
     path.write_text("windows_notification = false\n", encoding="utf-8")
     cli.main(["--config", str(path)])
@@ -565,7 +565,8 @@ def test_another_instance_books_on_its_own(
     assert run.config.court == "S9 - Sân tennis"
     assert locks == ["run-mumu1.lock"]  # beside the first instance's run.lock
     assert next((tmp_path / "logs").glob("court-booker-*-mumu1.log")).exists()
-    assert windows_notifications[0][0].startswith("MuMu 1 · Đặt sân 10/10: 1/1")
+    # Its own court tells its report apart from the other machines'.
+    assert windows_notifications[0][0] == "✅ T7 10/10 · S9 · 1/1"
     # The first instance's process clears stale runs and starts the others, never this one.
     assert cleaned == [] and spawned == []
 
@@ -604,7 +605,7 @@ def test_a_run_starts_a_process_for_each_other_instance(
     assert process.kwargs == {"stdout": subprocess.DEVNULL}
     assert process.waited
     assert steps == ["clean", ("start", True)]  # with the run lock held, after the cleanup
-    assert windows_notifications[0][0].startswith("MuMu 0 · ")
+    assert windows_notifications[0][0] == "✅ T7 10/10 · S10 · 1/1 (chạy thử)"
     assert "MuMu instance 1 books in process 4242" in read_log(tmp_path)
 
 
@@ -1186,7 +1187,7 @@ def zalo_sent(monkeypatch, saved_logins):
 def test_a_real_run_sends_its_outcome_to_zalo(monkeypatch, tmp_path, zalo_sent):
     run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
 
-    assert zalo_sent == [("report", "Đặt sân 10/10: 1/1 thành công\n✅ 18:00 - 19:00 · S10")]
+    assert zalo_sent == [("report", "✅ T7 10/10 · S10 · 1/1\n18:00–19:00")]
 
 
 def test_a_dry_run_sends_nothing_to_zalo(monkeypatch, tmp_path, zalo_sent, windows_notifications):
@@ -1226,4 +1227,4 @@ def test_the_tickets_booked_go_to_zalo_with_their_pictures(
     assert [kind for kind, _ in zalo_sent] == ["report", "tickets"]
     ((picture, caption),) = zalo_sent[1][1]
     assert picture == data_home / "tickets" / "1234567.png"
-    assert caption.splitlines() == ["S6 · 10/10 · 18:00 - 19:00", "Mã vé 1234567"]
+    assert caption == "S6 · T7 10/10 · 18:00–19:00"

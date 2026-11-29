@@ -223,9 +223,10 @@ opens on the first step not done:
    machine has it. A machine that has been off since it was last checked is not known: its
    button opens it.
 5. **Accounts**: the machines that book without an account chosen.
-6. **Gửi về Zalo / Send to Zalo**: after each real run, its outcome and the picture of each
-   ticket booked (whose account, court, day, slot and code) come to your Zalo, to forward to
-   customers. It goes through a bot of your own, free, with only your Zalo account (no other
+6. **Gửi về Zalo / Send to Zalo**: after each real run, the same short report as the
+   Windows notification (the day, the court, how many slots and which were booked, e.g. "✅ T3
+   01/12 · S6 · 2/2" then "18:00–19:00, 19:00–20:00") and the picture of each ticket booked come
+   to your Zalo, to forward to customers; the details are in Court Booker. It goes through a bot of your own, free, with only your Zalo account (no other
    sign-up): in Zalo find **Zalo Bot Manager**, press **Tạo bot** (its name starts with "Bot";
    Zalo sends you its token), send the bot any message, then paste the token here and press
    **Kết nối / Link**. The bot writes back at once; the step then names the chat, with a test

@@ -320,8 +320,8 @@
       },
       "timeSync": {
         "title": "Sync to standard time",
-        "on": "The Windows clock follows time.google.com at {{times}} each morning, before MuMu opens",
-        "off": "Switching on needs administrator rights (Windows asks once)",
+        "on": "Set to time.google.com at {{times}}",
+        "off": "Windows asks for administrator rights once",
         "asking": "Waiting for your answer in Windows' dialog…"
       },
       "app": {
@@ -402,8 +402,8 @@
       "next": "Next step",
       "finish": "Done, to Booking",
       "power": {
-        "title": "Keep the PC on",
-        "why": "At 05:45 the PC wakes and runs until the booking is done; just before, its clock is set to standard time, so the Vinhomes app opens at 06:00 sharp."
+        "title": "Windows",
+        "why": "The PC wakes at 05:45 on standard time and runs until the booking is done."
       },
       "mumu": {
         "title": "MuMu Player",
