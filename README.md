@@ -202,28 +202,27 @@ Management**. On the booking page:
   least: the others (each logged in to another account) book alongside the first once their
   switch in the Setup is on.
 
-The **Setup** page holds what a new PC needs once, in seven steps from top to bottom, each
+The **Setup** page holds what a new PC needs once, in six steps from top to bottom, each
 checked by the app (a tick once done, and how many are; **Check again** reads them anew). It
 opens on the first step not done:
 
-1. **Keep the PC on**: plugged in, no sleep, no hibernation, closing the lid does nothing, the
+1. **Windows**: **Keep the PC on**: plugged in, no sleep, no hibernation, closing the lid does nothing, the
    screen off after 5 minutes; off gives back the PC's own power settings. **Sync to standard
    time** beside it: the Vinhomes app opens its bookings by the emulator's clock, which takes
    the PC clock when the emulator starts, so the PC clock is set to time.google.com a minute and
    half a minute before the wake time each morning. Switching it on or off needs administrator
    rights: Windows asks once, answer **Yes**.
-2. **MuMu Player**: installed, or where to get it.
-3. **Machines**: each MuMu instance (the app gives each 2 cores, 2 GB and a 540x1600 screen
-   when it runs), with a button that opens it to see its screen (launched, or its window
+2. **MuMu Player**: installed, or where to get it; once it is, each machine: its MuMu
+   instance (the app gives each 2 cores, 2 GB and a 540x1600 screen when it runs), with a button that opens it to see its screen (launched, or its window
    brought to the front); one not made yet has a button that makes it, a copy of the first machine's
    with the Vinhomes app, set up to book (about two minutes), or says the PC lacks the RAM or
    the disk for it.
-4. **Vinhomes app**: a button that installs it from a file (an APK or XAPK you downloaded:
+3. **Vinhomes app**: a button that installs it from a file (an APK or XAPK you downloaded:
    installed on every MuMu instance once its signature is the app's own), then whether each
    machine has it. A machine that has been off since it was last checked is not known: its
    button opens it.
-5. **Accounts**: the machines that book without an account chosen.
-6. **Gửi về Zalo / Send to Zalo**: after each real run, the same short report as the
+4. **Accounts**: the machines that book without an account chosen.
+5. **Gửi về Zalo / Send to Zalo**: after each real run, the same short report as the
    Windows notification (the day, the court, how many slots and which were booked, e.g. "✅ T3
    01/12 · S6 · 2/2" then "18:00–19:00, 19:00–20:00") and the picture of each ticket booked come
    to your Zalo, to forward to customers; the details are in Court Booker. It goes through a bot of your own, free, with only your Zalo account (no other
@@ -231,7 +230,7 @@ opens on the first step not done:
    Zalo sends you its token), send the bot any message, then paste the token here and press
    **Kết nối / Link**. The bot writes back at once; the step then names the chat, with a test
    message and unlinking. The token stays in Windows Credential Manager.
-7. **Dry run and Auto-book**: the daily switch and a dry run.
+6. **Dry run and Auto-book**: the daily switch and a dry run.
 
 On the **Management** page:
 

@@ -42,8 +42,11 @@ function PowerBody() {
   );
 }
 
-/** Whether MuMu Player is installed, and how to install it when not. */
-function MumuBody({ facts }: BodyProps) {
+/**
+ * Whether MuMu Player is installed (how to install it when not), then, once it is, each
+ * machine: its MuMu instance as checked, with a button that opens it, or one that makes it.
+ */
+function MumuBody({ facts, running }: BodyProps) {
   const { t } = useTranslation();
   const status = facts.report?.mumu;
   if (status === undefined) {
@@ -58,6 +61,7 @@ function MumuBody({ facts }: BodyProps) {
         title={t(found ? "pages.setupPage.mumu.found" : "pages.setupPage.mumu.missing")}
         hint={found ? undefined : t("pages.setupPage.mumu.how")}
       />
+      {found && <MachineRows facts={facts} running={running} schedule={undefined} />}
     </div>
   );
 }
@@ -81,14 +85,11 @@ function useOpenButton(running: boolean) {
 }
 
 /** Each machine: its MuMu instance as checked, with a button that opens it, or one that makes it. */
-function MachinesBody({ facts, running }: BodyProps) {
+function MachineRows({ facts, running }: BodyProps) {
   const { t } = useTranslation();
   const open = useOpenButton(running);
-  if (facts.report === undefined) {
-    return null;
-  }
   return (
-    <div className={styles.card}>
+    <>
       {facts.machines.map((machine) => {
         const checks = checksOf(facts, machine);
         if (checks === undefined) {
@@ -122,7 +123,7 @@ function MachinesBody({ facts, running }: BodyProps) {
           </SetupRow>
         );
       })}
-    </div>
+    </>
   );
 }
 
@@ -209,7 +210,6 @@ function DailyBody({ schedule, running }: BodyProps) {
 const BODIES: Record<StepId, (props: BodyProps) => React.JSX.Element | null> = {
   power: PowerBody,
   mumu: MumuBody,
-  machines: MachinesBody,
   app: AppBody,
   accounts: AccountsBody,
   zalo: ZaloBody,

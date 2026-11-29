@@ -248,7 +248,7 @@ describe("SetupPanel machine without its MuMu instance", () => {
     fireEvent.click(panel.getByRole("switch", { name: /^Đặt sân bằng máy 2/ }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/setup"));
-    expect(router.state.location.search).toBe("?step=machines");
+    expect(router.state.location.search).toBe("?step=mumu");
     expect(requestsTo(fetch, "PUT /api/instances/1")).toBe(0);
   });
 

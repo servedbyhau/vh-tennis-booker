@@ -407,14 +407,12 @@
       },
       "mumu": {
         "title": "MuMu Player",
-        "why": "Bạn tự cài MuMu Player; còn lại app làm.",
+        "why": "Bạn tự cài MuMu Player; app tạo và chỉnh các máy ảo, mỗi máy đặt sân bằng một tài khoản.",
         "found": "Đã có MuMu Player",
         "missing": "Chưa có MuMu Player",
         "how": "Tải ở mumuplayer.com, cài mặc định, rồi bấm Kiểm tra lại."
       },
       "machines": {
-        "title": "Máy ảo",
-        "why": "Mỗi máy ảo đặt sân bằng một tài khoản.",
         "ready": "2 nhân · 2 GB · 540×1600",
         "later": "Tự chỉnh 2 nhân, 2 GB, 540×1600 khi chạy",
         "off": "đang tắt",

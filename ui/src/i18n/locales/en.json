@@ -407,14 +407,12 @@
       },
       "mumu": {
         "title": "MuMu Player",
-        "why": "You install MuMu Player; the app does the rest.",
+        "why": "You install MuMu Player; the app makes and sets up the machines, each booking with an account of its own.",
         "found": "MuMu Player is installed",
         "missing": "MuMu Player is not installed",
         "how": "Download it from mumuplayer.com, install it as it comes, then press Check again."
       },
       "machines": {
-        "title": "Machines",
-        "why": "Each machine books with an account of its own.",
         "ready": "2 cores · 2 GB · 540×1600",
         "later": "Set to 2 cores, 2 GB, 540×1600 when it runs",
         "off": "switched off",

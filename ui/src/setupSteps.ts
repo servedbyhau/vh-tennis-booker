@@ -6,7 +6,7 @@
 import type { Customer, SetupReport } from "./api/types";
 import { accountOn, enabledMachines, type Machine } from "./machines";
 
-export const STEPS = ["power", "mumu", "machines", "app", "accounts", "zalo", "daily"] as const;
+export const STEPS = ["power", "mumu", "app", "accounts", "zalo", "daily"] as const;
 
 export type StepId = (typeof STEPS)[number];
 
@@ -65,9 +65,11 @@ export function stepsDone(facts: SetupFacts): Record<StepId, boolean> {
   const report = facts.report;
   return {
     power: facts.keepOn === true && facts.timeSync === true,
-    mumu: report !== undefined && report.mumu !== "user",
-    machines:
-      report !== undefined && report.machines.length > 0 && missingMachines(facts).length === 0,
+    mumu:
+      report !== undefined &&
+      report.mumu !== "user" &&
+      report.machines.length > 0 &&
+      missingMachines(facts).length === 0,
     app: report !== undefined && present(facts).length > 0 && appMissing(facts).length === 0,
     accounts: facts.customers !== undefined && accountMissing(facts).length === 0,
     zalo: facts.zalo === true,

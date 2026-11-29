@@ -41,7 +41,6 @@ describe("stepsDone", () => {
     expect(stepsDone(facts())).toEqual({
       power: true,
       mumu: true,
-      machines: true,
       app: true,
       accounts: true,
       zalo: true,
@@ -58,7 +57,7 @@ describe("stepsDone", () => {
   it("tells a booking machine whose MuMu instance is not made", () => {
     const report = { ...READY, machines: READY.machines.slice(0, 1) };
     expect(missingMachines(facts({ report }, true))).toEqual([1]);
-    expect(stepsDone(facts({ report }, true)).machines).toBe(false);
+    expect(stepsDone(facts({ report }, true)).mumu).toBe(false);
   });
 
   it("keeps the PC step open until the clock is synced too", () => {
