@@ -318,6 +318,12 @@
         "standby": "Plugged in: no sleep, closing the lid does nothing; the screen stays on, as this PC sleeps when it turns off (close the lid to darken it)",
         "off": "The PC may sleep; the app wakes it every morning"
       },
+      "timeSync": {
+        "title": "Sync to standard time",
+        "on": "The Windows clock follows time.google.com at {{times}} each morning, before MuMu opens",
+        "off": "Switching on needs administrator rights (Windows asks once)",
+        "asking": "Waiting for your answer in Windows' dialog…"
+      },
       "app": {
         "title": "Vinhomes app",
         "choose": "Install the Vinhomes app from an APK or XAPK file",
@@ -397,7 +403,7 @@
       "finish": "Done, to Booking",
       "power": {
         "title": "Keep the PC on",
-        "why": "At 05:45 the PC wakes and runs until the booking is done."
+        "why": "At 05:45 the PC wakes and runs until the booking is done; just before, its clock is set to standard time, so the Vinhomes app opens at 06:00 sharp."
       },
       "mumu": {
         "title": "MuMu Player",
@@ -717,7 +723,9 @@
     "zalo_no_message": "No message to the bot yet. Send the bot a message, then press Link again.",
     "zalo_unlinked": "No Zalo bot is linked.",
     "zalo": "Zalo did not take the message. Check the network and try again.",
-    "power": "The Windows power settings could not be changed. The log folder tells why."
+    "power": "The Windows power settings could not be changed. The log folder tells why.",
+    "time_sync_declined": "Windows was not given administrator rights, so nothing changed. Switch it on again and answer Yes.",
+    "time_sync": "The sync to standard time could not be set up. The log folder tells why."
   },
   "days": {
     "0": "Mon",

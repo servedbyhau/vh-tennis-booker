@@ -25,6 +25,8 @@ const CUSTOMERS = [customer("c1", { accounts: [account("a1", { device: 0 })] })]
 const LINKED = { linked: true, name: "Hậu", enabled: true };
 const UNLINKED = { linked: false, name: null, enabled: true };
 
+const SYNCED = { on: true, times: ["05:44:00", "05:44:30"] };
+
 interface Backend {
   setup?: Reply;
   keepOn?: boolean;
@@ -41,6 +43,7 @@ async function openPage(path: string, backend: Backend = {}) {
     "GET /api/mumu-instances": reply({ indexes: [0, 1] }),
     "GET /api/setup": setup,
     "GET /api/keep-on": reply({ on: keepOn, modern_standby: false }),
+    "GET /api/time-sync": reply(SYNCED),
     "GET /api/customers": reply(customers),
     "GET /api/runs": reply([]),
     "GET /api/notifications": reply({ enabled: true, language: "vi" }),
@@ -130,6 +133,42 @@ describe("SetupPage steps", () => {
     await waitFor(() => expect(toggle).toBeChecked());
     expect(requestsTo(fetch, "PUT /api/keep-on")).toBe(1);
     expect(power.getByText(/màn hình tắt sau 5 phút$/)).toBeVisible();
+  });
+
+  it("syncs the clock once Windows' question is answered", async () => {
+    const { fetch } = await openPage("/setup?step=power", {
+      extra: {
+        "GET /api/time-sync": reply({ on: false, times: [] }),
+        "PUT /api/time-sync": reply(SYNCED),
+      },
+    });
+    const power = await stepNamed("Giữ máy luôn chạy");
+    const toggle = await power.findByRole("switch", { name: "Đồng bộ giờ chuẩn" });
+    expect(toggle).not.toBeChecked();
+    expect(power.getByText(/^Bật cần quyền quản trị/)).toBeVisible();
+    const steps = within(screen.getByRole("list", { name: "Các bước" }));
+    expect(steps.getByRole("button", { name: /Giữ máy luôn chạy/ })).toHaveTextContent("Cần làm");
+
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(toggle).toBeChecked());
+    expect(requestsTo(fetch, "PUT /api/time-sync")).toBe(1);
+    expect(power.getByText(/lúc 05:44:00, 05:44:30 mỗi sáng/)).toBeVisible();
+  });
+
+  it("says nothing changed when Windows' question was declined", async () => {
+    await openPage("/setup?step=power", {
+      extra: {
+        "GET /api/time-sync": reply({ on: false, times: [] }),
+        "PUT /api/time-sync": reply({ error: "time_sync_declined", detail: "no" }, 409),
+      },
+    });
+    const power = await stepNamed("Giữ máy luôn chạy");
+
+    fireEvent.click(await power.findByRole("switch", { name: "Đồng bộ giờ chuẩn" }));
+
+    expect(await power.findByText(/^Windows chưa được cho quyền quản trị/)).toBeVisible();
+    expect(power.getByRole("switch", { name: "Đồng bộ giờ chuẩn" })).not.toBeChecked();
   });
 
   it("says how to install MuMu Player when the PC has none", async () => {

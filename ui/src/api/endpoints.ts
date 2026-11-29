@@ -10,6 +10,7 @@ import type {
   Health,
   NewAccount,
   KeepOnState,
+  TimeSyncState,
   Room,
   NotificationSettings,
   Overview,
@@ -286,6 +287,16 @@ export function getKeepOn(): Promise<KeepOnState> {
 /** Keep the PC on while plugged in, or give back the power values it had. */
 export function switchKeepOn(on: boolean): Promise<KeepOnState> {
   return call(client.PUT("/api/keep-on", { body: { on } }));
+}
+
+/** Read whether the Windows clock is set to NTP time before each wake. */
+export function getTimeSync(): Promise<TimeSyncState> {
+  return call(client.GET("/api/time-sync"));
+}
+
+/** Set the clock before each wake, or stop; Windows asks for administrator rights first. */
+export function switchTimeSync(on: boolean): Promise<TimeSyncState> {
+  return call(client.PUT("/api/time-sync", { body: { on } }));
 }
 
 /** Read whether every run ends with a Windows notification, and its language. */

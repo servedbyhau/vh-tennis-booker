@@ -20,6 +20,7 @@ from court_booker.errors import (
 )
 from court_booker.keep_on import PowerPlanError
 from court_booker.new_machine import NoRoomError
+from court_booker.time_sync import TimeSyncDeclinedError, TimeSyncError
 from court_booker.zalo import NoMessageError, ZaloError, ZaloTokenError
 
 
@@ -71,6 +72,7 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (NoMachineError, 409, "no_machine"),
     (TicketCancelledError, 409, "ticket_cancelled"),
     (NoRoomError, 409, "no_room"),
+    (TimeSyncDeclinedError, 409, "time_sync_declined"),
     (NoMessageError, 409, "zalo_no_message"),
     (ZaloUnlinkedError, 409, "zalo_unlinked"),
     (ZaloTokenError, 400, "zalo_token"),
@@ -80,6 +82,7 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (ScheduleError, 503, "schedule"),
     (NotificationError, 503, "notification"),
     (PowerPlanError, 503, "power"),
+    (TimeSyncError, 503, "time_sync"),
     (CredentialError, 503, "credentials"),
     (ZaloError, 503, "zalo"),
 )

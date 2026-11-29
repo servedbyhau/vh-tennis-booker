@@ -45,6 +45,11 @@ class DataFolder:
         return self.root / "power-plan.json"
 
     @property
+    def time_sync(self) -> Path:
+        """Return when the clock is set before each wake, once that was set up."""
+        return self.root / "time-sync.json"
+
+    @property
     def apps_seen(self) -> Path:
         """Return whether the setup checks last saw the Vinhomes app on each MuMu instance."""
         return self.root / "apps-seen.json"

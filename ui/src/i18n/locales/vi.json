@@ -318,6 +318,12 @@
         "standby": "Khi cắm sạc: không ngủ, gập máy vẫn chạy; màn hình luôn bật vì máy này ngủ khi tắt màn hình (gập máy để tắt màn)",
         "off": "Máy có thể ngủ; app hẹn giờ đánh thức máy mỗi sáng"
       },
+      "timeSync": {
+        "title": "Đồng bộ giờ chuẩn",
+        "on": "Giờ Windows theo time.google.com lúc {{times}} mỗi sáng, trước khi mở MuMu",
+        "off": "Bật cần quyền quản trị (Windows hỏi một lần)",
+        "asking": "Đang chờ bạn đồng ý trong hộp thoại của Windows…"
+      },
       "app": {
         "title": "App Vinhomes",
         "choose": "Cài app Vinhomes từ file APK hoặc XAPK",
@@ -397,7 +403,7 @@
       "finish": "Xong, về Đặt sân",
       "power": {
         "title": "Giữ máy luôn chạy",
-        "why": "05:45 máy tự thức và chạy tới khi đặt xong."
+        "why": "05:45 máy tự thức và chạy tới khi đặt xong; giờ Windows chỉnh theo giờ chuẩn ngay trước đó, để app Vinhomes mở đúng 06:00."
       },
       "mumu": {
         "title": "MuMu Player",
@@ -717,7 +723,9 @@
     "zalo_no_message": "Chưa thấy tin nhắn nào gửi cho bot. Nhắn một tin cho bot rồi bấm Kết nối lại.",
     "zalo_unlinked": "Chưa kết nối bot Zalo.",
     "zalo": "Zalo chưa nhận tin. Kiểm tra mạng rồi thử lại.",
-    "power": "Không đổi được cài đặt nguồn điện của Windows. Xem nhật ký trong thư mục logs."
+    "power": "Không đổi được cài đặt nguồn điện của Windows. Xem nhật ký trong thư mục logs.",
+    "time_sync_declined": "Windows chưa được cho quyền quản trị nên chưa đổi gì. Bật lại rồi bấm Có trong hộp thoại.",
+    "time_sync": "Không cài được đồng bộ giờ chuẩn. Xem nhật ký trong thư mục logs."
   },
   "days": {
     "0": "T2",

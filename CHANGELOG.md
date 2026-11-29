@@ -7,6 +7,10 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- "Sync to standard time" in the Setup's first step sets the Windows clock to time.google.com a
+  minute and half a minute before the wake time, waking the PC, so MuMu starts with the right
+  time and the app opens at 06:00 sharp; Windows asks for administrator rights once
+  (`/api/time-sync`, `court-booker time-sync`).
 - A real run sends its outcome and the picture of each ticket it booked to the user's Zalo,
   through their own Zalo Bot, once linked (`/api/zalo`, `zalo_notification`); the bot's token
   stays in Windows Credential Manager.

@@ -35,10 +35,10 @@ WARM_UP_REPAIRS_END = timedelta(seconds=15)
 OPENING_MARGIN = timedelta(seconds=0.1)
 """How long after the start time a timed run taps first.
 
-The app answered an early tap with a notice on 2026-10-19 (up to 0.76 s early). The
-0.1 s margin reduces that risk, but a notice still appeared on 2026-10-20 with the PC
-clock behind NTP. Which clock the app uses for opening hours remains unverified.
-The 06:00 logs show where the tap fell ("Start reached"); retaps handle a notice."""
+The app checks its opening hours against Android's clock, which MuMu takes from the PC
+clock when it starts (field notes, "Dialogs" and "Emulator"): with that clock behind, a
+tap after the margin still got a notice. The clock sync (:mod:`.time_sync`) sets the PC
+clock just before MuMu starts; retaps handle a notice."""
 NEAR_START = timedelta(minutes=2)
 """How near the start a run begins for the account not to be read again: that takes 3-5 s."""
 SCREENS_KEPT = 30

@@ -23,6 +23,7 @@ from court_booker.api import (
     status,
     tasks,
     tickets,
+    time_sync,
     zalo,
 )
 from court_booker.api.context import AppContext
@@ -76,6 +77,7 @@ def create_app(context: AppContext, ui_folder: Path | None = None) -> FastAPI:
         zalo,
         setup,
         keep_on,
+        time_sync,
         schedule,
         runs,
         tasks,

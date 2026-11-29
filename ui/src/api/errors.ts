@@ -23,6 +23,8 @@ export const ERROR_CODES = [
   "zalo_unlinked",
   "zalo",
   "power",
+  "time_sync_declined",
+  "time_sync",
   "ticket_cancelled",
   "engine",
   "invalid_settings",

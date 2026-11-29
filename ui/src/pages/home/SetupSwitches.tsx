@@ -6,9 +6,16 @@ import {
   useSwitchInstance,
   useSwitchKeepOn,
   useSwitchSchedule,
+  useSwitchTimeSync,
   useSwitchZalo,
 } from "../../api/mutations";
-import { useKeepOn, useMumuInstances, useNotifications, useZalo } from "../../api/queries";
+import {
+  useKeepOn,
+  useMumuInstances,
+  useNotifications,
+  useTimeSync,
+  useZalo,
+} from "../../api/queries";
 import type { ScheduleState } from "../../api/types";
 import { Switch } from "../../components/Switch";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "../../i18n";
@@ -114,6 +121,43 @@ export function KeepOnRow() {
   return (
     <SetupRow
       icon="power"
+      title={title}
+      hint={hint}
+      problem={toggle.isError ? errorMessage(t, toggle.error) : null}
+    >
+      <Switch
+        label={title}
+        checked={state.on}
+        disabled={toggle.isPending}
+        onChange={(on) => toggle.mutate(on)}
+      />
+    </SetupRow>
+  );
+}
+
+/**
+ * The Windows clock set to standard time before each wake, so MuMu starts with it (Android
+ * takes the Windows clock only when it starts). Switching asks Windows for administrator rights;
+ * the switch waits for the answer. It shows once read.
+ */
+export function TimeSyncRow() {
+  const { t } = useTranslation();
+  const sync = useTimeSync();
+  const toggle = useSwitchTimeSync();
+  const state = sync.data;
+  if (state === undefined) {
+    return null;
+  }
+  const title = t("pages.setup.timeSync.title");
+  let hint = t("pages.setup.timeSync.off");
+  if (toggle.isPending) {
+    hint = t("pages.setup.timeSync.asking");
+  } else if (state.on) {
+    hint = t("pages.setup.timeSync.on", { times: state.times.join(", ") });
+  }
+  return (
+    <SetupRow
+      icon="clock"
       title={title}
       hint={hint}
       problem={toggle.isError ? errorMessage(t, toggle.error) : null}

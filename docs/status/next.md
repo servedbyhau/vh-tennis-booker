@@ -2,7 +2,7 @@
 
 The plan of the one task to do next; rewrite it when that task is done.
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-29.
 
 ## Start of a session
 
@@ -11,15 +11,17 @@ Last updated: 2026-11-28.
 3. Check the newest 06:00 log in `%LOCALAPPDATA%\CourtBooker\logs` for failed rounds or new
    situations.
 
-## Gathering: the opening's clocks
+## Watching: the clock sync at the opening
 
-Since 2026-11-25 each 06:00 run logs "Opening: ..." on each machine (`opening.py`). The user
-asked for 5-7 days of it before deciding whether the first tap should wait until the PC clock
-(and so Android's) has passed 06:00 too: the "chỉ nhận đăng ký từ 06:00" notice showed on about
-half the days, costing 0.5-1 s. Compare, per day, Android's offset, the first tap by Android's
-clock and the attempt that opened the calendar. Seen so far: the notice showed exactly on the
-days Android's clock was behind NTP (27/11: -0.23 s, all three machines, calendar after 0.53 s
-instead of 0.07-0.26 s).
+Settled on 2026-11-29 (field notes, "Dialogs" and "Emulator"): the app opens by Android's
+clock, which MuMu takes from the PC clock only when it starts, and the PC clock drifted up to
+0.25 s behind, costing 0.4-0.6 s on about half the mornings. One change at a time, as the user
+chose: first the PC clock set to time.google.com just before the wake (`feat/time-sync`; on
+this PC already by hand since 2026-11-29: a SYSTEM task `court-booker-timesync` at 05:44:00 and
+05:44:30, which the app's switch replaces), the first tap kept at 06:00:00.100 NTP. Check the
+next mornings' "Opening" lines: PC and Android near 0 (the Android read shows 10-60 ms ahead,
+adb's lag), attempt 1 on every machine. Then Step A: tap once Android reads 06:00 (not before
+06:00 NTP) with the read's lag corrected, and a wake time change moving the sync task.
 
 ## Next task: results and tickets on Zalo
 

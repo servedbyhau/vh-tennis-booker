@@ -693,6 +693,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/time-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Time Sync
+         * @description Tell whether the clock sync was set up from this app.
+         */
+        get: operations["read_time_sync_api_time_sync_get"];
+        /**
+         * Switch Time Sync
+         * @description Set the Windows clock to time.google.com a minute and half a minute before the wake time,
+         *     waking the PC for it, or remove that task. Windows asks for administrator rights first and
+         *     the answer waits for it. Records ``settings_saved``. 409 ``time_sync_declined`` when the
+         *     rights were not given, 503 ``time_sync`` when setting it up failed.
+         */
+        put: operations["switch_time_sync_api_time_sync_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedule": {
         parameters: {
             query?: never;
@@ -1660,6 +1687,24 @@ export interface components {
             sent_at: string | null;
             /** Machine */
             machine: number | null;
+        };
+        /**
+         * TimeSyncState
+         * @description Whether the clock is set to NTP time before each wake, and when (``HH:MM:SS``).
+         */
+        TimeSyncState: {
+            /** On */
+            on: boolean;
+            /** Times */
+            times: string[];
+        };
+        /**
+         * TimeSyncSwitch
+         * @description Set the clock before each wake, or stop.
+         */
+        TimeSyncSwitch: {
+            /** On */
+            on: boolean;
         };
         /**
          * ZaloLinkRequest
@@ -3250,6 +3295,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KeepOnState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_time_sync_api_time_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSyncState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    switch_time_sync_api_time_sync_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeSyncSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSyncState"];
                 };
             };
             /** @description Invalid request values, one line per value */
