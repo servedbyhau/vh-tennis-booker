@@ -369,6 +369,7 @@
         "hours": "Đặt ngay được từ {{from}} đến {{to}}, khi app Vinhomes nhận đặt sân."
       },
       "machine": {
+        "use": "Đặt sân bằng máy này",
         "missing": "Chưa có máy ảo MuMu",
         "noRoom": {
           "ram": "Máy tính không đủ RAM cho máy ảo này: mỗi máy ảo cần 2 GB, Windows giữ 4 GB",
@@ -447,10 +448,6 @@
         "ask": "Bỏ kết nối? Muốn nối lại cần token.",
         "yes": "Bỏ",
         "no": "Giữ"
-      },
-      "daily": {
-        "title": "Chạy thử và Tự đặt",
-        "why": "Chạy thử không đặt thật; xong thì bật Tự đặt."
       }
     },
     "notFound": {

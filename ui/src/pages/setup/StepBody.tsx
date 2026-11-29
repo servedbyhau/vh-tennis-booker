@@ -3,22 +3,20 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { errorMessage } from "../../api/errors";
 import { useOpenMachine } from "../../api/mutations";
-import type { MachineSetup, ScheduleState } from "../../api/types";
+import type { MachineSetup } from "../../api/types";
 import { IconButton } from "../../components/IconButton";
 import { accountOn, type Machine } from "../../machines";
 import { paths } from "../../paths";
 import type { SetupFacts, StepId } from "../../setupSteps";
 import { AppInstallRow } from "../home/AppInstall";
-import { DryRun } from "../home/DryRun";
 import { NewMachineRow } from "../home/NewMachine";
 import { SetupRow } from "../home/SetupRow";
-import { DailyRow, KeepOnRow, TimeSyncRow } from "../home/SetupSwitches";
+import { KeepOnRow, TimeSyncRow } from "../home/SetupSwitches";
 import styles from "./StepBody.module.css";
 import { ZaloBody } from "./ZaloBody";
 
 interface BodyProps {
   facts: SetupFacts;
-  schedule: ScheduleState | undefined;
   /** A run goes on: what would use MuMu waits. */
   running: boolean;
 }
@@ -61,7 +59,7 @@ function MumuBody({ facts, running }: BodyProps) {
         title={t(found ? "pages.setupPage.mumu.found" : "pages.setupPage.mumu.missing")}
         hint={found ? undefined : t("pages.setupPage.mumu.how")}
       />
-      {found && <MachineRows facts={facts} running={running} schedule={undefined} />}
+      {found && <MachineRows facts={facts} running={running} />}
     </div>
   );
 }
@@ -192,28 +190,12 @@ function AccountsBody({ facts }: BodyProps) {
   );
 }
 
-/** A dry run, then the daily booking switched on. */
-function DailyBody({ schedule, running }: BodyProps) {
-  if (schedule === undefined) {
-    return null;
-  }
-  return (
-    <>
-      <div className={styles.card}>
-        <DailyRow schedule={schedule} running={running} />
-      </div>
-      <DryRun schedule={schedule} running={running} bookNow={false} />
-    </>
-  );
-}
-
 const BODIES: Record<StepId, (props: BodyProps) => React.JSX.Element | null> = {
   power: PowerBody,
   mumu: MumuBody,
   app: AppBody,
   accounts: AccountsBody,
   zalo: ZaloBody,
-  daily: DailyBody,
 };
 
 /** What a step shows and lets be done. */

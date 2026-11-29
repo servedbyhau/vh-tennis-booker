@@ -29,7 +29,6 @@ export function useSetupSteps(background = false) {
     machines,
     customers: customers.data,
     zalo: zalo.data?.linked,
-    daily: overview.data?.schedule.enabled,
   };
   const done = stepsDone(facts);
   const read =

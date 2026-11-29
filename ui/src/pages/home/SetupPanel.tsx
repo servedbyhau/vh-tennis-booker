@@ -38,7 +38,7 @@ export function SetupPanel({ machine }: { machine: number }) {
             aria-label={t("pages.ticket.instanceName", { number: shown.place + 1 })}
             className={styles.card}
           >
-            <MachineRow machine={shown} running={running} />
+            {shown.place > 0 && <MachineRow machine={shown} running={running} />}
             <AccountPicker mumuIndex={shown.mumuIndex} />
           </section>
         )}

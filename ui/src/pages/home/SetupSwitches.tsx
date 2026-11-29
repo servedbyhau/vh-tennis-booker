@@ -173,7 +173,8 @@ export function TimeSyncRow() {
 }
 
 /**
- * The machine shown and, beside the first, which always books, its switch:
+ * Whether the runs book with the machine shown, one beside the first (which always books, so
+ * it has no such row):
  * on, the runs book with it too (it gets its `[[instances]]` table, taking the first machine's
  * choices until changed); off, they leave its MuMu alone and its choices are hidden. A machine
  * whose MuMu instance is not on the PC yet says so, and switching it on leads to the Setup
@@ -185,33 +186,27 @@ export function MachineRow({ machine, running }: { machine: Machine; running: bo
   const instances = useMumuInstances().data ?? [];
   const use = useSwitchInstance();
   const { mumuIndex } = machine;
-  // A machine past the first whose instance MuMu does not list yet; none while MuMu is not read.
-  const missing =
-    machine.place > 0 &&
-    mumuIndex !== null &&
-    instances.length > 0 &&
-    !instances.includes(mumuIndex);
+  // A machine whose instance MuMu does not list yet; none while MuMu is not read.
+  const missing = mumuIndex !== null && instances.length > 0 && !instances.includes(mumuIndex);
   return (
     <SetupRow
       icon="machine"
-      title={t("pages.ticket.instanceName", { number: machine.place + 1 })}
+      title={t("pages.setup.machine.use")}
       hint={missing ? t("pages.setup.machine.missing") : undefined}
       problem={use.isError ? errorMessage(t, use.error) : null}
     >
-      {machine.place > 0 && (
-        <Switch
-          label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}
-          checked={machine.enabled}
-          disabled={mumuIndex === null || running || use.isPending}
-          onChange={(enabled) => {
-            if (enabled && missing) {
-              void navigate(`${paths.setup}?step=mumu`);
-            } else if (mumuIndex !== null) {
-              use.mutate({ mumuIndex, enabled });
-            }
-          }}
-        />
-      )}
+      <Switch
+        label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}
+        checked={machine.enabled}
+        disabled={mumuIndex === null || running || use.isPending}
+        onChange={(enabled) => {
+          if (enabled && missing) {
+            void navigate(`${paths.setup}?step=mumu`);
+          } else if (mumuIndex !== null) {
+            use.mutate({ mumuIndex, enabled });
+          }
+        }}
+      />
     </SetupRow>
   );
 }
