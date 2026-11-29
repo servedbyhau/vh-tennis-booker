@@ -165,7 +165,7 @@ nothing else on the PC ends up in the folder:
 
 ```bash
 python -m venv <folder>
-<folder>/Scripts/python -m pip install -e ".[app,build]"
+<folder>/Scripts/python -m pip install --only-binary lxml -e ".[app,build]"
 <folder>/Scripts/python tools/build_app.py
 ```
 
