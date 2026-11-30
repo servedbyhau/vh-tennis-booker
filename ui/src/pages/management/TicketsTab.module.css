@@ -56,98 +56,6 @@
   color: var(--color-on-ink);
 }
 
-/* The accounts' quota this month, a line under the choices. */
-.quota {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-5);
-  border-bottom: var(--border-hairline) solid var(--color-hairline);
-  background: var(--color-ground);
-}
-
-.quotaTitle {
-  color: var(--color-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.quotaTitle:hover {
-  color: var(--color-stamp);
-}
-
-.quotaList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.quotaItem {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 34px;
-  padding: 0 var(--space-1) 0 var(--space-3);
-  border: var(--border-hairline) solid var(--color-line);
-  border-radius: var(--radius-pill);
-  background: var(--color-field);
-  font-size: var(--text-small);
-}
-
-.quotaName {
-  color: var(--color-ink);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-}
-
-.quotaName:hover {
-  color: var(--color-stamp);
-  text-decoration: underline;
-}
-
-.quotaNone {
-  color: var(--color-muted);
-}
-
-.quotaUsed {
-  color: var(--color-stamp);
-  font-family: var(--font-mono);
-  font-weight: var(--weight-bold);
-}
-
-/* One booking left: worth a look; none: the account books nothing more this month. */
-.quotaLow {
-  border-color: var(--color-highlight);
-  background: var(--color-highlight-soft);
-}
-
-.quotaFull {
-  border-color: var(--color-failed);
-}
-
-.quotaFull .quotaUsed {
-  color: var(--color-failed);
-}
-
-.quotaRefresh {
-  width: 28px;
-  height: 28px;
-}
-
-.quotaStatus {
-  padding-right: var(--space-2);
-  color: var(--color-muted);
-}
-
 .error {
   flex: none;
   margin: 0;
@@ -255,8 +163,8 @@
 }
 
 /*
- * A ticket: the part that opens its picture, a perforation, then its stub. The edge on the left
- * tells its status: blue booked, yellow while still to send, grey cancelled.
+ * A ticket: the part that opens its picture, and for a cancelled one a stub past a perforation.
+ * The edge on the left tells its status: blue booked, yellow while still to send, grey cancelled.
  */
 .item {
   display: flex;
@@ -341,7 +249,7 @@
   text-decoration: line-through;
 }
 
-/* Past the perforation: what is left to do with the ticket. */
+/* Past the perforation of a cancelled ticket: taking it off the list. */
 .stub {
   flex: none;
   width: 112px;
@@ -351,8 +259,7 @@
   border-left: var(--border-hairline) dashed var(--color-perforation);
 }
 
-/* Not sent yet: set off in yellow, as there is something to do; sent: quiet, in blue. */
-.sent,
+/* Takes a cancelled ticket off the list: quiet, red only under the pointer. */
 .remove {
   display: inline-flex;
   align-items: center;
@@ -361,30 +268,14 @@
   min-width: 88px;
   min-height: 32px;
   padding: 0 10px;
-  border: var(--border-hairline) solid var(--color-ink);
+  border: var(--border-hairline) solid var(--color-line);
   border-radius: var(--radius-pill);
-  background: var(--color-highlight-soft);
-  color: var(--color-ink);
+  background: transparent;
+  color: var(--color-muted);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   cursor: pointer;
-}
-
-.isSent {
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-stamp);
-}
-
-.remove {
-  border-color: var(--color-line);
-  background: transparent;
-  color: var(--color-muted);
-}
-
-.sent:hover:not(:disabled) {
-  border-color: var(--color-ink);
 }
 
 .remove:hover:not(:disabled) {
@@ -392,7 +283,6 @@
   color: var(--color-failed);
 }
 
-.sent:disabled,
 .remove:disabled {
   cursor: progress;
 }

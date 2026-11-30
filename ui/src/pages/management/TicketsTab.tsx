@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "../../api/errors";
-import { useHideTicket, useMarkSent } from "../../api/mutations";
+import { useHideTicket } from "../../api/mutations";
 import { useTickets } from "../../api/queries";
 import type { Ticket } from "../../api/types";
 import { Icon } from "../../components/Icon";
@@ -22,7 +22,6 @@ import {
 import { useFormat } from "../../useFormat";
 import { holderText, machineName } from "../home/ticketText";
 import { TicketDialog } from "./TicketDialog";
-import { TicketQuota } from "./TicketQuota";
 import { TicketStamp } from "./TicketStamp";
 import { TicketWeek } from "./TicketWeek";
 import styles from "./TicketsTab.module.css";
@@ -68,26 +67,30 @@ interface TicketRowProps {
 }
 
 /**
- * One ticket as a stub of paper, a press opening its picture: its slot large, its court, a mark
- * while it has a picture, its status unless it is the usual one. Past the perforation, whether it
- * was sent to its customer, which a press changes; a cancelled one, faded, is taken off the list
- * there instead.
+ * One ticket as a stub of paper, a press opening its picture (where it is marked sent): its slot
+ * large, its court, a mark while it has a picture, its status unless it is the usual one; a yellow
+ * edge while it is still to send. A cancelled one, faded, is taken off the list past its
+ * perforation.
  */
 function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
   const { t } = useTranslation();
   const f = useFormat();
-  const mark = useMarkSent();
   const row = t("pages.tickets.row", { slot: f.slot(ticket.slot), court: f.court(ticket.court) });
-  const sent = ticket.sent_at !== null;
   const held = holdsSlot(ticket);
+  const toSend = held && ticket.sent_at === null;
   const status =
     ticket.status === "other" ? ticket.status_text : t(`pages.tickets.status.${ticket.status}`);
-  const classes = [styles.item, styles[ticket.status], held && !sent && styles.toSend];
+  const label = [
+    row,
+    ticket.status !== "registered" && status,
+    toSend && t("pages.tickets.unsent"),
+  ];
+  const classes = [styles.item, styles[ticket.status], toSend && styles.toSend];
   return (
     <li className={classes.filter(Boolean).join(" ")}>
       <button
         type="button"
-        aria-label={ticket.status === "registered" ? row : `${row} · ${status}`}
+        aria-label={label.filter(Boolean).join(" · ")}
         className={styles.open}
         onClick={onOpen}
       >
@@ -98,20 +101,8 @@ function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
         </span>
         {ticket.status !== "registered" && <TicketStamp ticket={ticket} />}
       </button>
-      <span className={styles.stub}>
-        {held ? (
-          <button
-            type="button"
-            aria-pressed={sent}
-            aria-label={t("pages.tickets.sentFor", { row })}
-            className={sent ? `${styles.sent} ${styles.isSent}` : styles.sent}
-            disabled={mark.isPending}
-            onClick={() => mark.mutate({ code: ticket.code, sent: !sent })}
-          >
-            <Icon name={sent ? "check" : "send"} />
-            {t(sent ? "pages.tickets.sentButton" : "pages.tickets.unsentButton")}
-          </button>
-        ) : (
+      {!held && (
+        <span className={styles.stub}>
           <button
             type="button"
             aria-label={t("pages.tickets.removeFor", { row })}
@@ -123,8 +114,8 @@ function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
             <Icon name="remove" />
             {t("pages.tickets.remove")}
           </button>
-        )}
-      </span>
+        </span>
+      )}
     </li>
   );
 }
@@ -284,8 +275,8 @@ interface TicketListProps {
 }
 
 /**
- * The tickets of one customer or all: the choices on one bar, the accounts' quota under it, then
- * day by day each account's tickets on a card (or the week), and the one opened over them.
+ * The tickets of one customer or all: the choices on one bar, then day by day each account's
+ * tickets on a card (or the week), and the one opened over them.
  */
 function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
   const { t } = useTranslation();
@@ -330,7 +321,6 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
           onUnsentOnly={setUnsentOnly}
         />
       </div>
-      <TicketQuota tickets={mine} customer={chosen === UNKNOWN ? null : chosen} />
       {hide.isError && (
         <p role="alert" className={styles.error}>
           {errorMessage(t, hide.error)}

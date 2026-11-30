@@ -248,17 +248,14 @@ On the **Management** page:
   by name, an account by phone number; a known number gets the file's name and password.
 - **Vé / Tickets**: the tickets from today on, of every customer or one alone, by day of play
   ("Today" and "Tomorrow" marked) or as a week (a column a day, a row a slot), of one sport or
-  every one, every ticket or those not sent to their customer yet. Above them, what each account
-  used of its quota in the month booked for, its name leading to the quota section and a button
-  that reads it again. Each day says how many tickets it has, how many are not sent yet and how
-  many were cancelled; each account's tickets of a day share a card. A ticket shows its slot
-  large, its court, a mark while it has its picture and its status only when it is not the usual
-  "registered"; past its perforation a button marks it sent or not. A ticket cancelled in the
-  Vinhomes app (by hand, or by the management after rain) shows cancelled, faded, from the next
-  quota read on, with a button that takes it off the list. A press on the ticket opens
-  its picture, where a button marks it sent too,
-  with its QR code, and buttons save it as a file and copy it, to paste it where it is sent. A
-  ticket still to play has a button that cancels it in the Vinhomes app, after a question: the
+  every one, every ticket or those not sent to their customer yet. Each day says how many
+  tickets it has, how many are not sent yet and how many were cancelled; each account's tickets of
+  a day share a card. A ticket shows its slot large, its court, a mark while it has its picture and
+  its status only when it is not the usual "registered"; a yellow edge marks one not sent yet. A
+  ticket cancelled in the Vinhomes app (by hand, or by the management after rain) shows
+  cancelled, faded, from the next quota read on, with a button that takes it off the list. A press
+  on the ticket opens its picture, where a button marks it sent or not, with its QR code, and
+  buttons save it as a file and copy it, to paste it where it is sent. A ticket still to play has a button that cancels it in the Vinhomes app, after a question: the
   machine its account is on opens the ticket and cancels it (about a minute), and the quota
   comes back. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
   once every machine has booked, and stay on this PC, the pictures in

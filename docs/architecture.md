@@ -463,8 +463,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   run), `QuotaTab` (`CustomerList` with its search, a customer marked
   when an account has one booking or none left of a sport; beside it the one in the address,
   `?customer=`, else the first found: a row an account, a column a sport it was read for, what
-  was booked of the limit, "Full" at it, from the readings of the month chosen, and a link to the
-  customer's tickets; the overview's alert of a machine short of quota opens its customer there), `StatsTab` (the scheduled runs of the last 30 days summed by
+  was booked of the limit, "Full" at it, from the readings of the month chosen, a read again
+  (`quotaRefresh.ts`, which marks the tickets to read again too: the read records their status)
+  and a link to the customer's tickets; the overview's alert of a machine short of quota opens its customer there), `StatsTab` (the scheduled runs of the last 30 days summed by
   `stats.ts`: by machine, by slot, the reasons of the slots lost), the first two from
   `machineFacts.ts` (the settings, the customers and the newest scheduled run of each MuMu
   instance, `useRuns` limited to 60) and styled by `Board.module.css`; `CustomersTab` (`CustomerList` with its search and a button that opens `CustomerFile` beside
@@ -475,14 +476,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   an account's filled with its saved login, read then and kept nowhere else, a removal is beside each edit and
   asks first over the page (`RemoveQuestion`), naming the accounts lost and the machines left without
   one), `TicketsTab` (the tickets from today on by day of play, of one customer or
-  all, the choices on one bar; under it `TicketQuota`, what each account on a machine or with a
-  ticket listed used in the month booked for, leading to its customer's quota, with a read again
-  (`quotaRefresh.ts`, which reads the tickets again too: the read records their status); each day
-  with how many tickets hold their slot, are not sent and were cancelled; each account's tickets
-  of a day on a card (`ticketGroups`, the cancelled ones last), a ticket a row: the slot, the
-  court, the stamp only for a status other than registered, then past a perforation its sent
-  button (`useMarkSent`), or for a cancelled one, faded, a button that takes it off the list
-  (`useHideTicket`); those whose holder is not known name the machine, picked in `tickets.ts` without a request; a press opens
+  all, the choices on one bar; each day with how many tickets hold their slot, are not sent and
+  were cancelled; each account's tickets of a day on a card (`ticketGroups`, the cancelled ones
+  last), a ticket a row: the slot, the court, the stamp only for a status other than registered,
+  a yellow edge while not sent, and for a cancelled one, faded, past a perforation a button that
+  takes it off the list (`useHideTicket`); those whose holder is not known name the machine, picked in `tickets.ts` without a request; a press opens
   `TicketDialog` with the picture, which a plain download link saves under `photoFileName`; read
   again after `tickets_saved`. A ticket whose slot is still to come has a cancel button there:
   a question over the picture first (`TicketCancel`; for a ticket on no machine, why it cannot),
