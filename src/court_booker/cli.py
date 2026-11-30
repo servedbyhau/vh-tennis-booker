@@ -379,8 +379,14 @@ def warn_short_quota(
     when Windows notifications are on; a failure only logs.
     """
     left = next_short(quota, len(config.slots))
-    if left is None:
-        return
+    if left is not None:
+        tell_short_quota(config, quota, left, holder, instance)
+
+
+def tell_short_quota(
+    config: Config, quota: Quota, left: int, holder: Holder | None, instance: int | None
+) -> None:
+    """Tell the user the next run has ``left`` of ``quota``'s utility, fewer than its slots."""
     logger.warning(
         "The next run has %d of %s left for %d slot(s): choose another account",
         left,
@@ -545,6 +551,10 @@ def main(argv: list[str] | None = None) -> int:
         from court_booker import quota_command
 
         return quota_command.main(argv[1:])
+    if argv[:1] == ["evening"]:
+        from court_booker import quota_command
+
+        return quota_command.evening(argv[1:])
     if argv[:1] == ["time-sync"]:
         from court_booker import time_sync
 

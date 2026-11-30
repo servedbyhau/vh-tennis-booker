@@ -43,9 +43,10 @@ Last updated: 2026-11-30.
   Results and tickets on Zalo merged (#346-#348, the link a Setup step), the clock synced
   before each wake (#349), short reports (#350), the Setup down to four steps (#351, #352,
   #354), the window opened maximized (#353), quota reads record the tickets' status (#355), the
-  redesigned tickets page (#356); the installed app is at #356, not yet linked to a real bot.
-  Open: the tickets page without the quota line and the sent button on each row
-  (`feat/tickets-simpler`).
+  redesigned tickets page (#356), without the quota line and the rows' sent button (#357); the
+  installed app is at #357, not yet linked to a real bot. Open: the evening quota read at 21:05
+  (`feat/evening-quota-read`); next, the read at 05:46 dropped (it only logs), which needs a
+  real timed booking.
 - Tried on real machines: the ticket reading on three accounts, the account check and a forced change
   of account on one. Not yet: either after a real 06:00 booking, a change between two different
   accounts, a changed phone number, whose account a run is of.

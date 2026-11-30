@@ -7,6 +7,12 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Every evening at 21:05, five minutes after the app stops taking bookings, a second daily task
+  (`court-booker-evening`, set with the daily task) reads each machine's quota and tickets in
+  turn (`court-booker evening`), so a ticket cancelled during the day counts and shows
+  cancelled, and notifies when the next morning's run books more slots than are left. A read
+  when asked is now for the day the next run books, and a read at the start of a month also
+  reads the tickets still to play of the month before.
 - Each quota read (before and after the rounds, after a cancel, and when asked) records the
   status of the tickets it reads in the app, so one cancelled there by hand or by the
   management shows cancelled in the tickets list; `DELETE /api/tickets/{code}` takes a ticket
