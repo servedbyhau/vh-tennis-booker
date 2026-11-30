@@ -9,7 +9,6 @@ import {
   setupProblem,
   stepsDone,
 } from "./setupSteps";
-import { account, customer } from "./test/customers";
 import { settings } from "./test/settings";
 
 const READY: SetupReport = {
@@ -29,7 +28,6 @@ function facts(fields: Partial<SetupFacts> = {}, both = false): SetupFacts {
     timeSync: true,
     report: READY,
     machines: machinesOf(chosen, [0, 1]),
-    customers: [customer("c1", { accounts: [account("a1", { device: 0 })] })],
     zalo: true,
     ...fields,
   };
@@ -41,14 +39,13 @@ describe("stepsDone", () => {
       power: true,
       mumu: true,
       app: true,
-      accounts: true,
       zalo: true,
     });
   });
 
   it("asks only of the machines the runs book with", () => {
     const done = stepsDone(facts({}, true));
-    expect([done.app, done.accounts]).toEqual([false, false]);
+    expect(done.app).toBe(false);
     expect(appMissing(facts({}, true))).toEqual([1]);
   });
 
@@ -69,7 +66,6 @@ describe("stepsDone", () => {
         keepOn: undefined,
         timeSync: undefined,
         report: undefined,
-        customers: undefined,
         zalo: undefined,
       }),
     );

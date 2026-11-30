@@ -202,7 +202,7 @@ Management**. On the booking page:
   least: the others (each logged in to another account) book alongside the first once their
   switch in the Setup is on.
 
-The **Setup** page holds what a new PC needs once, in five steps from top to bottom, each
+The **Setup** page holds what a new PC needs once, in four steps from top to bottom, each
 checked by the app (a tick once done, and how many are; **Check again** reads them anew). It
 opens on the first step not done:
 
@@ -221,8 +221,7 @@ opens on the first step not done:
    installed on every MuMu instance once its signature is the app's own), then whether each
    machine has it. A machine that has been off since it was last checked is not known: its
    button opens it.
-4. **Accounts**: the machines that book without an account chosen.
-5. **Gửi về Zalo / Send to Zalo**: after each real run, the same short report as the
+4. **Gửi về Zalo / Send to Zalo**: after each real run, the same short report as the
    Windows notification (the day, the court, how many slots and which were booked, e.g. "✅ T3
    01/12 · S6 · 2/2" then "18:00–19:00, 19:00–20:00") and the picture of each ticket booked come
    to your Zalo, to forward to customers; the details are in Court Booker. It goes through a bot of your own, free, with only your Zalo account (no other
