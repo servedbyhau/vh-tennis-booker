@@ -35,16 +35,17 @@ def answer(found: keep_on.KeepOn) -> KeepOnState:
 
 @router.get("/keep-on", response_model=KeepOnState)
 def read_keep_on() -> KeepOnState:
-    """Read the power plan; ``on`` only while every plugged-in value keeps the PC on, so a
-    value changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run."""
+    """Read the power plan; ``on`` only while every plugged-in value it sets keeps the PC on,
+    so such a value changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run."""
     return answer(keep_on.state())
 
 
 @router.put("/keep-on", response_model=KeepOnState)
 def switch_keep_on(context: Context, switch: KeepOnSwitch) -> KeepOnState:
     """Keep the PC on while plugged in (no sleep, no hibernation, nothing on closing the lid,
-    the screen off after 5 minutes, Wi-Fi and USB at full power, wake timers allowed), or give
-    back the values it had before; the values on battery stay. Records ``settings_saved``.
+    Wi-Fi and USB at full power, wake timers allowed; with Modern Standby the screen stays on,
+    else its timeout is the user's), or give back the values it had before; the values on
+    battery stay. Records ``settings_saved``.
     503 ``power`` when ``powercfg`` fails."""
     saved = context.data.power_plan
     found = keep_on.switch_on(saved) if switch.on else keep_on.switch_off(saved)

@@ -207,8 +207,10 @@ The **Setup** page holds what a new PC needs once, in four steps from top to bot
 checked by the app (a tick once done, and how many are; **Check again** reads them anew). It
 opens on the first step not done:
 
-1. **Windows**: **Keep the PC on**: plugged in, no sleep, no hibernation, closing the lid does nothing, the
-   screen off after 5 minutes; off gives back the PC's own power settings. **Sync to standard
+1. **Windows**: **Keep the PC on**: plugged in, no sleep, no hibernation, closing the lid does
+   nothing; when the screen turns off stays yours to set (a dark screen stops nothing), but on a
+   PC with Modern Standby, where it would put the PC to sleep; off gives back the PC's own power
+   settings. **Sync to standard
    time** beside it: the Vinhomes app opens its bookings by the emulator's clock, which takes
    the PC clock when the emulator starts, so the PC clock is set to time.google.com a minute and
    half a minute before the wake time each morning. Switching it on or off needs administrator

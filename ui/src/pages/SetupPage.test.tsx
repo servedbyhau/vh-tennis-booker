@@ -132,7 +132,7 @@ describe("SetupPage steps", () => {
 
     await waitFor(() => expect(toggle).toBeChecked());
     expect(requestsTo(fetch, "PUT /api/keep-on")).toBe(1);
-    expect(power.getByText(/màn hình tắt sau 5 phút$/)).toBeVisible();
+    expect(power.getByText(/màn hình tắt theo cài đặt của bạn$/)).toBeVisible();
   });
 
   it("syncs the clock once Windows' question is answered", async () => {

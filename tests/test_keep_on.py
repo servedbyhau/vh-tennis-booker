@@ -70,7 +70,7 @@ def test_on_keeps_the_pc_on_plugged_in_and_allows_wake_timers(tmp_path, wake_tim
         "sleep": 0,
         "hibernate": 0,
         "lid": 0,
-        "screen": 300,
+        "screen": 600,  # the user's
         "wifi": 0,
         "usb": 0,
     }
@@ -105,7 +105,7 @@ def test_off_without_saved_values_gives_windows_defaults(tmp_path):
 
     keep_on.switch_off(tmp_path / "plan.json", plan.run, no_standby)
 
-    assert plan.values == FRESH
+    assert plan.values == {**FRESH, "screen": 0}  # the screen is left as it was
 
 
 def test_a_setting_the_pc_lacks_is_left_out(tmp_path):
@@ -113,7 +113,9 @@ def test_a_setting_the_pc_lacks_is_left_out(tmp_path):
 
     assert keep_on.switch_on(tmp_path / "plan.json", plan.run, no_standby).on is True
     assert "lid" not in plan.values
-    assert json.loads((tmp_path / "plan.json").read_text()).keys() == plan.values.keys()
+    assert json.loads((tmp_path / "plan.json").read_text()).keys() == plan.values.keys() - {
+        "screen"
+    }
 
 
 def test_a_value_changed_by_hand_shows_off(tmp_path):
@@ -124,6 +126,27 @@ def test_a_value_changed_by_hand_shows_off(tmp_path):
     assert keep_on.state(plan.run, no_standby).on is False
 
 
+@pytest.mark.parametrize("screen", [0, 60, 1800])
+def test_the_screen_timeout_is_the_users(tmp_path, screen):
+    plan = FakePlan()
+    keep_on.switch_on(tmp_path / "plan.json", plan.run, no_standby)
+
+    plan.values["screen"] = screen  # set by hand: the screen going dark stops nothing
+
+    assert keep_on.state(plan.run, no_standby).on is True
+    assert "screen" not in dict(plan.changes)
+
+
+def test_off_leaves_the_screen_an_earlier_version_set(tmp_path):
+    saved = tmp_path / "plan.json"
+    saved.write_text(json.dumps({**FRESH, "screen": 600}), encoding="utf-8")
+    plan = FakePlan({name: 0 for name in FRESH} | {"screen": 300})
+
+    keep_on.switch_off(saved, plan.run, no_standby)
+
+    assert plan.values == {**FRESH, "screen": 300}
+
+
 def test_with_modern_standby_the_screen_stays_on(tmp_path):
     plan = FakePlan()
 
@@ -132,6 +155,9 @@ def test_with_modern_standby_the_screen_stays_on(tmp_path):
     assert found.modern_standby is True
     assert found.on is True
     assert plan.values["screen"] == 0
+
+    plan.values["screen"] = 300  # standby five minutes after the screen goes dark
+    assert keep_on.state(plan.run, lambda: True).on is False
 
 
 def test_a_refused_change_is_an_error(tmp_path):

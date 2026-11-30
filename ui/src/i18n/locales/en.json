@@ -320,7 +320,7 @@
       "zalo": "Zalo notification",
       "keepOn": {
         "title": "Keep the PC on",
-        "on": "Plugged in: no sleep, no hibernation, closing the lid does nothing; the screen turns off after 5 minutes",
+        "on": "Plugged in: no sleep, no hibernation, closing the lid does nothing; the screen turns off as you set it",
         "standby": "Plugged in: no sleep, closing the lid does nothing; the screen stays on, as this PC sleeps when it turns off (close the lid to darken it)",
         "off": "The PC may sleep; the app wakes it every morning, and at 21:05 to read the quota"
       },

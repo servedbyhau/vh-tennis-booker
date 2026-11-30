@@ -353,12 +353,13 @@ Details live in the docstrings; this page says where things are and what must st
   keeps its time server. A change of `wake_at` leaves the task where it was.
 - `keep_on.py`: the PC kept on while plugged in, in the active power plan's plugged-in values
   (`powercfg /qh`, which shows the hidden ones too; a setting the PC lacks is left out): no
-  sleep, no hibernation, nothing on closing the lid, the screen off after 5 minutes (never with
-  Modern Standby, `GetPwrCapabilities`' `AoAc`, where a dark screen is standby), Wi-Fi power
-  saving and USB selective suspend off, and wake timers allowed. The values found first are
-  saved in the data folder (`power-plan.json`) and given back when switched off, else the
-  Balanced plan's; the values on battery stay. It is on only while every value is the one
-  wanted, so a value changed by hand shows it off.
+  sleep, no hibernation, nothing on closing the lid, Wi-Fi power saving and USB selective
+  suspend off, and wake timers allowed. The screen timeout is the user's (`settings`): a dark
+  screen stops nothing, but with Modern Standby (`GetPwrCapabilities`' `AoAc`), where a dark
+  screen is standby, so there the screen never turns off. The values found first are saved in
+  the data folder (`power-plan.json`) and given back when switched off, else the Balanced
+  plan's; the values on battery stay. It is on only while every value it sets is the one
+  wanted, so such a value changed by hand shows it off.
 
 ## Desktop window (`desktop/`)
 

@@ -2079,7 +2079,7 @@
           "setup"
         ],
         "summary": "Read Keep On",
-        "description": "Read the power plan; ``on`` only while every plugged-in value keeps the PC on, so a\nvalue changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run.",
+        "description": "Read the power plan; ``on`` only while every plugged-in value it sets keeps the PC on,\nso such a value changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run.",
         "operationId": "read_keep_on_api_keep_on_get",
         "responses": {
           "200": {
@@ -2119,7 +2119,7 @@
           "setup"
         ],
         "summary": "Switch Keep On",
-        "description": "Keep the PC on while plugged in (no sleep, no hibernation, nothing on closing the lid,\nthe screen off after 5 minutes, Wi-Fi and USB at full power, wake timers allowed), or give\nback the values it had before; the values on battery stay. Records ``settings_saved``.\n503 ``power`` when ``powercfg`` fails.",
+        "description": "Keep the PC on while plugged in (no sleep, no hibernation, nothing on closing the lid,\nWi-Fi and USB at full power, wake timers allowed; with Modern Standby the screen stays on,\nelse its timeout is the user's), or give back the values it had before; the values on\nbattery stay. Records ``settings_saved``.\n503 ``power`` when ``powercfg`` fails.",
         "operationId": "switch_keep_on_api_keep_on_put",
         "requestBody": {
           "content": {
