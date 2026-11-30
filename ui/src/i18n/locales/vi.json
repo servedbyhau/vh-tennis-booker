@@ -178,9 +178,6 @@
       "slot": "Khung giờ",
       "noneKept": "Không có vé nào khớp lựa chọn.",
       "unsentCount": "{{count}} chưa gửi",
-      "sentFor": "Đã gửi cho khách: {{row}}",
-      "sentButton": "Đã gửi",
-      "unsentButton": "Chưa gửi",
       "cancelledCount": "{{count}} đã huỷ",
       "remove": "Xoá",
       "removeFor": "Xoá khỏi danh sách: {{row}}",
@@ -188,10 +185,6 @@
       "near": {
         "today": "Hôm nay",
         "tomorrow": "Ngày mai"
-      },
-      "quota": {
-        "title": "Hạn mức tháng {{month}}",
-        "none": "chưa đọc"
       }
     },
     "quota": {

@@ -86,12 +86,12 @@ describe("Tickets list", () => {
     expect(await days()).toEqual([
       [
         "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi · 1 đã huỷ",
-        // The usual status left out, the customer named as several are; a cancelled ticket is
-        // taken off the list instead of sent.
-        "Căn AAnh An | 18:00–19:00Tennis S6Chưa gửi | 19:00–20:00Tennis S6ĐANG XỬ LÝChưa gửi" +
+        // The usual status left out, the customer named as several are; a cancelled ticket can
+        // be taken off the list.
+        "Căn AAnh An | 18:00–19:00Tennis S6 | 19:00–20:00Tennis S6ĐANG XỬ LÝ" +
           " | 08:00–09:00Tennis S6ĐÃ HỦYXoá",
       ],
-      ["Thứ Bảy 17/101 vé · 1 chưa gửi", "0900000044Chị Bình | 18:00–19:00Pickleball S9Chưa gửi"],
+      ["Thứ Bảy 17/101 vé · 1 chưa gửi", "0900000044Chị Bình | 18:00–19:00Pickleball S9"],
     ]);
   });
 
@@ -139,7 +139,7 @@ describe("Tickets list", () => {
 
     fireEvent.click(customers.getByRole("button", { name: "Không rõ khách" }));
     expect((await days()).map((day) => day.slice(1))).toEqual([
-      ["Máy 2 | 06:00–07:00Tennis S6Chưa gửi"], // the machine it was read on
+      ["Máy 2 | 06:00–07:00Tennis S6"], // the machine it was read on
     ]);
   });
 
@@ -226,8 +226,8 @@ describe("Tickets list", () => {
       "GET /api/tickets": reply(TICKETS),
     });
     expect(
-      await screen.findByRole("button", { name: "Sent to the customer: 18:00–19:00 · Tennis S6" }),
-    ).toHaveTextContent("Not sent");
+      await screen.findByRole("button", { name: "18:00–19:00 · Tennis S6 · not sent" }),
+    ).toBeInTheDocument();
     await i18n.changeLanguage("vi");
   });
 });
@@ -554,32 +554,18 @@ describe("Tickets views", () => {
     expect((await days()).flat().join(" ")).not.toContain("Pickleball");
   });
 
-  it("marks a ticket sent, or not, from its card", async () => {
-    const app = await openTab(
-      [ticket("1000002", AN), ticket("1000003", { slot: "19:00 - 20:00", sent_at: "x", ...AN })],
-      {
-        "PUT /api/tickets/1000002/sent": { status: 204, body: null },
-        "PUT /api/tickets/1000003/sent": { status: 204, body: null },
-      },
-    );
-    const first = await within(panel()).findByRole("button", {
-      name: "Đã gửi cho khách: 18:00–19:00 · Tennis S6",
-    });
-    const second = within(panel()).getByRole("button", {
-      name: "Đã gửi cho khách: 19:00–20:00 · Tennis S6",
-    });
-    expect([first, second].map((button) => button.getAttribute("aria-pressed"))).toEqual([
-      "false",
-      "true",
+  it("tells the tickets still to send, marked sent from their picture alone", async () => {
+    await openTab([
+      ticket("1000002", AN),
+      ticket("1000003", { slot: "19:00 - 20:00", sent_at: "x", ...AN }),
     ]);
-    expect(second).toHaveTextContent("Đã gửi");
+    await days();
 
-    fireEvent.click(first);
-    fireEvent.click(second);
-
-    await waitFor(() => expect(requestsTo(app.fetch, "PUT /api/tickets/1000002/sent")).toBe(1));
-    await waitFor(() => expect(requestsTo(app.fetch, "PUT /api/tickets/1000003/sent")).toBe(1));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // the picture stays shut
+    const rows = within(panel()).getAllByRole("listitem");
+    expect(rows.map((row) => within(row).getByRole("button").getAttribute("aria-label"))).toEqual([
+      "18:00–19:00 · Tennis S6 · chưa gửi",
+      "19:00–20:00 · Tennis S6",
+    ]);
   });
 
   it("marks a ticket sent from its picture", async () => {
@@ -596,7 +582,7 @@ describe("Tickets views", () => {
   });
 });
 
-describe("Quota beside the tickets", () => {
+describe("Tickets from the quota", () => {
   const read = (used: number) => ({
     utility: "Sân Tennis",
     sport: "tennis",
@@ -608,10 +594,7 @@ describe("Quota beside the tickets", () => {
   const CUSTOMERS = [
     customer("a1", {
       name: "Anh An",
-      accounts: [
-        account("b1", { label: "Căn A", device: 0, quota: [read(7)] }),
-        account("b2", { label: "Căn B", device: null, quota: [read(1)] }), // nothing listed
-      ],
+      accounts: [account("b1", { label: "Căn A", device: 0, quota: [read(7)] })],
     }),
     customer("a2", {
       name: "Chị Bình",
@@ -622,55 +605,6 @@ describe("Quota beside the tickets", () => {
     ticket("1000002", { ...AN, account_id: "b1" }),
     ticket("1000004", { play_date: "2026-10-17", ...BINH, account: "Căn C", account_id: "b3" }),
   ];
-
-  function quota() {
-    return within(within(panel()).getByRole("list", { name: "Hạn mức tháng 10/2026" }));
-  }
-
-  it("shows what each account on a machine or with a ticket used this month", async () => {
-    await openTab(LISTED, { "GET /api/customers": reply(CUSTOMERS) });
-    await within(panel()).findByRole("list", { name: "Hạn mức tháng 10/2026" });
-
-    expect(
-      quota()
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Căn A7/8", "Căn CFull"]);
-    expect(quota().getByRole("link", { name: "Căn C" })).toHaveAttribute(
-      "href",
-      `${paths.quota}?customer=a2`,
-    );
-    // Read again only on a machine.
-    expect(quota().getAllByRole("button")).toHaveLength(1);
-  });
-
-  it("shows the chosen customer's accounts alone", async () => {
-    await openTab(LISTED, { "GET /api/customers": reply(CUSTOMERS) });
-    await within(panel()).findByRole("list", { name: "Hạn mức tháng 10/2026" });
-
-    fireEvent.click(within(panel()).getByRole("button", { name: "Chị Bình" }));
-
-    expect(
-      quota()
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Căn CFull"]);
-  });
-
-  it("reads the tickets again once the quota is read again", async () => {
-    const RUNNING = { code: null, machine: 0, started_at: "2026-10-15T09:30:00", running: true };
-    const app = await openTab(LISTED, {
-      "GET /api/customers": reply(CUSTOMERS),
-      "POST /api/machines/0/quota": reply({ ...RUNNING, exit_code: null }, 202),
-      "GET /api/machines/quota": reply({ ...RUNNING, running: false, exit_code: 0 }),
-    });
-    await within(panel()).findByRole("list", { name: "Hạn mức tháng 10/2026" });
-
-    fireEvent.click(quota().getByRole("button", { name: "Đọc lại hạn mức trên Máy 1" }));
-
-    expect(await quota().findByText("Đã đọc lại hạn mức.", {}, { timeout: 4000 })).toBeVisible();
-    await waitFor(() => expect(requestsTo(app.fetch, "GET /api/tickets")).toBeGreaterThan(1));
-  });
 
   it("leads from a customer's quota to their tickets", async () => {
     renderApp(`${paths.quota}?customer=a2`, {

@@ -178,9 +178,6 @@
       "slot": "Slot",
       "noneKept": "No ticket matches the choices.",
       "unsentCount": "{{count}} not sent",
-      "sentFor": "Sent to the customer: {{row}}",
-      "sentButton": "Sent",
-      "unsentButton": "Not sent",
       "cancelledCount": "{{count}} cancelled",
       "remove": "Remove",
       "removeFor": "Remove from the list: {{row}}",
@@ -188,10 +185,6 @@
       "near": {
         "today": "Today",
         "tomorrow": "Tomorrow"
-      },
-      "quota": {
-        "title": "Quota {{month}}",
-        "none": "not read"
       }
     },
     "quota": {

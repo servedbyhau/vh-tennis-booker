@@ -11,9 +11,8 @@ uses [Semantic Versioning](https://semver.org/).
   status of the tickets it reads in the app, so one cancelled there by hand or by the
   management shows cancelled in the tickets list; `DELETE /api/tickets/{code}` takes a ticket
   off the list for good.
-- The tickets page shows each account's tickets of a day on a card, the slot large and the sent
-  button past a perforation, with what each account used of its quota this month above them (read
-  again from there, which also brings the tickets' status); a cancelled ticket shows faded with a
+- The tickets page shows each account's tickets of a day on a card, the slot large and a yellow
+  edge on those not sent yet (marked sent from the picture); a cancelled ticket shows faded with a
   button that takes it off the list, and the quota section links to a customer's tickets.
 - "Sync to standard time" in the Setup's first step sets the Windows clock to time.google.com a
   minute and half a minute before the wake time, waking the PC, so MuMu starts with the right
