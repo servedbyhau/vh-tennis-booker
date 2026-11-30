@@ -34,8 +34,8 @@ real: whether the bot may still write after a night or days without a message fr
 (error 422), and the free plan's monthly quota (3,000 messages and 50 people per bot by
 third-party pages). Then a release with the Setup page (installed since #344).
 
-Decided with the user on 2026-11-23: a run never changes the account by itself (a login at 05:46
-could cost the booking, a customer's phone may be logged out, two accounts may share an
+Decided with the user on 2026-11-23: a run never changes the account by itself (a login just
+before 06:00 could cost the booking, a customer's phone may be logged out, two accounts may share an
 apartment's quota); with one left and two slots, the app books the first and refuses the second.
 Sharing the bookings out over a customer's accounts belongs with the schedule.
 

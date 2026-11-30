@@ -44,9 +44,9 @@ Last updated: 2026-11-30.
   before each wake (#349), short reports (#350), the Setup down to four steps (#351, #352,
   #354), the window opened maximized (#353), quota reads record the tickets' status (#355), the
   redesigned tickets page (#356), without the quota line and the rows' sent button (#357); the
-  installed app is at #357, not yet linked to a real bot. Open: the evening quota read at 21:05
-  (`feat/evening-quota-read`); next, the read at 05:46 dropped (it only logs), which needs a
-  real timed booking.
+  installed app is at #357, not yet linked to a real bot; the evening quota read at 21:05
+  (#358). Open: the read at 05:46 dropped (`feat/no-quota-before-booking`; it only logged); the
+  user waived the real timed booking, so the next 06:00 runs are its test.
 - Tried on real machines: the ticket reading on three accounts, the account check and a forced change
   of account on one. Not yet: either after a real 06:00 booking, a change between two different
   accounts, a changed phone number, whose account a run is of.

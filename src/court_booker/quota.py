@@ -6,12 +6,12 @@ cancelled it: the resident, or the management the morning after a rainy day (pro
 tickets on 2026-11-23, ``docs/field-notes.md``). The bookings the app made are not counted
 here, as residents book and cancel by hand too: the history page is the one truth.
 
-Read while getting ready, after the tickets, and every evening at 21:05 on each machine
-(``court-booker evening``): no booking can be made from 21:00 to 06:00, so what the evening
-reads, the day's cancels included, is what the app checks at the next opening. Reading only
-reports: it never changes what a run books, and a failure only logs. The cards it reads go to
-the history too (``seen``), so a ticket cancelled in the app shows cancelled in the tickets
-list.
+Read after a run's tickets, and every evening at 21:05 on each machine (``court-booker
+evening``): no booking can be made from 21:00 to 06:00, so what the evening reads, the day's
+cancels included, is what the app checks at the next opening. Reading only reports: it never
+changes what a run books (the app's own quota notice stops the rounds), and a failure only
+logs. The cards it reads go to the history too (``seen``), so a ticket cancelled in the app
+shows cancelled in the tickets list.
 """
 
 from __future__ import annotations
@@ -41,15 +41,14 @@ DAY_LIMIT = 2
 """The app's quota of one utility, per month and per day of play."""
 QUOTA_SECONDS = 60.0
 """How long a read may take; a month took 5-9 s on each of three machines (2026-11-23)."""
-BEFORE = "before"
 AFTER = "after"
+"""Read after the run's tickets (:func:`court_booker.cli.read_tickets`)."""
 CANCEL = "cancel"
 """Read once a ticket was cancelled (:mod:`court_booker.cancel`)."""
 ASKED = "asked"
 """Read when the user asked for it (:mod:`court_booker.quota_command`)."""
 EVENING = "evening"
 """Read by the evening task, once the app takes no more bookings that day."""
-"""When a read was made: while getting ready, or after the tickets."""
 
 _PAGES = 25
 """Swipes at most: a month holds 18 cards at most, about three to a swipe."""
@@ -82,9 +81,9 @@ class Quota:
         """Return the slots the app still takes on the day of play."""
         return max(0, min(MONTH_LIMIT - self.used, DAY_LIMIT - self.day_used))
 
-    def event_data(self, moment: str, slots: int | None = None) -> dict[str, Any]:
-        """Return the fields of a :attr:`~EventKind.QUOTA_READ` event; ``slots`` the run wants."""
-        data: dict[str, Any] = {
+    def event_data(self, moment: str) -> dict[str, Any]:
+        """Return the fields of a :attr:`~EventKind.QUOTA_READ` event."""
+        return {
             "moment": moment,
             "utility": self.utility,
             "month": self.month,
@@ -95,9 +94,6 @@ class Quota:
             "day_limit": DAY_LIMIT,
             "left": self.left,
         }
-        if slots is not None:
-            data["slots"] = slots
-        return data
 
 
 def sport_of(utility: str) -> str | None:
@@ -260,15 +256,12 @@ def read_quotas(
     return found
 
 
-def describe(quota: Quota, slots: int | None = None) -> str:
+def describe(quota: Quota) -> str:
     """Return a log line that tells the quota read."""
-    text = (
+    return (
         f"Quota of {quota.utility}: {quota.used}/{MONTH_LIMIT} used in {quota.month},"
         f" {quota.day_used}/{DAY_LIMIT} on {quota.play_date}, {quota.left} slot(s) left"
     )
-    if slots is not None and slots > quota.left:
-        text += f", {slots} wanted: {slots - quota.left} short"
-    return text
 
 
 def read_quota(
@@ -276,7 +269,6 @@ def read_quota(
     play_date: date,
     moment: str,
     report: Reporter,
-    slots: int | None = None,
     *,
     utility: str | None = None,
     sport: str | None = None,
@@ -297,12 +289,8 @@ def read_quota(
         return None
     record(seen, tickets)
     quota = count(tickets, utility or booker.labels.utility, play_date)
-    shown = describe(quota, slots)
-    if slots is not None and slots > quota.left:
-        logger.warning("%s", shown)
-    else:
-        logger.info("%s", shown)
-    data = quota.event_data(moment, slots)
+    logger.info("%s", describe(quota))
+    data = quota.event_data(moment)
     if account_id is not None:
         data["account_id"] = account_id
     report(EventKind.QUOTA_READ, **data, sport=sport or booker.config.sport)

@@ -55,6 +55,9 @@ uses [Semantic Versioning](https://semver.org/).
   shown first (`/api/customers/file`).
 
 ### Removed
+- The quota read while getting ready (05:46): it changed nothing in the run (the app's own
+  quota notice stops the rounds), and the read at 21:05 the evening before gives the same count
+  with the day's cancels in.
 - The requests section and its routes (`/api/requests`); its table is dropped (schema 10). A
   machine's `days` stay a setting of the config file.
 - The machines section: what it showed is on the booking page, the quota section and the

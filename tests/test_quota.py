@@ -10,7 +10,7 @@ from court_booker.events import EventKind, MemorySink, Reporter
 from court_booker.flow import Booker
 from court_booker.quota import (
     AFTER,
-    BEFORE,
+    EVENING,
     Quota,
     count,
     first_booking_day,
@@ -101,11 +101,11 @@ def test_a_read_goes_back_to_the_tickets_still_to_play():
     assert read_since(date(2026, 12, 2)) == date(2026, 11, 27)
 
 
-def test_the_event_tells_what_is_left_and_what_the_run_wants():
+def test_the_event_tells_what_is_left():
     found = Quota(TENNIS, "2026-11", 7, "2026-11-26", 0)
 
-    assert found.event_data(BEFORE, 2) == {
-        "moment": "before",
+    assert found.event_data(EVENING) == {
+        "moment": "evening",
         "utility": TENNIS,
         "month": "2026-11",
         "used": 7,
@@ -114,10 +114,10 @@ def test_the_event_tells_what_is_left_and_what_the_run_wants():
         "day_used": 0,
         "day_limit": 2,
         "left": 1,
-        "slots": 2,
     }
-    assert "slots" not in found.event_data(AFTER)
-    assert quota.describe(found, 2).endswith("1 slot(s) left, 2 wanted: 1 short")
+    assert quota.describe(found) == (
+        "Quota of Sân Tennis: 7/8 used in 2026-11, 0/2 on 2026-11-26, 1 slot(s) left"
+    )
 
 
 class FakeHistory:
@@ -199,12 +199,12 @@ def test_the_quota_read_is_reported(monkeypatch):
     monkeypatch.setattr(quota, "read_back", lambda booker, reader, since: read(reader, since))
     sink = MemorySink()
 
-    found = quota.read_quota(history, date(2026, 11, 26), BEFORE, Reporter(sink), 2)
+    found = quota.read_quota(history, date(2026, 11, 26), AFTER, Reporter(sink))
 
     assert found == Quota(TENNIS, "2026-11", 1, "2026-11-26", 1)
     (event,) = sink.events
     assert event.kind is EventKind.QUOTA_READ
-    assert (event.data["left"], event.data["slots"]) == (1, 2)
+    assert (event.data["moment"], event.data["left"]) == ("after", 1)
 
 
 def test_every_utility_played_that_month_is_read_at_once(monkeypatch):
@@ -251,7 +251,7 @@ def test_the_cards_read_go_to_the_history(monkeypatch):
     monkeypatch.setattr(quota, "read_back", lambda booker, reader, since: read(reader, since))
     seen = []
 
-    quota.read_quota(history, date(2026, 11, 26), BEFORE, Reporter(), seen=seen.append)
+    quota.read_quota(history, date(2026, 11, 26), AFTER, Reporter(), seen=seen.append)
     quota.read_quotas(history, date(2026, 11, 26), quota.ASKED, Reporter(), seen=seen.append)
 
     assert [[(t.code, t.status) for t in cards] for cards in seen] == [
@@ -268,7 +268,7 @@ def test_a_failed_record_still_tells_the_quota(monkeypatch):
     def broken(tickets):
         raise OSError("disk full")
 
-    found = quota.read_quota(history, date(2026, 11, 26), BEFORE, Reporter(), seen=broken)
+    found = quota.read_quota(history, date(2026, 11, 26), AFTER, Reporter(), seen=broken)
 
     assert found is not None and found.used == 1
 

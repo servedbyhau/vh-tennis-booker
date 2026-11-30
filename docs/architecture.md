@@ -178,29 +178,28 @@ Details live in the docstrings; this page says where things are and what must st
   ("Opening: ...") and an `opening_measured` event hold the PC clock's and Android's offsets
   from NTP time, the first tap by NTP and by Android's clock, when the calendar opened and the
   attempt that opened it.
-- `quota.py`: what the account used of the quota of the utility it books, for the day of play
-  (today + 2): the tickets of that month of play, and of that day, all but cancelled ones
+- `quota.py`: what the account used of the quota of the utility it books, for a day of play
+  (the run's, or the next run's): the tickets of that month of play, and of that day, all but cancelled ones
   (`count`; 8 a month, 2 a day, field notes "Dialogs"). `read_back` swipes the history page
   (`scroll_page`) down to its first card booked before the month could be (the 1st minus 2
   days; `read_since` goes back further at the start of a month, to the bookings of the tickets
-  still to play), or to its end (a swipe that brought no card, then one more); neither within 25 swipes
-  and 60 s, and it tells nothing, as cards left unread would show more left than there is.
-  `run_booking` reads it once the app is ready (`check_quota`, 05:46), unless less than 5 min
-  are left before the start: from 21:00 to 06:00 nothing can be booked, so it is what the app
-  checks at 06:00. `cli.read_tickets` reads it again after the tickets, and the evening task
-  every machine at 21:05 (`quota_command.evening`), the day's cancels in. Each read is a
-  `quota_read` event (`moment` before, after, evening, cancel or asked, the run's `sport`, what is used, what is left,
-  and before the rounds the slots wanted) and a log line, a warning when the slots wanted are more
-  than what is left. The cards each read swipes past go to the history (`seen`,
+  still to play), or to its end (a swipe that brought no card, then one more); neither within
+  25 swipes and 60 s, and it tells nothing, as cards left unread would show more left than there
+  is. `cli.read_tickets` reads it after the tickets, and the evening task every machine at 21:05
+  (`quota_command.evening`), the day's cancels in: from 21:00 to 06:00 nothing can be booked,
+  so that is what the app checks at the next opening. Nothing is read before the rounds: the
+  app's own quota notice stops them (`QuotaFullError`). Each read is a `quota_read` event
+  (`moment` after, evening, cancel or asked; the run's `sport`, what is used, what is left) and a
+  log line; events of older runs may also hold `moment` before and the slots wanted, from a read
+  at 05:46 dropped since. The cards each read swipes past go to the history (`seen`,
   `History.seen_on`): a ticket cancelled in the app by hand, or by the management after rain,
-  shows cancelled in the tickets list from the next read on. It only reports: a failure logs, then the home screen is checked as while
-  waiting (`check_home`, repaired until the deadline), and the rounds are the same. After the
-  tickets, `next_short` tells whether the next day's run has fewer left in the month than its
+  shows cancelled in the tickets list from the next read on. It only reports: a failure logs.
+  After the tickets, `next_short` tells whether the next day's run has fewer left in the month than its
   slots (no booking can be made yet for its day; another month's quota is whole), and
   `cli.warn_short_quota` says so in the log and a Windows notification
   (`notify.format_quota_warning`, when notifications are on), naming whose account it is: the
   user has the day to choose another. A run never changes the account by itself (logging in to
-  another one at 05:46 could cost the booking, and may log the customer's phone out).
+  another one just before 06:00 could cost the booking, and may log the customer's phone out).
 - `customer_file.py`: the customers as an Excel file (openpyxl, imported by the backend only),
   an account a row; `plan_import` tells what a file read back changes (a customer by name, an
   account by phone number, a 9-digit number given back its 0, each row left out with a code),
