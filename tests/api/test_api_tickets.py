@@ -50,6 +50,7 @@ def test_a_ticket_comes_with_what_the_app_showed(client, context, save):
             "code": "1234567",
             "device": 1,
             "customer": None,
+            "account_id": None,
             "account": None,
             "court": "S6 - Sân tennis",
             "play_date": "2026-10-03",
@@ -79,6 +80,22 @@ def test_a_ticket_is_marked_sent_and_stays_so_when_read_again(client, save):
     assert listed["status_text"] == "Đã sử dụng"
     assert unmarked.status_code == 204
     assert client.get("/api/tickets").json()[0]["sent_at"] is None
+
+
+def test_a_ticket_taken_off_the_list_stays_off_when_read_again(client, save):
+    save(1, ticket("11", status="Đã huỷ"), ticket("22"))
+
+    answer = client.delete("/api/tickets/11")
+    save(1, ticket("11", status="Đã huỷ"))  # a later read sees it again
+
+    assert answer.status_code == 204
+    assert [item["code"] for item in client.get("/api/tickets").json()] == ["22"]
+
+
+def test_an_unknown_ticket_is_not_taken_off(client):
+    answer = client.delete("/api/tickets/7654321")
+
+    assert (answer.status_code, answer.json()["error"]) == (404, "not_found")
 
 
 def test_an_unknown_ticket_is_not_marked(client):

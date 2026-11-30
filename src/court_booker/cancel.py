@@ -184,6 +184,7 @@ def main(argv: list[str]) -> int:
                 utility=ticket.utility,
                 sport=sport_of(ticket.utility),
                 account_id=account_of(history),
+                seen=None if history is None else history.seen_on(config.mumu_index),
             )
         except DeviceNotRespondingError:
             raise

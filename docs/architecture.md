@@ -185,7 +185,9 @@ Details live in the docstrings; this page says where things are and what must st
   checks at 06:00. `cli.read_tickets` reads it again after the tickets. Each read is a
   `quota_read` event (`moment` before or after, the run's `sport`, what is used, what is left,
   and before the rounds the slots wanted) and a log line, a warning when the slots wanted are more
-  than what is left. It only reports: a failure logs, then the home screen is checked as while
+  than what is left. The cards each read swipes past go to the history (`seen`,
+  `History.seen_on`): a ticket cancelled in the app by hand, or by the management after rain,
+  shows cancelled in the tickets list from the next read on. It only reports: a failure logs, then the home screen is checked as while
   waiting (`check_home`, repaired until the deadline), and the rounds are the same. After the
   tickets, `next_short` tells whether the next day's run has fewer left in the month than its
   slots (no booking can be made yet for its day; another month's quota is whole), and
@@ -416,7 +418,8 @@ values 422 `invalid_request`.
 | `GET`/`PUT /api/schedule` | The task: state and times; switching on needs none and allows wake timers. Never switch it on from a development backend: the task would run the development Python |
 | `POST /api/runs/dry-run` | Starts a dry run in its own process (refused in the quiet time, before the start time and from 21:00 when the app is closed, or while a run holds the lock) |
 | `POST /api/runs/now` | Books for real in its own process, as by hand (`manual`): with `--at` the start time before it, at once from it; refused before the wake time and from 21:00 (`lock.check_booking_hours`), and as a dry run while something runs |
-| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs last read them (`history_read.list_tickets`), with whose account each is of and the machine that can cancel it now (`machine`: the one its account is attached to, the one that read it when no chosen account did, empty when its account is on no machine), and a ticket's picture from the data folder's `tickets`, by its code alone |
+| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`, without those taken off the list), with whose account each is of (`account_id` as the customers list it) and the machine that can cancel it now (`machine`: the one its account is attached to, the one that read it when no chosen account did, empty when its account is on no machine), and a ticket's picture from the data folder's `tickets`, by its code alone |
+| `DELETE /api/tickets/{code}` | Take the ticket off the list for good (`hidden_at`, schema 12; a later read keeps it off); it stays as it is in the app |
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
 | `POST /api/tickets/{code}/cancel`, `GET /api/tickets/cancel` | Start `court-booker cancel` for the ticket on its `machine` (refused for a ticket cancelled already, 409 `ticket_cancelled`, or on no machine, 409 `no_machine`), and how the one started last goes (`running`, its `exit_code`) |
 | `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused as a task is (no process of its own), 503 `device` without MuMuManager |

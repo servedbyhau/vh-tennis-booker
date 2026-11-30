@@ -238,6 +238,34 @@ def test_every_utility_played_that_month_is_read_at_once(monkeypatch):
     ]
 
 
+def test_the_cards_read_go_to_the_history(monkeypatch):
+    history = FakeHistory([page(card("9", "2026-11-26", "2026-11-24", "Đã huỷ"))])
+    monkeypatch.setattr(quota, "TicketReader", lambda booker, folder, deadline: history)
+    monkeypatch.setattr(quota, "read_back", lambda booker, reader, since: read(reader, since))
+    seen = []
+
+    quota.read_quota(history, date(2026, 11, 26), BEFORE, Reporter(), seen=seen.append)
+    quota.read_quotas(history, date(2026, 11, 26), quota.ASKED, Reporter(), seen=seen.append)
+
+    assert [[(t.code, t.status) for t in cards] for cards in seen] == [
+        [("0000009", "cancelled")],
+        [("0000009", "cancelled")],
+    ]
+
+
+def test_a_failed_record_still_tells_the_quota(monkeypatch):
+    history = FakeHistory([page(card("9", "2026-11-26", "2026-11-24"))])
+    monkeypatch.setattr(quota, "TicketReader", lambda booker, folder, deadline: history)
+    monkeypatch.setattr(quota, "read_back", lambda booker, reader, since: read(reader, since))
+
+    def broken(tickets):
+        raise OSError("disk full")
+
+    found = quota.read_quota(history, date(2026, 11, 26), BEFORE, Reporter(), seen=broken)
+
+    assert found is not None and found.used == 1
+
+
 def test_a_page_not_read_far_enough_tells_no_utility(monkeypatch):
     history = FakeHistory([page(card("9", "2026-11-26", "2026-11-24"))])
     monkeypatch.setattr(quota, "TicketReader", lambda booker, folder, deadline: history)

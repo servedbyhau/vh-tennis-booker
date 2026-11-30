@@ -184,6 +184,10 @@ MIGRATIONS = (
     DROP TABLE prices;
     DROP TABLE money_settings;
     """,
+    # 12: when the user took the ticket off the list (a cancelled one); a read keeps it off.
+    """
+    ALTER TABLE tickets ADD COLUMN hidden_at TEXT;
+    """,
 )
 """Schema changes in order; ``PRAGMA user_version`` counts the ones applied."""
 
@@ -439,6 +443,14 @@ class History:
                 rows,
             )
         )
+
+    def seen_on(self, device: int) -> Callable[[Sequence[Ticket]], None]:
+        """Return what records the cards a read of MuMu instance ``device``'s history page saw.
+
+        A quota read sees each ticket of the month in the app, its status changed by hand or by
+        the management (cancelled) too; recorded, the tickets list shows it as the app does.
+        """
+        return lambda tickets: self.save_tickets(device, tickets, {}, datetime.now())
 
     def hold(self) -> None:
         """Keep every write in memory until :meth:`release`.

@@ -315,7 +315,9 @@ def read_tickets(
             report(EventKind.TICKETS_SAVED, tickets=len(found.tickets), photos=len(found.photos))
         send_ticket_pictures(booker.config, found.tickets, found.photos, folder)
     try:
-        quota = read_quota(booker, play_date, AFTER, report)
+        quota = read_quota(
+            booker, play_date, AFTER, report, seen=history.seen_on(booker.config.mumu_index)
+        )
     except DeviceNotRespondingError:
         raise
     except Exception as exc:  # the tickets are saved: this only logs
@@ -670,6 +672,7 @@ def main(argv: list[str] | None = None) -> int:
                     screens=None if log_dir is None else log_dir / "screens",
                     on_booker=bookers.append,
                     on_race=None if history is None else history.hold,
+                    quota_seen=None if history is None else history.seen_on(config.mumu_index),
                 )
         code = EXIT_OK if all(result.ok for result in results) else EXIT_ROUND_FAILED
     except KeyboardInterrupt:

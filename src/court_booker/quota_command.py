@@ -2,7 +2,8 @@
 
 The machine's app reads its history page once, back to the month of the next day it books
 (today + 2), and each utility the account plays that month is reported, as a run reads it
-(:func:`court_booker.quota.read_quotas`). It is a task on the machine's app
+(:func:`court_booker.quota.read_quotas`); the tickets it saw take their status in the history.
+It is a task on the machine's app
 (:mod:`court_booker.machine_task`), as a cancel is: refused around the scheduled run and while
 a run uses the machine.
 """
@@ -29,7 +30,8 @@ def main(argv: list[str]) -> int:
 
     def work(booker: Booker, config: Config, history: History | None, report: Reporter) -> int:
         play_date = date.today() + timedelta(days=DAYS_AHEAD)
-        read = read_quotas(booker, play_date, ASKED, report, account_of(history))
+        seen = None if history is None else history.seen_on(config.mumu_index)
+        read = read_quotas(booker, play_date, ASKED, report, account_of(history), seen)
         if read is None:
             raise NavigationError("The history page was not read back far enough")
         return 0

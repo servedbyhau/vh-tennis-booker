@@ -1,5 +1,6 @@
-"""Ticket routes: the accounts' tickets as the runs last read them, their pictures, and the
-cancel of one in the app (``court-booker cancel``, in its own process)."""
+"""Ticket routes: the accounts' tickets as the runs and quota reads last read them, their
+pictures, the cancel of one in the app (``court-booker cancel``, in its own process), and taking
+one off the list."""
 
 # No `from __future__ import annotations`: FastAPI and Pydantic read the annotations at run
 # time, where Python 3.9 has no `X | None`, so `Optional` is used instead.
@@ -39,6 +40,8 @@ class Ticket(BaseModel):
     """The MuMu instance whose account holds it."""
     customer: Optional[str]
     """Whose account holds it; empty if no run that read it had a chosen one."""
+    account_id: Optional[str]
+    """The id of that account, as the customers list it; empty as ``customer`` is."""
     account: Optional[str]
     """The account's name, else its phone number with the middle hidden."""
     court: str
@@ -50,7 +53,8 @@ class Ticket(BaseModel):
     created_at: Optional[str]
     """When it was booked, to the minute."""
     seen_at: str
-    """When a run last read it: a status changed in the app since is not known."""
+    """When a run or a quota read last read it: a status changed in the app since is not
+    known."""
     has_photo: bool
     sport: Optional[str]
     """The sport of its utility (``tennis``, ``pickleball``...), empty for one not known here."""
@@ -161,6 +165,19 @@ class SentMark(BaseModel):
     """Whether a ticket's picture was sent to its customer."""
 
     sent: bool
+
+
+@router.delete("/tickets/{code}", status_code=204, response_class=Response)
+def hide_ticket(context: Context, code: Code) -> Response:
+    """Take the ticket off the list for good, a cancelled one mostly; 404 for one not recorded.
+
+    It stays as it is in the app: a ticket to cancel there is cancelled first.
+    """
+    at = datetime.now().isoformat(timespec="seconds")
+    with contextlib.closing(connect(context.data.database)) as db:
+        if not history_read.hide_ticket(db, code, at):
+            raise NotFoundError(f"No ticket {code}")
+    return Response(status_code=204)
 
 
 @router.put("/tickets/{code}/sent", status_code=204, response_class=Response)

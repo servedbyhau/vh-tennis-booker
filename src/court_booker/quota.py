@@ -8,7 +8,8 @@ here, as residents book and cancel by hand too: the history page is the one trut
 
 Read while getting ready (no booking can be made from 21:00 to 06:00, so what it reads then is
 what the app checks at the opening) and again after the tickets. Reading only reports: it
-never changes what a run books, and a failure only logs.
+never changes what a run books, and a failure only logs. The cards it reads go to the history
+too (``seen``), so a ticket cancelled in the app shows cancelled in the tickets list.
 """
 
 from __future__ import annotations
@@ -29,6 +30,9 @@ from court_booker.screen import Screen
 from court_booker.tickets import CANCELLED, Ticket, TicketReader, cards
 
 logger = logging.getLogger(__name__)
+
+Seen = Callable[[Sequence[Ticket]], None]
+"""What records the cards a read saw (:meth:`court_booker.history.History.seen_on`)."""
 
 MONTH_LIMIT = 8
 DAY_LIMIT = 2
@@ -192,22 +196,35 @@ def settled_page(
         before = places
 
 
+def record(seen: Seen | None, tickets: Sequence[Ticket]) -> None:
+    """Give ``seen`` the cards a read saw; a failure only logs, as the quota is read."""
+    if seen is None:
+        return
+    try:
+        seen(tickets)
+    except Exception:  # reporting never costs anything
+        logger.warning("Tickets read with the quota not recorded", exc_info=True)
+
+
 def read_quotas(
     booker: Booker,
     play_date: date,
     moment: str,
     report: Reporter,
     account_id: str | None = None,
+    seen: Seen | None = None,
 ) -> list[Quota] | None:
     """Read the quota for ``play_date`` of every utility the account plays, in one read.
 
     That is the config's utility and each other one with a ticket in that month of play; each
-    is reported as :func:`read_quota` does. ``None`` when the page was not read far enough.
+    is reported as :func:`read_quota` does, and the cards go to ``seen``. ``None`` when the
+    page was not read far enough.
     """
     reader = TicketReader(booker, Path(), time.monotonic() + QUOTA_SECONDS)
     tickets = read_back(booker, reader, first_booking_day(play_date))
     if tickets is None:
         return None
+    record(seen, tickets)
     month = play_date.isoformat()[:7]
     utilities = [booker.labels.utility]
     for ticket in tickets:
@@ -249,18 +266,21 @@ def read_quota(
     utility: str | None = None,
     sport: str | None = None,
     account_id: str | None = None,
+    seen: Seen | None = None,
 ) -> Quota | None:
     """Read what the account used of the quota for ``play_date`` and report it.
 
     Starts from any screen and leaves the history page shown, within :data:`QUOTA_SECONDS`.
     ``None`` when the page was not read far enough. Raises what the device raises.
     ``utility`` and ``sport`` are those of the config unless given; ``account_id`` goes into
-    the event for a reading without a run, which knows whose account it is of.
+    the event for a reading without a run, which knows whose account it is of. The cards
+    read go to ``seen``.
     """
     reader = TicketReader(booker, Path(), time.monotonic() + QUOTA_SECONDS)
     tickets = read_back(booker, reader, first_booking_day(play_date))
     if tickets is None:
         return None
+    record(seen, tickets)
     quota = count(tickets, utility or booker.labels.utility, play_date)
     shown = describe(quota, slots)
     if slots is not None and slots > quota.left:
