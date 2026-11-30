@@ -8,3 +8,15 @@
   gap: var(--space-3);
   padding: var(--space-6) var(--space-7);
 }
+
+/* The customer's tickets, at the end of the month's head. */
+.tickets {
+  margin-left: auto;
+  color: var(--color-stamp);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+
+.tickets:hover {
+  color: var(--color-stamp-strong);
+}

@@ -28,6 +28,9 @@ export function sportName(t: TFunction, sport: string | null | undefined, utilit
   return sport !== null && sport !== undefined && isSport(sport) ? t(`sports.${sport}`) : utility;
 }
 
+/** An account is marked once it has this few bookings left of a sport in the month, or none. */
+export const FEW_LEFT = 1;
+
 /** Return the bookings a read leaves in its month. */
 export function leftOf(reading: QuotaReading): number {
   return Math.max(0, reading.month_limit - reading.used);

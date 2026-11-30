@@ -5,6 +5,7 @@ import {
   photoUrl,
   ticketCustomers,
   ticketDays,
+  ticketGroups,
   ticketsToUse,
   UNKNOWN,
 } from "./tickets";
@@ -19,9 +20,25 @@ const TICKETS = [
 ];
 
 describe("ticketsToUse", () => {
-  it("keeps the tickets to play, today's too, and no cancelled one", () => {
+  it("keeps the tickets to play, today's too, the cancelled ones as well", () => {
     const codes = ticketsToUse(TICKETS, "2026-10-15").map(({ code }) => code);
-    expect(codes).toEqual(["5", "4", "3", "1"]);
+    expect(codes).toEqual(["5", "4", "3", "2", "1"]);
+  });
+});
+
+describe("ticketGroups", () => {
+  it("groups a day's tickets by account, the first slot's first, the cancelled ones last", () => {
+    const groups = ticketGroups([
+      ticket("1", { slot: "17:00 - 18:00", account_id: "b", status: "cancelled" }),
+      ticket("2", { slot: "18:00 - 19:00", account_id: "a" }),
+      ticket("3", { slot: "19:00 - 20:00", account_id: "b" }),
+      ticket("4", { slot: "19:00 - 20:00", device: 2 }), // no account known: its machine
+    ]);
+    expect(groups.map(({ key, tickets }) => [key, tickets.map(({ code }) => code)])).toEqual([
+      ["b", ["3", "1"]],
+      ["a", ["2"]],
+      ["device 2", ["4"]],
+    ]);
   });
 });
 

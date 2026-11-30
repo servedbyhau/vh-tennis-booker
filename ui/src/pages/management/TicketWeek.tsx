@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Ticket } from "../../api/types";
 import { localToday } from "../../format";
-import { ticketCustomer } from "../../tickets";
+import { holdsSlot, ticketCustomer } from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { addDays } from "./board";
 import styles from "./TicketsTab.module.css";
@@ -14,9 +14,19 @@ interface TicketWeekProps {
   onOpen: (code: string) => void;
 }
 
+/** The words and the mark of a ticket in the week: cancelled, not sent yet, or sent. */
+function cellOf(ticket: Ticket) {
+  if (!holdsSlot(ticket)) {
+    return { title: "pages.tickets.status.cancelled", mark: styles.cellCancelled } as const;
+  }
+  return ticket.sent_at === null
+    ? ({ title: "pages.tickets.unsent", mark: styles.cellUnsent } as const)
+    : ({ title: "pages.tickets.sentMark", mark: "" } as const);
+}
+
 /**
  * The tickets of this week in a grid: a column a day, a row a slot, each ticket a button that
- * opens its picture; a ticket not yet sent to its customer is marked.
+ * opens its picture; a ticket not yet sent to its customer is marked, a cancelled one faded.
  */
 export function TicketWeek({ tickets, onOpen }: TicketWeekProps) {
   const { t } = useTranslation();
@@ -51,26 +61,23 @@ export function TicketWeek({ tickets, onOpen }: TicketWeekProps) {
               <td key={day}>
                 {tickets
                   .filter((ticket) => ticket.play_date === day && ticket.slot === slot)
-                  .map((ticket) => (
-                    <button
-                      key={ticket.code}
-                      type="button"
-                      className={
-                        ticket.sent_at === null
-                          ? `${styles.cell} ${styles.cellUnsent}`
-                          : styles.cell
-                      }
-                      title={t(
-                        ticket.sent_at === null ? "pages.tickets.unsent" : "pages.tickets.sentMark",
-                      )}
-                      onClick={() => onOpen(ticket.code)}
-                    >
-                      <span className={styles.cellCourt}>{f.court(ticket.court)}</span>
-                      <span className={styles.cellWho}>
-                        {ticketCustomer(ticket) || t("pages.tickets.unknown")}
-                      </span>
-                    </button>
-                  ))}
+                  .map((ticket) => {
+                    const cell = cellOf(ticket);
+                    return (
+                      <button
+                        key={ticket.code}
+                        type="button"
+                        className={`${styles.cell} ${cell.mark}`}
+                        title={t(cell.title)}
+                        onClick={() => onOpen(ticket.code)}
+                      >
+                        <span className={styles.cellCourt}>{f.court(ticket.court)}</span>
+                        <span className={styles.cellWho}>
+                          {ticketCustomer(ticket) || t("pages.tickets.unknown")}
+                        </span>
+                      </button>
+                    );
+                  })}
               </td>
             ))}
           </tr>

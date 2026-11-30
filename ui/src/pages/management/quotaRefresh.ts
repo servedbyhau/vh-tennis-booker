@@ -10,7 +10,8 @@ const QUOTA_FAILURES = ["1", "2", "3", "4", "5"] as const;
 
 /**
  * The quota read again of the account on machine `device` (none without a machine): how the one
- * started from here goes and how it ended, read every 2 s; the customers are read again once over.
+ * started from here goes and how it ended, read every 2 s; the customers and the tickets are read
+ * again once over.
  */
 export function useQuotaRefresh(device: number | null) {
   const { t } = useTranslation();
@@ -25,6 +26,8 @@ export function useQuotaRefresh(device: number | null) {
     if (ended) {
       void cache.invalidateQueries({ queryKey: queryKeys.customers });
       void cache.invalidateQueries({ queryKey: queryKeys.overview });
+      // The read records the tickets' status in the app: one cancelled there shows so.
+      void cache.invalidateQueries({ queryKey: queryKeys.tickets });
     }
   }, [ended, cache]);
 

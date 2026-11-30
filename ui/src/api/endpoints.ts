@@ -85,6 +85,13 @@ export function markSent({ code, sent }: { code: string; sent: boolean }): Promi
   ).then(() => undefined);
 }
 
+/** Take ticket `code` off the list for good; the app keeps it as it is. */
+export function hideTicket(code: string): Promise<void> {
+  return call(client.DELETE("/api/tickets/{code}", { params: { path: { code } } })).then(
+    () => undefined,
+  );
+}
+
 /** Cancel ticket `code` in the app of the machine its account is on; it takes about a minute. */
 export function cancelTicket(code: string): Promise<CancelState> {
   return call(client.POST("/api/tickets/{code}/cancel", { params: { path: { code } } }));

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useCustomers } from "../../api/queries";
 import type { Customer, CustomerAccount, QuotaReading } from "../../api/types";
 import { IconButton } from "../../components/IconButton";
@@ -8,7 +8,8 @@ import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
 import { EmptyState } from "../../components/States";
 import { useMachines } from "../../machines";
-import { leftOf, sportName, useBookingMonth } from "../../quota";
+import { paths } from "../../paths";
+import { FEW_LEFT, leftOf, sportName, useBookingMonth } from "../../quota";
 import { useFormat } from "../../useFormat";
 import styles from "./Board.module.css";
 import layout from "./CustomersTab.module.css";
@@ -16,9 +17,7 @@ import { CustomerList } from "./CustomerList";
 import { customerFound } from "./customerSearch";
 import { useQuotaRefresh } from "./quotaRefresh";
 import own from "./QuotaTab.module.css";
-
-/** A customer is marked once an account has this few bookings left of a sport, or none. */
-const FEW_LEFT = 1;
+import { useManagement } from "./state";
 
 /** A sport's column: its key, the sport when known, else the app's words of its utility. */
 interface Column {
@@ -137,9 +136,13 @@ interface TableProps {
   onMonth: (month: string) => void;
 }
 
-/** The table of a customer's accounts and sports in one month, with the months to choose from. */
+/**
+ * The table of a customer's accounts and sports in one month, with the months to choose from and
+ * a link to the customer's tickets, which are what the quota counts.
+ */
 function Table({ customer, month, months, onMonth }: TableProps) {
   const { t } = useTranslation();
+  const { onCustomer } = useManagement();
   const columns = columnsOf(customer.accounts, month);
   return (
     <section aria-label={customer.name} className={own.body}>
@@ -162,6 +165,9 @@ function Table({ customer, month, months, onMonth }: TableProps) {
             ))}
           </span>
         )}
+        <Link to={paths.tickets} className={own.tickets} onClick={() => onCustomer(customer.name)}>
+          {t("pages.quota.tickets")}
+        </Link>
       </div>
       {customer.accounts.length === 0 ? (
         <p className={styles.muted}>{t("pages.customers.noAccounts")}</p>
