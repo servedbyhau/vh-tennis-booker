@@ -30,7 +30,7 @@ def quota(monkeypatch):
     """Note each read of the quota in the booker's events instead of reading the app."""
     failure = []
 
-    def read_quota(booker, play_date, moment, report, slots=None):
+    def read_quota(booker, play_date, moment, report, slots=None, seen=None):
         booker.events.append(("quota", play_date, moment, slots))
         if failure:
             raise failure[0]

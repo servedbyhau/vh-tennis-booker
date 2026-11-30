@@ -234,10 +234,11 @@ def list_tickets(
 ) -> list[dict[str, Any]]:
     """Return every machine's tickets, the latest day of play first, by slot within a day.
 
-    ``since`` (``YYYY-MM-DD``) keeps the tickets played that day or later.
+    ``since`` (``YYYY-MM-DD``) keeps the tickets played that day or later; one the user took
+    off the list (:func:`hide_ticket`) is left out.
     """
     rows = db.execute(
-        f"SELECT {_TICKET_COLUMNS} FROM tickets WHERE play_date >= ?"
+        f"SELECT {_TICKET_COLUMNS} FROM tickets WHERE play_date >= ? AND hidden_at IS NULL"
         " ORDER BY play_date DESC, slot, device, code LIMIT ?",
         (since or "", limit),
     )
@@ -257,6 +258,18 @@ def mark_sent(db: sqlite3.Connection, code: str, at: str | None) -> bool:
     """
     with db:
         cursor = db.execute("UPDATE tickets SET sent_at = ? WHERE code = ?", (at, code))
+    return cursor.rowcount > 0
+
+
+def hide_ticket(db: sqlite3.Connection, code: str, at: str) -> bool:
+    """Take ticket ``code`` off the list at ``at``; the app still has it as it was.
+
+    A later read of the app keeps it off. Returns whether the ticket is recorded.
+    """
+    with db:
+        cursor = db.execute(
+            "UPDATE tickets SET hidden_at = COALESCE(hidden_at, ?) WHERE code = ?", (at, code)
+        )
     return cursor.rowcount > 0
 
 

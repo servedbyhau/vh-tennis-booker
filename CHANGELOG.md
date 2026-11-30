@@ -7,6 +7,10 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Each quota read (before and after the rounds, after a cancel, and when asked) records the
+  status of the tickets it reads in the app, so one cancelled there by hand or by the
+  management shows cancelled in the tickets list; `DELETE /api/tickets/{code}` takes a ticket
+  off the list for good.
 - "Sync to standard time" in the Setup's first step sets the Windows clock to time.google.com a
   minute and half a minute before the wake time, waking the PC, so MuMu starts with the right
   time and the app opens at 06:00 sharp; Windows asks for administrator rights once

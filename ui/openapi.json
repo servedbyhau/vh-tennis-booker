@@ -617,6 +617,53 @@
         }
       }
     },
+    "/api/tickets/{code}": {
+      "delete": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Hide Ticket",
+        "description": "Take the ticket off the list for good, a cancelled one mostly; 404 for one not recorded.\n\nIt stays as it is in the app: a ticket to cancel there is cancelled first.",
+        "operationId": "hide_ticket_api_tickets__code__delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,20}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tickets/{code}/sent": {
       "put": {
         "tags": [
@@ -4535,6 +4582,17 @@
             ],
             "title": "Customer"
           },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "account": {
             "anyOf": [
               {
@@ -4630,6 +4688,7 @@
           "code",
           "device",
           "customer",
+          "account_id",
           "account",
           "court",
           "play_date",

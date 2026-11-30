@@ -51,7 +51,7 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(machine_task, "_mumu_off", lambda config: False)
     reads = []
 
-    def read_quotas(booker, play_date, moment, report, account_id=None):
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
         reads.append((play_date, moment, account_id))
         return run.found
 

@@ -22,7 +22,7 @@ from court_booker.errors import (
 from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker, log_screen
 from court_booker.opening import DeviceClock, Opening, OpeningWatch, read_device_clock
-from court_booker.quota import BEFORE, read_quota
+from court_booker.quota import BEFORE, Seen, read_quota
 from court_booker.ready import Supervisor, setup_deadline
 
 logger = logging.getLogger(__name__)
@@ -121,6 +121,7 @@ def run_booking(
     supervisor: Supervisor | None = None,
     on_booker: Callable[[Booker], None] | None = None,
     on_race: Callable[[], None] | None = None,
+    quota_seen: Seen | None = None,
 ) -> list[RoundResult]:
     """Get ready, wait for ``start`` if given, then book every configured slot.
 
@@ -144,7 +145,7 @@ def run_booking(
     the app after the rounds (:mod:`court_booker.tickets`). ``on_race`` is called when the
     warm-up of a timed run begins: from then to the end of the rounds only the booking should
     run (the caller holds the history then). A run without ``start`` races no one, and its
-    steps show as they happen.
+    steps show as they happen. ``quota_seen`` records the tickets the quota read sees.
     """
     results = [] if results is None else results
     report = Reporter() if report is None else report
@@ -167,7 +168,7 @@ def run_booking(
         supervisor.prepare(booker, deadline)
         report(EventKind.APP_READY)
         if start is None or clock.now() < start - QUOTA_LATEST:
-            check_quota(booker, supervisor, deadline, target, len(config.slots), report)
+            check_quota(booker, supervisor, deadline, target, len(config.slots), report, quota_seen)
         if start is not None:
             report(EventKind.WAITING, until=start.isoformat(timespec="seconds"))
             # Wait on the home screen, checked every minute until the deadline, then load the
@@ -317,14 +318,15 @@ def check_quota(
     target: date,
     slots: int,
     report: Reporter,
+    seen: Seen | None = None,
 ) -> None:
     """Read what is left of the quota, then make sure the app is back on its home screen.
 
-    It only reports (:mod:`court_booker.quota`): a failure logs, and the app is made ready
-    again as while getting ready, until ``deadline``.
+    It only reports (:mod:`court_booker.quota`), the tickets it saw to ``seen``: a failure
+    logs, and the app is made ready again as while getting ready, until ``deadline``.
     """
     try:
-        read_quota(booker, target, BEFORE, report, slots)
+        read_quota(booker, target, BEFORE, report, slots, seen=seen)
     except Exception as exc:  # the booking goes on without it
         logger.warning("Quota not read: %s", exc)
     supervisor.run_step(booker, booker.check_home, deadline)
