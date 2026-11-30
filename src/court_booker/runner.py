@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
@@ -22,7 +22,6 @@ from court_booker.errors import (
 from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker, log_screen
 from court_booker.opening import DeviceClock, Opening, OpeningWatch, read_device_clock
-from court_booker.quota import BEFORE, Seen, read_quota
 from court_booker.ready import Supervisor, setup_deadline
 
 logger = logging.getLogger(__name__)
@@ -45,9 +44,6 @@ SCREENS_KEPT = 30
 """Screenshots of failures kept in the log folder's ``screens``; each holds personal data, so
 they stay on this PC and the oldest go."""
 QUOTA_SKIPPED = "Skipped: the booking quota is used up"
-QUOTA_LATEST = timedelta(minutes=5)
-"""How near the start the quota is no longer read: the read and getting back to the home
-screen take under a minute, and the warm-up must find the app ready."""
 """Why a round after the app's quota notice failed without running."""
 
 
@@ -121,7 +117,6 @@ def run_booking(
     supervisor: Supervisor | None = None,
     on_booker: Callable[[Booker], None] | None = None,
     on_race: Callable[[], None] | None = None,
-    quota_seen: Seen | None = None,
 ) -> list[RoundResult]:
     """Get ready, wait for ``start`` if given, then book every configured slot.
 
@@ -145,7 +140,7 @@ def run_booking(
     the app after the rounds (:mod:`court_booker.tickets`). ``on_race`` is called when the
     warm-up of a timed run begins: from then to the end of the rounds only the booking should
     run (the caller holds the history then). A run without ``start`` races no one, and its
-    steps show as they happen. ``quota_seen`` records the tickets the quota read sees.
+    steps show as they happen.
     """
     results = [] if results is None else results
     report = Reporter() if report is None else report
@@ -167,8 +162,6 @@ def run_booking(
     try:
         supervisor.prepare(booker, deadline)
         report(EventKind.APP_READY)
-        if start is None or clock.now() < start - QUOTA_LATEST:
-            check_quota(booker, supervisor, deadline, target, len(config.slots), report, quota_seen)
         if start is not None:
             report(EventKind.WAITING, until=start.isoformat(timespec="seconds"))
             # Wait on the home screen, checked every minute until the deadline, then load the
@@ -309,27 +302,6 @@ def report_opening(opening: Opening, report: Reporter) -> None:
         report(EventKind.OPENING_MEASURED, **opening.event_data())
     except Exception:  # the log only: the rounds are over and stay as they are
         logger.warning("The opening was not logged", exc_info=True)
-
-
-def check_quota(
-    booker: Booker,
-    supervisor: Supervisor,
-    deadline: datetime,
-    target: date,
-    slots: int,
-    report: Reporter,
-    seen: Seen | None = None,
-) -> None:
-    """Read what is left of the quota, then make sure the app is back on its home screen.
-
-    It only reports (:mod:`court_booker.quota`), the tickets it saw to ``seen``: a failure
-    logs, and the app is made ready again as while getting ready, until ``deadline``.
-    """
-    try:
-        read_quota(booker, target, BEFORE, report, slots, seen=seen)
-    except Exception as exc:  # the booking goes on without it
-        logger.warning("Quota not read: %s", exc)
-    supervisor.run_step(booker, booker.check_home, deadline)
 
 
 def skip_rounds(slots: list[str], results: list[RoundResult], report: Reporter) -> None:

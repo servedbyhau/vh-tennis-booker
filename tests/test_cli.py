@@ -955,7 +955,7 @@ def reader(monkeypatch):
     monkeypatch.setattr(cli, "TicketReader", FakeReader)
     monkeypatch.setattr(FakeReader, "quotas", [])
 
-    def read_quota(booker, play_date, moment, report, slots=None, seen=None):
+    def read_quota(booker, play_date, moment, report, seen=None):
         FakeReader.quotas.append((play_date, moment))
         report(EventKind.QUOTA_READ, moment=moment)
 
@@ -1149,7 +1149,7 @@ def test_a_real_run_forgets_the_expired_tickets_once_all_is_done(
 
 
 def short_quota(used):
-    def read_quota(booker, play_date, moment, report, slots=None, seen=None):
+    def read_quota(booker, play_date, moment, report, seen=None):
         return Quota("Sân Tennis", play_date.isoformat()[:7], used, play_date.isoformat(), 1)
 
     return read_quota
