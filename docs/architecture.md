@@ -158,10 +158,14 @@ Details live in the docstrings; this page says where things are and what must st
   in. A task of the app's (`POST /api/app/install`), under the first machine's run lock; the
   upload waits in the data folder (`app-upload`) and is deleted once done.
 - `quota_command.py`: `court-booker quota [--instance N]` reads the quota of the account on the
-  machine when asked: the history page once, back to the month of today + 2, and a `quota_read`
-  (`moment` `asked`, with the account's id) for the machine's own utility and each other one
-  with a ticket that month (`quota.read_quotas`); `quota_not_read` when the page was not read
-  far enough.
+  machine when asked: the history page once, for the day the next scheduled run books (the next
+  `start_at` + 2 days), and a `quota_read` (`moment` `asked`, with the account's id) for the
+  machine's own utility and each other one with a ticket that month (`quota.read_quotas`);
+  `quota_not_read` when the page was not read far enough. With `--evening` the `moment` is
+  `evening`, and a Windows notification (`cli.tell_short_quota`) says when that run books more
+  slots than the account has left. `court-booker evening`, the evening task's, runs
+  `quota --evening` for each machine of the config in turn (`machines`), a process each given at
+  most 10 min, and ends 1 when one was not read.
 - A machine's `days` (config only, `[[instances]]` each its own, `books_on`; no UI) keep the
   daily task from booking for another day of play: `cli.main` returns before the run
   for an instance off that day, and the first machine off that day still starts the others and
@@ -178,12 +182,14 @@ Details live in the docstrings; this page says where things are and what must st
   (today + 2): the tickets of that month of play, and of that day, all but cancelled ones
   (`count`; 8 a month, 2 a day, field notes "Dialogs"). `read_back` swipes the history page
   (`scroll_page`) down to its first card booked before the month could be (the 1st minus 2
-  days), or to its end (a swipe that brought no card, then one more); neither within 25 swipes
+  days; `read_since` goes back further at the start of a month, to the bookings of the tickets
+  still to play), or to its end (a swipe that brought no card, then one more); neither within 25 swipes
   and 60 s, and it tells nothing, as cards left unread would show more left than there is.
   `run_booking` reads it once the app is ready (`check_quota`, 05:46), unless less than 5 min
   are left before the start: from 21:00 to 06:00 nothing can be booked, so it is what the app
-  checks at 06:00. `cli.read_tickets` reads it again after the tickets. Each read is a
-  `quota_read` event (`moment` before or after, the run's `sport`, what is used, what is left,
+  checks at 06:00. `cli.read_tickets` reads it again after the tickets, and the evening task
+  every machine at 21:05 (`quota_command.evening`), the day's cancels in. Each read is a
+  `quota_read` event (`moment` before, after, evening, cancel or asked, the run's `sport`, what is used, what is left,
   and before the rounds the slots wanted) and a log line, a warning when the slots wanted are more
   than what is left. The cards each read swipes past go to the history (`seen`,
   `History.seen_on`): a ticket cancelled in the app by hand, or by the management after rain,
@@ -333,7 +339,9 @@ Details live in the docstrings; this page says where things are and what must st
 - `schedule.py`: the Windows task (`schtasks`) that wakes the PC at `wake_at` and runs the
   engine of whatever installed it: the runner folder's Python, or the packaged app. A start
   missed (the PC did not wake) runs as soon as it can (`StartWhenAvailable`): before the start
-  time it still books, after it the run ends at once. The installed app's backend installs the
+  time it still books, after it the run ends at once. With it, installed and removed together,
+  `court-booker-evening` wakes the PC at 21:05 (`EVENING_AT`) and runs `court-booker evening`;
+  a start it missed is left out, as a late read could still hold MuMu at the wake time. The installed app's backend installs the
   task again when it starts (`server.refresh_daily_task`: only while it is on, never from the
   sources, around the scheduled run or while a run goes on), so an update's task settings apply.
 - `time_sync.py`: the Windows clock set to NTP time before each wake, since Android takes the

@@ -6,10 +6,12 @@ cancelled it: the resident, or the management the morning after a rainy day (pro
 tickets on 2026-11-23, ``docs/field-notes.md``). The bookings the app made are not counted
 here, as residents book and cancel by hand too: the history page is the one truth.
 
-Read while getting ready (no booking can be made from 21:00 to 06:00, so what it reads then is
-what the app checks at the opening) and again after the tickets. Reading only reports: it
-never changes what a run books, and a failure only logs. The cards it reads go to the history
-too (``seen``), so a ticket cancelled in the app shows cancelled in the tickets list.
+Read while getting ready, after the tickets, and every evening at 21:05 on each machine
+(``court-booker evening``): no booking can be made from 21:00 to 06:00, so what the evening
+reads, the day's cancels included, is what the app checks at the next opening. Reading only
+reports: it never changes what a run books, and a failure only logs. The cards it reads go to
+the history too (``seen``), so a ticket cancelled in the app shows cancelled in the tickets
+list.
 """
 
 from __future__ import annotations
@@ -45,6 +47,8 @@ CANCEL = "cancel"
 """Read once a ticket was cancelled (:mod:`court_booker.cancel`)."""
 ASKED = "asked"
 """Read when the user asked for it (:mod:`court_booker.quota_command`)."""
+EVENING = "evening"
+"""Read by the evening task, once the app takes no more bookings that day."""
 """When a read was made: while getting ready, or after the tickets."""
 
 _PAGES = 25
@@ -143,6 +147,17 @@ def first_booking_day(play_date: date) -> date:
     return play_date.replace(day=1) - timedelta(days=DAYS_AHEAD)
 
 
+def read_since(play_date: date) -> date:
+    """Return the booking day a read for ``play_date`` goes back to.
+
+    The first of the month's (:func:`first_booking_day`), or older while the tickets still to
+    play began in the month before: a read is for the next run's day of play, at most
+    ``DAYS_AHEAD + 1`` days ahead, and today's tickets were booked ``DAYS_AHEAD`` days before,
+    so their status is read too.
+    """
+    return min(first_booking_day(play_date), play_date - timedelta(days=2 * DAYS_AHEAD + 1))
+
+
 def read_back(
     booker: Booker,
     reader: TicketReader,
@@ -221,7 +236,7 @@ def read_quotas(
     page was not read far enough.
     """
     reader = TicketReader(booker, Path(), time.monotonic() + QUOTA_SECONDS)
-    tickets = read_back(booker, reader, first_booking_day(play_date))
+    tickets = read_back(booker, reader, read_since(play_date))
     if tickets is None:
         return None
     record(seen, tickets)
@@ -277,7 +292,7 @@ def read_quota(
     read go to ``seen``.
     """
     reader = TicketReader(booker, Path(), time.monotonic() + QUOTA_SECONDS)
-    tickets = read_back(booker, reader, first_booking_day(play_date))
+    tickets = read_back(booker, reader, read_since(play_date))
     if tickets is None:
         return None
     record(seen, tickets)

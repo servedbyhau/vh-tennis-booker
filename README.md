@@ -57,9 +57,11 @@ through, and each step as it happens; a list of the last runs is beside it](docs
 - **The quota in sight.** While getting ready and after the tickets, a run counts on the app's
   history page what the account used of the month's 8 bookings and the day's 2, and warns when
   fewer are left than the slots chosen; the quota section and each machine's card show what is
-  left. When the next day's run would have too few, a notification, the machine's tab and its
-  account say so, so another account can be chosen in time; a run never changes the account by
-  itself.
+  left. Every evening at 21:05, once the app takes no more bookings that day, each machine reads
+  it again, so a ticket cancelled during the day (by hand on a phone, or by the management after
+  rain) is counted and shows cancelled. When the next run would have too few, a notification,
+  the machine's tab and its account say so, so another account can be chosen in time; a run
+  never changes the account by itself.
 - **Several accounts at once.** Each extra MuMu instance books with its own account, court
   and slots, in a process of its own, so one that fails holds up no other.
 - **Tested without a device.** Fakes replace the emulator, ADB, the clock and Task

@@ -322,7 +322,7 @@
         "title": "Giữ máy luôn chạy",
         "on": "Khi cắm sạc: không ngủ, không ngủ đông, gập máy vẫn chạy; màn hình tắt sau 5 phút",
         "standby": "Khi cắm sạc: không ngủ, gập máy vẫn chạy; màn hình luôn bật vì máy này ngủ khi tắt màn hình (gập máy để tắt màn)",
-        "off": "Máy có thể ngủ; app hẹn giờ đánh thức máy mỗi sáng"
+        "off": "Máy có thể ngủ; app hẹn giờ đánh thức máy mỗi sáng và lúc 21:05 để đọc hạn mức"
       },
       "timeSync": {
         "title": "Đồng bộ giờ chuẩn",

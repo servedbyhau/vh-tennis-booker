@@ -16,6 +16,7 @@ from court_booker.quota import (
     first_booking_day,
     next_short,
     read_back,
+    read_since,
 )
 from court_booker.screen import Node, Screen
 from court_booker.tickets import Ticket
@@ -92,6 +93,12 @@ def test_what_is_left_is_the_smaller_of_the_month_and_the_day(used, day_used, le
 def test_a_month_begins_two_days_before_its_first():
     assert first_booking_day(date(2026, 12, 1)) == date(2026, 11, 29)
     assert first_booking_day(date(2026, 11, 26)) == date(2026, 10, 30)
+
+
+def test_a_read_goes_back_to_the_tickets_still_to_play():
+    assert read_since(date(2026, 11, 26)) == date(2026, 10, 30)  # the month's first bookings
+    # Read in the evening of 29/11 for 02/12: the tickets of 29/11 and 30/11 too.
+    assert read_since(date(2026, 12, 2)) == date(2026, 11, 27)
 
 
 def test_the_event_tells_what_is_left_and_what_the_run_wants():

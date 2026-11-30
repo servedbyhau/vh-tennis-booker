@@ -91,6 +91,42 @@ def test_install_passes_utf16_xml_to_schtasks():
     assert argv[:4] == ["schtasks", "/Create", "/TN", "court-booker"]
     assert argv[-1] == "/F"
     assert "<WakeToRun>true</WakeToRun>" in xml
+    argv, xml = calls[1]
+    assert argv[:4] == ["schtasks", "/Create", "/TN", "court-booker-evening"]
+    assert "evening --config" in xml
+
+
+def test_the_evening_task_reads_the_quota_at_2105_and_skips_a_missed_start():
+    xml = schedule.build_evening_xml(
+        engine=[str(PYTHON), "-m", "court_booker"],
+        config_path=CONFIG,
+        user=r"PC\Hau",
+        today=date(2026, 12, 1),
+    )
+    root = ET.fromstring(xml.split("\n", 1)[1])
+
+    assert text(root, "t:Triggers/t:CalendarTrigger/t:StartBoundary") == "2026-12-01T21:05:00"
+    assert text(root, "t:Settings/t:WakeToRun") == "true"
+    assert text(root, "t:Settings/t:StartWhenAvailable") == "false"
+    assert text(root, ".//t:Exec/t:Arguments") == f'-m court_booker evening --config "{CONFIG}"'
+    assert "left" in text(root, "t:RegistrationInfo/t:Description")
+
+
+@pytest.mark.parametrize(("evening", "deleted"), [(0, 2), (1, 1)])
+def test_remove_deletes_the_evening_task_too_when_there(evening, deleted):
+    calls = []
+
+    def run(argv):
+        calls.append(argv)
+        code = evening if argv[1] == "/Query" else 0
+        return subprocess.CompletedProcess(argv, code, stdout="", stderr="")
+
+    schedule.remove(run=run)
+
+    assert [argv[3] for argv in calls if argv[1] == "/Delete"] == [
+        "court-booker",
+        "court-booker-evening",
+    ][:deleted]
 
 
 def test_schtasks_failure_raises():
