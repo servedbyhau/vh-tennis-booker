@@ -246,12 +246,16 @@ On the **Management** page:
   copy or move them to another PC), and a file in the same columns, such as the template, imports
   many at once: what it adds, changes and leaves out (with why) shows first. A customer is found
   by name, an account by phone number; a known number gets the file's name and password.
-- **Vé / Tickets**: the tickets booked and still to use, of every customer in one list or one alone,
-  by day of play or as a week (a column a day, a row a slot), of one sport or every one, every
-  ticket or those not sent to their customer yet. Each day says how many are not sent yet. A
-  ticket shows its slot and court, a mark while it has its picture, its status only when it is not
-  the usual "registered", and the account it was booked with (its customer too while several
-  customers' tickets show); a button beside it marks it sent or not. A press on the ticket opens
+- **Vé / Tickets**: the tickets from today on, of every customer or one alone, by day of play
+  ("Today" and "Tomorrow" marked) or as a week (a column a day, a row a slot), of one sport or
+  every one, every ticket or those not sent to their customer yet. Above them, what each account
+  used of its quota in the month booked for, its name leading to the quota section and a button
+  that reads it again. Each day says how many tickets it has, how many are not sent yet and how
+  many were cancelled; each account's tickets of a day share a card. A ticket shows its slot
+  large, its court, a mark while it has its picture and its status only when it is not the usual
+  "registered"; past its perforation a button marks it sent or not. A ticket cancelled in the
+  Vinhomes app (by hand, or by the management after rain) shows cancelled, faded, from the next
+  quota read on, with a button that takes it off the list. A press on the ticket opens
   its picture, where a button marks it sent too,
   with its QR code, and buttons save it as a file and copy it, to paste it where it is sent. A
   ticket still to play has a button that cancels it in the Vinhomes app, after a question: the
@@ -263,7 +267,7 @@ On the **Management** page:
   one marked when an account has one booking or none left of a sport; beside them the chosen
   customer's accounts in rows and their sports in columns, what each booked in the month booked
   for (or another month read), "3/8", or "Full" at the limit, and a button that reads an account
-  on a machine again.
+  on a machine again; "See the tickets" lists that customer's tickets.
 - **Thống kê / Statistics**: what the 06:00 runs of the last 30 days tell: the share of slots
   booked by machine and by slot, how long a slot booked took on average, and why slots were lost.
 - **Lịch sử / History**: each run in two lines, its play day, court and count ("2/2"), then every

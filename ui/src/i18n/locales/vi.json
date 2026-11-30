@@ -180,7 +180,19 @@
       "unsentCount": "{{count}} chưa gửi",
       "sentFor": "Đã gửi cho khách: {{row}}",
       "sentButton": "Đã gửi",
-      "unsentButton": "Chưa gửi"
+      "unsentButton": "Chưa gửi",
+      "cancelledCount": "{{count}} đã huỷ",
+      "remove": "Xoá",
+      "removeFor": "Xoá khỏi danh sách: {{row}}",
+      "removeHint": "Xoá vé đã huỷ khỏi danh sách; app Vinhomes không đổi gì",
+      "near": {
+        "today": "Hôm nay",
+        "tomorrow": "Ngày mai"
+      },
+      "quota": {
+        "title": "Hạn mức tháng {{month}}",
+        "none": "chưa đọc"
+      }
     },
     "quota": {
       "title": "Hạn mức",
@@ -193,7 +205,8 @@
       "used": "{{used}}/{{limit}}",
       "full": "Full",
       "readOn": "Đọc lại hạn mức trên {{machine}}",
-      "runningOut": "Có tài khoản sắp hết lượt"
+      "runningOut": "Có tài khoản sắp hết lượt",
+      "tickets": "Xem vé"
     },
     "stats": {
       "title": "Thống kê",

@@ -10,6 +10,7 @@ import {
   changeCustomer,
   detachAccount,
   getNotifications,
+  hideTicket,
   markSent,
   openMachine,
   removeAccount,
@@ -89,6 +90,15 @@ export function useMarkSent() {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: markSent,
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
+  });
+}
+
+/** Take a ticket off the list (a cancelled one); the list is read again. */
+export function useHideTicket() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: hideTicket,
     onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
   });
 }

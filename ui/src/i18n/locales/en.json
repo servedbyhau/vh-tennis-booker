@@ -180,7 +180,19 @@
       "unsentCount": "{{count}} not sent",
       "sentFor": "Sent to the customer: {{row}}",
       "sentButton": "Sent",
-      "unsentButton": "Not sent"
+      "unsentButton": "Not sent",
+      "cancelledCount": "{{count}} cancelled",
+      "remove": "Remove",
+      "removeFor": "Remove from the list: {{row}}",
+      "removeHint": "Take the cancelled ticket off the list; nothing changes in the Vinhomes app",
+      "near": {
+        "today": "Today",
+        "tomorrow": "Tomorrow"
+      },
+      "quota": {
+        "title": "Quota {{month}}",
+        "none": "not read"
+      }
     },
     "quota": {
       "title": "Quota",
@@ -193,7 +205,8 @@
       "used": "{{used}}/{{limit}}",
       "full": "Full",
       "readOn": "Read the quota again on {{machine}}",
-      "runningOut": "An account is running out"
+      "runningOut": "An account is running out",
+      "tickets": "See the tickets"
     },
     "stats": {
       "title": "Statistics",

@@ -40,9 +40,11 @@ Last updated: 2026-11-27.
   06:05 to 21:00, the RAM warning for a new machine (installed RAM read), `dry_run_passed` and
   Telegram removed, the Setup page and its count in the header.
   #345 (Setup first in the header, the open button in the Setup's machines) merged.
-  Results and tickets on Zalo merged (#346-#348, the link a Setup step); the installed app
-  is at #348, not yet linked to a real bot. Open: the clock synced before each wake
-  (`feat/time-sync`).
+  Results and tickets on Zalo merged (#346-#348, the link a Setup step), the clock synced
+  before each wake (#349), short reports (#350), the Setup down to four steps (#351, #352,
+  #354), the window opened maximized (#353); the installed app is at #354, not yet linked to a
+  real bot. Open: quota reads record the tickets' status (#355) and the redesigned tickets
+  page with the quota above it (`feat/tickets-redesign`, stacked on it).
 - Tried on real machines: the ticket reading on three accounts, the account check and a forced change
   of account on one. Not yet: either after a real 06:00 booking, a change between two different
   accounts, a changed phone number, whose account a run is of.

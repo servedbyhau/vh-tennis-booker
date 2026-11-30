@@ -12,30 +12,148 @@
   box-shadow: var(--shadow-card);
 }
 
-.chips {
+/* The choices on one bar: whose, which sport, those not sent; the view at its end. */
+.bar {
   flex: none;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-5);
   border-bottom: var(--border-hairline) solid var(--color-hairline);
 }
 
-/* The choices of the ticket, smaller: a list is picked here, nothing is saved. */
+/* The choices of one kind side by side. */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.views {
+  margin-left: auto;
+}
+
+/* The choices of the tickets, smaller: a list is picked here, nothing is saved. */
 .chip {
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 var(--space-3);
   border: var(--border-hairline) solid var(--color-line);
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-pill);
   background: var(--color-field);
-  font-size: var(--text-data);
+  font-size: var(--text-small);
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 
+.chip:hover {
+  border-color: var(--color-faint);
+}
+
 .chip[aria-pressed="true"] {
   border-color: var(--color-ink);
-  background: var(--color-tint);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+/* The accounts' quota this month, a line under the choices. */
+.quota {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  border-bottom: var(--border-hairline) solid var(--color-hairline);
+  background: var(--color-ground);
+}
+
+.quotaTitle {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.quotaTitle:hover {
+  color: var(--color-stamp);
+}
+
+.quotaList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quotaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: var(--border-hairline) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-field);
+  font-size: var(--text-small);
+}
+
+.quotaName {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.quotaName:hover {
+  color: var(--color-stamp);
+  text-decoration: underline;
+}
+
+.quotaNone {
+  color: var(--color-muted);
+}
+
+.quotaUsed {
+  color: var(--color-stamp);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-bold);
+}
+
+/* One booking left: worth a look; none: the account books nothing more this month. */
+.quotaLow {
+  border-color: var(--color-highlight);
+  background: var(--color-highlight-soft);
+}
+
+.quotaFull {
+  border-color: var(--color-failed);
+}
+
+.quotaFull .quotaUsed {
+  color: var(--color-failed);
+}
+
+.quotaRefresh {
+  width: 28px;
+  height: 28px;
+}
+
+.quotaStatus {
+  padding-right: var(--space-2);
+  color: var(--color-muted);
+}
+
+.error {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  color: var(--color-failed);
+  font-size: var(--text-small);
 }
 
 .scroll {
@@ -55,52 +173,125 @@
 .day {
   position: sticky;
   top: 0;
+  z-index: 1;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-5);
-  background: var(--color-tint);
-  font-size: var(--text-data);
+  margin: 0;
+  padding: var(--space-3) var(--space-5) var(--space-2);
+  background: var(--color-paper);
+}
+
+.dayName {
+  font-size: var(--text-heading-xs);
   font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-heading);
+}
+
+.near {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-highlight-soft);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
 }
 
 .count {
+  margin-left: auto;
   color: var(--color-muted);
   font-family: var(--font-mono);
   font-size: var(--text-label);
   font-weight: var(--weight-regular);
 }
 
-/* As many tickets side by side as the window has room for. */
-.list {
-  list-style: none;
-  margin: 0;
-  padding: var(--space-3) var(--space-5);
+/* As many accounts side by side as the window has room for. */
+.cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  align-items: start;
   gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-4);
 }
 
-/* A ticket: the part that opens its picture, and its sent button beside it. */
-.item {
-  display: flex;
-  align-items: center;
+/* One account's tickets of a day. */
+.card {
   border: var(--border-hairline) solid var(--color-line);
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--color-field);
+  box-shadow: var(--shadow-card);
 }
 
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--border-hairline) dashed var(--color-perforation);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.who {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * A ticket: the part that opens its picture, a perforation, then its stub. The edge on the left
+ * tells its status: blue booked, yellow while still to send, grey cancelled.
+ */
+.item {
+  display: flex;
+  align-items: stretch;
+  border-left: 4px solid var(--color-stamp);
+}
+
+.item + .item {
+  border-top: var(--border-hairline) solid var(--color-hairline);
+}
+
+.toSend {
+  border-left-color: var(--color-highlight);
+}
+
+.processing,
+.other {
+  border-left-color: var(--color-faint);
+}
+
+.cancelled {
+  border-left-color: var(--color-line);
+  background: var(--color-paper);
+}
+
+/* The slot, the court and the picture mark on one line; a status other than the usual one under. */
 .open {
   flex: 1 1 auto;
   min-width: 0;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
-  gap: 2px;
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-1);
+  padding: var(--space-3) 10px var(--space-3) 14px;
   border: 0;
   background: transparent;
   text-align: left;
@@ -111,49 +302,69 @@
   background: var(--color-ground);
 }
 
-.head {
+.line {
+  align-self: stretch;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 10px;
   min-width: 0;
 }
 
-.title,
-.who {
+.slot {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.court {
   min-width: 0;
   overflow: hidden;
+  color: var(--color-muted);
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.title {
-  font-weight: var(--weight-bold);
-}
-
-.photo {
+.marks {
   flex: none;
-  display: grid;
-  color: var(--color-muted);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  color: var(--color-faint);
 }
 
-.who {
-  color: var(--color-muted);
-  font-size: var(--text-small);
+.cancelled .slot,
+.cancelled .court {
+  color: var(--color-faint);
+  text-decoration: line-through;
 }
 
-/* Not sent yet: set off, as there is something to do; sent: quiet. */
-.sent {
+/* Past the perforation: what is left to do with the ticket. */
+.stub {
   flex: none;
+  width: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: var(--border-hairline) dashed var(--color-perforation);
+}
+
+/* Not sent yet: set off in yellow, as there is something to do; sent: quiet, in blue. */
+.sent,
+.remove {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
+  min-width: 88px;
   min-height: 32px;
-  margin-right: var(--space-3);
-  padding: 0 var(--space-3);
-  border: var(--border-hairline) solid var(--color-failed);
+  padding: 0 10px;
+  border: var(--border-hairline) solid var(--color-ink);
   border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-failed);
+  background: var(--color-highlight-soft);
+  color: var(--color-ink);
   font-size: var(--text-small);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
@@ -161,23 +372,29 @@
 }
 
 .isSent {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-stamp);
+}
+
+.remove {
   border-color: var(--color-line);
+  background: transparent;
   color: var(--color-muted);
 }
 
 .sent:hover:not(:disabled) {
-  background: var(--color-ground);
+  border-color: var(--color-ink);
 }
 
-.sent:disabled {
+.remove:hover:not(:disabled) {
+  border-color: var(--color-failed);
+  color: var(--color-failed);
+}
+
+.sent:disabled,
+.remove:disabled {
   cursor: progress;
-}
-
-/* The choices of a view side by side, apart from the others. */
-.group {
-  display: flex;
-  gap: var(--space-1);
-  margin-right: var(--space-3);
 }
 
 /* The week: a column a day, a row a slot. */
@@ -236,7 +453,13 @@
 }
 
 .cellUnsent {
-  border-left-color: var(--color-failed);
+  border-left-color: var(--color-highlight);
+}
+
+.cellCancelled {
+  border-left-color: var(--color-line);
+  color: var(--color-faint);
+  text-decoration: line-through;
 }
 
 .cellCourt {

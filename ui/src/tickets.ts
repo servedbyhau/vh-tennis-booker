@@ -25,9 +25,44 @@ export function ticketCustomers(tickets: readonly Ticket[]): string[] {
   );
 }
 
-/** Return the tickets still to use on `today` ("2026-10-15"): its own too, no cancelled one. */
+/**
+ * Return the tickets of `today` ("2026-10-15") and the days after: the cancelled ones too, shown
+ * so until taken off the list, as a quota read found them cancelled in the app.
+ */
 export function ticketsToUse(tickets: readonly Ticket[], today: string): Ticket[] {
-  return tickets.filter((ticket) => ticket.play_date >= today && ticket.status !== "cancelled");
+  return tickets.filter((ticket) => ticket.play_date >= today);
+}
+
+/** Return whether a ticket still holds its slot: any but a cancelled one. */
+export function holdsSlot(ticket: Pick<Ticket, "status">): boolean {
+  return ticket.status !== "cancelled";
+}
+
+/** The tickets of one account on one day. */
+export interface TicketGroup {
+  key: string;
+  tickets: Ticket[];
+}
+
+/** Return whose account a ticket is of: its id, else its names, else the machine that read it. */
+export function accountKey(ticket: Ticket): string {
+  return ticket.account_id ?? ticket.account ?? ticket.customer ?? `device ${ticket.device}`;
+}
+
+/**
+ * Group one day's tickets (in slot order) by account, the account of the first slot first; within
+ * one, the cancelled tickets come after those that hold their slot.
+ */
+export function ticketGroups(tickets: readonly Ticket[]): TicketGroup[] {
+  const groups = new Map<string, Ticket[]>();
+  for (const ticket of tickets) {
+    const key = accountKey(ticket);
+    groups.set(key, [...(groups.get(key) ?? []), ticket]);
+  }
+  return [...groups].map(([key, list]) => ({
+    key,
+    tickets: [...list].sort((a, b) => Number(!holdsSlot(a)) - Number(!holdsSlot(b))),
+  }));
 }
 
 /** Group tickets by day of play, the next day first. */
