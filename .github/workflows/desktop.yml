@@ -32,7 +32,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: desktop/src-tauri
-      - run: pip install -e ".[app,build]"
+      # Wheels only for lxml (uiautomator2's): a release without a Windows wheel for this Python
+      # (6.2.1, 2026-11-29) is skipped for the newest one with it, instead of a build that fails.
+      - run: pip install --only-binary lxml -e ".[app,build]"
       - run: npm ci
         working-directory: ui
       - run: python tools/build_app.py
