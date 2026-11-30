@@ -105,6 +105,9 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the status line no longer asks for one.
 
 ### Fixed
+- Keep the PC on no longer sets when the screen turns off, nor shows off once it is changed by
+  hand: a dark screen stops nothing, so it is the user's to set (on a PC with Modern Standby the
+  screen still stays on, as a dark screen puts it to sleep there).
 - The window opens maximized and may be 600 high, so its bottom no longer hides behind the
   taskbar on a screen Windows scales (1280 x 900 was taller than a 1080p screen at 125 %).
 - The RAM a new machine needs is checked against the RAM installed, not the less Windows may

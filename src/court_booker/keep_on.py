@@ -1,13 +1,14 @@
 """Keep the PC on while it is plugged in, so the morning run never finds it asleep.
 
 Switched on, the active power plan's plugged-in values become: no sleep, no hibernation,
-nothing on closing the lid, the screen off after 5 minutes, the Wi-Fi card and USB at full
-power (a phone's hotspot or USB tethering stays up all night); wake timers are allowed too.
-The values on battery are left alone. Switched off, each value goes back to what it was before
-(saved in the data folder), else to Windows' own default.
+nothing on closing the lid, the Wi-Fi card and USB at full power (a phone's hotspot or USB
+tethering stays up all night); wake timers are allowed too. The values on battery are left
+alone. Switched off, each value goes back to what it was before (saved in the data folder),
+else to Windows' own default.
 
-On a PC with Modern Standby, Windows goes to standby when the screen turns off, whatever the
-sleep timeout; there the screen stays on as well (close the lid to darken it).
+When the screen turns off is the user's: on a PC with sleep (S3) the screen going dark stops
+nothing. On a PC with Modern Standby, Windows goes to standby when the screen turns off,
+whatever the sleep timeout; there the screen stays on as well (close the lid to darken it).
 """
 
 from __future__ import annotations
@@ -28,8 +29,6 @@ from court_booker.errors import CourtBookerError
 logger = logging.getLogger(__name__)
 
 SCHEME = "SCHEME_CURRENT"
-SCREEN_SECONDS = 300
-"""The screen turns off after 5 minutes: the PC keeps running."""
 
 
 class PowerPlanError(CourtBookerError):
@@ -53,7 +52,8 @@ SLEEP = Setting("sleep", "SUB_SLEEP", "STANDBYIDLE", 0, 1800)
 HIBERNATE = Setting("hibernate", "SUB_SLEEP", "HIBERNATEIDLE", 0, 10800)
 LID = Setting("lid", "SUB_BUTTONS", "LIDACTION", 0, 1)
 """0 does nothing, 1 sleeps."""
-SCREEN = Setting("screen", "SUB_VIDEO", "VIDEOIDLE", SCREEN_SECONDS, 600)
+SCREEN = Setting("screen", "SUB_VIDEO", "VIDEOIDLE", 0, 600)
+"""Only with Modern Standby (:func:`settings`): 0 never turns the screen off."""
 WIFI = Setting(
     "wifi", "19cbb8fa-5279-450e-9fac-8a3d5fedd0c1", "12bbebe6-58d6-4636-95bb-3217ef867c1a", 0, 0
 )
@@ -89,21 +89,21 @@ def has_modern_standby() -> bool:
     return bool(capabilities[20])
 
 
-def wanted(setting: Setting, modern_standby: bool) -> int:
-    """Return the value ``setting`` takes while the PC is kept on."""
-    if setting is SCREEN and modern_standby:
-        return 0  # the screen turning off would put the PC in standby
-    return setting.on
+def settings(modern_standby: bool) -> tuple[Setting, ...]:
+    """Return the settings keeping the PC on: the screen's too only with Modern Standby, where
+    the screen turning off puts the PC in standby."""
+    return SETTINGS if modern_standby else tuple(s for s in SETTINGS if s is not SCREEN)
 
 
-def read(run: Run = run_command) -> dict[str, int]:
-    """Read the plugged-in values of the active plan; a setting this PC lacks is left out.
+def read(run: Run, chosen: tuple[Setting, ...]) -> dict[str, int]:
+    """Read the plugged-in values of ``chosen`` in the active plan; one this PC lacks is left
+    out.
 
     ``/qh`` also shows the hidden ones (the lid action of a desktop). Raises
     :class:`PowerPlanError` when ``powercfg`` cannot run.
     """
     values: dict[str, int] = {}
-    for setting in SETTINGS:
+    for setting in chosen:
         argv = ["powercfg", "/qh", SCHEME, setting.subgroup, setting.setting]
         try:
             result = run(argv)
@@ -123,12 +123,8 @@ def state(
 
 
 def _state(run: Run, standby: bool) -> KeepOn:
-    values = read(run)
-    on = bool(values) and all(
-        values[setting.name] == wanted(setting, standby)
-        for setting in SETTINGS
-        if setting.name in values
-    )
+    values = read(run, settings(standby))
+    on = bool(values) and all(values[name] == _named(name).on for name in values)
     return KeepOn(on=on, modern_standby=standby)
 
 
@@ -159,11 +155,11 @@ def switch_on(
     PC's own, from before the switch was first on).
     """
     standby = modern_standby()
-    values = read(run)
+    values = read(run, settings(standby))
     if not saved.exists():
         saved.parent.mkdir(parents=True, exist_ok=True)
         saved.write_text(json.dumps(values, indent=2) + "\n", encoding="utf-8")
-    _write({name: wanted(_named(name), standby) for name in values}, run)
+    _write({name: _named(name).on for name in values}, run)
     device_setup.ensure_wake_timers(run)
     logger.info("Kept on while plugged in (was %s)", values)
     return _state(run, standby)
@@ -176,17 +172,19 @@ def switch_off(
 ) -> KeepOn:
     """Give back each plugged-in value saved by :func:`switch_on`, else Windows' default.
 
-    Wake timers stay allowed: the daily task needs them.
+    Wake timers stay allowed: the daily task needs them. Without Modern Standby the screen is
+    left as it is, even if an earlier version set it and saved what it was.
     """
+    standby = modern_standby()
     try:
         before = json.loads(saved.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         before = {}
-    values = read(run)
+    values = read(run, settings(standby))
     _write({name: _before(before, name) for name in values}, run)
     saved.unlink(missing_ok=True)
     logger.info("No longer kept on (back to %s)", {name: _before(before, name) for name in values})
-    return _state(run, modern_standby())
+    return _state(run, standby)
 
 
 def _named(name: str) -> Setting:

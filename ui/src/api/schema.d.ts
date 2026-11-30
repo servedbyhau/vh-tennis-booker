@@ -696,15 +696,16 @@ export interface paths {
         };
         /**
          * Read Keep On
-         * @description Read the power plan; ``on`` only while every plugged-in value keeps the PC on, so a
-         *     value changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run.
+         * @description Read the power plan; ``on`` only while every plugged-in value it sets keeps the PC on,
+         *     so such a value changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run.
          */
         get: operations["read_keep_on_api_keep_on_get"];
         /**
          * Switch Keep On
          * @description Keep the PC on while plugged in (no sleep, no hibernation, nothing on closing the lid,
-         *     the screen off after 5 minutes, Wi-Fi and USB at full power, wake timers allowed), or give
-         *     back the values it had before; the values on battery stay. Records ``settings_saved``.
+         *     Wi-Fi and USB at full power, wake timers allowed; with Modern Standby the screen stays on,
+         *     else its timeout is the user's), or give back the values it had before; the values on
+         *     battery stay. Records ``settings_saved``.
          *     503 ``power`` when ``powercfg`` fails.
          */
         put: operations["switch_keep_on_api_keep_on_put"];
