@@ -31,7 +31,7 @@ app = ["fastapi>=0.110", "uvicorn>=0.29", "websockets>=12", "openpyxl>=3.1"]
 build = ["pyinstaller>=6.22"]
 dev = [
     "pytest>=8",
-    "ruff==0.17.3",
+    "ruff==0.17.6",
     "pre-commit>=3.7",
     # FastAPI's test client: Starlette for Python 3.10+ uses httpx2, older ones httpx.
     "httpx>=0.27; python_version < '3.10'",
