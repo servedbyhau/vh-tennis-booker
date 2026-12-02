@@ -16,25 +16,11 @@ Last updated: 2026-12-03.
 Found by checking the evening reads of 2026-12-01 and 12-02 against the tickets the app listed
 (known issues, severity 2). Two branches, one each, plan shown before the code.
 
-### 1. `fix/quota-read-scroll`: a card read mid-swipe is lost
+### 1. `fix/quota-read-scroll`: done (2026-12-03)
 
-MuMu 1's read at 21:07 on 2026-12-02 counted 5 of 8 used in December; the cards it listed
-make 6 (two played on 12-01, two on 12-02, two booked for 12-04; two cancelled for 12-03).
-Ticket 2560312 (12-02 19:00, "Đã sử dụng") was never recorded.
-
-Why, from the DEBUG screens of `court-booker-2026-12-02-mumu1.log` (21:07:54 to 21:07:58):
-while the list still moves after a swipe, Flutter marks its cards not clickable.
-`tickets.cards()` keeps only clickable nodes, so the two reads after the swipe held no card;
-`quota.settled_page()` compares the places of those cards, found `[] == []` and took the
-page as settled. `read_back()` saw nothing new, swiped again, and the next page started
-below 2560312.
-
-Fix: `settled_page` compares the places of every card node, clickable or not, and a page
-is settled only once two reads agree on them; `read_back` reads the cards whether or not they
-are clickable (the text is whole either way; clickable only matters for tapping a card for
-its picture, which keeps `cards()` as it is). Test from the three screens of that log
-(made-up codes are fine; no phone numbers or names). Check: `quota` on MuMu 1 counts 6 for
-December. The picture taking (`cli.read_tickets`) uses `cards()` for taps; leave it.
+The read compares and reads every card, clickable or not, while the list moves after a
+swipe. Real check at 00:36 on 2026-12-03: MuMu 1 counted 6/8 for December (the list had
+stopped before each read that time; the mid-swipe case is covered by a test from the log).
 
 ### 2. `fix/login-expired-notice`: the stale "session expired" notice ends the login
 

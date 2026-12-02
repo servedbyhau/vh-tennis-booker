@@ -20,9 +20,6 @@ Last updated: 2026-12-03.
 
 ## Severity 2
 
-- **A quota read misses a card read while the list still moves** (2026-12-02, MuMu 1: 5 of
-  8 counted, 6 used): cards are not clickable mid-swipe and the read takes the page as settled.
-  The quota shows more left than there is; booking is not affected. Plan in [next.md](next.md).
 - **The "session expired" notice after typing the saved login ends it** (MuMu 2, 21:05 on
   2026-12-01 and 12-02, the account logged out daily by its owner's phone): the evening read
   fails; at 05:46 it would cost machine 2 the morning. Plan in [next.md](next.md).
