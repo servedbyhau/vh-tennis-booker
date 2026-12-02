@@ -54,7 +54,8 @@ Last updated: 2026-12-03.
   `\court-booker-evening`), the read at 05:46 dropped (#359, passed on the 06:00 runs of
   2026-12-01 and 12-02), Keep the PC on leaving the screen timeout to the user (#360), every
   machine named in the Settings again (#366), one design for buttons, filters, section names
-  and round icons (#367, #368). Open: two quota read bugs ([next.md](next.md)).
+  and round icons (#367, #368). Open, stacked: the status notes (#369), the quota read of a moving list (#370), the login
+  after the old session's notice (#371) ([next.md](next.md)).
 - Tried on real machines: the ticket reading on three accounts, the account check and a forced change
   of account on one. Not yet: either after a real 06:00 booking, a change between two different
   accounts, a changed phone number, whose account a run is of.
