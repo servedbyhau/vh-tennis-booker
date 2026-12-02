@@ -4,7 +4,7 @@ The current state of the project. Overwrite entries when the state changes; hist
 in `CHANGELOG.md` and git. The next task is in [next.md](next.md), open bugs in
 [known-issues.md](known-issues.md).
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-03.
 
 ## Release and daily run
 
@@ -30,6 +30,12 @@ Last updated: 2026-11-30.
   05:45 and books at 06:00. The app's "Tự đặt" switch sets it.
 - Since 2026-11-22 the installed app on the dev PC is a local build of `develop`, to try it before
   a release; it was at #318 when 1.2.0 was cut, and is updated to the release with its button.
+  Now at #368 (2026-12-02). To install a new build ("nâng local"):
+  `D:\VH-Booker\dev-tools\build-venv\Scripts\python.exe tools\build_app.py`, stop the
+  `court-booker` and `court-booker-desktop` processes, rename
+  `%LOCALAPPDATA%\Court Booker\court-booker` to `court-booker.old` (delete an older one first),
+  copy `dist\court-booker` there, start `court-booker-desktop.exe`, check
+  `http://127.0.0.1:8765/api/health`. Never during 05:45-06:05.
 - Runner folder: at `v0.18.1`, still there as a way back (it was to go after 2026-11-10). To go back:
   `D:\VH-Booker\runner\.venv\Scripts\python.exe -m court_booker schedule install --config
   %LOCALAPPDATA%\CourtBooker\config.toml`.
@@ -43,10 +49,12 @@ Last updated: 2026-11-30.
   Results and tickets on Zalo merged (#346-#348, the link a Setup step), the clock synced
   before each wake (#349), short reports (#350), the Setup down to four steps (#351, #352,
   #354), the window opened maximized (#353), quota reads record the tickets' status (#355), the
-  redesigned tickets page (#356), without the quota line and the rows' sent button (#357); the
-  installed app is at #357, not yet linked to a real bot; the evening quota read at 21:05
-  (#358). Open: the read at 05:46 dropped (`feat/no-quota-before-booking`; it only logged); the
-  user waived the real timed booking, so the next 06:00 runs are its test.
+  redesigned tickets page (#356), without the quota line and the rows' sent button (#357); Zalo
+  not yet linked to a real bot; the evening quota read at 21:05 (#358, a second task
+  `\court-booker-evening`), the read at 05:46 dropped (#359, passed on the 06:00 runs of
+  2026-12-01 and 12-02), Keep the PC on leaving the screen timeout to the user (#360), every
+  machine named in the Settings again (#366), one design for buttons, filters, section names
+  and round icons (#367, #368). Open: two quota read bugs ([next.md](next.md)).
 - Tried on real machines: the ticket reading on three accounts, the account check and a forced change
   of account on one. Not yet: either after a real 06:00 booking, a change between two different
   accounts, a changed phone number, whose account a run is of.
@@ -57,6 +65,9 @@ Last updated: 2026-11-30.
 
 | Date | Version | Result |
 |---|---|---|
+| 2026-12-02 | local `develop` build | 4/5: MuMu 0 1/2 (6.2 s; its second court full), 1 2/2 (8.5 s, 5.8 s), 2 1/1 (7.3 s); first tap 06:00:00.100 NTP on all, calendar at attempt 1; MuMu 2 logged in again at 05:46 |
+| 2026-12-01 | local `develop` build | 5/5: MuMu 0 2/2 (7.0 s, 3.9 s), 1 2/2 (7.5 s, 3.9 s), 2 1/1 (7.5 s); first tap 06:00:00.101 NTP (06:00:00.070-.079 on Android); slot to court took 4.2 s on the server |
+| 2026-11-25 to 11-30 | local `develop` build | Three machines each morning, 23 of 34 slots; the first slot lost only on 11-25 (MuMu 1 0/2) and 11-27 (MuMu 2 0/2), else second slots |
 | 2026-11-24 | local `develop` build | Five machines, 2 cores and 2 GB each, launched in turn (all ready at 05:47:35), 5/10: instance 0 0/2, 1 1/2 (8.7 s), 2 1/2 (6.7 s), 4 2/2 (5.4 s, 4.8 s), 5 1/2. The two whose day tap came last (06:00:01.07, 01.22) got the 60 s notice; three got the "not open yet" notice (the PC clock 0.15 s behind NTP); each lost 0.2-0.8 s waiting for another's history write, and instances 4 and 5 turned history off (fixed in #300) |
 | 2026-11-23 | local `develop` build | Three machines, 3/6: instance 0 1/2 (5.6 s, the court full for the second), 1 2/2 (5.7 s, 3.5 s), 2 1/2 (5.4 s) |
 | 2026-11-22 | 1.1.2 | First run of three machines, 4 cores and 3 GB each, 4/6: instance 0 1/2 (7.2 s), instance 1 2/2 (6.7 s, 5.5 s), instance 2 1/2 (5.7 s); both lost slots were second ones, full by 06:00:10.5. The PC clock was 3.18 s slow after a power cut; the run made up for it |
