@@ -375,7 +375,6 @@
         "hours": "Đặt ngay được từ {{from}} đến {{to}}, khi app Vinhomes nhận đặt sân."
       },
       "machine": {
-        "use": "Đặt sân bằng máy này",
         "missing": "Chưa có máy ảo MuMu",
         "noRoom": {
           "ram": "Máy tính không đủ RAM cho máy ảo này: mỗi máy ảo cần 2 GB, Windows giữ 4 GB",

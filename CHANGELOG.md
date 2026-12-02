@@ -81,7 +81,8 @@ uses [Semantic Versioning](https://semver.org/).
   picture is captioned with its court, day and slot. Reasons, accounts and repairs are left to
   the app.
 - The Setup's first step is "Windows", and its clock switch says when it sets the clock. The
-  Settings name no machine: the first always books, the others show "Book with this machine".
+  Settings name each machine ("Machine 1", "Machine 2"); the first always books, so only the
+  others have a switch.
 - The Settings' switches stand alone: "Windows notification" and "Zalo notification", and
   Auto-book without its times under it.
 - `GET /api/setup` tells each MuMu instance apart (screen, cores and RAM, the Vinhomes app), the

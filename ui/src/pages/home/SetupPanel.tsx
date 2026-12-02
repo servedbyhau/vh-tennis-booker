@@ -9,7 +9,7 @@ import { DailyRow, MachineRow, NotifyRow, ZaloNotifyRow } from "./SetupSwitches"
 /**
  * The Settings beside the ticket, what is used day to day: what holds for every machine (the
  * daily booking, the Windows and the Zalo notification, switches alone), then the machine shown
- * (whether the runs book with it, and the account it books with), and the dry run at the foot.
+ * (its name, whether the runs book with it, and the account it books with), and the dry run at the foot.
  * What a new PC needs once, the Zalo bot linked too, is on the Setup page.
  */
 export function SetupPanel({ machine }: { machine: number }) {
@@ -38,7 +38,7 @@ export function SetupPanel({ machine }: { machine: number }) {
             aria-label={t("pages.ticket.instanceName", { number: shown.place + 1 })}
             className={styles.card}
           >
-            {shown.place > 0 && <MachineRow machine={shown} running={running} />}
+            <MachineRow machine={shown} running={running} />
             <AccountPicker mumuIndex={shown.mumuIndex} />
           </section>
         )}

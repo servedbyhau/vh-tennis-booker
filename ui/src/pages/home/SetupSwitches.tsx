@@ -173,8 +173,7 @@ export function TimeSyncRow() {
 }
 
 /**
- * Whether the runs book with the machine shown, one beside the first (which always books, so
- * it has no such row):
+ * The machine shown by its name and, beside any but the first (which always books), its switch:
  * on, the runs book with it too (it gets its `[[instances]]` table, taking the first machine's
  * choices until changed); off, they leave its MuMu alone and its choices are hidden. A machine
  * whose MuMu instance is not on the PC yet says so, and switching it on leads to the Setup
@@ -191,22 +190,24 @@ export function MachineRow({ machine, running }: { machine: Machine; running: bo
   return (
     <SetupRow
       icon="machine"
-      title={t("pages.setup.machine.use")}
+      title={t("pages.ticket.instanceName", { number: machine.place + 1 })}
       hint={missing ? t("pages.setup.machine.missing") : undefined}
       problem={use.isError ? errorMessage(t, use.error) : null}
     >
-      <Switch
-        label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}
-        checked={machine.enabled}
-        disabled={mumuIndex === null || running || use.isPending}
-        onChange={(enabled) => {
-          if (enabled && missing) {
-            void navigate(`${paths.setup}?step=mumu`);
-          } else if (mumuIndex !== null) {
-            use.mutate({ mumuIndex, enabled });
-          }
-        }}
-      />
+      {machine.place > 0 && (
+        <Switch
+          label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}
+          checked={machine.enabled}
+          disabled={mumuIndex === null || running || use.isPending}
+          onChange={(enabled) => {
+            if (enabled && missing) {
+              void navigate(`${paths.setup}?step=mumu`);
+            } else if (mumuIndex !== null) {
+              use.mutate({ mumuIndex, enabled });
+            }
+          }}
+        />
+      )}
     </SetupRow>
   );
 }

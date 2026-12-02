@@ -510,9 +510,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   or `LiveTicket` while a booking or a dry run goes on: one ticket per run of `running.runs`,
   named "MuMu N" when several instances book side by side) and `SetupPanel` ("Cài đặt",
   Settings) beside it: `SetupSwitches.tsx` (the daily booking, the Windows and the Zalo
-  notification, switches alone, the Zalo one disabled until a bot is linked; and, for
-  a machine beside the first, "Đặt sân bằng máy này" and its switch, `PUT
-  /api/instances/{mumu_index}`, the first, which always books, having no such row; switched on while its
+  notification, switches alone, the Zalo one disabled until a bot is linked; and the machine
+  shown, named "Máy N", with, beside any but the first (which always books), its switch, `PUT
+  /api/instances/{mumu_index}`; switched on while its
   MuMu instance is not on the PC, it leads to `/setup?step=mumu` instead; the first and the
   last locked while a run goes on), the account of the machine chosen on the ticket, which `HomePage` holds, and the dry run
   (`DryRun`) with the booking now beside it (`BookNow`: after a question, from the wake time to
