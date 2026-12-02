@@ -164,7 +164,8 @@ def read_back(
     """Return the tickets the history page lists down to those booked before ``since``.
 
     The page lists them in the order they were booked, newest first, and loads more as it is
-    scrolled. It is read to its first card booked before ``since``, or to its end: a swipe
+    scrolled. Its cards are read whether or not they are clickable (:func:`settled_page`).
+    It is read to its first card booked before ``since``, or to its end: a swipe
     that brought no card, then one more. ``None`` if neither came within the swipes and the
     time of ``reader``, since tickets left unread would show more of the quota left than there
     is.
@@ -174,7 +175,7 @@ def read_back(
     screen = reader.open_history()
     idle = 0
     for _ in range(_PAGES + 1):
-        listed = [ticket for ticket, _ in cards(screen)]
+        listed = [ticket for ticket, _ in cards(screen, moving=True)]
         new = [ticket for ticket in listed if ticket.code not in found]
         found.update((ticket.code, ticket) for ticket in listed)
         if any(t.created_at is not None and t.created_at[:10] < oldest for t in listed):
@@ -195,13 +196,17 @@ def read_back(
 def settled_page(
     booker: Booker, clock: Callable[[], float], sleep: Callable[[float], None]
 ) -> Screen:
-    """Read the page until two reads place its cards alike: a swipe goes on for a moment."""
+    """Read the page until two reads place its cards alike: a swipe goes on for a moment.
+
+    Every card counts, clickable or not, as the app marks them not clickable while they move:
+    two reads without a clickable card would otherwise agree mid-swipe.
+    """
     until = clock() + _SETTLE_TIMEOUT
     before = None
     while True:
         sleep(_SETTLE)
         screen = booker.snapshot()
-        places = [(ticket.code, node.box) for ticket, node in cards(screen)]
+        places = [(ticket.code, node.box) for ticket, node in cards(screen, moving=True)]
         if places == before or clock() >= until:
             return screen
         before = places

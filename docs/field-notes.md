@@ -105,6 +105,9 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   reached) and loads as it is scrolled; a swipe of 0.7 of the height moves it about three cards.
   Cards are in the order they were booked, the play day at most two days later, so a month's
   cards end at the first one booked more than two days before the month.
+- While the list still moves after a swipe (1.1-1.4 s after it on 2026-12-02), its cards are
+  **not clickable**, their labels whole; they read clickable again once it stops. A read that
+  keeps only clickable cards sees none then, so two such reads look alike mid-swipe.
 - The filter button opens a sheet, `Bộ lọc`, of three: `Tên tiện ích` (a long list, with the
   tickets of VinWonders and others; several may be chosen), `Trạng thái tiện ích` (several) and
   `Thời gian đặt tiện ích`, a calendar of **one day of play**, no range. `Đặt lại` clears it, its
