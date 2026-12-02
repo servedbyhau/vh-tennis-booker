@@ -30,7 +30,7 @@ Last updated: 2026-12-03.
   05:45 and books at 06:00. The app's "Tự đặt" switch sets it.
 - Since 2026-11-22 the installed app on the dev PC is a local build of `develop`, to try it before
   a release; it was at #318 when 1.2.0 was cut, and is updated to the release with its button.
-  Now at #368 (2026-12-02). To install a new build ("nâng local"):
+  Now at #371 (2026-12-03). To install a new build ("nâng local"):
   `D:\VH-Booker\dev-tools\build-venv\Scripts\python.exe tools\build_app.py`, stop the
   `court-booker` and `court-booker-desktop` processes, rename
   `%LOCALAPPDATA%\Court Booker\court-booker` to `court-booker.old` (delete an older one first),
@@ -54,8 +54,8 @@ Last updated: 2026-12-03.
   `\court-booker-evening`), the read at 05:46 dropped (#359, passed on the 06:00 runs of
   2026-12-01 and 12-02), Keep the PC on leaving the screen timeout to the user (#360), every
   machine named in the Settings again (#366), one design for buttons, filters, section names
-  and round icons (#367, #368). Open, stacked: the status notes (#369), the quota read of a moving list (#370), the login
-  after the old session's notice (#371) ([next.md](next.md)).
+  and round icons (#367, #368). The quota read of a moving list (#370) and the login after the old session's notice (#371)
+  merged; the latter's real check is left ([next.md](next.md)).
 - Tried on real machines: the ticket reading on three accounts, the account check and a forced change
   of account on one. Not yet: either after a real 06:00 booking, a change between two different
   accounts, a changed phone number, whose account a run is of.
