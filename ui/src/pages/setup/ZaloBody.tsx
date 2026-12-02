@@ -50,8 +50,8 @@ function ZaloLinked({ name }: { name: string }) {
       {asked ? (
         <span className={rowStyles.buttons}>
           <Button
-            variant="primary"
-            className={rowStyles.small}
+            variant="danger"
+            size="small"
             onClick={() => {
               setAsked(false);
               unlink.mutate();
@@ -59,7 +59,7 @@ function ZaloLinked({ name }: { name: string }) {
           >
             {t("pages.setupPage.zalo.yes")}
           </Button>
-          <Button className={rowStyles.small} onClick={() => setAsked(false)}>
+          <Button size="small" onClick={() => setAsked(false)}>
             {t("pages.setupPage.zalo.no")}
           </Button>
         </span>
@@ -121,7 +121,7 @@ function ZaloLink() {
         </span>
       )}
       <span className={rowStyles.buttons}>
-        <Button type="submit" variant="primary" className={rowStyles.small} disabled={!ready}>
+        <Button type="submit" variant="primary" size="small" disabled={!ready}>
           {t(link.isPending ? "pages.setupPage.zalo.linking" : "pages.setupPage.zalo.link")}
         </Button>
       </span>

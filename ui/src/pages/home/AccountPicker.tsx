@@ -270,12 +270,12 @@ function Picker({ customers, mumuIndex }: PickerProps) {
                       <Button
                         variant="primary"
                         disabled={pending}
-                        className={styles.small}
+                        size="small"
                         onClick={() => move(account)}
                       >
                         {t("pages.setup.account.moveYes")}
                       </Button>
-                      <Button className={styles.small} onClick={() => setAsked(null)}>
+                      <Button size="small" onClick={() => setAsked(null)}>
                         {t("pages.setup.account.moveNo")}
                       </Button>
                     </div>

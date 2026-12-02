@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "../../components/Button";
 import type { Ticket } from "../../api/types";
 import { useMachines } from "../../machines";
 import { useFormat } from "../../useFormat";
@@ -26,9 +27,7 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
       <section className={styles.cancel} aria-label={t("pages.tickets.cancel.button")}>
         <p>{t("pages.tickets.cancel.noMachine")}</p>
         <div className={styles.answers}>
-          <button type="button" className={styles.answer} onClick={onDismiss}>
-            {t("pages.tickets.close")}
-          </button>
+          <Button onClick={onDismiss}>{t("pages.tickets.close")}</Button>
         </div>
       </section>
     );
@@ -48,12 +47,10 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
           })}
         </p>
         <div className={styles.answers}>
-          <button type="button" className={styles.answer} onClick={onDismiss}>
-            {t("pages.tickets.cancel.no")}
-          </button>
-          <button type="button" className={`${styles.answer} ${styles.danger}`} onClick={onConfirm}>
+          <Button onClick={onDismiss}>{t("pages.tickets.cancel.no")}</Button>
+          <Button variant="danger" onClick={onConfirm}>
             {t("pages.tickets.cancel.yes")}
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -69,9 +66,7 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
       </p>
       {phase.kind !== "running" && (
         <div className={styles.answers}>
-          <button type="button" className={styles.answer} onClick={onDismiss}>
-            {t("pages.tickets.close")}
-          </button>
+          <Button onClick={onDismiss}>{t("pages.tickets.close")}</Button>
         </div>
       )}
     </section>

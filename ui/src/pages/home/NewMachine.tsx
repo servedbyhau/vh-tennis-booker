@@ -35,7 +35,7 @@ export function NewMachineRow({ machine, running }: { machine: Machine; running:
         <span className={styles.buttons}>
           <Button
             variant="primary"
-            className={styles.small}
+            size="small"
             onClick={() => {
               setAsked(false);
               made.make();
@@ -43,13 +43,13 @@ export function NewMachineRow({ machine, running }: { machine: Machine; running:
           >
             {t("pages.setup.machine.yes")}
           </Button>
-          <Button className={styles.small} onClick={() => setAsked(false)}>
+          <Button size="small" onClick={() => setAsked(false)}>
             {t("pages.setup.machine.no")}
           </Button>
         </span>
       ) : (
         <Button
-          className={styles.small}
+          size="small"
           disabled={running || made.running || full}
           onClick={() => setAsked(true)}
         >

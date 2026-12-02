@@ -71,6 +71,8 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- Buttons follow one design on every page: the small ones inside a row are one size, and
+  cancelling a ticket or unlinking the Zalo bot answers in red, as removing a customer does.
 - The panel beside the ticket is "Settings" ("Cài đặt"), with what is used day to day; keeping
   the PC on, installing the app and making a machine moved to the Setup page, where switching
   on a machine without its MuMu instance leads.
