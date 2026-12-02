@@ -110,7 +110,9 @@ Details live in the docstrings; this page says where things are and what must st
   `LoggedOutError` at once. Else it types the phone and the password (`type_text`), taps the
   enabled login button, once more only if nothing changed for 20 s (the app locks an account after
   5 wrong passwords and was seen to take 11 s to answer), and waits for the home screen (`logged_in` step) or a refusal, a notice or a message inside
-  a field: `LoginFailedError`. Both are `AppNotReadyError` (exit 4). The masked phone is
+  a field: `LoginFailedError`. The one notice that is no refusal, that the old session
+  expired (`AppLanguage.session_expired`, Vietnamese only), is closed with Back and the login
+  typed in once more. Both errors are `AppNotReadyError` (exit 4). The masked phone is
   logged, never the phone or the password; `Node` keeps no field text.
 - `tickets.py`: after a real run that booked, once its result is recorded and notified, reads
   the app's history page (`TicketReader`, through the run's own `Booker`, which `run_booking`

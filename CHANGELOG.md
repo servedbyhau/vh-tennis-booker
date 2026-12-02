@@ -111,6 +111,10 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the status line no longer asks for one.
 
 ### Fixed
+- Logging in again with the saved login no longer stops at the app's notice that the old
+  session expired when it comes over the login just sent: it is closed and the login typed in
+  once more (a machine logged out during the day could not read its quota at 21:05, and would
+  have lost the morning had it shown before 06:00).
 - A quota read no longer misses a ticket shown only while the history page still moved after a
   swipe (the app marks its cards not clickable then), which showed a slot more left than there
   was.

@@ -1589,6 +1589,53 @@ def test_a_notice_after_the_login_refuses_it():
     assert app.calls.count("back") == 1
 
 
+def expired_after_login(app, second="home"):
+    """The old session's notice over the first login sent (21:07 on 2026-12-02); ``second``
+    after the login typed in again."""
+    app.taps_to[("login_ready", "Đăng nhập")] = "expired"
+    app.screens.update(expired=LOGGED_OUT, login_again=LOGIN, login_again_ready=LOGIN_READY)
+    app.backs_to["expired"] = "login_again"
+    app.types_to[("login_again", PASSWORD_FIELD)] = "login_again_ready"
+    app.taps_to[("login_again_ready", "Đăng nhập")] = second
+    return app
+
+
+def test_the_notice_that_the_old_session_expired_over_the_login_is_closed_and_login_sent_again(
+    caplog,
+):
+    caplog.set_level(logging.DEBUG, logger="court_booker")
+    app = expired_after_login(logged_out_app())
+    sink = MemorySink()
+
+    Booker(app, Config(), Reporter(sink), login_for=lambda: SAVED).prepare()
+
+    assert app.screen == "home"
+    assert app.taps == ["Đăng nhập", "Đăng nhập", ACCOUNT_TAB, HOME_TAB]
+    assert [typed[2] for typed in app.typed] == [SAVED.phone, SAVED.password] * 2
+    assert app.calls == ["app_stop", "app_start", "back", "back"]
+    assert EventKind.LOGGED_IN in [event.kind for event in sink.events]
+    assert "The notice that the session expired came after the login" in caplog.text
+
+
+def test_the_old_session_notice_closed_on_the_home_screen_needs_no_second_login():
+    app = expired_after_login(logged_out_app())
+    app.backs_to["expired"] = "home"  # the login sent before the notice went through
+
+    Booker(app, Config(), login_for=lambda: SAVED).prepare()
+
+    assert app.taps == ["Đăng nhập", ACCOUNT_TAB, HOME_TAB]
+    assert len(app.typed) == 2
+
+
+def test_the_old_session_notice_again_after_the_second_login_refuses_it():
+    app = expired_after_login(logged_out_app(), second="expired")
+
+    with pytest.raises(LoginFailedError, match="refused the saved login: Phiên đăng nhập"):
+        Booker(app, Config(), login_for=lambda: SAVED).prepare()
+
+    assert app.taps == ["Đăng nhập", "Đăng nhập"]  # never a third
+
+
 def test_a_login_button_that_stays_disabled_taps_nothing():
     app = logged_out_app()
     del app.types_to[("login", PASSWORD_FIELD)]

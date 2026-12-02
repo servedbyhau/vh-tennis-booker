@@ -481,6 +481,9 @@ class Booker:
         :data:`_LOGIN_TAPS` times: the app locks an account after 5 wrong passwords. The home
         screen (or the popup over it) means logged in; a notice or a
         message in a field means refused, and the run stops with :class:`LoginFailedError`.
+        One notice alone is not a refusal: that the old session expired, which the app shows
+        about 2 s after its login screen, so it may come over the login just sent
+        (2026-12-01); it is closed with Back and the login typed in once more.
         Without a saved login it stops with :class:`LoggedOutError` before typing anything.
         """
         login = self._login_for() if self._login_for is not None else None
@@ -493,6 +496,52 @@ class Booker:
         if self._logged_in:
             raise LoginFailedError("The app logged out again right after the saved login")
         self._logged_in = True
+        outcome = self._send_login(screen, login)
+        message = self._login_message(outcome)
+        if message is not None and self._session_expired(message):
+            logger.warning("The notice that the session expired came after the login: %s", message)
+            self.press_back()
+            back = self.wait_for(self._login_again, _NEXT_SCREEN_TIMEOUT)
+            if back is None:
+                raise LoginFailedError(
+                    "Neither the login screen nor the home screen came back after closing the "
+                    f"notice that the session expired: {message}"
+                )
+            outcome = back[1]
+            if self._password_field(outcome) is not None:
+                outcome = self._send_login(outcome, login)
+                message = self._login_message(outcome)
+            else:
+                message = None  # the login sent before the notice went through
+        if message is not None:
+            raise LoginFailedError(
+                f"The app refused the saved login: {message or 'no message'}; save it again "
+                "in the app's setup (the app locks an account after 5 wrong passwords)"
+            )
+        logger.info("Logged in again")
+        self.report(EventKind.LOGGED_IN)
+        return outcome
+
+    def _login_message(self, screen: Screen) -> str | None:
+        """Return the notice or field message ``screen`` shows after a login, or ``None``."""
+        message = self.notice_text(screen)
+        return self._field_message(screen) if message is None else message
+
+    def _session_expired(self, message: str) -> bool:
+        """Return whether ``message`` is the notice that the old session expired."""
+        expired = self.language.session_expired
+        return bool(expired) and expired in message
+
+    def _login_again(self, screen: Screen) -> bool | None:
+        """Return ``True`` once a closed notice left the login or the home screen."""
+        if self.notice_text(screen) is not None:
+            return None
+        if self._password_field(screen) is not None:
+            return True
+        return True if screen.find(self.home) or screen.find(self.popup) else None
+
+    def _send_login(self, screen: Screen, login: Login) -> Screen:
+        """Type ``login`` into the login ``screen``, tap the button; return the screen after."""
         password = self._password_field(screen)
         assert password is not None  # the caller saw the login screen
         phone = next(
@@ -531,16 +580,6 @@ class Booker:
             # Tapped again only while the app shows the same enabled button: one that took
             # the tap shows something else (a message ends the login above).
             button = self.last_screen.find(self.login_ready)
-        message = self.notice_text(outcome[1])
-        if message is None:
-            message = self._field_message(outcome[1])
-        if message is not None:
-            raise LoginFailedError(
-                f"The app refused the saved login: {message or 'no message'}; save it again "
-                "in the app's setup (the app locks an account after 5 wrong passwords)"
-            )
-        logger.info("Logged in again")
-        self.report(EventKind.LOGGED_IN)
         return outcome[1]
 
     def _after_login(self, screen: Screen) -> bool | None:

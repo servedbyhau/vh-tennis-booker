@@ -22,7 +22,8 @@ Last updated: 2026-12-03.
 
 - **The "session expired" notice after typing the saved login ends it** (MuMu 2, 21:05 on
   2026-12-01 and 12-02, the account logged out daily by its owner's phone): the evening read
-  fails; at 05:46 it would cost machine 2 the morning. Plan in [next.md](next.md).
+  fails; at 05:46 it would cost machine 2 the morning. Fixed in #371, not yet
+  seen in a real run ([next.md](next.md)).
 - **"Xác nhận" swallowed**: in 6 of 68 rounds booked since 2026-10-13 the tap 0.2 s after the
   consent did nothing and was repeated 3 s later, 5 of them in a second round, where the 3 s may
   cost the slot. Idea: wait about 0.1 s longer; needs a real booking.

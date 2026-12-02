@@ -22,27 +22,20 @@ The read compares and reads every card, clickable or not, while the list moves a
 swipe. Real check at 00:36 on 2026-12-03: MuMu 1 counted 6/8 for December (the list had
 stopped before each read that time; the mid-swipe case is covered by a test from the log).
 
-### 2. `fix/login-expired-notice`: the stale "session expired" notice ends the login
+### 2. `fix/login-expired-notice` (#371): code done, real check left
 
-MuMu 2's account is logged out every day between the 06:03 read and 21:05 (most likely its
-owner logs in on a phone, which ends the MuMu session). The 05:46 login typed the saved login
-and got in (2026-12-01, 12-02). At 21:05 both evenings, 0.6 s after "Đăng nhập", a "Thông
-báo" dialog read "Phiên đăng nhập của bạn đã hết hạn. Vui lòng đăng nhập lại." with "Đóng"
-and "Đặt lại"; the login code took it as the app refusing the password and the read ended
-(exit 4, `quota_not_read`). Too fast to be the answer to the login: most likely the old
-session's notice. If it showed at 05:46, machine 2 would lose the morning.
+The notice that the old session expired comes about 2 s after the login screen, so it may come
+over the login just sent (21:05 on 2026-12-01 and 12-02, MuMu 2); the login took it as a
+refusal. It is now closed with Back and the login typed in once more (matched in Vietnamese
+only: its English text is not seen); any other notice still stops at once. The login of
+2026-12-02 21:07 had gone through: MuMu 2 was still logged in at 00:42 on 2026-12-03, so
+`quota --instance 2` then ran no login and did not check the fix.
 
-Fix: on that notice alone (its text in `app_language.py`, both languages; English text
-unknown, find it or match the Vietnamese only and say so), tap "Đóng" and type the login once
-more; any other notice (a wrong password) still stops at once, as the app locks an account
-after 5 wrong passwords. It touches the login before 06:00: test it for real with
-`python -m court_booker quota --config <data folder>\config.toml --instance 2 --verbose`
-while MuMu 2 is logged out (it is every evening after the owner's phone login), outside 05:45
-to 06:05; the real timed booking rule applies only if the booking flow itself changes.
-
-Both: CHANGELOG (Fixed), field notes (the history page's cards while scrolling; the session
-expired notice), known issues (remove once confirmed), tests. Then `nâng local` (build and
-install, see progress.md) and watch the next 21:05 `-evening.log`.
+Left: install the build of `fix/login-expired-notice` (it holds #369-#371; `nâng local`, see
+progress.md; built in `dist\court-booker` at 00:44 on 2026-12-03, the install was left to the
+user), then read the next 21:05 `-evening.log`: MuMu 1 counts what the app lists, MuMu 2
+logs in again after the notice (`The notice that the session expired came after the login`)
+and reads its quota. Then remove the issue from known issues.
 
 ## Watching: the clock at the opening
 
