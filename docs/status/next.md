@@ -31,9 +31,9 @@ only: its English text is not seen); any other notice still stops at once. The l
 2026-12-02 21:07 had gone through: MuMu 2 was still logged in at 00:42 on 2026-12-03, so
 `quota --instance 2` then ran no login and did not check the fix.
 
-Merged; the build of `develop` at #371 installed at 01:10 on 2026-12-03. Left: read the next 21:05 `-evening.log`: MuMu 1 counts what the app lists, MuMu 2
-logs in again after the notice (`The notice that the session expired came after the login`)
-and reads its quota. Then remove the issue from known issues.
+Merged; the build of `develop` at #371 installed at 01:10 on 2026-12-03. Left: read the next
+21:05 `-evening.log`: MuMu 1 counts what the app lists, MuMu 2 logs in again after the notice
+(`The notice that the session expired came after the login`) and reads its quota. Then remove the issue from known issues.
 
 ## Watching: the clock at the opening
 
