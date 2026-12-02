@@ -32,7 +32,7 @@
   --color-highlight-soft: #f4ebcc; /* a large area in the same yellow */
 
   /* Type: --font-sans and --font-mono come from fonts.css */
-  --text-label: 12px; /* mono capitals above values */
+  --text-label: 12px; /* capitals above values and over sections (Overline) */
   --text-small: 13px;
   --text-data: 14px; /* mono times, dates, stamps */
   --text-control: 15px;
@@ -82,6 +82,7 @@
   --border-hairline: 1px;
   --border: 2px;
   --border-stamp: 2.5px;
+  --border-status: 4px; /* a ticket's left edge in its status colour */
 
   --shadow-card: 0 1px 0 var(--color-shadow);
 
@@ -93,6 +94,8 @@
   --home-min-width: 1240px;
   --home-min-height: 640px;
   --panel-width: 384px; /* the Setup beside the ticket */
+  --circle: 36px; /* an icon or an initial in a round tint, at the head of a row */
+  --circle-compact: 32px; /* the same in a list of choices, or a step's number */
   --touch-target: 44px; /* height of anything clickable on its own */
   --control-compact: 34px; /* a button or a filter chip inside a row or a bar */
   --focus-ring: 3px solid var(--color-stamp);

@@ -25,6 +25,7 @@ import { TicketDialog } from "./TicketDialog";
 import { TicketStamp } from "./TicketStamp";
 import { TicketWeek } from "./TicketWeek";
 import styles from "./TicketsTab.module.css";
+import { Chip } from "../../components/Chip";
 import { useManagement } from "./state";
 
 interface CustomerFilterProps {
@@ -41,11 +42,9 @@ function CustomerFilter({ customers, customer, onCustomer }: CustomerFilterProps
   return (
     <div role="group" aria-label={t("pages.tickets.customer")} className={styles.group}>
       {[null, ...customers].map((choice) => (
-        <button
+        <Chip
           key={choice ?? "all"}
-          type="button"
-          aria-pressed={customer === choice}
-          className={styles.chip}
+          pressed={customer === choice}
           onClick={() => onCustomer(choice)}
         >
           {choice === null
@@ -53,7 +52,7 @@ function CustomerFilter({ customers, customer, onCustomer }: CustomerFilterProps
             : choice === UNKNOWN
               ? t("pages.tickets.unknown")
               : choice}
-        </button>
+        </Chip>
       ))}
     </div>
   );
@@ -226,41 +225,24 @@ function ViewBar(props: ViewBarProps) {
       {sports.length > 1 && (
         <div role="group" aria-label={t("pages.tickets.sport")} className={styles.group}>
           {[null, ...sports].map((choice) => (
-            <button
-              key={choice ?? "all"}
-              type="button"
-              aria-pressed={sport === choice}
-              className={styles.chip}
-              onClick={() => onSport(choice)}
-            >
+            <Chip key={choice ?? "all"} pressed={sport === choice} onClick={() => onSport(choice)}>
               {choice === null ? t("pages.tickets.allSports") : sportName(t, choice, choice)}
-            </button>
+            </Chip>
           ))}
         </div>
       )}
-      <button
-        type="button"
-        aria-pressed={unsentOnly}
-        className={styles.chip}
-        onClick={() => onUnsentOnly(!unsentOnly)}
-      >
+      <Chip pressed={unsentOnly} onClick={() => onUnsentOnly(!unsentOnly)}>
         {t("pages.tickets.unsentOnly")}
-      </button>
+      </Chip>
       <div
         role="group"
         aria-label={t("pages.tickets.view.label")}
         className={`${styles.group} ${styles.views}`}
       >
         {[false, true].map((choice) => (
-          <button
-            key={String(choice)}
-            type="button"
-            aria-pressed={week === choice}
-            className={styles.chip}
-            onClick={() => onWeek(choice)}
-          >
+          <Chip key={String(choice)} pressed={week === choice} onClick={() => onWeek(choice)}>
             {t(choice ? "pages.tickets.view.week" : "pages.tickets.view.list")}
-          </button>
+          </Chip>
         ))}
       </div>
     </>

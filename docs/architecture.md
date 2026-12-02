@@ -456,7 +456,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   default, English; same keys, checked by a test). `styles/` holds the tokens (contrast checked
   by `tokens.test.ts`); components use CSS Modules on them. Every icon is one of Lucide's,
   named in `components/Icon.tsx`; a button of an icon alone is an `IconButton`, whose label is its
-  tooltip too.
+  tooltip too. Every other button is a `Button` (`small` inside a row), a choice that filters a
+  list is a `Chip`, and small capitals over a value or a section are the `Overline`'s (other
+  modules `composes` it); pages draw none of their own.
 - `src/api/`: types generated from `openapi.json` (`schema.d.ts`), a typed client, React Query
   hooks (`queries.ts`, `mutations.ts`) and the live feed (`live.ts`, one WebSocket, reconnects
   with `?after=`). Data is refreshed only at run boundaries (`staleKeysFor`): a run's own steps

@@ -17,6 +17,7 @@ import { CustomerList } from "./CustomerList";
 import { customerFound } from "./customerSearch";
 import { useQuotaRefresh } from "./quotaRefresh";
 import own from "./QuotaTab.module.css";
+import { Chip } from "../../components/Chip";
 import { useManagement } from "./state";
 
 /** A sport's column: its key, the sport when known, else the app's words of its utility. */
@@ -153,15 +154,9 @@ function Table({ customer, month, months, onMonth }: TableProps) {
         {months.length > 1 && (
           <span role="group" aria-label={t("pages.quota.months")} className={styles.chips}>
             {months.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={item === month}
-                className={`${styles.chip} ${item === month ? styles.good : ""}`}
-                onClick={() => onMonth(item)}
-              >
+              <Chip key={item} pressed={item === month} onClick={() => onMonth(item)}>
                 {`${item.slice(5)}/${item.slice(0, 4)}`}
-              </button>
+              </Chip>
             ))}
           </span>
         )}
