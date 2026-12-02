@@ -135,8 +135,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: var(--circle);
+  height: var(--circle);
   border-radius: var(--radius-pill);
   background: var(--color-tint);
   color: var(--color-muted);

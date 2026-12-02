@@ -50,13 +50,9 @@
   min-height: var(--touch-target);
 }
 
+/* A section's name in the Overline's small capitals. */
 .sectionTitle {
-  margin: 0;
-  font-size: var(--text-control);
-  font-weight: var(--weight-bold);
-  color: var(--color-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  composes: overline from "../../components/Overline.module.css";
 }
 
 .lines {

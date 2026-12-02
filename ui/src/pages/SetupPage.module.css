@@ -112,8 +112,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--circle-compact);
+  height: var(--circle-compact);
   border: var(--border) solid var(--color-rule);
   border-radius: var(--radius-pill);
   box-sizing: border-box;
@@ -164,12 +164,7 @@
 }
 
 .overline {
-  color: var(--color-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
+  composes: overline from "../components/Overline.module.css";
 }
 
 .detailTitle {

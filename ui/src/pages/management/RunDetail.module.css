@@ -88,12 +88,8 @@
 }
 
 .stepsTitle {
+  composes: overline from "../../components/Overline.module.css";
   margin-top: var(--space-1);
-  color: var(--color-muted);
-  font-size: var(--text-label);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
 }
 
 .steps {
@@ -181,7 +177,7 @@
   color: var(--color-muted);
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--text-label);
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

@@ -1,4 +1,5 @@
-/* The sections under the header as the machines' tabs are; the one shown is filled with paper. */
+/* The sections under the header, as high as the machines' tabs; on the ground, the one shown is
+   filled with paper, a step lighter, as the machine shown is filled with a tint on its paper. */
 .sections {
   flex: none;
   display: flex;
@@ -9,7 +10,7 @@
 .section {
   display: flex;
   align-items: center;
-  min-height: 40px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-4);
   border-radius: var(--radius-button);
   color: var(--color-muted);
