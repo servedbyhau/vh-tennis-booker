@@ -86,6 +86,9 @@ class AppLanguage:
     such as ``2, Thứ Sáu, 2 tháng 10, 2026``; the rest of it has no regex syntax."""
     months: tuple[str, ...]
     """What stands for ``{month}``, January to December."""
+    session_expired: str = ""
+    """Part of the notice that the old session expired, which may come over the login screen
+    after "Đăng nhập" is tapped; "" where it was not seen."""
 
     @property
     def any_day(self) -> str:
@@ -126,11 +129,13 @@ def app_languages(labels: Labels, sport: str = "tennis") -> tuple[AppLanguage, .
             replace(labels, utility=labels.utility or SPORTS[sport]),
             "{day}, {weekday}, {day} tháng {month}, {year}",
             tuple(str(month) for month in range(1, 13)),
+            "Phiên đăng nhập của bạn đã hết hạn",  # read on 2026-11-11 and 2026-12-01
         ),
         AppLanguage(
             "English",
             replace(ENGLISH_LABELS, utility=ENGLISH_SPORTS[sport]),
             "{day}, {weekday}, {month} {day}, {year}",
             ENGLISH_MONTHS,
+            "",  # not seen in English: the notice ends the login there
         ),
     )

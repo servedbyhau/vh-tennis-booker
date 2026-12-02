@@ -41,7 +41,7 @@ done), open a machine's MuMu (its button in the Setup, done). Adding or deleting
 
 | Area | Situation | Today |
 |---|---|---|
-| App | Logged out (the account logged in on another device) | Closes the notice and types the login saved in the app's setup, tapping "Đăng nhập" once, again only if nothing changed for 20 s; refused, or none saved, the run stops at once (exit 4) with what to do |
+| App | Logged out (the account logged in on another device) | Closes the notice and types the login saved in the app's setup, tapping "Đăng nhập" once, again only if nothing changed for 20 s; the notice that the old session expired over that login is closed and the login typed in once more; refused, or none saved, the run stops at once (exit 4) with what to do |
 | App | Logged in with another account than the one saved for the machine | Read on the account tab while getting ready: logged out and the saved login typed in, the number read again. Still another one, or a number that cannot be read on a machine no run saw this account on: the machine books nothing (exit 4) |
 | App | App set to English | Works: the language is found on the first screen |
 | App | Closed-hours notice (tap before 06:00) | Closed with Back and the utility tapped again until `open_retry_seconds`; the wait goes by NTP time on a counter, the first tap 0.1 s after the start |

@@ -198,6 +198,11 @@ limit, and no apartment to choose after a login (the user, 2026-11-18).
 - The login screen stays as it was while the server checks the login, its button enabled:
   the home screen showed 7-11 s after the tap (5 logins on 2026-11-22, two with a single tap),
   so a tap repeated sooner sends the password again.
+- That notice may also come **after "Đăng nhập" is tapped**: about 1.7 s after the login
+  screen showed, 0.6-0.9 s after the tap (21:06 on 2026-12-01, 21:07 on 2026-12-02, the
+  account logged out during the day on another device), too soon for the answer to the
+  login (8.6 s that morning, without a notice). The run closes it with Back and types the
+  login once more. Its English text is not seen.
 - The home screen may show although the session is over: it came from the app's store after a
   restart, and the notice that the session expired some seconds later (2026-11-22).
 
