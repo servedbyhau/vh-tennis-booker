@@ -171,12 +171,6 @@
   gap: var(--space-2);
 }
 
-.small {
-  min-height: 34px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-small);
-}
-
 /* Back to the customers, over the accounts of the one pressed. */
 .back {
   display: flex;

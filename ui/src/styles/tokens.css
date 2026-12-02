@@ -93,7 +93,8 @@
   --home-min-width: 1240px;
   --home-min-height: 640px;
   --panel-width: 384px; /* the Setup beside the ticket */
-  --touch-target: 44px; /* smallest height of anything clickable */
+  --touch-target: 44px; /* height of anything clickable on its own */
+  --control-compact: 34px; /* a button or a filter chip inside a row or a bar */
   --focus-ring: 3px solid var(--color-stamp);
   --focus-offset: 2px;
 }

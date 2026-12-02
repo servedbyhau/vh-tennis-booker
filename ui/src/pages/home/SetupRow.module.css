@@ -68,10 +68,3 @@
   display: flex;
   gap: var(--space-1);
 }
-
-.small {
-  min-height: 34px;
-  padding: 0 var(--space-3);
-  font-size: var(--text-small);
-  white-space: nowrap;
-}
