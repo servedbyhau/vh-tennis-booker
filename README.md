@@ -193,8 +193,8 @@ Management**. On the booking page:
   over, so writing them takes nothing from the booking.
 - **Cài đặt / Settings** on the right, what is used day to day: the daily switch (it creates
   or removes the Windows task; a dry run is not needed first), the Windows notification and
-  the Zalo notification (switches alone; the Zalo one waits for a bot linked in the Setup), whether
-  the machine shown books (switching on one whose MuMu instance is not on the PC yet
+  the Zalo notification (switches alone; the Zalo one waits for a bot linked in the Setup), the
+  machine shown by its name and whether it books (the first always does; switching on one whose MuMu instance is not on the PC yet
   leads to the Setup page, where it is made), the account it books with (its phone number and
   name), picked by customer first, then by phone number, a dry run and **Book now**. Before booking, a run reads the phone number logged in on the machine's Vinhomes app,
   and logs out and in if it is not the chosen account's, trying the password once; a machine

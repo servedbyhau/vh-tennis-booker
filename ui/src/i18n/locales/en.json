@@ -375,7 +375,6 @@
         "hours": "Book now works from {{from}} to {{to}}, while the Vinhomes app takes bookings."
       },
       "machine": {
-        "use": "Book with this machine",
         "missing": "No MuMu instance yet",
         "noRoom": {
           "ram": "This PC lacks the RAM for this machine: 2 GB a MuMu instance, 4 GB for Windows",
