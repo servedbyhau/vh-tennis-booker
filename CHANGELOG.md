@@ -111,6 +111,9 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the status line no longer asks for one.
 
 ### Fixed
+- A quota read no longer misses a ticket shown only while the history page still moved after a
+  swipe (the app marks its cards not clickable then), which showed a slot more left than there
+  was.
 - Keep the PC on no longer sets when the screen turns off, nor shows off once it is changed by
   hand: a dark screen stops nothing, so it is the user's to set (on a PC with Modern Standby the
   screen still stays on, as a dark screen puts it to sleep there).

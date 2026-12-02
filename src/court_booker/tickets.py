@@ -183,11 +183,15 @@ def parse_card(label: str) -> Ticket | None:
     )
 
 
-def cards(screen: Screen) -> list[tuple[Ticket, Node]]:
-    """Return the bookings ``screen`` lists, newest first, each with its card."""
+def cards(screen: Screen, moving: bool = False) -> list[tuple[Ticket, Node]]:
+    """Return the bookings ``screen`` lists, newest first, each with its card.
+
+    Only cards that can be tapped, unless ``moving``: while the list still moves after a swipe,
+    the app marks its cards not clickable, their labels whole all the same.
+    """
     found = []
     for node in screen.nodes:
-        ticket = parse_card(node.desc) if node.clickable else None
+        ticket = parse_card(node.desc) if moving or node.clickable else None
         if ticket is not None:
             found.append((ticket, node))
     return found

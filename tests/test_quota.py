@@ -185,6 +185,75 @@ def test_a_page_that_never_ends_tells_nothing():
     assert read(FakeHistory(pages)) is None
 
 
+def screen_of(*placed, clickable=True):
+    """A screen of the history page: each card at its top, 359 high as the app draws them."""
+    root = Node("", (0, 0, 540, 1600), True)
+    nodes = [Node(c.desc, (23, top, 517, top + 359), clickable) for c, top in placed]
+    return Screen([root, *nodes])
+
+
+class SwipedHistory(FakeHistory):
+    """The history page read several times after each swipe: the list moves on for a moment."""
+
+    def __init__(self, first, swipes):
+        super().__init__([first])
+        self.reads = [[first], *swipes]
+        self.read = 0
+
+    def open_history(self):
+        self.shown = self.read = 0
+        return self.reads[0][0]
+
+    def snapshot(self):
+        shown = self.reads[min(self.shown, len(self.reads) - 1)]
+        self.read += 1
+        return shown[min(self.read - 1, len(shown) - 1)]
+
+    def scroll_page(self, screen):
+        super().scroll_page(screen)
+        self.read = 0
+
+
+def test_cards_read_while_the_list_still_moves_count():
+    """The read of 2026-12-02 21:07 on MuMu 1 (made-up codes): a card was seen only mid-swipe."""
+    nine, eight = card("9", "2026-12-04", "2026-12-02"), card("8", "2026-12-04", "2026-12-02")
+    seven = card("7", "2026-12-03", "2026-12-01", "Đã huỷ")
+    six = card("6", "2026-12-03", "2026-12-01", "Đã huỷ")
+    five = card("5", "2026-12-02", "2026-11-30", "Đã sử dụng")  # the card lost
+    four = card("4", "2026-12-02", "2026-11-30", "Đã sử dụng")
+    three = card("3", "2026-12-01", "2026-11-29", "Đã sử dụng")
+    two = card("2", "2026-12-01", "2026-11-29", "Đã sử dụng")
+    one = card("1", "2026-11-30", "2026-11-28", "Đã huỷ")  # booked before the read's day
+    first = screen_of((nine, 132), (eight, 513), (seven, 894), (six, 1275))
+    moving = screen_of(
+        (six, 110), (five, 231), (four, 612), (three, 993), (two, 1374), clickable=False
+    )
+    slowing = screen_of((five, 126), (four, 507), (three, 887), (two, 1268), clickable=False)
+    last = screen_of((four, 110), (three, 457), (two, 838), (one, 1219))
+    history = SwipedHistory(first, [[moving, slowing], [last]])
+
+    found = read(history, since=date(2026, 11, 29))
+
+    assert [t.code.lstrip("0") for t in found] == ["9", "8", "7", "6", "5", "4", "3", "2", "1"]
+    assert quota.count(found, TENNIS, date(2026, 12, 5)).used == 6
+
+
+def test_a_page_is_settled_once_two_reads_place_its_cards_alike():
+    a, b = card("2", "2026-12-01", "2026-11-29"), card("1", "2026-11-30", "2026-11-28")
+    reads = [
+        screen_of((a, 300), clickable=False),
+        screen_of((a, 200), (b, 600), clickable=False),
+        screen_of((a, 150), (b, 550), clickable=False),
+        screen_of((a, 150), (b, 550)),
+    ]
+    history = SwipedHistory(reads[0], [reads])
+    history.scroll_page(reads[0])
+
+    settled = quota.settled_page(history, clock=lambda: 0.0, sleep=lambda seconds: None)
+
+    assert settled is reads[3]
+
+
 def test_the_quota_read_is_reported(monkeypatch):
     history = FakeHistory(
         [
