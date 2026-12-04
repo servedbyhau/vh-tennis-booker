@@ -17,6 +17,7 @@ import {
   ticketDays,
   ticketGroups,
   ticketsToUse,
+  toSend,
   UNKNOWN,
 } from "../../tickets";
 import { useFormat } from "../../useFormat";
@@ -67,8 +68,8 @@ interface TicketRowProps {
 
 /**
  * One ticket as a stub of paper, a press opening its picture (where it is marked sent): its slot
- * large, its court, a mark while it has a picture, its status unless it is the usual one; a yellow
- * edge while it is still to send. A cancelled one, faded, is taken off the list past its
+ * large, its court, a mark while it has a picture, and its status as the app last showed it; a
+ * yellow edge while it is still to send. A cancelled one, faded, is taken off the list past its
  * perforation.
  */
 function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
@@ -76,15 +77,11 @@ function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
   const f = useFormat();
   const row = t("pages.tickets.row", { slot: f.slot(ticket.slot), court: f.court(ticket.court) });
   const held = holdsSlot(ticket);
-  const toSend = held && ticket.sent_at === null;
+  const unsent = toSend(ticket);
   const status =
     ticket.status === "other" ? ticket.status_text : t(`pages.tickets.status.${ticket.status}`);
-  const label = [
-    row,
-    ticket.status !== "registered" && status,
-    toSend && t("pages.tickets.unsent"),
-  ];
-  const classes = [styles.item, styles[ticket.status], toSend && styles.toSend];
+  const label = [row, status, unsent && t("pages.tickets.unsent")];
+  const classes = [styles.item, styles[ticket.status], unsent && styles.toSend];
   return (
     <li className={classes.filter(Boolean).join(" ")}>
       <button
@@ -98,7 +95,7 @@ function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
           <span className={styles.court}>{f.court(ticket.court)}</span>
           <span className={styles.marks}>{ticket.has_photo && <Icon name="picture" />}</span>
         </span>
-        {ticket.status !== "registered" && <TicketStamp ticket={ticket} />}
+        <TicketStamp ticket={ticket} />
       </button>
       {!held && (
         <span className={styles.stub}>
@@ -167,9 +164,9 @@ function AccountTickets({
   );
 }
 
-/** Return how many of `tickets` hold their slot and were not sent to their customer yet. */
+/** Return how many of `tickets` are still to send to their customer. */
 function unsentOf(tickets: readonly Ticket[]): number {
-  return tickets.filter((ticket) => holdsSlot(ticket) && ticket.sent_at === null).length;
+  return tickets.filter(toSend).length;
 }
 
 /** The sports of `tickets`, as their utilities name them, each once. */
@@ -276,8 +273,7 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
   const mine = tickets.filter((ticket) => chosen === null || ticketCustomer(ticket) === chosen);
   const kept = mine.filter(
     (ticket) =>
-      (chosenSport === null || ticket.sport === chosenSport) &&
-      (!unsentOnly || (holdsSlot(ticket) && ticket.sent_at === null)),
+      (chosenSport === null || ticket.sport === chosenSport) && (!unsentOnly || toSend(ticket)),
   );
   const days = ticketDays(kept).map(({ day, tickets: list }) => ({
     day,

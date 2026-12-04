@@ -38,6 +38,14 @@ export function holdsSlot(ticket: Pick<Ticket, "status">): boolean {
   return ticket.status !== "cancelled";
 }
 
+/**
+ * Return whether a ticket is still to send to its customer: not sent, and its slot still to
+ * play (neither cancelled, nor used or passed unused).
+ */
+export function toSend(ticket: Pick<Ticket, "status" | "sent_at">): boolean {
+  return ticket.sent_at === null && !["cancelled", "used", "unused"].includes(ticket.status);
+}
+
 /** The tickets of one account on one day. */
 export interface TicketGroup {
   key: string;

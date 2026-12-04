@@ -257,7 +257,9 @@ def test_a_card_without_its_creation_time_still_counts():
         ("Đã huỷ", tickets.CANCELLED),
         ("Đã hủy", tickets.CANCELLED),
         ("Cancelled", tickets.CANCELLED),
-        ("Đã sử dụng", tickets.OTHER),
+        ("Đã sử dụng", tickets.USED),
+        ("Không sử dụng", tickets.UNUSED),
+        ("Chờ hoàn tiền", tickets.OTHER),
     ],
 )
 def test_the_status_is_told_in_either_language(text, status):

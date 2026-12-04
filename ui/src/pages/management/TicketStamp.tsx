@@ -6,6 +6,8 @@ const TONES = {
   registered: "booked",
   processing: "muted",
   cancelled: "failed",
+  used: "muted",
+  unused: "failed",
   other: "muted",
 } as const;
 
