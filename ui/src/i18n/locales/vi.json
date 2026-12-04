@@ -132,7 +132,9 @@
       "status": {
         "registered": "ĐÃ ĐĂNG KÝ",
         "processing": "ĐANG XỬ LÝ",
-        "cancelled": "ĐÃ HỦY"
+        "cancelled": "ĐÃ HỦY",
+        "used": "ĐÃ SỬ DỤNG",
+        "unused": "KHÔNG SỬ DỤNG"
       },
       "photo": "Ảnh vé {{name}}",
       "photoNone": "Vé này chưa có ảnh. Ảnh chỉ được chụp cho vé vừa đặt trong lượt chạy.",

@@ -255,7 +255,8 @@ On the **Management** page:
   every one, every ticket or those not sent to their customer yet. Each day says how many
   tickets it has, how many are not sent yet and how many were cancelled; each account's tickets of
   a day share a card. A ticket shows its slot large, its court, a mark while it has its picture and
-  its status only when it is not the usual "registered"; a yellow edge marks one not sent yet. A
+  its status as the Vinhomes app last showed it (registered, used, not used, cancelled, or the
+  app's own words for another), read again at 06:00 and 21:05; a yellow edge marks one still to play and not sent yet. A
   ticket cancelled in the Vinhomes app (by hand, or by the management after rain) shows
   cancelled, faded, from the next quota read on, with a button that takes it off the list. A press
   on the ticket opens its picture, where a button marks it sent or not, with its QR code, and

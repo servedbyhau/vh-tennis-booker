@@ -7,6 +7,9 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Every ticket on the tickets page shows its status as the Vinhomes app last showed it, registered
+  too, and tells a ticket played ("used") from one whose slot passed unused; neither counts as
+  still to send to its customer.
 - The booking page's Settings have a button beside the machine shown that opens its MuMu, as
   the Setup's machines do.
 - Every evening at 21:05, five minutes after the app stops taking bookings, a second daily task

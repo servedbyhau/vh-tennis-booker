@@ -490,8 +490,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   one), `TicketsTab` (the tickets from today on by day of play, of one customer or
   all, the choices on one bar; each day with how many tickets hold their slot, are not sent and
   were cancelled; each account's tickets of a day on a card (`ticketGroups`, the cancelled ones
-  last), a ticket a row: the slot, the court, the stamp only for a status other than registered,
-  a yellow edge while not sent, and for a cancelled one, faded, past a perforation a button that
+  last), a ticket a row: the slot, the court, the stamp of its status (`TicketStamp`, the app's words for `other`),
+  a yellow edge while still to send (`toSend` in `tickets.ts`: not sent, its slot still to
+  play), and for a cancelled one, faded, past a perforation a button that
   takes it off the list (`useHideTicket`); those whose holder is not known name the machine, picked in `tickets.ts` without a request; a press opens
   `TicketDialog` with the picture, which a plain download link saves under `photoFileName`; read
   again after `tickets_saved`. A ticket whose slot is still to come has a cancel button there:

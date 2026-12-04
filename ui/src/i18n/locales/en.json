@@ -132,7 +132,9 @@
       "status": {
         "registered": "REGISTERED",
         "processing": "PROCESSING",
-        "cancelled": "CANCELLED"
+        "cancelled": "CANCELLED",
+        "used": "USED",
+        "unused": "NOT USED"
       },
       "photo": "Picture of ticket {{name}}",
       "photoNone": "No picture of this ticket. Only a ticket just booked by a run is pictured.",

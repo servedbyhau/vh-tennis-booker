@@ -39,6 +39,10 @@ logger = logging.getLogger(__name__)
 REGISTERED = "registered"
 PROCESSING = "processing"
 CANCELLED = "cancelled"
+USED = "used"
+"""Played: its code was scanned at the court."""
+UNUSED = "unused"
+"""Its slot passed without its code being scanned; it counts in the quota all the same."""
 OTHER = "other"
 """A status the app showed in words not known here; its words are kept as well."""
 
@@ -96,7 +100,7 @@ class Ticket:
 
     @property
     def status(self) -> str:
-        """Return the status: registered, processing, cancelled or other."""
+        """Return the status: registered, processing, cancelled, used, unused or other."""
         return ticket_status(self.status_text)
 
 
@@ -137,6 +141,11 @@ def ticket_status(text: str) -> str:
         return PROCESSING
     if words in ("đã đăng ký", "registered"):
         return REGISTERED
+    # Read in Vietnamese only (2026-12-05); in English these stay in the app's own words.
+    if words == "đã sử dụng":
+        return USED
+    if words == "không sử dụng":
+        return UNUSED
     return OTHER
 
 

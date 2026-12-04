@@ -159,6 +159,8 @@
 }
 
 .processing,
+.used,
+.unused,
 .other {
   border-left-color: var(--color-faint);
 }
@@ -168,7 +170,7 @@
   background: var(--color-paper);
 }
 
-/* The slot, the court and the picture mark on one line; a status other than the usual one under. */
+/* The slot, the court and the picture mark on one line; the status under. */
 .open {
   flex: 1 1 auto;
   min-width: 0;

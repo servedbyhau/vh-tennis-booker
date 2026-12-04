@@ -116,7 +116,12 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   `Đã sử dụng`, `Không sử dụng` (the slot passed without its code being scanned), `Đã huỷ`,
   `Chờ hoàn tiền`, `Đã hoàn tiền`, `Từ chối hoàn tiền`. Of the courts, which cost nothing, only
   `Đã đăng ký`, `Đã sử dụng`, `Không sử dụng` and `Đã huỷ` were seen (`Đang xử lý` right after a
-  booking).
+  booking). On 2026-12-05 the cards of two accounts (268, back to 2024-06) read `Đã sử dụng`
+  183 times, `Đã huỷ` 71, `Không sử dụng` 13, `Đã đăng ký` once (a water park ticket); no
+  `Đang sử dụng`.
+- A ticket's page shows two statuses: under `qr code`, and under `Thông tin dịch vụ` the card's.
+  The first reads `Hết hạn` for a cancelled or unused ticket, `Đã sử dụng` for a used one; the
+  card's status is the one to go by.
 - **Rain**: the management cancels the ticket the morning after (08:52 and 10:51 on the two days
   seen), so it reads `Đã huỷ` like one the resident cancelled; neither its card nor its page
   tells them apart. The app's notifications (the bell on the home screen) do: "Tiện ích Sân

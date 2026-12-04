@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Ticket } from "./api/types";
 import { ticket } from "./test/tickets";
 import {
   photoFileName,
@@ -7,6 +8,7 @@ import {
   ticketDays,
   ticketGroups,
   ticketsToUse,
+  toSend,
   UNKNOWN,
 } from "./tickets";
 
@@ -23,6 +25,16 @@ describe("ticketsToUse", () => {
   it("keeps the tickets to play, today's too, the cancelled ones as well", () => {
     const codes = ticketsToUse(TICKETS, "2026-10-15").map(({ code }) => code);
     expect(codes).toEqual(["5", "4", "3", "2", "1"]);
+  });
+});
+
+describe("toSend", () => {
+  it("leaves out a ticket sent, cancelled, played or passed unused", () => {
+    const sent = (status: Ticket["status"], sent_at: string | null = null) =>
+      toSend(ticket("1", { status, sent_at }));
+    expect([sent("registered"), sent("processing"), sent("other")]).toEqual([true, true, true]);
+    expect([sent("registered", "2026-10-15T09:00"), sent("cancelled")]).toEqual([false, false]);
+    expect([sent("used"), sent("unused")]).toEqual([false, false]);
   });
 });
 

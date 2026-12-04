@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { Ticket } from "../../api/types";
 import { localToday } from "../../format";
-import { holdsSlot, ticketCustomer } from "../../tickets";
+import { holdsSlot, ticketCustomer, toSend } from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { addDays } from "./board";
 import styles from "./TicketsTab.module.css";
@@ -19,7 +19,7 @@ function cellOf(ticket: Ticket) {
   if (!holdsSlot(ticket)) {
     return { title: "pages.tickets.status.cancelled", mark: styles.cellCancelled } as const;
   }
-  return ticket.sent_at === null
+  return toSend(ticket)
     ? ({ title: "pages.tickets.unsent", mark: styles.cellUnsent } as const)
     : ({ title: "pages.tickets.sentMark", mark: "" } as const);
 }

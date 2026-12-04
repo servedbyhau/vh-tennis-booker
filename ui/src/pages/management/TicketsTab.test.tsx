@@ -86,12 +86,12 @@ describe("Tickets list", () => {
     expect(await days()).toEqual([
       [
         "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi · 1 đã huỷ",
-        // The usual status left out, the customer named as several are; a cancelled ticket can
-        // be taken off the list.
-        "Căn AAnh An | 18:00–19:00Tennis S6 | 19:00–20:00Tennis S6ĐANG XỬ LÝ" +
+        // Each ticket's status as the app showed it, the customer named as several are; a
+        // cancelled ticket can be taken off the list.
+        "Căn AAnh An | 18:00–19:00Tennis S6ĐÃ ĐĂNG KÝ | 19:00–20:00Tennis S6ĐANG XỬ LÝ" +
           " | 08:00–09:00Tennis S6ĐÃ HỦYXoá",
       ],
-      ["Thứ Bảy 17/101 vé · 1 chưa gửi", "0900000044Chị Bình | 18:00–19:00Pickleball S9"],
+      ["Thứ Bảy 17/101 vé · 1 chưa gửi", "0900000044Chị Bình | 18:00–19:00Pickleball S9ĐÃ ĐĂNG KÝ"],
     ]);
   });
 
@@ -119,8 +119,18 @@ describe("Tickets list", () => {
   });
 
   it("lists a status of the app's own in its words", async () => {
-    await openTab([ticket("1000000", { status: "other", status_text: "Đã sử dụng" })]);
-    expect((await days())[0]?.[1]).toContain("Đã sử dụng");
+    await openTab([ticket("1000000", { status: "other", status_text: "Chờ hoàn tiền" })]);
+    expect((await days())[0]?.[1]).toContain("Chờ hoàn tiền");
+  });
+
+  it("tells a ticket played from one whose slot passed unused", async () => {
+    await openTab([
+      ticket("1000001", { status: "used", status_text: "Đã sử dụng" }),
+      ticket("1000002", { slot: "19:00 - 20:00", status: "unused", status_text: "Không sử dụng" }),
+    ]);
+    expect((await days())[0]?.[1]).toContain(
+      "18:00–19:00Tennis S6ĐÃ SỬ DỤNG | 19:00–20:00Tennis S6KHÔNG SỬ DỤNG",
+    );
   });
 
   it("lists the tickets of one customer, and those whose holder is not known", async () => {
@@ -139,7 +149,7 @@ describe("Tickets list", () => {
 
     fireEvent.click(customers.getByRole("button", { name: "Không rõ khách" }));
     expect((await days()).map((day) => day.slice(1))).toEqual([
-      ["Máy 2 | 06:00–07:00Tennis S6"], // the machine it was read on
+      ["Máy 2 | 06:00–07:00Tennis S6ĐÃ ĐĂNG KÝ"], // the machine it was read on
     ]);
   });
 
@@ -226,7 +236,9 @@ describe("Tickets list", () => {
       "GET /api/tickets": reply(TICKETS),
     });
     expect(
-      await screen.findByRole("button", { name: "18:00–19:00 · Tennis S6 · not sent" }),
+      await screen.findByRole("button", {
+        name: "18:00–19:00 · Tennis S6 · REGISTERED · not sent",
+      }),
     ).toBeInTheDocument();
     await i18n.changeLanguage("vi");
   });
@@ -563,8 +575,8 @@ describe("Tickets views", () => {
 
     const rows = within(panel()).getAllByRole("listitem");
     expect(rows.map((row) => within(row).getByRole("button").getAttribute("aria-label"))).toEqual([
-      "18:00–19:00 · Tennis S6 · chưa gửi",
-      "19:00–20:00 · Tennis S6",
+      "18:00–19:00 · Tennis S6 · ĐÃ ĐĂNG KÝ · chưa gửi",
+      "19:00–20:00 · Tennis S6 · ĐÃ ĐĂNG KÝ",
     ]);
   });
 

@@ -24,6 +24,7 @@ from court_booker.api.tasks import TaskState, last, start, state_of
 from court_booker.customers import CustomerBook
 from court_booker.history import connect
 from court_booker.quota import sport_of
+from court_booker.tickets import ticket_status
 
 router = APIRouter(prefix="/api", tags=["tickets"])
 
@@ -47,7 +48,7 @@ class Ticket(BaseModel):
     court: str
     play_date: str
     slot: str
-    status: Literal["registered", "processing", "cancelled", "other"]
+    status: Literal["registered", "processing", "cancelled", "used", "unused", "other"]
     status_text: str
     """The status in the app's own words, for one not known here (``other``)."""
     created_at: Optional[str]
@@ -107,6 +108,8 @@ def list_tickets(
     return [
         {
             **row,
+            # From the app's words: a ticket recorded before a status was known here shows it.
+            "status": ticket_status(row["status_text"]),
             "has_photo": photo_path(folder, row["photo"]) is not None,
             "sport": sport_of(row["utility"]),
             "machine": machine_of(row, machines),

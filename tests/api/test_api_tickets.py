@@ -82,6 +82,18 @@ def test_a_ticket_is_marked_sent_and_stays_so_when_read_again(client, save):
     assert client.get("/api/tickets").json()[0]["sent_at"] is None
 
 
+def test_a_ticket_played_or_not_shows_so(client, context, save):
+    save(1, ticket("11", status="Đã sử dụng"), ticket("22", status="Không sử dụng"))
+    db = history.connect(context.data.database)
+    with db:  # recorded before these statuses were known here
+        db.execute("UPDATE tickets SET status = 'other'")
+    db.close()
+
+    listed = {item["code"]: item["status"] for item in client.get("/api/tickets").json()}
+
+    assert listed == {"11": "used", "22": "unused"}
+
+
 def test_a_ticket_taken_off_the_list_stays_off_when_read_again(client, save):
     save(1, ticket("11", status="Đã huỷ"), ticket("22"))
 

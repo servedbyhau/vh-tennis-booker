@@ -5,6 +5,7 @@ import type { Ticket } from "../../api/types";
 import { localToday } from "../../format";
 import { paths } from "../../paths";
 import { useReadiness } from "../../readiness";
+import { toSend } from "../../tickets";
 import type { MachineFacts } from "./machineFacts";
 
 /** One thing to look at; `bad` keeps a machine from booking, and comes first. */
@@ -26,11 +27,7 @@ export function addDays(day: string, days: number): string {
 export function unsentSoon(tickets: readonly Ticket[], today: string): Ticket[] {
   const tomorrow = addDays(today, 1);
   return tickets.filter(
-    (ticket) =>
-      ticket.sent_at === null &&
-      ticket.status !== "cancelled" &&
-      ticket.play_date >= today &&
-      ticket.play_date <= tomorrow,
+    (ticket) => toSend(ticket) && ticket.play_date >= today && ticket.play_date <= tomorrow,
   );
 }
 

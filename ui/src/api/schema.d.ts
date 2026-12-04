@@ -1697,7 +1697,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "registered" | "processing" | "cancelled" | "other";
+            status: "registered" | "processing" | "cancelled" | "used" | "unused" | "other";
             /** Status Text */
             status_text: string;
             /** Created At */
