@@ -517,8 +517,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   notification, switches alone, the Zalo one disabled until a bot is linked; and the machine
   shown, named "Máy N", with, beside any but the first (which always books), its switch, `PUT
   /api/instances/{mumu_index}`; switched on while its
-  MuMu instance is not on the PC, it leads to `/setup?step=mumu` instead; the first and the
-  last locked while a run goes on), the account of the machine chosen on the ticket, which `HomePage` holds, and the dry run
+  MuMu instance is not on the PC, it leads to `/setup?step=mumu` instead; and, while its
+  instance is there, the Setup's open button, `POST /api/machines/{mumu_index}/open`; the first
+  and the last locked while a run goes on), the account of the machine chosen on the ticket, which `HomePage` holds, and the dry run
   (`DryRun`) with the booking now beside it (`BookNow`: after a question, from the wake time to
   21:00 by `useNow`'s clock). `AccountPicker` shows the account in use under its title and, once pressed, the
   customers who have accounts; a customer pressed, their accounts (back to the customers above

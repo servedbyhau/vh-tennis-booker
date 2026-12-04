@@ -7,6 +7,8 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The booking page's Settings have a button beside the machine shown that opens its MuMu, as
+  the Setup's machines do.
 - Every evening at 21:05, five minutes after the app stops taking bookings, a second daily task
   (`court-booker-evening`, set with the daily task) reads each machine's quota and tickets in
   turn (`court-booker evening`), so a ticket cancelled during the day counts and shows
