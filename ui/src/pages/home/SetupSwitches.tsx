@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { errorMessage } from "../../api/errors";
 import {
+  useOpenMachine,
   useSaveNotifications,
   useSwitchInstance,
   useSwitchKeepOn,
@@ -17,6 +18,7 @@ import {
   useZalo,
 } from "../../api/queries";
 import type { ScheduleState } from "../../api/types";
+import { IconButton } from "../../components/IconButton";
 import { Switch } from "../../components/Switch";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "../../i18n";
 import type { Machine } from "../../machines";
@@ -177,13 +179,15 @@ export function TimeSyncRow() {
  * on, the runs book with it too (it gets its `[[instances]]` table, taking the first machine's
  * choices until changed); off, they leave its MuMu alone and its choices are hidden. A machine
  * whose MuMu instance is not on the PC yet says so, and switching it on leads to the Setup
- * page's machines, where it is made.
+ * page's machines, where it is made. One whose instance is there has a button that opens it,
+ * to see its screen.
  */
 export function MachineRow({ machine, running }: { machine: Machine; running: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const instances = useMumuInstances().data ?? [];
   const use = useSwitchInstance();
+  const open = useOpenMachine();
   const { mumuIndex } = machine;
   // A machine whose instance MuMu does not list yet; none while MuMu is not read.
   const missing = mumuIndex !== null && instances.length > 0 && !instances.includes(mumuIndex);
@@ -192,8 +196,18 @@ export function MachineRow({ machine, running }: { machine: Machine; running: bo
       icon="machine"
       title={t("pages.ticket.instanceName", { number: machine.place + 1 })}
       hint={missing ? t("pages.setup.machine.missing") : undefined}
-      problem={use.isError ? errorMessage(t, use.error) : null}
+      problem={
+        use.isError ? errorMessage(t, use.error) : open.isError ? errorMessage(t, open.error) : null
+      }
     >
+      {mumuIndex !== null && !missing && (
+        <IconButton
+          icon="start"
+          label={t("pages.setup.open", { index: mumuIndex })}
+          disabled={running || open.isPending}
+          onClick={() => open.mutate(mumuIndex)}
+        />
+      )}
       {machine.place > 0 && (
         <Switch
           label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}

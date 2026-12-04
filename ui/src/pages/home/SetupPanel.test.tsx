@@ -175,6 +175,37 @@ describe("SetupPanel switches", () => {
     const tabs = within(await screen.findByRole("group", { name: "Máy" }));
     fireEvent.click(tabs.getByRole("button", { name: /^Máy 2/ }));
     expect(panel.getByRole("switch", { name: /^Đặt sân bằng máy 2/ })).toBeDisabled();
+    expect(panel.getByRole("button", { name: "Mở MuMu 1 để xem màn hình" })).toBeDisabled();
+  });
+});
+
+describe("SetupPanel open button", () => {
+  it("opens the machine shown", async () => {
+    const opened = reply(null, 204);
+    const { panel, fetch } = await openSetup({ extra: { "POST /api/machines/2/open": opened } });
+    const tabs = within(await screen.findByRole("group", { name: "Máy" }));
+    fireEvent.click(tabs.getByRole("button", { name: /^Máy 3/ }));
+
+    fireEvent.click(panel.getByRole("button", { name: "Mở MuMu 2 để xem màn hình" }));
+
+    await waitFor(() => expect(requestsTo(fetch, "POST /api/machines/2/open")).toBe(1));
+  });
+
+  it("says why it could not open it", async () => {
+    const held = reply({ error: "lock_held", detail: "Another run is in progress" }, 409);
+    const { panel } = await openSetup({ extra: { "POST /api/machines/0/open": held } });
+    fireEvent.click(await panel.findByRole("button", { name: "Mở MuMu 0 để xem màn hình" }));
+    expect(await panel.findByRole("alert")).toHaveTextContent(BUSY);
+  });
+
+  it("is not there for a machine without its MuMu instance", async () => {
+    const { panel } = await openSetup({
+      extra: { "GET /api/mumu-instances": reply({ indexes: [0] }) },
+    });
+    const tabs = within(await screen.findByRole("group", { name: "Máy" }));
+    fireEvent.click(tabs.getByRole("button", { name: /^Máy 2/ }));
+    expect(await panel.findByText("Chưa có máy ảo MuMu")).toBeVisible();
+    expect(panel.queryByRole("button", { name: /^Mở MuMu/ })).not.toBeInTheDocument();
   });
 });
 
