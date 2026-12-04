@@ -113,6 +113,8 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the status line no longer asks for one.
 
 ### Fixed
+- The app's backend no longer fails every request when built with opentelemetry-api 1.46.0,
+  which FastAPI's telemetry cannot use yet: that release is held off.
 - Logging in again with the saved login no longer stops at the app's notice that the old
   session expired when it comes over the login just sent: it is closed and the login typed in
   once more (a machine logged out during the day could not read its quota at 21:05, and would
