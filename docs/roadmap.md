@@ -46,6 +46,7 @@ done), open a machine's MuMu (its button in the Setup, done). Adding or deleting
 | App | App set to English | Works: the language is found on the first screen |
 | App | Closed-hours notice (tap before 06:00) | Closed with Back and the utility tapped again until `open_retry_seconds`; the wait goes by NTP time on a counter, the first tap 0.1 s after the start |
 | App | Promotion popup over the home screen | Closed with its X before the utilities list is opened (field notes); Back does not close it |
+| App | Notice of bills due over the home screen | Closed with "Bỏ qua" as the popup is, at the start and after a login (field notes) |
 | App | Update prompt, other dialogs, network error | Not handled |
 | App | App crash or freeze | While the run waits (to 05:58): a check every minute (the app in front, one screen read) finds it and the app is made ready again; at the warm-up (05:59) a failure is repaired until 05:59:45; during a round: not handled |
 | App | Slow server | Every screen awaited up to `timeout` (30 s), a tap repeated every 2 s while its element still shows |

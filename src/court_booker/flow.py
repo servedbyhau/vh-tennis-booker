@@ -309,9 +309,12 @@ class Booker:
         logger.info("Ready on the home screen")
 
     def _settle_home(self, screen: Screen) -> Screen:
-        """Return the home screen from ``screen``, with the popup that may come over it closed."""
+        """Return the home screen from ``screen``, with the popup that may come over it closed.
+
+        The popup, or the notice of bills due, shows within a second after the home screen.
+        """
         home = self.return_to_home(screen)
-        popup = self.wait_for(self._finder(self.popup), _POPUP_WAIT, home)
+        popup = self.wait_for(self._popup_over_home, _POPUP_WAIT, home)
         return home if popup is None else self.return_to_home(popup[1])
 
     def check_account(self, home: Screen) -> Screen:
@@ -358,7 +361,7 @@ class Booker:
         logger.info("Account: %s, the saved login's", login.masked_phone)
         self.report(EventKind.ACCOUNT_CHECKED, phone=login.masked_phone, switched=switched)
         _, screen = self.tap_and_advance(
-            page, self.home_tab, self.labels.home_tab, self._either(self.home, self.popup)
+            page, self.home_tab, self.labels.home_tab, self._home_or_popup
         )
         return self._settle_home(screen)
 
@@ -538,7 +541,7 @@ class Booker:
             return None
         if self._password_field(screen) is not None:
             return True
-        return True if screen.find(self.home) or screen.find(self.popup) else None
+        return True if self._home_or_popup(screen) else None
 
     def _send_login(self, screen: Screen, login: Login) -> Screen:
         """Type ``login`` into the login ``screen``, tap the button; return the screen after."""
@@ -584,7 +587,7 @@ class Booker:
 
     def _after_login(self, screen: Screen) -> bool | None:
         """Return ``True`` once the home screen, the popup over it or a refusal shows."""
-        if screen.find(self.home) or screen.find(self.popup):
+        if self._home_or_popup(screen):
             return True
         if self.notice_text(screen) is not None or self._field_message(screen) is not None:
             return True
@@ -1261,7 +1264,17 @@ class Booker:
         read after :data:`_NEXT_SCREEN_TIMEOUT`, for the caller to look at again. A read
         without the popup is not enough: a frame without labels in between would get a
         Back, which leaves the app on the home screen.
+
+        The notice of bills due ("Thông báo thanh toán") is closed with its "Bỏ qua" instead:
+        it shows after each start while bills are due, and not again once closed (field
+        notes, 2026-12-06).
         """
+        skip = self._skip_button(screen)
+        if skip is not None:
+            logger.info("Closing a notice over the home screen with %r", skip.desc)
+            self.tap(skip)
+            found = self.wait_for(arrived, _NEXT_SCREEN_TIMEOUT)
+            return found[1] if found is not None else self.last_screen
         node = self.locate_popup_close(screen)
         if node is None:
             return None
@@ -1323,18 +1336,32 @@ class Booker:
     def _either(self, first: Match, second: Match) -> Finder[Node]:
         return lambda screen: screen.find(first) or screen.find(second)
 
+    def _skip_button(self, screen: Screen) -> Node | None:
+        """Return the "Bỏ qua" button of a notice over the home screen, or ``None``."""
+        skip = self.language.skip
+        return screen.find(Match(desc=skip, clickable=True)) if skip else None
+
+    def _popup_over_home(self, screen: Screen) -> Node | None:
+        """Return the popup's caption or the notice's "Bỏ qua" on ``screen``, or ``None``."""
+        return screen.find(self.popup) or self._skip_button(screen)
+
+    def _home_or_popup(self, screen: Screen) -> Node | None:
+        """Return the home button, or what shows a popup or notice over it, or ``None``."""
+        return screen.find(self.home) or self._popup_over_home(screen)
+
     def _find_language(self, screen: Screen) -> AppLanguage | None:
         """Return the language whose home or utility button ``screen`` shows.
 
         Their labels differ in each language (field notes), so no screen shows two. A
-        popup over the home screen hides its button, so the popup's tick box counts too.
-        The login screen tells it by its login button (disabled, so not clickable), and a
-        notice by its title with a button inside; a login screen without the button's label
-        in either language is taken in the first.
+        popup over the home screen hides its button, so the popup's tick box counts too, and
+        so does the "Bỏ qua" of the notice of bills due. The login screen tells it by its
+        login button (disabled, so not clickable), and a notice by its title with a button
+        inside; a login screen without the button's label in either language is taken in the
+        first.
         """
         for language in self.languages:
             labels = language.labels
-            for label in (labels.home, labels.utility, labels.dont_show_again):
+            for label in (labels.home, labels.utility, labels.dont_show_again, language.skip):
                 if label and screen.find(Match(desc=label, clickable=True)) is not None:
                     return language
             if screen.find(Match(desc=labels.login)) is not None:
