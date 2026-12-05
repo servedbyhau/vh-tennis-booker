@@ -116,6 +116,8 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the status line no longer asks for one.
 
 ### Fixed
+- The notice of bills due ("Thông báo thanh toán") that the Vinhomes app shows over the home
+  screen after each start is closed with "Bỏ qua"; it stopped the machine getting ready.
 - The app's backend no longer fails every request when built with opentelemetry-api 1.46.0,
   which FastAPI's telemetry cannot use yet: that release is held off.
 - Logging in again with the saved login no longer stops at the app's notice that the old

@@ -1247,6 +1247,74 @@ def test_the_popup_x_is_the_small_unlabelled_node_above_the_tick_box():
     assert booker.locate_popup_close(screen_of(NOTICE)) is None
 
 
+PAYMENT = [  # the notice of bills due over the home screen, read on 2026-12-06
+    node("", (0, 0, 540, 1600)),
+    node("Thông báo thanh toán", (58, 758, 367, 795), False),
+    node("Bạn đang có 5 hóa đơn tới hạn thanh toán", (58, 819, 462, 848), False),
+    node("Bỏ qua", (58, 879, 264, 974)),
+    node("Thanh toán", (276, 879, 482, 974)),
+]
+
+
+def payment_app(screen="payment"):
+    """Return the booking app with the notice of bills due over its home screen."""
+    app = booking_app(screen=screen)
+    app.screens["payment"] = PAYMENT
+    app.taps_to[("payment", "Bỏ qua")] = "home"
+    app.backs_to["payment"] = "home"
+    app.launches_to = ["home", ("payment", 2)]  # it showed 0.6 s after the home screen
+    return app
+
+
+def test_prepare_skips_the_notice_of_bills_due_that_shows_after_the_home_screen(
+    monkeypatch, caplog
+):
+    caplog.set_level(logging.INFO, logger="court_booker.flow")
+    monkeypatch.setattr(flow, "_POPUP_WAIT", 2.0)
+    app = payment_app(screen="loading")
+
+    Booker(app, Config()).prepare()
+
+    assert app.taps == ["Bỏ qua"]  # never "Thanh toán"
+    assert "back" not in app.calls
+    assert app.screen == "home"
+    assert "Closing a notice over the home screen with 'Bỏ qua'" in caplog.text
+
+
+def test_the_notice_of_bills_due_before_the_first_read_still_tells_the_language():
+    app = payment_app(screen="loading")
+    app.launches_to = "payment"
+    booker = Booker(app, Config())
+
+    booker.prepare()
+
+    assert booker.language.name == "Vietnamese"
+    assert app.taps == ["Bỏ qua"]
+    assert app.screen == "home"
+
+
+def test_the_notice_of_bills_due_is_skipped_before_the_utilities_list():
+    app = payment_app()
+
+    Booker(app, Config()).locate_entry()
+
+    assert app.taps == ["Bỏ qua", "Tiện ích"]
+    assert app.calls == []
+    assert app.screen == "utilities"
+
+
+def test_the_notice_of_bills_due_after_logging_in_is_skipped_too(monkeypatch):
+    monkeypatch.setattr(flow, "_POPUP_WAIT", 2.0)
+    app = logged_out_app(after_login="payment")
+    app.screens["payment"] = PAYMENT
+    app.taps_to[("payment", "Bỏ qua")] = "home"
+
+    Booker(app, Config(), login_for=lambda: SAVED).prepare()
+
+    assert app.taps == ["Đăng nhập", "Bỏ qua", ACCOUNT_TAB, HOME_TAB]
+    assert app.screen == "home"
+
+
 def field(box, password=False):
     """Return a text field: no label, its text never in the dump the flow keeps."""
     return "", box, True, {"editable": True, "password": password}

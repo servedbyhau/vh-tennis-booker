@@ -252,6 +252,21 @@ unlabelled tick box `[331,1096][375,1140]`. The home screen's labels leave the d
   the utilities list 0.47 s later, without a Back.
 - The English caption is not seen yet; `app_language.py` guesses "Don't show again".
 
+### Notice of bills due over the home screen
+
+Seen first on 2026-12-06 (one account, bills due). Not a "Thông báo" dialog: its title
+"Thông báo thanh toán" `[58,758][367,795]` is a label of its own, not a node spanning the
+dialog, then the message "Bạn đang có 5 hóa đơn tới hạn thanh toán" and two buttons, `Bỏ qua`
+`[58,879][264,974]` and `Thanh toán` `[276,879][482,974]`. The home screen's labels leave the
+dump.
+
+- It shows 0.6 s after the home screen once the app starts (home read at 2.9 s, the notice at
+  3.5 s), after each restart while the bills are due.
+- `Bỏ qua` closes it, and so does Back; once closed it did not show again in that session
+  (the utilities list and back, then 8 s on the home screen).
+- The run closes it with `Bỏ qua` (`AppLanguage.skip`); the English button is not seen yet,
+  `app_language.py` guesses "Skip".
+
 ## Other sports (Origami)
 
 Surveyed 2026-10-26 with an account of the Origami subdivision, app in Vietnamese. The
@@ -399,6 +414,7 @@ slots and the booked date and time read the same.
 | `log_out_yes` | Đồng ý | Agree (2026-11-22) |
 | `login` | Đăng nhập | Login (2026-11-18) |
 | (dialog button) | Đóng | Close |
+| (`AppLanguage.skip`) | Bỏ qua | Skip (a guess, not seen) |
 
 - A day reads `21, Wednesday, October 21, 2026`.
 - Quota notice: "The apartment has reached the allowed utility registration quota."

@@ -89,6 +89,9 @@ class AppLanguage:
     session_expired: str = ""
     """Part of the notice that the old session expired, which may come over the login screen
     after "Đăng nhập" is tapped; "" where it was not seen."""
+    skip: str = ""
+    """The button that closes a notice over the home screen, such as the one about bills due
+    (field notes); "" where none is closed."""
 
     @property
     def any_day(self) -> str:
@@ -130,6 +133,7 @@ def app_languages(labels: Labels, sport: str = "tennis") -> tuple[AppLanguage, .
             "{day}, {weekday}, {day} tháng {month}, {year}",
             tuple(str(month) for month in range(1, 13)),
             "Phiên đăng nhập của bạn đã hết hạn",  # read on 2026-11-11 and 2026-12-01
+            "Bỏ qua",  # read on 2026-12-06
         ),
         AppLanguage(
             "English",
@@ -137,5 +141,6 @@ def app_languages(labels: Labels, sport: str = "tennis") -> tuple[AppLanguage, .
             "{day}, {weekday}, {month} {day}, {year}",
             ENGLISH_MONTHS,
             "",  # not seen in English: the notice ends the login there
+            "Skip",  # a guess: the notice was read in Vietnamese only
         ),
     )
