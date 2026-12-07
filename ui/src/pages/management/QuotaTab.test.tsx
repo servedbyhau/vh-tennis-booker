@@ -18,7 +18,7 @@ const CUSTOMERS = [
     name: "Anh An",
     accounts: [
       account("b1", { device: 0, quota: [read("tennis", 2), read("pickleball", 7)] }),
-      account("b2", { label: "Căn B", device: null, quota: [read("tennis", 8)] }),
+      account("b2", { label: "Căn B", phone: null, device: null, quota: [read("tennis", 8)] }),
     ],
   }),
   customer("a2", {
@@ -55,13 +55,13 @@ describe("Quota board", () => {
     expect(rows).toEqual([
       "Tài khoảnTennisPickleballĐọc lại hạn mức",
       "Căn A09000000112/87/8",
-      "Căn B0900000011Full–",
+      "Căn BFull–",
     ]);
-    // No machine column; read again only for the account on a machine, which it names.
+    // No machine column; read again on machine 1, for each account with a saved password.
     expect(board.queryByText("Máy")).not.toBeInTheDocument();
     expect(board.getAllByRole("button", { name: /^Đọc lại hạn mức trên/ })).toHaveLength(1);
     expect(board.getByRole("button", { name: /^Đọc lại hạn mức trên/ })).toHaveAccessibleName(
-      "Đọc lại hạn mức trên Máy 1",
+      "Đọc lại hạn mức trên Máy 1: máy đăng nhập tài khoản này (app sẽ đăng xuất nó ở máy hoặc điện thoại khác), rồi đăng nhập lại tài khoản của máy",
     );
   });
 
@@ -92,11 +92,17 @@ describe("Quota board", () => {
 });
 
 describe("Reading a quota again", () => {
-  const RUNNING = { code: null, machine: 0, started_at: "2026-10-15T09:30:00", running: true };
+  const RUNNING = {
+    code: null,
+    account_id: "b1",
+    machine: 0,
+    started_at: "2026-10-15T09:30:00",
+    running: true,
+  };
 
-  it("reads the quota of an account on a machine again, and says when it is done", async () => {
+  it("reads the quota of an account again on machine 1, and says when it is done", async () => {
     const board = await open({
-      "POST /api/machines/0/quota": reply({ ...RUNNING, exit_code: null }, 202),
+      "POST /api/customer-accounts/b1/quota": reply({ ...RUNNING, exit_code: null }, 202),
       "GET /api/machines/quota": reply({ ...RUNNING, running: false, exit_code: 0 }),
     });
 
@@ -104,13 +110,29 @@ describe("Reading a quota again", () => {
 
     expect(await board.findByText(/^Đang đọc hạn mức trong app Vinhomes/)).toBeVisible();
     expect(await board.findByText("Đã đọc lại hạn mức.", {}, { timeout: 4000 })).toBeVisible();
-    expect(requestsTo(board.fetch, "POST /api/machines/0/quota")).toBe(1);
+    expect(requestsTo(board.fetch, "POST /api/customer-accounts/b1/quota")).toBe(1);
     await waitFor(() => expect(requestsTo(board.fetch, "GET /api/customers")).toBeGreaterThan(1));
+  });
+
+  it("reads an account on no machine too", async () => {
+    const started = { ...RUNNING, account_id: "b3", exit_code: null };
+    const board = await open(
+      {
+        "POST /api/customer-accounts/b3/quota": reply(started, 202),
+        "GET /api/machines/quota": reply(started),
+      },
+      `${paths.quota}?customer=a2`,
+    );
+
+    fireEvent.click(board.getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
+
+    expect(await board.findByText(/^Đang đọc hạn mức trong app Vinhomes/)).toBeVisible();
+    expect(requestsTo(board.fetch, "POST /api/customer-accounts/b3/quota")).toBe(1);
   });
 
   it("says why when it is refused", async () => {
     const board = await open({
-      "POST /api/machines/0/quota": reply({ error: "lock_held", detail: "busy" }, 409),
+      "POST /api/customer-accounts/b1/quota": reply({ error: "lock_held", detail: "busy" }, 409),
       "GET /api/machines/quota": reply({}),
     });
 

@@ -294,6 +294,19 @@ def holder_on(path: Path, store: CredentialStore, device: int) -> Holder | None:
 
     ``path`` is the database.
     """
+    return _holder(path, store, lambda account: account.device == device)
+
+
+def holder_of(path: Path, store: CredentialStore, account_id: str) -> Holder | None:
+    """Return the holder of the account ``account_id``, ``None`` if it has no saved login.
+
+    ``path`` is the database.
+    """
+    return _holder(path, store, lambda account: account.id == account_id)
+
+
+def _holder(path: Path, store: CredentialStore, wanted: Callable[[Account], bool]) -> Holder | None:
+    """Return the holder of the first account with a saved login that ``wanted`` takes."""
     connection = connect(path)
     try:
         customers = CustomerBook(connection, store).customers()
@@ -301,7 +314,7 @@ def holder_on(path: Path, store: CredentialStore, device: int) -> Holder | None:
         connection.close()
     for customer in customers:
         for account in customer.accounts:
-            if account.device == device and account.phone is not None:
+            if wanted(account) and account.phone is not None:
                 name = account.label or mask_phone(account.phone)
                 return Holder(account.id, customer.name, name)
     return None

@@ -3,6 +3,10 @@ process (``court-booker cancel``, ``court-booker quota``), a new machine's MuMu 
 (``court-booker new-machine``), the Vinhomes app installed from a file on every instance
 (``court-booker install-app``), and opening a machine's MuMu.
 
+A quota read and a cancel run on the check machine, the config's first, which logs in the
+account they are of (``--account``, :mod:`court_booker.machine_task`), whichever machine it is
+attached to or none.
+
 One task at a time, and none while a run or a dry run goes on: each drives a machine's app, and
 the run lock of the machine it uses may not be held yet when it starts.
 """
@@ -21,9 +25,10 @@ from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel
 
 from court_booker.api.context import AppContext, Context
-from court_booker.api.customers import Book, MumuIndex
-from court_booker.api.errors import NoMachineError
+from court_booker.api.customers import Book, MumuIndex, RecordId
+from court_booker.api.errors import NoLoginError, NoMachineError
 from court_booker.app_install import MAX_FILE_BYTES
+from court_booker.customers import CustomerBook
 from court_booker.device_setup import find_mumu_manager
 from court_booker.emulator import MuMu
 from court_booker.engine import engine_command
@@ -54,6 +59,8 @@ class Task:
     process: "subprocess.Popen[bytes]"
     code: Optional[str] = None
     """The ticket a cancel is of."""
+    account_id: Optional[str] = None
+    """The account a quota read or a cancel logs in."""
 
 
 class TaskState(BaseModel):
@@ -61,6 +68,8 @@ class TaskState(BaseModel):
 
     code: Optional[str] = None
     """The ticket a cancel is of."""
+    account_id: Optional[str] = None
+    """The account a quota read or a cancel is of, empty for one without an account."""
     machine: Optional[int] = None
     started_at: Optional[str] = None
     running: bool = False
@@ -76,6 +85,7 @@ def state_of(task: Optional[Task]) -> TaskState:
     code = task.process.poll()
     return TaskState(
         code=task.code,
+        account_id=task.account_id,
         machine=task.machine,
         started_at=task.started_at,
         running=code is None,
@@ -140,6 +150,7 @@ def start(
     machine: int,
     argv: list[str],
     code: Optional[str] = None,
+    account_id: Optional[str] = None,
 ) -> TaskState:
     """Start the engine's ``argv`` as the task ``kind`` on ``machine``, once nothing uses it.
 
@@ -152,34 +163,54 @@ def start(
     with starting:
         check_free(request, context, machine)
         process = launcher(context.config_path.resolve(), [*argv, *instance_argv(context, machine)])
-        task = Task(kind, machine, now.isoformat(timespec="seconds"), process, code)
+        task = Task(kind, machine, now.isoformat(timespec="seconds"), process, code, account_id)
         setattr(request.app.state, kind, task)
     return state_of(task)
 
 
-def machine_has_account(book: Book, machine: int) -> bool:
+def check_machine(context: AppContext) -> int:
+    """Return the machine that reads the quota and cancels tickets: the config's first."""
+    return context.config().mumu_index
+
+
+def machine_has_account(book: CustomerBook, machine: int) -> bool:
     """Tell whether one of the customers' accounts is attached to ``machine``."""
     return any(
         account.device == machine for customer in book.customers() for account in customer.accounts
     )
 
 
+def account_argv(context: AppContext, book: CustomerBook, account_id: str) -> list[str]:
+    """Return ``--account ID``, for a task of the account ``account_id`` on the check machine.
+
+    Refused (404 ``not_found``) for an account not known, (409 ``no_login``) for one without a
+    saved login, and (409 ``no_machine``) when the check machine has no account of its own to
+    log in again after the task: it would stay logged in with the customer's account.
+    """
+    if book.login(account_id) is None:
+        raise NoLoginError(f"Account {account_id} has no saved login")
+    machine = check_machine(context)
+    if not machine_has_account(book, machine):
+        raise NoMachineError(f"MuMu {machine} has no account of its own to log in again after")
+    return ["--account", account_id]
+
+
 @router.get("/machines/quota", response_model=TaskState)
 def read_quota_task(request: Request) -> TaskState:
-    """Show the quota read started last: on which machine, and how it ended."""
+    """Show the quota read started last: of which account, and how it ended."""
     return state_of(last(request, "quota"))
 
 
-@router.post("/machines/{mumu_index}/quota", status_code=202, response_model=TaskState)
-def start_quota(context: Context, book: Book, request: Request, mumu_index: MumuIndex) -> TaskState:
-    """Read the quota of the account on machine ``mumu_index`` again, in its app (about a minute).
+@router.post("/customer-accounts/{account_id}/quota", status_code=202, response_model=TaskState)
+def start_quota(context: Context, book: Book, request: Request, account_id: RecordId) -> TaskState:
+    """Read the quota of an account again, on the check machine (about a minute).
 
-    Refused for a machine without a chosen account (409 ``no_machine``), as the reading would be
-    of no customer, and as :func:`start` refuses.
+    That machine logs the account in, logging it out wherever else it is (its own machine logs
+    it in again at its next run), then logs its own account in again. Refused as
+    :func:`account_argv` and :func:`start` refuse.
     """
-    if not machine_has_account(book, mumu_index):
-        raise NoMachineError(f"MuMu {mumu_index} books with no chosen account")
-    return start(request, context, "quota", mumu_index, ["quota"])
+    argv = ["quota", *account_argv(context, book, account_id)]
+    return start(request, context, "quota", check_machine(context), argv, account_id=account_id)
 
 
 @router.post("/machines/{mumu_index}/open", status_code=204, response_class=Response)

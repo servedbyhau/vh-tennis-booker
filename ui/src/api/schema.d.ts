@@ -181,12 +181,13 @@ export interface paths {
         put?: never;
         /**
          * Start Cancel
-         * @description Cancel the ticket in the app of the machine its account is on; it takes about a minute.
+         * @description Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.
          *
-         *     Refused when the ticket is not recorded (404 ``not_found``) or cancelled already (409
-         *     ``ticket_cancelled``), when its account is on no machine (409 ``no_machine``), and as
-         *     :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run or
-         *     task going on). The cancel checks again itself.
+         *     The check machine logs the ticket's account in for it, as a quota read does. Refused when
+         *     the ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled
+         *     already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.account_argv` refuses,
+         *     and as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run
+         *     or task going on). The cancel checks again itself.
          */
         post: operations["start_cancel_api_tickets__code__cancel_post"];
         delete?: never;
@@ -836,7 +837,7 @@ export interface paths {
         };
         /**
          * Read Quota Task
-         * @description Show the quota read started last: on which machine, and how it ended.
+         * @description Show the quota read started last: of which account, and how it ended.
          */
         get: operations["read_quota_task_api_machines_quota_get"];
         put?: never;
@@ -847,7 +848,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/machines/{mumu_index}/quota": {
+    "/api/customer-accounts/{account_id}/quota": {
         parameters: {
             query?: never;
             header?: never;
@@ -858,12 +859,13 @@ export interface paths {
         put?: never;
         /**
          * Start Quota
-         * @description Read the quota of the account on machine ``mumu_index`` again, in its app (about a minute).
+         * @description Read the quota of an account again, on the check machine (about a minute).
          *
-         *     Refused for a machine without a chosen account (409 ``no_machine``), as the reading would be
-         *     of no customer, and as :func:`start` refuses.
+         *     That machine logs the account in, logging it out wherever else it is (its own machine logs
+         *     it in again at its next run), then logs its own account in again. Refused as
+         *     :func:`account_argv` and :func:`start` refuse.
          */
-        post: operations["start_quota_api_machines__mumu_index__quota_post"];
+        post: operations["start_quota_api_customer_accounts__account_id__quota_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1660,6 +1662,8 @@ export interface components {
         TaskState: {
             /** Code */
             code?: string | null;
+            /** Account Id */
+            account_id?: string | null;
             /** Machine */
             machine?: number | null;
             /** Started At */
@@ -1711,7 +1715,7 @@ export interface components {
             /** Sent At */
             sent_at: string | null;
             /** Machine */
-            machine: number | null;
+            machine: number;
         };
         /**
          * TimeSyncState
@@ -3654,13 +3658,12 @@ export interface operations {
             };
         };
     };
-    start_quota_api_machines__mumu_index__quota_post: {
+    start_quota_api_customer_accounts__account_id__quota_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description The MuMu instance */
-                mumu_index: number;
+                account_id: string;
             };
             cookie?: never;
         };

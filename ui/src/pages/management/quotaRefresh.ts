@@ -9,17 +9,17 @@ import { queryKeys, useQuotaTask } from "../../api/queries";
 const QUOTA_FAILURES = ["1", "2", "3", "4", "5"] as const;
 
 /**
- * The quota read again of the account on machine `device` (none without a machine): how the one
- * started from here goes and how it ended, read every 2 s; the customers and the tickets are read
- * again once over.
+ * The quota read again of account `accountId` on the check machine: how the one started from
+ * here goes and how it ended, read every 2 s; the customers and the tickets are read again once
+ * over.
  */
-export function useQuotaRefresh(device: number | null) {
+export function useQuotaRefresh(accountId: string) {
   const { t } = useTranslation();
   const cache = useQueryClient();
   const state = useQuotaTask();
   const start = useReadQuota();
-  const mine = device !== null && state.data?.machine === device ? state.data : undefined;
-  const started = device !== null && start.data?.machine === device;
+  const mine = state.data?.account_id === accountId ? state.data : undefined;
+  const started = start.data?.account_id === accountId;
   const ended = started && mine !== undefined && !mine.running;
 
   useEffect(() => {
@@ -32,9 +32,9 @@ export function useQuotaRefresh(device: number | null) {
   }, [ended, cache]);
 
   let text: string | null = null;
-  if (start.isError && start.variables === device) {
+  if (start.isError && start.variables === accountId) {
     text = errorMessage(t, start.error);
-  } else if (mine?.running === true || (start.isPending && start.variables === device)) {
+  } else if (mine?.running === true || (start.isPending && start.variables === accountId)) {
     text = t("quota.refresh.running");
   } else if (ended) {
     const exit = String(mine.exit_code);
@@ -45,11 +45,9 @@ export function useQuotaRefresh(device: number | null) {
   }
   return {
     text,
-    running: mine?.running === true || start.isPending,
+    running: mine?.running === true || (start.isPending && start.variables === accountId),
     read: () => {
-      if (device !== null) {
-        start.mutate(device);
-      }
+      start.mutate(accountId);
     },
   };
 }

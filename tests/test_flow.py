@@ -1399,7 +1399,7 @@ def test_the_right_account_is_left_alone(caplog):
     assert app.taps == [ACCOUNT_TAB, HOME_TAB]
     assert app.typed == []
     (checked,) = [event for event in sink.events if event.kind is EventKind.ACCOUNT_CHECKED]
-    assert checked.data == {"phone": "09••••••79", "switched": False}
+    assert checked.data == {"phone": "09••••••79", "switched": False, "device": 0}
     assert SAVED.phone not in caplog.text
 
     booker.prepare(restart=True)  # a repair: the account cannot have changed
@@ -1443,10 +1443,33 @@ def test_another_account_is_logged_out_and_the_saved_one_in(caplog):
     assert app.labels == app.taps  # each tap names its element: never a place
     assert [text for _, _, text in app.typed] == [SAVED.phone, SAVED.password]
     (checked,) = [event for event in sink.events if event.kind is EventKind.ACCOUNT_CHECKED]
-    assert checked.data == {"phone": "09••••••79", "switched": True}
+    assert checked.data == {"phone": "09••••••79", "switched": True, "device": 0}
     assert "logged in with 09••••••11, not with the saved login (09••••••79)" in caplog.text
     for secret in ("0911111111", SAVED.phone, SAVED.password):
         assert secret not in caplog.text
+
+
+def test_switch_account_logs_another_account_in_from_any_screen():
+    """The check machine: a customer's account for a task, then the machine's own again."""
+    app = wrong_account_app(after_login="home_after")
+    sink = MemorySink()
+    booker = Booker(app, Config(), Reporter(sink), login_for=lambda: Login("0911111111", "p"))
+    booker.prepare()  # the customer's account, logged in already
+    app.screen = "other"  # the task left the app anywhere
+
+    booker.switch_account(lambda: SAVED)
+
+    assert app.screen == "home"
+    assert app.taps == [
+        ACCOUNT_TAB, HOME_TAB,
+        ACCOUNT_TAB, "Đăng xuất", "Đồng ý", "Đăng nhập", ACCOUNT_TAB, HOME_TAB,
+    ]  # fmt: skip
+    assert app.calls.count("app_stop") == 2  # restarted, whatever screen it was on
+    checks = [event.data for event in sink.events if event.kind is EventKind.ACCOUNT_CHECKED]
+    assert checks == [
+        {"phone": "09••••••11", "switched": False, "device": 0},
+        {"phone": "09••••••79", "switched": True, "device": 0},
+    ]
 
 
 def test_an_account_that_stays_another_one_books_nothing():

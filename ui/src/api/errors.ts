@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   "phone_taken",
   "account_attached",
   "no_machine",
+  "no_login",
   "no_room",
   "zalo_token",
   "zalo_no_message",

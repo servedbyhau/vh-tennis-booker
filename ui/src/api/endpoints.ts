@@ -92,7 +92,7 @@ export function hideTicket(code: string): Promise<void> {
   );
 }
 
-/** Cancel ticket `code` in the app of the machine its account is on; it takes about a minute. */
+/** Cancel ticket `code` in the app of its `machine`, which logs its account in; about a minute. */
 export function cancelTicket(code: string): Promise<CancelState> {
   return call(client.POST("/api/tickets/{code}/cancel", { params: { path: { code } } }));
 }
@@ -102,11 +102,14 @@ export function getCancel(): Promise<CancelState> {
   return call(client.GET("/api/tickets/cancel"));
 }
 
-/** Read the quota of the account on MuMu instance `mumuIndex` again, in its app. */
-export function readQuota(mumuIndex: number): Promise<TaskState> {
+/**
+ * Read the quota of account `accountId` again, on the check machine (the first): it logs the
+ * account in, then its own account again.
+ */
+export function readQuota(accountId: string): Promise<TaskState> {
   return call(
-    client.POST("/api/machines/{mumu_index}/quota", {
-      params: { path: { mumu_index: mumuIndex } },
+    client.POST("/api/customer-accounts/{account_id}/quota", {
+      params: { path: { account_id: accountId } },
     }),
   );
 }

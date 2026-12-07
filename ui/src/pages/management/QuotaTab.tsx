@@ -7,7 +7,6 @@ import { IconButton } from "../../components/IconButton";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
 import { EmptyState } from "../../components/States";
-import { useMachines } from "../../machines";
 import { paths } from "../../paths";
 import { FEW_LEFT, leftOf, sportName, useBookingMonth } from "../../quota";
 import { useFormat } from "../../useFormat";
@@ -85,15 +84,14 @@ interface RowProps {
   month: string;
 }
 
-/** One account in a row: its name and number, what it booked of each sport, and a read again. */
+/**
+ * One account in a row: its name and number, what it booked of each sport, and a read again on
+ * the check machine (the first), whichever machine the account is on, or none.
+ */
 function Row({ account, columns, month }: RowProps) {
   const { t } = useTranslation();
-  const refresh = useQuotaRefresh(account.device);
-  const machine = useMachines().find((item) => item.mumuIndex === account.device);
-  const machineText =
-    machine === undefined
-      ? t("pages.quota.machine", { index: account.device })
-      : t("pages.ticket.instanceName", { number: machine.place + 1 });
+  const refresh = useQuotaRefresh(account.id);
+  const machineText = t("pages.ticket.instanceName", { number: 1 });
   return (
     <tr>
       <td>
@@ -112,7 +110,7 @@ function Row({ account, columns, month }: RowProps) {
         </td>
       ))}
       <td>
-        {account.device !== null && (
+        {account.phone !== null && (
           <IconButton
             icon="refresh"
             label={t("pages.quota.readOn", { machine: machineText })}

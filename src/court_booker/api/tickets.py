@@ -18,10 +18,9 @@ from pydantic import BaseModel
 from court_booker import history_read
 from court_booker.api.context import Context
 from court_booker.api.customers import Book
-from court_booker.api.errors import NoMachineError, NotFoundError, TicketCancelledError
+from court_booker.api.errors import NotFoundError, TicketCancelledError
 from court_booker.api.history import HistoryDb
-from court_booker.api.tasks import TaskState, last, start, state_of
-from court_booker.customers import CustomerBook
+from court_booker.api.tasks import TaskState, account_argv, check_machine, last, start, state_of
 from court_booker.history import connect
 from court_booker.quota import sport_of
 from court_booker.tickets import ticket_status
@@ -61,28 +60,17 @@ class Ticket(BaseModel):
     """The sport of its utility (``tennis``, ``pickleball``...), empty for one not known here."""
     sent_at: Optional[str]
     """When its picture was marked sent to its customer; empty while not."""
-    machine: Optional[int]
-    """The MuMu instance that can cancel it now: the one its account is attached to, or the
-    one that read it when no chosen account did; empty when its account is on no machine."""
+    machine: int
+    """The MuMu instance that cancels it: the check machine, which logs its account in, or the
+    one that read it when no chosen account did (only that one's app has it logged in)."""
 
 
 Code = Annotated[str, PathParameter(pattern=r"^\d{1,20}$")]
 
 
-def attached(book: CustomerBook) -> dict[str, int]:
-    """Return the machine each account is attached to, by the account's id."""
-    return {
-        account.id: account.device
-        for customer in book.customers()
-        for account in customer.accounts
-        if account.device is not None
-    }
-
-
-def machine_of(row: Mapping[str, Any], machines: Mapping[str, int]) -> Optional[int]:
-    """Return the machine that can cancel the ticket of ``row`` (see :attr:`Ticket.machine`)."""
-    account = row.get("account_id")
-    return row["device"] if account is None else machines.get(account)
+def machine_of(row: Mapping[str, Any], check: int) -> int:
+    """Return the machine that cancels the ticket of ``row`` (see :attr:`Ticket.machine`)."""
+    return row["device"] if row.get("account_id") is None else check
 
 
 def photo_path(folder: Path, name: Optional[str]) -> Optional[Path]:
@@ -95,7 +83,6 @@ def photo_path(folder: Path, name: Optional[str]) -> Optional[Path]:
 def list_tickets(
     context: Context,
     db: HistoryDb,
-    book: Book,
     since: Annotated[Optional[str], Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_TICKETS)] = history_read.DEFAULT_TICKETS,
 ) -> list[dict[str, Any]]:
@@ -104,7 +91,7 @@ def list_tickets(
     ``since`` keeps the tickets played that day or later.
     """
     folder = context.data.tickets
-    machines = attached(book)
+    check = check_machine(context)
     return [
         {
             **row,
@@ -112,7 +99,7 @@ def list_tickets(
             "status": ticket_status(row["status_text"]),
             "has_photo": photo_path(folder, row["photo"]) is not None,
             "sport": sport_of(row["utility"]),
-            "machine": machine_of(row, machines),
+            "machine": machine_of(row, check),
         }
         for row in history_read.list_tickets(db, since=since, limit=limit)
     ]
@@ -146,22 +133,24 @@ def read_cancel(request: Request) -> TaskState:
 def start_cancel(
     context: Context, db: HistoryDb, book: Book, request: Request, code: Code
 ) -> TaskState:
-    """Cancel the ticket in the app of the machine its account is on; it takes about a minute.
+    """Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.
 
-    Refused when the ticket is not recorded (404 ``not_found``) or cancelled already (409
-    ``ticket_cancelled``), when its account is on no machine (409 ``no_machine``), and as
-    :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run or
-    task going on). The cancel checks again itself.
+    The check machine logs the ticket's account in for it, as a quota read does. Refused when
+    the ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled
+    already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.account_argv` refuses,
+    and as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run
+    or task going on). The cancel checks again itself.
     """
     row = history_read.get_ticket(db, code)
     if row is None:
         raise NotFoundError(f"No ticket {code}")
     if row["status"] == "cancelled":
         raise TicketCancelledError(f"Ticket {code} is cancelled already")
-    machine = machine_of(row, attached(book))
-    if machine is None:
-        raise NoMachineError(f"The account of ticket {code} is on no machine")
-    return start(request, context, "cancel", machine, ["cancel", code], code)
+    account = row.get("account_id")
+    if account is None:  # read with no chosen account: only the app that read it has it
+        return start(request, context, "cancel", row["device"], ["cancel", code], code)
+    argv = ["cancel", code, *account_argv(context, book, account)]
+    return start(request, context, "cancel", check_machine(context), argv, code, account)
 
 
 class SentMark(BaseModel):
