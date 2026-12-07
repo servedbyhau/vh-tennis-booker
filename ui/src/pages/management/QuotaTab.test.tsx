@@ -91,49 +91,50 @@ describe("Quota board", () => {
   });
 });
 
-describe("Reading a quota again", () => {
-  const RUNNING = {
+/** The quota read before any: nothing going on. */
+const IDLE = { code: null, account_id: null, items: [], machine: null, running: false };
+
+/** The JSON bodies of the requests sent to "METHOD /path". */
+async function bodies(fetch: Awaited<ReturnType<typeof open>>["fetch"], key: string) {
+  const sent = fetch.mock.calls
+    .map(([request]) => request)
+    .filter((request) => `${request.method} ${new URL(request.url).pathname}` === key);
+  return Promise.all(sent.map((request) => request.clone().json() as Promise<unknown>));
+}
+
+/** A quota read's state: accounts `keys`, each in its state, going on unless `exit` is given. */
+function task(items: [string, string, string?][], exit: number | null = null) {
+  return {
     code: null,
-    account_id: "b1",
+    account_id: null,
+    items: items.map(([key, state, reason]) => ({ key, state, reason: reason ?? null })),
     machine: 0,
     started_at: "2026-10-15T09:30:00",
-    running: true,
+    running: exit === null,
+    exit_code: exit,
   };
+}
 
+describe("Reading a quota again", () => {
   it("reads the quota of an account again on machine 1, and says when it is done", async () => {
     const board = await open({
-      "POST /api/customer-accounts/b1/quota": reply({ ...RUNNING, exit_code: null }, 202),
-      "GET /api/machines/quota": reply({ ...RUNNING, running: false, exit_code: 0 }),
+      "POST /api/machines/quota": reply(task([["b1", "running"]]), 202),
+      "GET /api/machines/quota": reply(task([["b1", "done"]], 0)),
     });
 
     fireEvent.click(board.getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
 
-    expect(await board.findByText(/^Đang đọc hạn mức trong app Vinhomes/)).toBeVisible();
     expect(await board.findByText("Đã đọc lại hạn mức.", {}, { timeout: 4000 })).toBeVisible();
-    expect(requestsTo(board.fetch, "POST /api/customer-accounts/b1/quota")).toBe(1);
+    expect(await bodies(board.fetch, "POST /api/machines/quota")).toEqual([
+      { account_ids: ["b1"] },
+    ]);
     await waitFor(() => expect(requestsTo(board.fetch, "GET /api/customers")).toBeGreaterThan(1));
-  });
-
-  it("reads an account on no machine too", async () => {
-    const started = { ...RUNNING, account_id: "b3", exit_code: null };
-    const board = await open(
-      {
-        "POST /api/customer-accounts/b3/quota": reply(started, 202),
-        "GET /api/machines/quota": reply(started),
-      },
-      `${paths.quota}?customer=a2`,
-    );
-
-    fireEvent.click(board.getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
-
-    expect(await board.findByText(/^Đang đọc hạn mức trong app Vinhomes/)).toBeVisible();
-    expect(requestsTo(board.fetch, "POST /api/customer-accounts/b3/quota")).toBe(1);
   });
 
   it("says why when it is refused", async () => {
     const board = await open({
-      "POST /api/customer-accounts/b1/quota": reply({ error: "lock_held", detail: "busy" }, 409),
-      "GET /api/machines/quota": reply({}),
+      "POST /api/machines/quota": reply({ error: "lock_held", detail: "busy" }, 409),
+      "GET /api/machines/quota": reply(IDLE),
     });
 
     fireEvent.click(board.getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
@@ -141,5 +142,113 @@ describe("Reading a quota again", () => {
     expect(
       await board.findByText("Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại."),
     ).toBeVisible();
+  });
+});
+
+describe("Checking several accounts", () => {
+  const TITLE = "Check hạn mức nhiều tài khoản trên Máy 1";
+
+  async function openBatch(extra: Record<string, Reply> = {}) {
+    const board = await open({ "GET /api/machines/quota": reply(IDLE), ...extra });
+    fireEvent.click(board.getByRole("button", { name: "Check nhiều tài khoản" }));
+    const batch = within(await screen.findByRole("region", { name: TITLE }));
+    return Object.assign(batch, { fetch: board.fetch });
+  }
+
+  it("lists every customer's accounts, and picks those on no machine or not full", async () => {
+    const batch = await openBatch();
+
+    expect(batch.getAllByRole("row").map((row) => row.textContent)).toEqual([
+      "ChọnTài khoảnMáyTháng 10/2026Trạng thái",
+      "Anh An · Căn A0900000011Máy 1Tennis 2/8 · Pickleball 7/8",
+      "Anh An · Căn Bchưa lưu mật khẩu–Tennis 8/8",
+      "Chị Bình · Căn C0912345678–Tennis 1/8",
+    ]);
+    expect(batch.getByRole("checkbox", { name: "Anh An · Căn B" })).toBeDisabled();
+
+    fireEvent.click(batch.getByRole("button", { name: "Không gắn máy (1)" }));
+    expect(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeChecked();
+    expect(batch.getByRole("checkbox", { name: "Anh An · Căn A" })).not.toBeChecked();
+
+    fireEvent.click(batch.getByRole("button", { name: "Chưa Full (2)" }));
+    expect(batch.getByRole("checkbox", { name: "Anh An · Căn A" })).toBeChecked();
+    expect(batch.getByText("Đã chọn 2 tài khoản, khoảng 2 phút")).toBeVisible();
+
+    fireEvent.click(batch.getByRole("button", { name: "Bỏ chọn" }));
+    expect(batch.getByRole("button", { name: "Check hạn mức (0)" })).toBeDisabled();
+  });
+
+  it("reads the accounts ticked in one go, and shows how each goes", async () => {
+    const batch = await openBatch({
+      "POST /api/machines/quota": reply(
+        task([
+          ["b1", "running"],
+          ["b3", "waiting"],
+        ]),
+        202,
+      ),
+    });
+    fireEvent.click(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
+    fireEvent.click(batch.getByRole("checkbox", { name: "Anh An · Căn A" }));
+
+    fireEvent.click(batch.getByRole("button", { name: "Check hạn mức (2)" }));
+
+    expect(await batch.findByText("Đã check 0/2 tài khoản")).toBeVisible();
+    expect(batch.getByText("Chờ đọc")).toBeVisible();
+    expect(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeDisabled();
+    expect(await bodies(batch.fetch, "POST /api/machines/quota")).toEqual([
+      { account_ids: ["b3", "b1"] },
+    ]);
+  });
+
+  it("shows a read of several going on by itself, and stops it after its account", async () => {
+    const app = renderApp(paths.quota, {
+      "GET /api/status": reply(overview()),
+      "GET /api/settings": reply(settings()),
+      "GET /api/customers": reply(CUSTOMERS),
+      "GET /api/machines/quota": reply(
+        task([
+          ["b1", "done"],
+          ["b3", "running"],
+        ]),
+      ),
+      "POST /api/machines/quota/stop": reply(null, 204),
+    });
+    const batch = within(await screen.findByRole("region", { name: TITLE }));
+
+    expect(await batch.findByText("Đã check 1/2 tài khoản")).toBeVisible();
+    expect(batch.queryByRole("button", { name: "Đóng" })).not.toBeInTheDocument();
+    fireEvent.click(batch.getByRole("button", { name: "Dừng" }));
+
+    expect(
+      await batch.findByRole("button", { name: "Sẽ dừng sau tài khoản đang đọc…" }),
+    ).toBeDisabled();
+    expect(requestsTo(app.fetch, "POST /api/machines/quota/stop")).toBe(1);
+  });
+
+  it("says how a read of several ended, and offers the failed ones again", async () => {
+    const ended = task(
+      [
+        ["b1", "done"],
+        ["b3", "failed", "Stopped by the user"],
+      ],
+      1,
+    );
+    const batch = await openBatch({
+      "GET /api/machines/quota": reply(ended),
+      "POST /api/machines/quota": reply(task([["b3", "running"]]), 202),
+    });
+    // Started on this page: once over, how it ended still shows.
+    fireEvent.click(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
+    fireEvent.click(batch.getByRole("button", { name: "Check hạn mức (1)" }));
+    await waitFor(() => expect(requestsTo(batch.fetch, "POST /api/machines/quota")).toBe(1));
+
+    expect(await batch.findByText("Xong: 1 đọc được, 1 lỗi", {}, { timeout: 4000 })).toBeVisible();
+    expect(batch.getByText("Đã dừng, chưa đọc")).toBeVisible();
+    fireEvent.click(batch.getByRole("button", { name: "Check lại 1 tài khoản lỗi" }));
+    await waitFor(() => expect(requestsTo(batch.fetch, "POST /api/machines/quota")).toBe(2));
+    expect((await bodies(batch.fetch, "POST /api/machines/quota"))[1]).toEqual({
+      account_ids: ["b3"],
+    });
   });
 });

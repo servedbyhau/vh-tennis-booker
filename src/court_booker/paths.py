@@ -59,6 +59,11 @@ class DataFolder:
         """Return the folder of the ticket pictures, which hold personal data."""
         return self.root / "tickets"
 
+    @property
+    def task_stop(self) -> Path:
+        """Return the file that asks a task of several jobs to stop after the one it does."""
+        return self.root / "task.stop"
+
     def instance_lock(self, index: int) -> Path:
         """Return the run lock of the ``[[instances]]`` entry for MuMu instance ``index``."""
         return self.root / f"run-mumu{index}.lock"

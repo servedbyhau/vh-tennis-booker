@@ -271,7 +271,10 @@ On the **Management** page:
   customer's accounts in rows and their sports in columns, what each booked in the month booked
   for (or another month read), "3/8", or "Full" at the limit, and a button that reads an account
   again on machine 1, whichever machine it is on or none (machine 1 logs it in, then its own
-  account again; the app logs it out on its other machine or phone); "See the tickets" lists that customer's tickets.
+  account again; the app logs it out on its other machine or phone). "Check several accounts"
+  lists every customer's accounts to tick, by hand or all, those not full or those on no
+  machine at once, and reads them in one go, about a minute each, showing how each goes, with
+  a stop after the account being read and a button that reads the failed ones again; "See the tickets" lists that customer's tickets.
 - **Thống kê / Statistics**: what the 06:00 runs of the last 30 days tell: the share of slots
   booked by machine and by slot, how long a slot booked took on average, and why slots were lost.
 - **Lịch sử / History**: each run in two lines, its play day, court and count ("2/2"), then every

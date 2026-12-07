@@ -185,7 +185,7 @@ export interface paths {
          *
          *     The check machine logs the ticket's account in for it, as a quota read does. Refused when
          *     the ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled
-         *     already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.account_argv` refuses,
+         *     already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.checked_accounts` refuses,
          *     and as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run
          *     or task going on). The cancel checks again itself.
          */
@@ -837,18 +837,27 @@ export interface paths {
         };
         /**
          * Read Quota Task
-         * @description Show the quota read started last: of which account, and how it ended.
+         * @description Show the quota read started last: of which accounts, how each went, and how it ended.
          */
         get: operations["read_quota_task_api_machines_quota_get"];
         put?: never;
-        post?: never;
+        /**
+         * Start Quota
+         * @description Read the quota of the accounts again, one after another on the check machine (about a
+         *     minute each).
+         *
+         *     That machine logs each account in, logging it out wherever else it is (its own machine logs
+         *     it in again at its next run), then logs its own account in again. Refused as
+         *     :func:`checked_accounts` and :func:`start` refuse.
+         */
+        post: operations["start_quota_api_machines_quota_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/customer-accounts/{account_id}/quota": {
+    "/api/machines/quota/stop": {
         parameters: {
             query?: never;
             header?: never;
@@ -858,14 +867,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start Quota
-         * @description Read the quota of an account again, on the check machine (about a minute).
+         * Stop Quota
+         * @description Ask the quota read going on to stop once the account it reads is done.
          *
-         *     That machine logs the account in, logging it out wherever else it is (its own machine logs
-         *     it in again at its next run), then logs its own account in again. Refused as
-         *     :func:`account_argv` and :func:`start` refuse.
+         *     It then logs the check machine's own account in again, and tells each account left as
+         *     failed (``Stopped by the user``). Nothing is asked when no quota read goes on.
          */
-        post: operations["start_quota_api_customer_accounts__account_id__quota_post"];
+        post: operations["stop_quota_api_machines_quota_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1393,6 +1401,14 @@ export interface components {
             read_at: string;
         };
         /**
+         * QuotaRequest
+         * @description The accounts whose quota to read again, in one go.
+         */
+        QuotaRequest: {
+            /** Account Ids */
+            account_ids: string[];
+        };
+        /**
          * Room
          * @description Whether this PC has the RAM and the disk for one more MuMu instance.
          */
@@ -1656,6 +1672,21 @@ export interface components {
             };
         };
         /**
+         * TaskItem
+         * @description One job of a task: an account whose quota is read, and how it goes.
+         */
+        TaskItem: {
+            /** Key */
+            key: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "running" | "done" | "failed";
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
          * TaskState
          * @description The task of one kind started last from the app, going on or over; all empty before any.
          */
@@ -1664,6 +1695,11 @@ export interface components {
             code?: string | null;
             /** Account Id */
             account_id?: string | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["TaskItem"][];
             /** Machine */
             machine?: number | null;
             /** Started At */
@@ -3658,16 +3694,18 @@ export interface operations {
             };
         };
     };
-    start_quota_api_customer_accounts__account_id__quota_post: {
+    start_quota_api_machines_quota_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                account_id: string;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotaRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -3677,6 +3715,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TaskState"];
                 };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stop_quota_api_machines_quota_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid request values, one line per value */
             422: {

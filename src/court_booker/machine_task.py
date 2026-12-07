@@ -7,7 +7,9 @@ account, does its work, then puts MuMu back as it was: shut again if the task st
 
 The app starts them all on the check machine, the config's first: with ``--account`` it logs in
 any customer's account there (the app logs it out on its own machine or phone), and the
-machine's own account again once done, so the user never needs another machine started.
+machine's own account again once done, so the user never needs another machine started. A task
+is a list of jobs, such as the quota of several accounts, done in one go: the machine's own
+account first, then each other one's in turn, a job that fails told and the next one done.
 """
 
 from __future__ import annotations
@@ -15,7 +17,8 @@ from __future__ import annotations
 import argparse
 import logging
 import sqlite3
-from dataclasses import replace
+from collections.abc import Sequence
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
@@ -37,9 +40,33 @@ logger = logging.getLogger(__name__)
 
 PREPARE_SECONDS = 180.0
 """Longest time to bring MuMu, the driver and the app up, repairs included."""
+MAX_ACCOUNTS = 50
+"""The most accounts one task logs in, about a minute each."""
+STOPPED = "Stopped by the user"
+"""The reason of each job left when the user stopped the task (:attr:`DataFolder.task_stop`)."""
 
 Work = Callable[[Booker, Config, "History | None", Reporter], int]
-"""What a task does once the app is ready; returns the exit code."""
+"""What a job does once the app is ready with its account; returns the exit code."""
+
+
+@dataclass(frozen=True)
+class Job:
+    """One piece of a task: its work, and the account the app must be logged in with for it."""
+
+    work: Work
+    account: str | None = None
+    """The id of the customer account to log in; ``None`` for the machine's own."""
+    fields: dict[str, Any] = field(default_factory=dict)
+    """What the event of its failure names besides the reason, such as the ticket's code."""
+
+
+@dataclass(frozen=True)
+class _Step:
+    """A job with whose account it is (``None`` when not known) and the login to use."""
+
+    job: Job
+    holder: Holder | None
+    key: credentials.Key
 
 
 def machine_config(config: Config, index: int | None) -> Config:
@@ -58,7 +85,8 @@ def machine_config(config: Config, index: int | None) -> Config:
 
 
 def task_parser(prog: str, description: str) -> argparse.ArgumentParser:
-    """Return the parser of a task, with ``--config``, ``--instance`` and ``--verbose``."""
+    """Return the parser of a task, with ``--config``, ``--instance``, ``--account`` and
+    ``--verbose``."""
     parser = argparse.ArgumentParser(prog=prog, description=description)
     parser.add_argument(
         "--config", default="config.toml", help="config file (default: %(default)s)"
@@ -72,6 +100,7 @@ def task_parser(prog: str, description: str) -> argparse.ArgumentParser:
     parser.add_argument(
         "--account",
         metavar="ID",
+        action="append",
         help=(
             "a customer account to log in for the task, by its id; the machine's own account "
             "is logged in again after"
@@ -81,17 +110,12 @@ def task_parser(prog: str, description: str) -> argparse.ArgumentParser:
     return parser
 
 
-def run_task(
-    args: argparse.Namespace,
-    task: str,
-    work: Work,
-    failed: EventKind,
-    fields: dict[str, Any] | None = None,
-) -> int:
-    """Run ``work`` as ``task`` on the machine of ``args``; return the exit code.
+def run_task(args: argparse.Namespace, task: str, jobs: Sequence[Job], failed: EventKind) -> int:
+    """Run ``jobs`` as ``task`` on the machine of ``args``; return the exit code.
 
-    A failure is logged and reported as ``failed`` with ``fields`` and its reason; the exit
-    codes are a run's (0 done, 1 not, 2 refused, 3 device, 4 app, 5 busy).
+    A job that fails is logged and reported as ``failed`` with its fields and the reason, and
+    so is each job left when the task stops. The exit codes are a run's (0 done, 1 not,
+    2 refused, 3 device, 4 app, 5 busy); for several jobs, 1 when one failed.
     """
     from court_booker import cli  # its helpers; it imports this module only when asked
 
@@ -99,6 +123,7 @@ def run_task(
     report = Reporter(LogSink())
     history: History | None = None
     frozen = False
+    pending = list(jobs)
     try:
         config = machine_config(load_config(args.config), args.instance)
         if config.log_dir:
@@ -109,18 +134,20 @@ def run_task(
         if history is not None:
             report = Reporter(MultiSink(LogSink(), history))
         check_quiet_time(datetime.now(), config.wake_at, config.start_at, task)
-        code = on_machine(args, config, history, report, task, work)
+        code = on_machine(args, config, history, report, task, pending, failed)
     except KeyboardInterrupt:
         logger.warning("Interrupted")
         code = cli.EXIT_INTERRUPTED
     except CourtBookerError as exc:
         logger.error("%s", exc)
-        report(failed, **(fields or {}), reason=str(exc))
+        for job in pending:
+            report(failed, **job.fields, reason=str(exc))
         code = cli.exit_code(exc)
         frozen = isinstance(exc, DeviceNotRespondingError)
     except Exception as exc:  # the task must still log and report
         logger.exception("Unexpected error")
-        report(failed, **(fields or {}), reason=repr(exc))
+        for job in pending:
+            report(failed, **job.fields, reason=repr(exc))
         code = cli.EXIT_ROUND_FAILED
     if history is not None:
         close_history(history)
@@ -135,12 +162,18 @@ def on_machine(
     history: History | None,
     report: Reporter,
     task: str,
-    work: Work,
+    pending: list[Job],
+    failed: EventKind,
 ) -> int:
-    """Take the machine's lock, bring its app up, run ``work``, and put MuMu back as it was.
+    """Take the machine's lock, bring its app up, do the jobs, and put MuMu back as it was.
 
-    With ``--account`` another account than the machine's own is logged in first, and the
-    machine's own once the work is over, done or not (:func:`log_in_own`).
+    Each job is done with its account logged in (:meth:`Booker.switch_account` from the second
+    account on), and taken off ``pending`` once done or reported failed. The user may stop the
+    task between two jobs (:attr:`~court_booker.paths.DataFolder.task_stop`): the jobs left are
+    reported failed, :data:`STOPPED`. A failure the device
+    can go on after is the job's alone; any other stops the task, the jobs left in ``pending``.
+    The machine's own account is logged in again once a customer's was, done or not
+    (:func:`log_in_own`).
     """
     from court_booker import cli
 
@@ -151,32 +184,56 @@ def on_machine(
     lock.acquire(task)
     supervisor: Supervisor | None = None
     booker: Booker | None = None
-    guest: Holder | None = None
+    others = False
     started_here = False
     try:
-        guest = guest_account(args.account, config, store)
-        if history is not None:
-            if guest is None:
-                cli.note_holder(history, config.mumu_index)
-            else:
-                history.set_holder(guest)
-        login_key: credentials.Key = config.mumu_index if guest is None else guest.account_id
+        steps = plan(pending, config, store)
+        others = any(step.key != config.mumu_index for step in steps)
         supervisor = Supervisor(config, AUTO_DRIVER, report)
         started_here = _mumu_off(config)
-        booker = Booker(
-            supervisor.device,
-            config,
-            report,
-            login_for=lambda: store.read(login_key),
-            account_seen=lambda: (
-                None if history is None else history.last_account(config.mumu_index)
-            ),
-        )
-        supervisor.prepare(booker, datetime.now() + timedelta(seconds=PREPARE_SECONDS))
-        return work(booker, config, history, report)
+        current: credentials.Key | None = None
+        errors: list[CourtBookerError] = []
+        _unlink(folder.task_stop)  # one left by a task before asks this one nothing
+        for step in steps:
+            if folder.task_stop.exists():
+                logger.warning("Stopped by the user: %d job(s) left undone", len(pending))
+                for job in list(pending):
+                    report(failed, **job.fields, reason=STOPPED)
+                    pending.remove(job)
+                    errors.append(RequestError(STOPPED))
+                break
+            if history is not None:
+                history.holder = step.holder
+            try:
+                if booker is None:
+                    booker = Booker(
+                        supervisor.device,
+                        config,
+                        report,
+                        login_for=lambda key=step.key: store.read(key),
+                        account_seen=lambda: (
+                            None if history is None else history.last_account(config.mumu_index)
+                        ),
+                    )
+                    supervisor.prepare(booker, datetime.now() + timedelta(seconds=PREPARE_SECONDS))
+                elif step.key != current:
+                    booker.switch_account(lambda key=step.key: store.read(key))
+                current = step.key
+                step.job.work(booker, config, history, report)
+            except CourtBookerError as exc:
+                if not _usable(supervisor.device):
+                    raise
+                current = None  # the app may show anything now: the next job logs in again
+                logger.error("%s", exc)
+                report(failed, **step.job.fields, reason=str(exc))
+                errors.append(exc)
+            pending.remove(step.job)
+        if not errors:
+            return cli.EXIT_OK
+        return cli.exit_code(errors[0]) if len(steps) == 1 else cli.EXIT_ROUND_FAILED
     finally:
         device = None if supervisor is None else supervisor.device
-        if guest is not None and booker is not None and _usable(device):
+        if others and booker is not None and _usable(device):
             log_in_own(booker, config, store)
         hung = device is not None and device.hung
         if device is not None and _usable(device):
@@ -184,34 +241,51 @@ def on_machine(
         # MuMu goes back as it was; MuMuManager does not shut a frozen instance down.
         if started_here and not hung:
             cli.close_emulator(config)
+        _unlink(folder.task_stop)
         lock.release()
 
 
-def guest_account(account_id: str | None, config: Config, store: CredentialStore) -> Holder | None:
-    """Return the account ``--account`` names, ``None`` without one or for the machine's own.
+def plan(jobs: Sequence[Job], config: Config, store: CredentialStore) -> list[_Step]:
+    """Return ``jobs`` in the order they are done, each with its account and login.
 
-    Raises :class:`RequestError` when that account has no saved login, or when the machine has
-    none of its own to log in again after: it would stay logged in with a customer's account,
-    and its next run would book with it.
+    The machine's own account's first, as the app is most likely logged in with it, then each
+    other account's in the order first named, its jobs together. Raises
+    :class:`RequestError` for more than :data:`MAX_ACCOUNTS` accounts, for an account without a
+    saved login, and when another one is named on a machine without a login of its own: it
+    would stay logged in with a customer's account, and its next run would book with it.
     """
-    if account_id is None:
-        return None
     database = data_folder().database
+    named = list(dict.fromkeys(job.account for job in jobs if job.account is not None))
+    if len(named) > MAX_ACCOUNTS:
+        raise RequestError(f"{len(named)} accounts asked; {MAX_ACCOUNTS} at most in one task")
+    own: Holder | None = None
     try:
-        guest = holder_of(database, store, account_id)
         own = holder_on(database, store, config.mumu_index)
-    except sqlite3.Error as exc:
+    except Exception as exc:  # as a run: the machine's own jobs go on without knowing whose
+        logger.warning("Whose account MuMu %d books with is not known: %s", config.mumu_index, exc)
+    try:
+        holders = {account: holder_of(database, store, account) for account in named}
+    except (sqlite3.Error, CourtBookerError, OSError) as exc:
         raise RequestError(f"The customers' accounts could not be read: {exc}") from exc
-    if guest is None:
-        raise RequestError(f"Account {account_id} has no saved login")
-    if own is not None and own.account_id == account_id:
-        return None
-    if store.read(config.mumu_index) is None:
+    missing = [account for account, holder in holders.items() if holder is None]
+    if missing:
+        raise RequestError(f"Account {missing[0]} has no saved login")
+    own_id = None if own is None else own.account_id
+    ours = [job for job in jobs if job.account is None or job.account == own_id]
+    theirs = [job for job in jobs if job.account is not None and job.account != own_id]
+    if theirs and store.read(config.mumu_index) is None:
         raise RequestError(
             f"MuMu {config.mumu_index} has no saved login of its own to log in again after"
         )
-    logger.info("Logging in %s (%s) for the task", guest.account, guest.customer)
-    return guest
+    steps = [_Step(job, own, config.mumu_index) for job in ours]
+    for account in named:
+        holder = holders[account]
+        mine = [job for job in theirs if job.account == account]
+        if holder is None or not mine:  # the machine's own, or none
+            continue
+        logger.info("Logging in %s (%s) for the task", holder.account, holder.customer)
+        steps += [_Step(job, holder, account) for job in mine]
+    return steps
 
 
 def log_in_own(booker: Booker, config: Config, store: CredentialStore) -> None:
@@ -236,6 +310,14 @@ def account_of(history: History | None) -> str | None:
     """Return the id of the account the task's app is logged in with, if one is chosen."""
     holder = None if history is None else history.holder
     return None if holder is None else holder.account_id
+
+
+def _unlink(path: Path) -> None:
+    """Delete ``path`` if it is there; a failure only logs."""
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        logger.warning("Could not delete %s", path, exc_info=True)
 
 
 def _usable(device: Any) -> bool:

@@ -237,6 +237,7 @@ def test_a_ticket_is_cancelled_by_the_check_machine(client, context, save, launc
     assert answer.json() == {
         "code": "1234567",
         "account_id": account_id,
+        "items": [],
         "machine": 0,
         "started_at": "2026-10-02T14:00:00",
         "running": True,

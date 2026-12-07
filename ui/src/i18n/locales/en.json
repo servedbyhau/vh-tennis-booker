@@ -199,7 +199,32 @@
       "full": "Full",
       "readOn": "Read the quota again on {{machine}}: it logs this account in (the app logs it out on another machine or phone), then its own account again",
       "runningOut": "An account is running out",
-      "tickets": "See the tickets"
+      "tickets": "See the tickets",
+      "batch": {
+        "open": "Check several accounts",
+        "title": "Check the quota of several accounts on Machine 1",
+        "how": "Machine 1 logs each chosen account in, reads its quota, then logs its own account in again; about a minute an account. The Vinhomes app logs these accounts out on another machine or phone.",
+        "close": "Close",
+        "pick": "Quick choice",
+        "picks": {
+          "all": "All ({{count}})",
+          "notFull": "Not full ({{count}})",
+          "noMachine": "On no machine ({{count}})",
+          "none": "None"
+        },
+        "choose": "Choose",
+        "machine": "Machine",
+        "state": "State",
+        "noLogin": "no saved password",
+        "unread": "not read",
+        "chosen": "{{count}} account(s) chosen, about {{count}} min",
+        "start": "Check the quota ({{count}})",
+        "progress": "{{done}}/{{count}} accounts checked",
+        "stop": "Stop",
+        "stopping": "Stops after the account being read…",
+        "ended": "Done: {{done}} read, {{failed}} failed",
+        "again": "Check the {{count}} failed account(s) again"
+      }
     },
     "stats": {
       "title": "Statistics",
@@ -523,9 +548,12 @@
     "read": "{{used}}/{{limit}} of {{month}} used, read at {{time}} {{day}}",
     "refresh": {
       "button": "Read the quota again",
+      "waiting": "Waiting",
       "running": "Reading the quota in the Vinhomes app, about a minute…",
       "done": "Quota read again.",
+      "stopped": "Stopped, not read",
       "failed": {
+        "account": "This account's quota was not read. See the activity log.",
         "1": "The quota was not read in the app. See the activity log.",
         "2": "No quota read during the morning booking.",
         "3": "This machine's MuMu did not open.",

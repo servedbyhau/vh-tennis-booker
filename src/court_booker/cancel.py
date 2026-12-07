@@ -30,7 +30,7 @@ from court_booker.errors import (
 from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker
 from court_booker.history import History
-from court_booker.machine_task import account_of, run_task, task_parser
+from court_booker.machine_task import Job, account_of, run_task, task_parser
 from court_booker.quota import CANCEL, read_quota, settled_page, sport_of
 from court_booker.screen import Match, Node, Screen
 from court_booker.tickets import CANCELLED, Ticket, TicketReader, cards, ticket_details
@@ -192,4 +192,8 @@ def main(argv: list[str]) -> int:
             logger.warning("Quota not read after the cancel: %s", exc)
         return 0
 
-    return run_task(args, "cancel", work, EventKind.TICKET_NOT_CANCELLED, {"code": args.code})
+    accounts = args.account or [None]
+    if len(accounts) > 1:
+        build_parser().error("a cancel logs in one account at most")
+    job = Job(work, accounts[0], {"code": args.code})
+    return run_task(args, "cancel", [job], EventKind.TICKET_NOT_CANCELLED)

@@ -16,24 +16,29 @@ the run lock of the machine it uses may not be held yet when it starts.
 import logging
 import subprocess
 import threading
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 
+from court_booker import history_read
 from court_booker.api.context import AppContext, Context
-from court_booker.api.customers import Book, MumuIndex, RecordId
+from court_booker.api.customers import Book, MumuIndex
 from court_booker.api.errors import NoLoginError, NoMachineError
+from court_booker.api.history import HistoryDb
 from court_booker.app_install import MAX_FILE_BYTES
 from court_booker.customers import CustomerBook
 from court_booker.device_setup import find_mumu_manager
 from court_booker.emulator import MuMu
 from court_booker.engine import engine_command
 from court_booker.errors import EmulatorError, LockHeldError, MuMuNotFoundError, RequestError
+from court_booker.events import EventKind
 from court_booker.lock import RunLock, check_quiet_time
+from court_booker.machine_task import MAX_ACCOUNTS
 from court_booker.new_machine import NoRoomError, check_room
 
 logger = logging.getLogger(__name__)
@@ -60,7 +65,19 @@ class Task:
     code: Optional[str] = None
     """The ticket a cancel is of."""
     account_id: Optional[str] = None
-    """The account a quota read or a cancel logs in."""
+    """The account a cancel logs in."""
+    items: tuple[str, ...] = ()
+    """The jobs of a task of several, in the order it does them: a quota read's accounts."""
+
+
+class TaskItem(BaseModel):
+    """One job of a task: an account whose quota is read, and how it goes."""
+
+    key: str
+    """The account's id."""
+    state: Literal["waiting", "running", "done", "failed"]
+    reason: Optional[str] = None
+    """Why it failed, in English, for the log."""
 
 
 class TaskState(BaseModel):
@@ -69,7 +86,9 @@ class TaskState(BaseModel):
     code: Optional[str] = None
     """The ticket a cancel is of."""
     account_id: Optional[str] = None
-    """The account a quota read or a cancel is of, empty for one without an account."""
+    """The account a cancel logs in, empty for one of a ticket without an account."""
+    items: list[TaskItem] = []
+    """A quota read's accounts, in the order it reads them."""
     machine: Optional[int] = None
     started_at: Optional[str] = None
     running: bool = False
@@ -78,14 +97,30 @@ class TaskState(BaseModel):
     not ready, 5 a run on the machine."""
 
 
-def state_of(task: Optional[Task]) -> TaskState:
-    """Return what ``task`` tells of itself."""
+def state_of(
+    task: Optional[Task], outcomes: Optional[Mapping[str, tuple[str, Optional[str]]]] = None
+) -> TaskState:
+    """Return what ``task`` tells of itself, its jobs' ``outcomes`` as the history tells them.
+
+    A job not told of yet is ``running`` if it is the first such while the task runs, else
+    ``waiting``; once the task is over, ``done`` or ``failed`` as the task ended.
+    """
     if task is None:
         return TaskState()
     code = task.process.poll()
+    items: list[TaskItem] = []
+    for key in task.items:
+        state, reason = (outcomes or {}).get(key, (None, None))
+        if state is None and code is not None:
+            state = "done" if code == 0 else "failed"
+        elif state is None:
+            busy = any(item.state == "running" for item in items)
+            state = "waiting" if busy else "running"
+        items.append(TaskItem(key=key, state=state, reason=reason))
     return TaskState(
         code=task.code,
         account_id=task.account_id,
+        items=items,
         machine=task.machine,
         started_at=task.started_at,
         running=code is None,
@@ -151,6 +186,7 @@ def start(
     argv: list[str],
     code: Optional[str] = None,
     account_id: Optional[str] = None,
+    items: Sequence[str] = (),
 ) -> TaskState:
     """Start the engine's ``argv`` as the task ``kind`` on ``machine``, once nothing uses it.
 
@@ -163,7 +199,8 @@ def start(
     with starting:
         check_free(request, context, machine)
         process = launcher(context.config_path.resolve(), [*argv, *instance_argv(context, machine)])
-        task = Task(kind, machine, now.isoformat(timespec="seconds"), process, code, account_id)
+        started = now.isoformat(timespec="seconds")
+        task = Task(kind, machine, started, process, code, account_id, tuple(items))
         setattr(request.app.state, kind, task)
     return state_of(task)
 
@@ -173,44 +210,84 @@ def check_machine(context: AppContext) -> int:
     return context.config().mumu_index
 
 
-def machine_has_account(book: CustomerBook, machine: int) -> bool:
-    """Tell whether one of the customers' accounts is attached to ``machine``."""
-    return any(
-        account.device == machine for customer in book.customers() for account in customer.accounts
-    )
+def own_account(book: CustomerBook, machine: int) -> Optional[str]:
+    """Return the id of the account attached to ``machine``, if one is."""
+    for customer in book.customers():
+        for account in customer.accounts:
+            if account.device == machine:
+                return account.id
+    return None
 
 
-def account_argv(context: AppContext, book: CustomerBook, account_id: str) -> list[str]:
-    """Return ``--account ID``, for a task of the account ``account_id`` on the check machine.
+def checked_accounts(context: AppContext, book: CustomerBook, ids: Sequence[str]) -> list[str]:
+    """Return the accounts ``ids`` in the order the check machine logs them in: its own first.
 
     Refused (404 ``not_found``) for an account not known, (409 ``no_login``) for one without a
     saved login, and (409 ``no_machine``) when the check machine has no account of its own to
-    log in again after the task: it would stay logged in with the customer's account.
+    log in again after the task: it would stay logged in with a customer's account.
     """
-    if book.login(account_id) is None:
-        raise NoLoginError(f"Account {account_id} has no saved login")
+    for account_id in ids:
+        if book.login(account_id) is None:
+            raise NoLoginError(f"Account {account_id} has no saved login")
     machine = check_machine(context)
-    if not machine_has_account(book, machine):
+    own = own_account(book, machine)
+    if own is None:
         raise NoMachineError(f"MuMu {machine} has no account of its own to log in again after")
-    return ["--account", account_id]
+    unique = list(dict.fromkeys(ids))
+    return sorted(unique, key=lambda account_id: account_id != own)
+
+
+def account_argv(accounts: Sequence[str]) -> list[str]:
+    """Return ``--account ID`` for each of ``accounts``."""
+    return [part for account_id in accounts for part in ("--account", account_id)]
+
+
+class QuotaRequest(BaseModel):
+    """The accounts whose quota to read again, in one go."""
+
+    account_ids: list[Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]] = Field(
+        min_length=1, max_length=MAX_ACCOUNTS
+    )
 
 
 @router.get("/machines/quota", response_model=TaskState)
-def read_quota_task(request: Request) -> TaskState:
-    """Show the quota read started last: of which account, and how it ended."""
-    return state_of(last(request, "quota"))
+def read_quota_task(request: Request, db: HistoryDb) -> TaskState:
+    """Show the quota read started last: of which accounts, how each went, and how it ended."""
+    task = last(request, "quota")
+    if task is None:
+        return state_of(None)
+    outcomes = history_read.task_outcomes(
+        db, task.started_at, EventKind.QUOTA_READ, EventKind.QUOTA_NOT_READ, "account_id"
+    )
+    return state_of(task, outcomes)
 
 
-@router.post("/customer-accounts/{account_id}/quota", status_code=202, response_model=TaskState)
-def start_quota(context: Context, book: Book, request: Request, account_id: RecordId) -> TaskState:
-    """Read the quota of an account again, on the check machine (about a minute).
+@router.post("/machines/quota", status_code=202, response_model=TaskState)
+def start_quota(context: Context, book: Book, request: Request, asked: QuotaRequest) -> TaskState:
+    """Read the quota of the accounts again, one after another on the check machine (about a
+    minute each).
 
-    That machine logs the account in, logging it out wherever else it is (its own machine logs
+    That machine logs each account in, logging it out wherever else it is (its own machine logs
     it in again at its next run), then logs its own account in again. Refused as
-    :func:`account_argv` and :func:`start` refuse.
+    :func:`checked_accounts` and :func:`start` refuse.
     """
-    argv = ["quota", *account_argv(context, book, account_id)]
-    return start(request, context, "quota", check_machine(context), argv, account_id=account_id)
+    accounts = checked_accounts(context, book, asked.account_ids)
+    argv = ["quota", *account_argv(accounts)]
+    return start(request, context, "quota", check_machine(context), argv, items=accounts)
+
+
+@router.post("/machines/quota/stop", status_code=204, response_class=Response)
+def stop_quota(context: Context, request: Request) -> Response:
+    """Ask the quota read going on to stop once the account it reads is done.
+
+    It then logs the check machine's own account in again, and tells each account left as
+    failed (``Stopped by the user``). Nothing is asked when no quota read goes on.
+    """
+    task = last(request, "quota")
+    if task is not None and task.process.poll() is None:
+        context.data.ensure()
+        context.data.task_stop.write_text("", encoding="utf-8")
+    return Response(status_code=204)
 
 
 @router.post("/machines/{mumu_index}/open", status_code=204, response_class=Response)

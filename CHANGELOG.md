@@ -7,6 +7,9 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- "Check several accounts" on the quota page reads the quota of the accounts ticked (by hand,
+  all, those not full or those on no machine) in one go on machine 1, showing how each goes,
+  with a stop after the account being read and a read again of those that failed.
 - Every ticket on the tickets page shows its status as the Vinhomes app last showed it, registered
   too, and tells a ticket played ("used") from one whose slot passed unused; neither counts as
   still to send to its customer.
@@ -79,7 +82,7 @@ uses [Semantic Versioning](https://semver.org/).
 - Machine 1 reads every account's quota and cancels every ticket: it logs the account in, then
   its own account again, so an account on no machine (switched off after its 8 bookings) is
   read and its tickets cancelled too, and no other MuMu is started (`court-booker quota` and
-  `cancel` take `--account`; `POST /api/customer-accounts/{id}/quota` replaces
+  `cancel` take `--account`; `POST /api/machines/quota` with the accounts' ids replaces
   `POST /api/machines/{mumu_index}/quota`). A run near the start no longer takes an account a
   task left logged in for its own.
 - Buttons follow one design on every page: the small ones inside a row are one size, and

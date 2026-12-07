@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { useCustomers } from "../../api/queries";
 import type { Customer, CustomerAccount, QuotaReading } from "../../api/types";
+import { Button } from "../../components/Button";
 import { IconButton } from "../../components/IconButton";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
@@ -14,7 +15,8 @@ import styles from "./Board.module.css";
 import layout from "./CustomersTab.module.css";
 import { CustomerList } from "./CustomerList";
 import { customerFound } from "./customerSearch";
-import { useQuotaRefresh } from "./quotaRefresh";
+import { QuotaBatch } from "./QuotaBatch";
+import { useQuotaProgress, useQuotaRun } from "./quotaRefresh";
 import own from "./QuotaTab.module.css";
 import { Chip } from "../../components/Chip";
 import { useManagement } from "./state";
@@ -90,7 +92,9 @@ interface RowProps {
  */
 function Row({ account, columns, month }: RowProps) {
   const { t } = useTranslation();
-  const refresh = useQuotaRefresh(account.id);
+  const run = useQuotaRun();
+  const item = run.itemOf(account.id);
+  const text = item === undefined ? run.error : run.textOf(item);
   const machineText = t("pages.ticket.instanceName", { number: 1 });
   return (
     <tr>
@@ -114,13 +118,13 @@ function Row({ account, columns, month }: RowProps) {
           <IconButton
             icon="refresh"
             label={t("pages.quota.readOn", { machine: machineText })}
-            disabled={refresh.running}
-            onClick={refresh.read}
+            disabled={run.running}
+            onClick={() => run.read([account.id])}
           />
         )}
-        {refresh.text !== null && (
+        {text !== null && (
           <span role="status" className={styles.muted}>
-            {refresh.text}
+            {text}
           </span>
         )}
       </td>
@@ -133,13 +137,15 @@ interface TableProps {
   month: string;
   months: string[];
   onMonth: (month: string) => void;
+  /** Open the read of several accounts in one go. */
+  onBatch: () => void;
 }
 
 /**
  * The table of a customer's accounts and sports in one month, with the months to choose from and
  * a link to the customer's tickets, which are what the quota counts.
  */
-function Table({ customer, month, months, onMonth }: TableProps) {
+function Table({ customer, month, months, onMonth, onBatch }: TableProps) {
   const { t } = useTranslation();
   const { onCustomer } = useManagement();
   const columns = columnsOf(customer.accounts, month);
@@ -161,6 +167,9 @@ function Table({ customer, month, months, onMonth }: TableProps) {
         <Link to={paths.tickets} className={own.tickets} onClick={() => onCustomer(customer.name)}>
           {t("pages.quota.tickets")}
         </Link>
+        <Button size="small" onClick={onBatch}>
+          {t("pages.quota.batch.open")}
+        </Button>
       </div>
       {customer.accounts.length === 0 ? (
         <p className={styles.muted}>{t("pages.customers.noAccounts")}</p>
@@ -201,6 +210,8 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
   const booking = useBookingMonth();
   const [query, setQuery] = useState("");
   const [chosenMonth, setChosenMonth] = useState<string | null>(null);
+  const [batch, setBatch] = useState(false);
+  const run = useQuotaRun();
   const months = monthsOf(customers);
   const month = chosenMonth ?? booking ?? months[0];
   if (month === undefined || customers.length === 0) {
@@ -219,12 +230,20 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
         marked={(customer) => runningOut(customer, month)}
       />
       <div className={layout.detail}>
-        {shown === undefined ? (
+        {batch || (run.running && run.items.length > 1) ? (
+          <QuotaBatch customers={customers} month={month} onClose={() => setBatch(false)} />
+        ) : shown === undefined ? (
           <div className={own.body}>
             <EmptyState>{t("pages.customers.noMatch")}</EmptyState>
           </div>
         ) : (
-          <Table customer={shown} month={month} months={months} onMonth={setChosenMonth} />
+          <Table
+            customer={shown}
+            month={month}
+            months={months}
+            onMonth={setChosenMonth}
+            onBatch={() => setBatch(true)}
+          />
         )}
       </div>
     </div>
@@ -240,6 +259,7 @@ export function QuotaTab() {
   const { t } = useTranslation();
   const customers = useCustomers();
   const [params, setParams] = useSearchParams();
+  useQuotaProgress();
   return (
     <>
       <PageTitle>{t("pages.quota.title")}</PageTitle>

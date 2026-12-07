@@ -20,7 +20,15 @@ from court_booker.api.context import Context
 from court_booker.api.customers import Book
 from court_booker.api.errors import NotFoundError, TicketCancelledError
 from court_booker.api.history import HistoryDb
-from court_booker.api.tasks import TaskState, account_argv, check_machine, last, start, state_of
+from court_booker.api.tasks import (
+    TaskState,
+    account_argv,
+    check_machine,
+    checked_accounts,
+    last,
+    start,
+    state_of,
+)
 from court_booker.history import connect
 from court_booker.quota import sport_of
 from court_booker.tickets import ticket_status
@@ -137,7 +145,7 @@ def start_cancel(
 
     The check machine logs the ticket's account in for it, as a quota read does. Refused when
     the ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled
-    already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.account_argv` refuses,
+    already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.checked_accounts` refuses,
     and as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run
     or task going on). The cancel checks again itself.
     """
@@ -149,7 +157,7 @@ def start_cancel(
     account = row.get("account_id")
     if account is None:  # read with no chosen account: only the app that read it has it
         return start(request, context, "cancel", row["device"], ["cancel", code], code)
-    argv = ["cancel", code, *account_argv(context, book, account)]
+    argv = ["cancel", code, *account_argv(checked_accounts(context, book, [account]))]
     return start(request, context, "cancel", check_machine(context), argv, code, account)
 
 

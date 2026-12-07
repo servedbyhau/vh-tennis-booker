@@ -299,3 +299,90 @@ def test_a_failed_switch_back_only_logs(command, accounts, monkeypatch, capsys):
 
     assert command("--account", guest) == cli.EXIT_OK
     assert "MuMu 0 is left with another account logged in" in capsys.readouterr().out
+
+
+@pytest.fixture
+def third(data_home, saved_logins, accounts):
+    """A third customer's account, on no machine; its id."""
+    from court_booker.credentials import Login
+    from court_booker.customers import CustomerBook
+    from court_booker.history import connect
+
+    db = connect(data_home / "booker.db")
+    book = CustomerBook(db, saved_logins)
+    account = book.add_account(book.add_customer("Chi").id, Login("0900000033", "z"), "Căn C")
+    db.close()
+    return account.id
+
+
+def test_several_accounts_are_read_in_one_go_the_own_first(command, accounts, third, switched):
+    own, guest = accounts
+
+    assert command("--account", guest, "--account", own, "--account", third) == cli.EXIT_OK
+
+    assert [account for _, _, account in command.reads] == [own, guest, third]
+    # Each other account logged in in turn, then the machine's own again.
+    assert [login.phone for login in switched] == ["0900000022", "0900000033", "0900000011"]
+
+
+def test_an_account_not_read_is_told_and_the_next_one_read(
+    command, accounts, third, switched, monkeypatch, data_home
+):
+    _, guest = accounts
+    read = []
+
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+        read.append(account_id)
+        return None if account_id == guest else command.found
+
+    monkeypatch.setattr(quota_command, "read_quotas", read_quotas)
+
+    assert command("--account", guest, "--account", third) == cli.EXIT_ROUND_FAILED
+
+    assert read == [guest, third]
+    failed = [data for kind, data in events(data_home) if kind == "quota_not_read"]
+    assert [data["account_id"] for data in failed] == [guest]
+    assert [login.phone for login in switched] == ["0900000033", "0900000011"]
+
+
+def test_a_task_refused_tells_every_account(command, accounts, third, saved_logins, data_home):
+    _, guest = accounts
+    saved_logins.delete(third)
+
+    assert command("--account", guest, "--account", third) == cli.EXIT_BAD_REQUEST
+
+    assert command.reads == []
+    failed = [data for kind, data in events(data_home) if kind == "quota_not_read"]
+    assert [data["account_id"] for data in failed] == [guest, third]
+
+
+def test_too_many_accounts_are_refused(command, accounts, switched):
+    many = [arg for number in range(51) for arg in ("--account", f"{number:032x}")]
+
+    assert command(*many) == cli.EXIT_BAD_REQUEST
+    assert command.reads == []
+
+
+def test_a_task_stopped_by_the_user_reads_no_more_and_logs_its_own_in(
+    command, accounts, third, switched, monkeypatch, data_home
+):
+    from court_booker.paths import data_folder
+
+    _, guest = accounts
+    read = []
+
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+        read.append(account_id)
+        data_folder().task_stop.write_text("", encoding="utf-8")  # pressed during the read
+        return command.found
+
+    monkeypatch.setattr(quota_command, "read_quotas", read_quotas)
+    (data_home / "task.stop").write_text("", encoding="utf-8")  # one left from before
+
+    assert command("--account", guest, "--account", third) == cli.EXIT_ROUND_FAILED
+
+    assert read == [guest]
+    failed = [data for kind, data in events(data_home) if kind == "quota_not_read"]
+    assert failed == [{"account_id": third, "reason": "Stopped by the user"}]
+    assert [login.phone for login in switched] == ["0900000011"]
+    assert not (data_home / "task.stop").exists()
