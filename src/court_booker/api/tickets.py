@@ -1,34 +1,40 @@
 """Ticket routes: the accounts' tickets as the runs and quota reads last read them, their
-pictures, the cancel of one in the app (``court-booker cancel``, in its own process), and taking
-one off the list."""
+pictures (one, or several in a zip), the cancel of one or several in the app (``court-booker
+cancel``, in its own process), and taking one off the list."""
 
 # No `from __future__ import annotations`: FastAPI and Pydantic read the annotations at run
 # time, where Python 3.9 has no `X | None`, so `Optional` is used instead.
 import contextlib
-from collections.abc import Mapping
-from datetime import datetime
+import io
+import re
+import zipfile
+from collections.abc import Mapping, Sequence
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Query, Request, Response
 from fastapi import Path as PathParameter
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 
 from court_booker import history_read
 from court_booker.api.context import Context
 from court_booker.api.customers import Book
-from court_booker.api.errors import NotFoundError, TicketCancelledError
+from court_booker.api.errors import ManyMachinesError, NotFoundError, TicketCancelledError
 from court_booker.api.history import HistoryDb
 from court_booker.api.tasks import (
     TaskState,
-    account_argv,
+    ask_stop,
     check_machine,
     checked_accounts,
     last,
+    own_account,
     start,
     state_of,
 )
+from court_booker.cancel import MAX_CANCELS
+from court_booker.events import EventKind
 from court_booker.history import connect
 from court_booker.quota import sport_of
 from court_booker.tickets import ticket_status
@@ -73,7 +79,10 @@ class Ticket(BaseModel):
     one that read it when no chosen account did (only that one's app has it logged in)."""
 
 
-Code = Annotated[str, PathParameter(pattern=r"^\d{1,20}$")]
+CODE_PATTERN = r"^\d{1,20}$"
+Code = Annotated[str, PathParameter(pattern=CODE_PATTERN)]
+NOT_IN_FILE_NAMES = re.compile(r'[\\/:*?"<>|]')
+"""Characters Windows allows in no file name."""
 
 
 def machine_of(row: Mapping[str, Any], check: int) -> int:
@@ -131,10 +140,136 @@ def ticket_photo(
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
+def photo_name(row: Mapping[str, Any]) -> str:
+    """Name a ticket's picture in a zip by day first, as the UI saves one ("2026-10-16
+    18h00-19h00 Sân 6 1234567.png")."""
+    slot = row["slot"].replace(" ", "").replace(":", "h")
+    name = " ".join([row["play_date"], slot, row["court"], row["code"]])
+    return f"{NOT_IN_FILE_NAMES.sub('', name)}.png"
+
+
+@router.get(
+    "/tickets/photos",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}, "description": "The pictures"}},
+)
+def ticket_photos(
+    context: Context,
+    db: HistoryDb,
+    code: Annotated[
+        list[Annotated[str, StringConstraints(pattern=CODE_PATTERN)]],
+        Query(min_length=1, max_length=MAX_TICKETS),
+    ],
+) -> Response:
+    """Answer with the pictures of the tickets ``code`` in a zip, those that have one.
+
+    404 when none of them has a picture.
+    """
+    pictures: dict[str, Path] = {}
+    for one in dict.fromkeys(code):
+        row = history_read.get_ticket(db, one)
+        path = None if row is None else photo_path(context.data.tickets, row["photo"])
+        if row is not None and path is not None:
+            pictures[photo_name(row)] = path
+    if not pictures:
+        raise NotFoundError("None of the tickets has a picture")
+    data = io.BytesIO()
+    # Stored: a PNG is compressed already.
+    with zipfile.ZipFile(data, "w", zipfile.ZIP_STORED) as archive:
+        for name, path in pictures.items():
+            archive.write(path, name)
+    name = f"tickets-{date.today().isoformat()}.zip"
+    return Response(
+        data.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
+
+
 @router.get("/tickets/cancel", response_model=TaskState)
-def read_cancel(request: Request) -> TaskState:
-    """Show the cancel started last: which ticket, on which machine, and how it ended."""
-    return state_of(last(request, "cancel"))
+def read_cancel(request: Request, db: HistoryDb) -> TaskState:
+    """Show the cancel started last: of which tickets, on which machine, how each went (as
+    their ``ticket_cancelled`` and ``ticket_not_cancelled`` events tell), and how it ended."""
+    task = last(request, "cancel")
+    if task is None:
+        return state_of(None)
+    outcomes = history_read.task_outcomes(
+        db, task.started_at, EventKind.TICKET_CANCELLED, EventKind.TICKET_NOT_CANCELLED, "code"
+    )
+    return state_of(task, outcomes)
+
+
+class CancelRequest(BaseModel):
+    """The tickets to cancel in one go."""
+
+    codes: list[Annotated[str, StringConstraints(pattern=CODE_PATTERN)]] = Field(
+        min_length=1, max_length=MAX_CANCELS
+    )
+
+
+def start_cancels(
+    context: Context,
+    db: HistoryDb,
+    book: Book,
+    request: Request,
+    codes: Sequence[str],
+    code: Optional[str] = None,
+) -> TaskState:
+    """Cancel the tickets ``codes`` one after another on their :attr:`Ticket.machine`.
+
+    The check machine logs each account in for its tickets, as a quota read does. Refused when
+    a ticket is not recorded or its account removed (404 ``not_found``), when one is cancelled
+    already (409 ``ticket_cancelled``), when they are of different machines (409
+    ``many_machines``: one read with no chosen account only its own machine cancels), as
+    :func:`court_booker.api.tasks.checked_accounts` refuses, and as
+    :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run or
+    task going on). The cancel checks again itself.
+    """
+    check = check_machine(context)
+    rows = []
+    for one in dict.fromkeys(codes):
+        row = history_read.get_ticket(db, one)
+        if row is None:
+            raise NotFoundError(f"No ticket {one}")
+        if row["status"] == "cancelled":
+            raise TicketCancelledError(f"Ticket {one} is cancelled already")
+        rows.append(row)
+    machines = {machine_of(row, check) for row in rows}
+    if len(machines) > 1:
+        raise ManyMachinesError(f"The tickets are of MuMu {sorted(machines)}: cancel them apart")
+    machine = machines.pop()
+    accounts = [row["account_id"] for row in rows if row.get("account_id") is not None]
+    order = checked_accounts(context, book, accounts) if accounts else []
+    own = own_account(book, machine)
+
+    def place(row: Mapping[str, Any]) -> int:
+        """The machine's own account's tickets first, then each account's, as the task goes."""
+        account = row.get("account_id")
+        return -1 if account is None or account == own else order.index(account)
+
+    items = [row["code"] for row in sorted(rows, key=place)]
+    single = rows[0].get("account_id") if len(rows) == 1 else None
+    return start(request, context, "cancel", machine, ["cancel", *items], code, single, items=items)
+
+
+@router.post("/tickets/cancel", status_code=202, response_model=TaskState)
+def start_cancel_many(
+    context: Context, db: HistoryDb, book: Book, request: Request, asked: CancelRequest
+) -> TaskState:
+    """Cancel several tickets in the app in one go, about a minute each; refused as
+    :func:`start_cancels` refuses."""
+    return start_cancels(context, db, book, request, asked.codes)
+
+
+@router.post("/tickets/cancel/stop", status_code=204, response_class=Response)
+def stop_cancel(context: Context, request: Request) -> Response:
+    """Ask the cancel going on to stop once the ticket it cancels is done.
+
+    It then logs the check machine's own account in again, and tells each ticket left as not
+    cancelled (``Stopped by the user``). Nothing is asked when no cancel goes on.
+    """
+    ask_stop(context, request, "cancel")
+    return Response(status_code=204)
 
 
 @router.post("/tickets/{code}/cancel", status_code=202, response_model=TaskState)
@@ -143,22 +278,9 @@ def start_cancel(
 ) -> TaskState:
     """Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.
 
-    The check machine logs the ticket's account in for it, as a quota read does. Refused when
-    the ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled
-    already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.checked_accounts` refuses,
-    and as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run
-    or task going on). The cancel checks again itself.
+    Refused as :func:`start_cancels` refuses.
     """
-    row = history_read.get_ticket(db, code)
-    if row is None:
-        raise NotFoundError(f"No ticket {code}")
-    if row["status"] == "cancelled":
-        raise TicketCancelledError(f"Ticket {code} is cancelled already")
-    account = row.get("account_id")
-    if account is None:  # read with no chosen account: only the app that read it has it
-        return start(request, context, "cancel", row["device"], ["cancel", code], code)
-    argv = ["cancel", code, *account_argv(checked_accounts(context, book, [account]))]
-    return start(request, context, "cancel", check_machine(context), argv, code, account)
+    return start_cancels(context, db, book, request, [code], code)
 
 
 class SentMark(BaseModel):

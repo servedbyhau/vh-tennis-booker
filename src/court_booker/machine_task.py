@@ -8,8 +8,9 @@ account, does its work, then puts MuMu back as it was: shut again if the task st
 The app starts them all on the check machine, the config's first: with ``--account`` it logs in
 any customer's account there (the app logs it out on its own machine or phone), and the
 machine's own account again once done, so the user never needs another machine started. A task
-is a list of jobs, such as the quota of several accounts, done in one go: the machine's own
-account first, then each other one's in turn, a job that fails told and the next one done.
+is a list of jobs, such as the quota of several accounts or tickets to cancel, done in one go:
+the machine's own account first, then each other one's in turn, a job that fails told and the
+next one done.
 """
 
 from __future__ import annotations

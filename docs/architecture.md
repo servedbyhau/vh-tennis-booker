@@ -135,8 +135,8 @@ Details live in the docstrings; this page says where things are and what must st
   its steps in the activity log (a failure as the task's own error step, with the reason). It
   brings MuMu, the driver and the app up as a run does, checks the account, does its work and
   shuts MuMu again if it started it. A machine switched off in the Setup is driven with the
-  first machine's settings (`machine_config`). A task is a list of `Job`s, each with the
-  account it needs: with `--account ID` (repeated, 50 at most) it logs each customer's account
+  first machine's settings (`machine_config`). A task is a list of `Job`s (a quota read's accounts, a
+  cancel's tickets), each with the account it needs: with `--account ID` (repeated, 50 at most) it logs each customer's account
   in in turn (`plan`: the machine's own first, then the others in the order named), the
   history's holder being that account, and the machine's own once the work is over, done or
   not (`log_in_own`, `Booker.switch_account`: the app restarted, the account read and
@@ -149,14 +149,17 @@ Details live in the docstrings; this page says where things are and what must st
   logs, as the next run reads the account and changes it. The account check of a task names its machine
   in the event, so `History.last_account` counts it: a run near the start never takes the
   other account for the machine's own.
-- `cancel.py`: `court-booker cancel <code> [--instance N] [--account ID]` cancels a ticket in
-  the app of the machine (`ticket_cancelled`, or `ticket_not_cancelled`). `cancel_ticket` opens the history page, finds the card among the newest (3 swipes at most),
+- `cancel.py`: `court-booker cancel <code>... [--instance N] [--account ID]` cancels tickets
+  (20 at most) in the app of the machine, each a job (`ticket_cancelled`, or
+  `ticket_not_cancelled` with its `code`), with the account the history holds it of logged in
+  (`recorded`; `--account` for all; the machine's own for one it holds of none). `cancel_ticket` opens the history page, finds the card among the newest (3 swipes at most),
   opens the ticket, taps its cancel button on the page of that code only, and "Xác nhận" only
   in the dialog that asks the question (labels `cancel_ticket`, `cancel_question`); without the
   question nothing is confirmed. The page the app shows after it still holds the old status,
   so the ticket counts as cancelled once a page opened again shows it so; the tickets read
   then are saved, and the quota of the ticket's utility is read again (`moment` `cancel`,
-  with the account's id in the event, as no run holds it).
+  with the account's id in the event, as no run holds it), once after the last of an
+  account's tickets of a utility and month, even when that last one fails.
 - `new_machine.py`: `court-booker new-machine` makes another machine's MuMu instance: the room
   checked (`check_room`: 2 GB of RAM an instance besides 4 GB of the RAM installed, not the
   RAM Windows may use, which is less; the copy's disk), the first
@@ -445,7 +448,8 @@ values 422 `invalid_request`.
 | `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`, without those taken off the list), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
 | `DELETE /api/tickets/{code}` | Take the ticket off the list for good (`hidden_at`, schema 12; a later read keeps it off); it stays as it is in the app |
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
-| `POST /api/tickets/{code}/cancel`, `GET /api/tickets/cancel` | Start `court-booker cancel` for the ticket on its `machine`, with `--account` on the check machine (refused for a ticket cancelled already, 409 `ticket_cancelled`, of a removed account, 404 `not_found`, and as a quota read below is), and how the one started last goes (`account_id`, `running`, its `exit_code`) |
+| `GET /api/tickets/photos` | The pictures of the tickets `code` (repeated) in one zip, stored, each named as the UI saves one (`photo_name`); those without a picture left out, 404 when none has one |
+| `POST /api/tickets/{code}/cancel`, `POST /api/tickets/cancel`, `GET /api/tickets/cancel`, `POST /api/tickets/cancel/stop` | Start `court-booker cancel` for one ticket, or for `codes` (1 to 20), on their `machine` (`start_cancels`: the engine finds each ticket's account in the history; refused for a ticket cancelled already, 409 `ticket_cancelled`, of a removed account, 404 `not_found`, for tickets of different machines, 409 `many_machines`, and as a quota read below is); how the one started last goes (`code` for one ticket's, `account_id`, each ticket an item in the order the task goes, the machine's own account's first, from the `ticket_cancelled` and `ticket_not_cancelled` events, `running`, its `exit_code`); and ask it to stop after the ticket it cancels (`task.stop`, `ask_stop`) |
 | `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused as a task is (no process of its own), 503 `device` without MuMuManager |
 | `POST /api/app/install`, `GET /api/app/install` | Start `court-booker install-app` with the file sent as it is (`application/octet-stream`, 400 for an empty one or one past 1 GB), and how the one started last goes (2: not the app's own file); a task as below |
 | `GET /api/machines/room` | Whether one more MuMu instance would fit (`check_room`), and why not (`ram`, `disk`); room is assumed where MuMu cannot be asked |
@@ -518,7 +522,15 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   a question over the picture first (`TicketCancel`, naming the machine that logs the account in),
   then how it goes, read every 2 s (`cancelling.ts`), and how it ended; the customers' quotas are
   read again once it is over, the tickets once its words are put away, as the ticket then shows
-  cancelled) and `HistoryTab` (runs ten days at a time, real bookings unless
+  cancelled. A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last,
+  a day's box its tickets, "Select all" every one shown, Escape clears; those filtered out count
+  no more); `TicketActions` at the foot then copies their details by customer or their codes,
+  saves their pictures in one zip (`photosUrl`), marks them sent or not and takes the cancelled
+  off the list (`useMarkManySent`, `useHideTickets`, a request a ticket), and cancels those still
+  to come in one go: `TicketCancels` over the page asks first, naming each ticket, then shows how
+  each goes (`useCancelRun`, the list read again as each is done, `useCancelProgress`), with a
+  stop and a cancel again of those that failed; it shows by itself while such a cancel runs)
+  and `HistoryTab` (runs ten days at a time, real bookings unless
   dry runs are ticked; `?run=` shows one run's slots, steps and log beside the list). What a
   section lists is kept while another shows (`state.ts`).
 - The booking page (`pages/HomePage.tsx`, parts in `pages/home/`): the ticket (`BookingTicket`:

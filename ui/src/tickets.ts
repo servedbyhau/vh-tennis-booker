@@ -126,3 +126,27 @@ export function photoFileName(
   const name = [ticket.play_date, slot, court, ticket.code].join(" ");
   return `${name.replace(NOT_IN_FILE_NAMES, "")}.png`;
 }
+
+/** Return where the pictures of tickets `codes` come from in one zip, those that have one. */
+export function photosUrl(codes: readonly string[]): string {
+  const query = new URLSearchParams(codes.map((code) => ["code", code]));
+  return `/api/tickets/photos?${query.toString()}`;
+}
+
+/**
+ * Return the tickets as text to paste where they are sent: under each customer's name, in the
+ * order the list shows them, a ticket a line (`line` writes it); those of no known customer under
+ * `unknown`.
+ */
+export function ticketsText(
+  tickets: readonly Ticket[],
+  line: (ticket: Ticket) => string,
+  unknown: string,
+): string {
+  const customers = new Map<string, string[]>();
+  for (const ticket of tickets) {
+    const name = ticketCustomer(ticket) || unknown;
+    customers.set(name, [...(customers.get(name) ?? []), line(ticket)]);
+  }
+  return [...customers].map(([name, lines]) => [name, ...lines].join("\n")).join("\n\n");
+}

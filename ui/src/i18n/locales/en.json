@@ -186,6 +186,46 @@
       "near": {
         "today": "Today",
         "tomorrow": "Tomorrow"
+      },
+      "select": {
+        "actions": "Selected tickets",
+        "one": "Select {{row}}",
+        "day": "Select every ticket of {{day}}",
+        "all": "Select all",
+        "count": "{{count}} ticket(s) selected · {{customers}} customer(s)",
+        "hint": "Shift + click selects a range, Esc clears the selection",
+        "copy": "Copy details",
+        "copyCodes": "Copy codes",
+        "copied": "{{count}} ticket(s) copied, paste them in Zalo",
+        "copyFailed": "Could not copy, try again",
+        "line": "{{day}} · {{slot}} · {{court}} · Code {{code}}",
+        "photos": "Download pictures ({{count}})",
+        "markSent": "Mark sent ({{count}})",
+        "markUnsent": "Mark not sent ({{count}})",
+        "remove": "Remove {{count}} cancelled",
+        "cancel": "Cancel {{count}} ticket(s)",
+        "clear": "Clear selection"
+      },
+      "cancels": {
+        "title": "Cancel {{count}} ticket(s)",
+        "question": "{{machine}} logs each ticket's account in in turn (the app logs that account out on another machine or phone), cancels the ticket to give the quota back, then logs its own account in again. About a minute a ticket.",
+        "warning": "A cancelled ticket cannot be brought back.",
+        "many": "These tickets belong to different machines, so they cannot be cancelled together. Cancel them one by one.",
+        "yes": "Yes, cancel {{count}} ticket(s)",
+        "no": "No",
+        "progress": "{{done}}/{{count}} tickets done",
+        "stop": "Stop",
+        "stopping": "Stops after the ticket being cancelled…",
+        "ended": "Done: {{done}} cancelled, {{failed}} not cancelled",
+        "again": "Cancel the {{count}} failed again",
+        "close": "Close",
+        "state": {
+          "waiting": "Waiting",
+          "running": "Cancelling…",
+          "done": "Cancelled",
+          "failed": "Not cancelled",
+          "stopped": "Stopped"
+        }
       }
     },
     "quota": {
@@ -736,6 +776,7 @@
     "no_machine": "Machine 1 has no account chosen, so it cannot log in again after reading a quota or cancelling a ticket. Choose an account for Machine 1.",
     "no_login": "This account has no saved password, so no machine can log it in.",
     "ticket_cancelled": "This ticket is cancelled already.",
+    "many_machines": "These tickets belong to different machines: a ticket read while its machine had no chosen account can only be cancelled by that machine. Cancel them one by one.",
     "engine": "Court Booker hit an error.",
     "invalid_settings": "Some settings are not valid.",
     "invalid_request": "The request has values that are not valid.",

@@ -44,6 +44,10 @@ class TicketCancelledError(CourtBookerError):
     """The ticket is cancelled already."""
 
 
+class ManyMachinesError(CourtBookerError):
+    """Tickets asked to be cancelled in one go that only different machines can cancel."""
+
+
 class ZaloUnlinkedError(CourtBookerError):
     """No Zalo bot is linked, so there is nothing to send with."""
 
@@ -76,6 +80,7 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (NoMachineError, 409, "no_machine"),
     (NoLoginError, 409, "no_login"),
     (TicketCancelledError, 409, "ticket_cancelled"),
+    (ManyMachinesError, 409, "many_machines"),
     (NoRoomError, 409, "no_room"),
     (TimeSyncDeclinedError, 409, "time_sync_declined"),
     (NoMessageError, 409, "zalo_no_message"),

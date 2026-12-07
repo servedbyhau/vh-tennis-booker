@@ -1,5 +1,7 @@
+import io
 import json
 import subprocess
+import zipfile
 from datetime import datetime
 
 import pytest
@@ -147,6 +149,39 @@ def test_a_picture_is_served(client, context, save):
     assert answer.headers["cache-control"] == "no-cache"
 
 
+def test_the_pictures_of_several_tickets_come_in_a_zip(client, context, save):
+    save(
+        1,
+        ticket(),
+        ticket("7654321", slot="09:00 - 10:00"),
+        ticket("1111111"),
+        photos={"1234567": "1234567.png", "7654321": "7654321.png"},
+    )
+    add_photo(context, "1234567.png")
+    add_photo(context, "7654321.png", b"other")
+
+    answer = client.get("/api/tickets/photos", params={"code": ["1234567", "7654321", "1111111"]})
+
+    assert answer.status_code == 200
+    assert answer.headers["content-type"] == "application/zip"
+    assert "attachment" in answer.headers["content-disposition"]
+    archive = zipfile.ZipFile(io.BytesIO(answer.content))
+    assert sorted(archive.namelist()) == [
+        "2026-10-03 08h00-09h00 S6 - Sân tennis 1234567.png",
+        "2026-10-03 09h00-10h00 S6 - Sân tennis 7654321.png",
+    ]  # the one without a picture is left out
+    assert archive.read("2026-10-03 09h00-10h00 S6 - Sân tennis 7654321.png") == b"other"
+
+
+@pytest.mark.parametrize("params", [{"code": ["1234567"]}, {"code": ["abc"]}, {}])
+def test_no_zip_without_a_picture_or_a_code(client, save, params):
+    save(1, ticket())
+
+    answer = client.get("/api/tickets/photos", params=params)
+
+    assert answer.status_code in (404, 422)
+
+
 def test_a_picture_deleted_since_is_not_found(client, save):
     save(1, ticket(), photos={"1234567": "1234567.png"})
     assert [item["has_photo"] for item in client.get("/api/tickets").json()] == [False]
@@ -237,15 +272,14 @@ def test_a_ticket_is_cancelled_by_the_check_machine(client, context, save, launc
     assert answer.json() == {
         "code": "1234567",
         "account_id": account_id,
-        "items": [],
+        "items": [{"key": "1234567", "state": "running", "reason": None}],
         "machine": 0,
         "started_at": "2026-10-02T14:00:00",
         "running": True,
         "exit_code": None,
     }
-    assert launched == [
-        (context.config_path.resolve(), ["cancel", "1234567", "--account", account_id])
-    ]
+    # The cancel finds the ticket's account in the history.
+    assert launched == [(context.config_path.resolve(), ["cancel", "1234567"])]
 
 
 def test_a_ticket_of_an_account_on_no_machine_is_cancelled_too(client, save, launched):
@@ -254,7 +288,7 @@ def test_a_ticket_of_an_account_on_no_machine_is_cancelled_too(client, save, lau
     save(1, ticket(), holder=history.Holder(account_id, "An", "Căn A"))
 
     assert client.post("/api/tickets/1234567/cancel").status_code == 202
-    assert launched[0][1] == ["cancel", "1234567", "--account", account_id]
+    assert launched[0][1] == ["cancel", "1234567"]
 
 
 def test_a_ticket_read_without_a_chosen_account_is_cancelled_where_it_was_read(
@@ -267,6 +301,66 @@ def test_a_ticket_read_without_a_chosen_account_is_cancelled_where_it_was_read(
     assert listed["machine"] == 2
     assert client.post("/api/tickets/1234567/cancel").status_code == 202
     assert launched[0][1] == ["cancel", "1234567", "--instance", "2"]
+
+
+def test_several_tickets_are_cancelled_in_one_go_each_account_s_together(
+    app, client, context, save, launched
+):
+    from court_booker.events import EventKind, Reporter
+
+    own = attach_account(client, 0)
+    other = attach_account(client, 2, "0911111111")
+    theirs = history.Holder(other, "Bo", "Căn B")
+    save(1, ticket("1000001"), ticket("1000003", slot="10:00 - 11:00"), holder=theirs)
+    save(0, ticket("1000002", slot="09:00 - 10:00"), holder=history.Holder(own, "An", "Căn A"))
+
+    answer = client.post("/api/tickets/cancel", json={"codes": ["1000001", "1000002", "1000003"]})
+    report = Reporter(history.History(history.connect(context.data.database)))
+    report(EventKind.TICKET_CANCELLED, code="1000002")
+    report(EventKind.TICKET_NOT_CANCELLED, code="1000001", reason="Ticket 1000001 still reads")
+    going = client.get("/api/tickets/cancel").json()
+    app.state.cancel.process.finish(1)
+    ended = client.get("/api/tickets/cancel").json()
+
+    assert answer.status_code == 202
+    assert answer.json()["code"] is None  # no one ticket's: the dialog of one tells nothing
+    # The machine's own account's first, as it is logged in with it.
+    assert launched[0][1] == ["cancel", "1000002", "1000001", "1000003"]
+    assert [(item["key"], item["state"]) for item in going["items"]] == [
+        ("1000002", "done"), ("1000001", "failed"), ("1000003", "running")
+    ]  # fmt: skip
+    assert going["items"][1]["reason"] == "Ticket 1000001 still reads"
+    assert [item["state"] for item in ended["items"]] == ["done", "failed", "failed"]
+
+
+def test_tickets_only_different_machines_cancel_are_not_cancelled_together(client, save, launched):
+    save(1, ticket("1000001"))
+    save(2, ticket("1000002"))
+
+    answer = client.post("/api/tickets/cancel", json={"codes": ["1000001", "1000002"]})
+
+    assert (answer.status_code, answer.json()["error"]) == (409, "many_machines")
+    assert launched == []
+
+
+@pytest.mark.parametrize("codes", [[], ["abc"], [str(1000000 + n) for n in range(21)]])
+def test_a_cancel_of_no_ticket_or_too_many_is_refused(client, launched, codes):
+    answer = client.post("/api/tickets/cancel", json={"codes": codes})
+
+    assert (answer.status_code, answer.json()["error"]) == (422, "invalid_request")
+    assert launched == []
+
+
+def test_a_cancel_going_on_is_asked_to_stop(client, context, save, launched):
+    assert client.post("/api/tickets/cancel/stop").status_code == 204
+    assert not context.data.task_stop.exists()  # none going on: nothing asked
+    save(0, ticket())
+
+    client.post("/api/tickets/cancel", json={"codes": ["1234567"]})
+    answer = client.post("/api/tickets/cancel/stop")
+
+    assert answer.status_code == 204
+    assert context.data.task_stop.exists()
 
 
 def test_a_ticket_of_the_first_machine_needs_no_instance(client, save, launched):

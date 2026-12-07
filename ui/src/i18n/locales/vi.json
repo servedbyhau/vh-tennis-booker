@@ -186,6 +186,46 @@
       "near": {
         "today": "Hôm nay",
         "tomorrow": "Ngày mai"
+      },
+      "select": {
+        "actions": "Vé đã chọn",
+        "one": "Chọn {{row}}",
+        "day": "Chọn mọi vé {{day}}",
+        "all": "Chọn tất cả",
+        "count": "Đã chọn {{count}} vé · {{customers}} khách",
+        "hint": "Shift + bấm để chọn cả dãy, Esc để bỏ chọn",
+        "copy": "Copy thông tin",
+        "copyCodes": "Copy mã vé",
+        "copied": "Đã copy {{count}} vé, dán vào Zalo",
+        "copyFailed": "Không copy được, hãy thử lại",
+        "line": "{{day}} · {{slot}} · {{court}} · Mã {{code}}",
+        "photos": "Tải ảnh ({{count}})",
+        "markSent": "Đánh dấu đã gửi ({{count}})",
+        "markUnsent": "Bỏ đánh dấu đã gửi ({{count}})",
+        "remove": "Xoá {{count}} vé đã huỷ",
+        "cancel": "Huỷ {{count}} vé",
+        "clear": "Bỏ chọn"
+      },
+      "cancels": {
+        "title": "Huỷ {{count}} vé",
+        "question": "{{machine}} sẽ lần lượt đăng nhập tài khoản của từng vé (app đăng xuất tài khoản đó ở máy hoặc điện thoại khác), huỷ vé để hoàn lại hạn mức, rồi đăng nhập lại tài khoản của máy. Khoảng 1 phút mỗi vé.",
+        "warning": "Vé đã huỷ thì không lấy lại được.",
+        "many": "Các vé này của nhiều máy khác nhau nên không huỷ chung được. Hãy huỷ riêng từng vé.",
+        "yes": "Có, huỷ {{count}} vé",
+        "no": "Không",
+        "progress": "Đã xong {{done}}/{{count}} vé",
+        "stop": "Dừng",
+        "stopping": "Dừng sau vé đang huỷ…",
+        "ended": "Xong: {{done}} vé đã huỷ, {{failed}} vé chưa huỷ được",
+        "again": "Huỷ lại {{count}} vé lỗi",
+        "close": "Đóng",
+        "state": {
+          "waiting": "Đang chờ",
+          "running": "Đang huỷ…",
+          "done": "Đã huỷ",
+          "failed": "Chưa huỷ được",
+          "stopped": "Đã dừng"
+        }
       }
     },
     "quota": {
@@ -736,6 +776,7 @@
     "no_machine": "Máy 1 chưa được chọn tài khoản, nên không đăng nhập lại được sau khi đọc hạn mức hay huỷ vé. Hãy chọn tài khoản cho Máy 1.",
     "no_login": "Tài khoản này chưa lưu mật khẩu, nên máy không đăng nhập được.",
     "ticket_cancelled": "Vé này đã huỷ rồi.",
+    "many_machines": "Các vé này của nhiều máy khác nhau: vé đọc khi máy chưa chọn tài khoản chỉ máy đó huỷ được. Hãy huỷ riêng từng vé.",
     "engine": "Court Booker gặp lỗi.",
     "invalid_settings": "Một số cài đặt chưa hợp lệ.",
     "invalid_request": "Dữ liệu gửi đi chưa hợp lệ.",

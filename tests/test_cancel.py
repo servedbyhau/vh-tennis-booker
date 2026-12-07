@@ -370,3 +370,103 @@ def test_the_quota_read_after_a_cancel_counts_for_the_account(command, data_home
 
     ((_, kw),) = command.reads
     assert kw["account_id"] == "acc-1"
+
+
+@pytest.fixture
+def accounts(data_home, saved_logins):
+    """The machine's own account on MuMu 0 and a customer's on no machine: (own, guest) ids."""
+    from court_booker.credentials import Login
+    from court_booker.customers import CustomerBook
+    from court_booker.history import connect
+
+    data_home.mkdir(parents=True, exist_ok=True)
+    db = connect(data_home / "booker.db")
+    book = CustomerBook(db, saved_logins)
+    own = book.add_account(book.add_customer("An").id, Login("0900000011", "x"), "Căn A")
+    book.attach(own.id, 0)
+    guest = book.add_account(book.add_customer("Bình").id, Login("0900000022", "y"), "Căn B")
+    db.close()
+    return own.id, guest.id
+
+
+def booked(data_home, holder, *codes):
+    """Record ``codes`` as booked badminton tickets of ``holder``'s account, as a run does."""
+    from court_booker.history import History, connect
+
+    store = History(connect(data_home / "booker.db"))
+    store.set_holder(holder)
+    tickets = [replace(TICKET, code=code, status_text="Đã đăng ký") for code in codes]
+    store.save_tickets(0, tickets, {}, datetime(2026, 11, 24, 6, 1))
+    store.close()
+
+
+@pytest.fixture
+def several(command, accounts, data_home, monkeypatch):
+    """Tickets 1 and 3 of the guest's account, 2 of the machine's own; the cancels and logins."""
+    own, guest = accounts
+    booked(data_home, Holder(guest, "Bình", "Căn B"), "1000001", "1000003")
+    booked(data_home, Holder(own, "An", "Căn A"), "1000002")
+    done = []
+
+    def cancel_one(booker, code, deadline):
+        done.append(code)
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+    logins = []
+    monkeypatch.setattr(
+        machine_task.Booker, "switch_account", lambda booker, login_for: logins.append(login_for())
+    )
+    command.done, command.logins = done, logins
+    return command
+
+
+def test_several_tickets_are_cancelled_each_account_s_together(several):
+    assert several("1000001", "1000002", "1000003") == cli.EXIT_OK
+
+    # The machine's own account's first, then the guest's, logged in once for both.
+    assert several.done == ["1000002", "1000001", "1000003"]
+    assert [login.phone for login in several.logins] == ["0900000022", "0900000011"]
+    # The quota read once an account's last ticket of the utility is cancelled.
+    assert len(several.reads) == 2
+
+
+def test_a_ticket_not_cancelled_is_told_and_the_next_one_cancelled(several, data_home, monkeypatch):
+    def cancel_one(booker, code, deadline):
+        several.done.append(code)
+        if code == "1000003":
+            raise TicketNotCancelledError(f"Ticket {code} still reads 'Đã đăng ký'")
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+
+    assert several("1000003", "1000001", "1000002") == cli.EXIT_ROUND_FAILED
+
+    assert several.done == ["1000002", "1000003", "1000001"]
+    told = [(kind, data["code"]) for kind, data in events(data_home) if "cancelled" in kind]
+    assert told == [
+        ("ticket_cancelled", "1000002"),
+        ("ticket_not_cancelled", "1000003"),
+        ("ticket_cancelled", "1000001"),
+    ]
+    assert len(several.reads) == 2
+
+
+def test_the_quota_given_back_is_read_even_when_the_last_ticket_fails(several, monkeypatch):
+    def cancel_one(booker, code, deadline):
+        if code == "1000003":
+            raise TicketNotCancelledError(f"Ticket {code} still reads 'Đã đăng ký'")
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+
+    assert several("1000001", "1000003") == cli.EXIT_ROUND_FAILED
+
+    assert len(several.reads) == 1  # ticket 1000001 gave its slot back
+
+
+def test_too_many_tickets_are_not_cancelled_in_one_go(command):
+    with pytest.raises(SystemExit):
+        command(*(str(1000000 + n) for n in range(cancel.MAX_CANCELS + 1)))
+
+    assert made == []
