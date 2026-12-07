@@ -569,7 +569,7 @@
           "tickets"
         ],
         "summary": "Start Cancel",
-        "description": "Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.\n\nThe check machine logs the ticket's account in for it, as a quota read does. Refused when\nthe ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled\nalready (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.account_argv` refuses,\nand as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run\nor task going on). The cancel checks again itself.",
+        "description": "Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.\n\nThe check machine logs the ticket's account in for it, as a quota read does. Refused when\nthe ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled\nalready (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.checked_accounts` refuses,\nand as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run\nor task going on). The cancel checks again itself.",
         "operationId": "start_cancel_api_tickets__code__cancel_post",
         "parameters": [
           {
@@ -2439,7 +2439,7 @@
           "tasks"
         ],
         "summary": "Read Quota Task",
-        "description": "Show the quota read started last: of which account, and how it ended.",
+        "description": "Show the quota read started last: of which accounts, how each went, and how it ended.",
         "operationId": "read_quota_task_api_machines_quota_get",
         "responses": {
           "200": {
@@ -2473,28 +2473,24 @@
             }
           }
         }
-      }
-    },
-    "/api/customer-accounts/{account_id}/quota": {
+      },
       "post": {
         "tags": [
           "tasks"
         ],
         "summary": "Start Quota",
-        "description": "Read the quota of an account again, on the check machine (about a minute).\n\nThat machine logs the account in, logging it out wherever else it is (its own machine logs\nit in again at its next run), then logs its own account in again. Refused as\n:func:`account_argv` and :func:`start` refuse.",
-        "operationId": "start_quota_api_customer_accounts__account_id__quota_post",
-        "parameters": [
-          {
-            "name": "account_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$",
-              "title": "Account Id"
+        "description": "Read the quota of the accounts again, one after another on the check machine (about a\nminute each).\n\nThat machine logs each account in, logging it out wherever else it is (its own machine logs\nit in again at its next run), then logs its own account in again. Refused as\n:func:`checked_accounts` and :func:`start` refuse.",
+        "operationId": "start_quota_api_machines_quota_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotaRequest"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "202": {
             "description": "Successful Response",
@@ -2505,6 +2501,41 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/machines/quota/stop": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Stop Quota",
+        "description": "Ask the quota read going on to stop once the account it reads is done.\n\nIt then logs the check machine's own account in again, and tells each account left as\nfailed (``Stopped by the user``). Nothing is asked when no quota read goes on.",
+        "operationId": "stop_quota_api_machines_quota_stop_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Invalid request values, one line per value",
@@ -3778,6 +3809,26 @@
         "title": "QuotaReading",
         "description": "What an account used of a utility's quota in a month, as a run last read it."
       },
+      "QuotaRequest": {
+        "properties": {
+          "account_ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Account Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_ids"
+        ],
+        "title": "QuotaRequest",
+        "description": "The accounts whose quota to read again, in one go."
+      },
       "Room": {
         "properties": {
           "room": {
@@ -4502,6 +4553,42 @@
         "title": "Step",
         "description": "One step of the activity log; ``kind`` is the message key, ``data`` its values.\n\n``kind`` and ``category`` are listed in the schema, so the UI's types name every step\nand a step without a message fails its type check."
       },
+      "TaskItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "state"
+        ],
+        "title": "TaskItem",
+        "description": "One job of a task: an account whose quota is read, and how it goes."
+      },
       "TaskState": {
         "properties": {
           "code": {
@@ -4525,6 +4612,14 @@
               }
             ],
             "title": "Account Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
           },
           "machine": {
             "anyOf": [

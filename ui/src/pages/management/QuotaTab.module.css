@@ -20,3 +20,48 @@
 .tickets:hover {
   color: var(--color-stamp-strong);
 }
+
+/* The end of a card's head, such as the batch read's close. */
+.end {
+  margin-left: auto;
+}
+
+/* The batch read's count and buttons, under its accounts. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-small);
+}
+
+.foot > [role="status"] {
+  margin-right: auto;
+}
+
+.check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-ink);
+}
+
+/* How an account of the batch read goes. */
+.waiting {
+  color: var(--color-muted);
+}
+
+.running {
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.done {
+  color: var(--color-stamp-strong);
+}
+
+.failed {
+  margin: 0;
+  color: var(--color-failed);
+}

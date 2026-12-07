@@ -15,6 +15,7 @@ import {
   openMachine,
   removeAccount,
   readQuota,
+  stopQuota,
   startNewMachine,
   startAppInstall,
   removeCustomer,
@@ -73,15 +74,28 @@ export function useStartNewMachine() {
   });
 }
 
-/** Read an account's quota again; the overview shows the task running. */
+/** The key of the quota reads started, which any part of the page can see started here. */
+export const READ_QUOTA = ["readQuota"] as const;
+
+/** Read the quota of accounts again; the overview shows the task running. */
 export function useReadQuota() {
   const cache = useQueryClient();
   return useMutation({
+    mutationKey: READ_QUOTA,
     mutationFn: readQuota,
     onSuccess: async (state) => {
       cache.setQueryData(queryKeys.quotaTask, state);
       await cache.invalidateQueries({ queryKey: queryKeys.overview });
     },
+  });
+}
+
+/** Ask the quota read going on to stop after its account; its state is read again. */
+export function useStopQuota() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: stopQuota,
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.quotaTask }),
   });
 }
 

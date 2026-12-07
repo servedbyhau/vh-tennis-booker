@@ -364,7 +364,7 @@ def test_a_machine_busy_with_a_run_cancels_nothing(command, data_home, monkeypat
 
 def test_the_quota_read_after_a_cancel_counts_for_the_account(command, data_home, monkeypatch):
     holder = Holder("acc-1", "An", "Căn A")
-    monkeypatch.setattr(cli, "note_holder", lambda history, device: history.set_holder(holder))
+    monkeypatch.setattr(machine_task, "holder_on", lambda path, store, device: holder)
 
     assert command("2546028", "--instance", "0") == cli.EXIT_OK
 

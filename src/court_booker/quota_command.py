@@ -29,7 +29,7 @@ from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker
 from court_booker.history import History
 from court_booker.logging_setup import add_file_handler, configure_logging
-from court_booker.machine_task import account_of, run_task, task_parser
+from court_booker.machine_task import Job, account_of, run_task, task_parser
 from court_booker.quota import ASKED, EVENING, Quota, read_quotas
 from court_booker.schedule import next_start
 
@@ -47,7 +47,11 @@ def next_play_date(now: datetime, config: Config) -> date:
 
 
 def main(argv: list[str]) -> int:
-    """Run ``court-booker quota``; the exit codes are a run's (0 read, 1 not)."""
+    """Run ``court-booker quota``; the exit codes are a run's (0 read, 1 not).
+
+    Each ``--account`` is read in turn on the machine, its own account first; a failed one is
+    reported (``quota_not_read`` with its id) and the next one read.
+    """
     parser = task_parser(
         "court-booker quota",
         "Read what is left of the quota of a MuMu instance's account, in the Vinhomes app.",
@@ -70,7 +74,12 @@ def main(argv: list[str]) -> int:
             warn_next_run(config, read[0], history)
         return 0
 
-    return run_task(args, "quota", work, EventKind.QUOTA_NOT_READ)
+    accounts = list(dict.fromkeys(args.account or [None]))
+    jobs = [
+        Job(work, account, {} if account is None else {"account_id": account})
+        for account in accounts
+    ]
+    return run_task(args, "quota", jobs, EventKind.QUOTA_NOT_READ)
 
 
 def warn_next_run(config: Config, quota: Quota, history: History | None) -> None:

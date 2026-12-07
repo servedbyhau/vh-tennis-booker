@@ -60,6 +60,7 @@ export type DryRunStarted = Schemas["DryRunStarted"];
 export type ImportResult = Schemas["ImportResult"];
 /** A task on a machine started last from the app (a cancel, a quota read), going on or over. */
 export type TaskState = Schemas["TaskState"];
+export type TaskItem = Schemas["TaskItem"];
 /** The ticket cancel started last from the app (`court-booker cancel`). */
 export type CancelState = TaskState;
 export type Health = Schemas["Health"];

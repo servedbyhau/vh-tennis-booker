@@ -279,6 +279,36 @@ def ticket_photo(db: sqlite3.Connection, code: str) -> str | None:
     return None if row is None else row["photo"]
 
 
+def task_outcomes(
+    db: sqlite3.Connection, since: str, done: EventKind, failed: EventKind, key: str
+) -> dict[str, tuple[str, str | None]]:
+    """Return how each job of a task ended, by the field ``key`` of its events from ``since`` on.
+
+    ``("done", None)`` once a ``done`` event names it, ``("failed", reason)`` once a ``failed``
+    one does and no ``done`` one came after; a job not named is not in the answer. ``since`` is
+    when the task started, as an event's time (``YYYY-MM-DDTHH:MM:SS``).
+    """
+    found: dict[str, tuple[str, str | None]] = {}
+    rows = db.execute(
+        "SELECT kind, data FROM events WHERE time >= ? AND kind IN (?, ?) ORDER BY id",
+        (since, done.value, failed.value),
+    )
+    for kind, data in rows:
+        try:
+            fields = json.loads(data)
+        except ValueError:
+            continue
+        name = fields.get(key)
+        if not isinstance(name, str):
+            continue
+        if kind == done.value:
+            found[name] = ("done", None)
+        else:
+            reason = fields.get("reason")
+            found[name] = ("failed", reason if isinstance(reason, str) else None)
+    return found
+
+
 def quota_readings(db: sqlite3.Connection, since: str) -> dict[str, list[dict[str, Any]]]:
     """Return the newest quota read of each account, utility and month from ``since`` on.
 

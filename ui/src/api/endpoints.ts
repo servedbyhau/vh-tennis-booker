@@ -103,15 +103,16 @@ export function getCancel(): Promise<CancelState> {
 }
 
 /**
- * Read the quota of account `accountId` again, on the check machine (the first): it logs the
- * account in, then its own account again.
+ * Read the quota of accounts `accountIds` again, one after another on the check machine (the
+ * first): it logs each account in, then its own account again.
  */
-export function readQuota(accountId: string): Promise<TaskState> {
-  return call(
-    client.POST("/api/customer-accounts/{account_id}/quota", {
-      params: { path: { account_id: accountId } },
-    }),
-  );
+export function readQuota(accountIds: string[]): Promise<TaskState> {
+  return call(client.POST("/api/machines/quota", { body: { account_ids: accountIds } }));
+}
+
+/** Ask the quota read going on to stop once the account it reads is done. */
+export function stopQuota(): Promise<void> {
+  return call(client.POST("/api/machines/quota/stop")).then(() => undefined);
 }
 
 /** Launch the MuMu instance `mumuIndex`, or bring its window to the front if it runs. */
