@@ -437,7 +437,7 @@ describe("Cancelling a ticket", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Huỷ vé" }));
     const asked = within(dialog).getByRole("region", { name: "Huỷ vé" });
     expect(asked.textContent).toContain(
-      "Huỷ vé 18:00–19:00 · Tennis S6, Thứ Sáu 16/10? App Vinhomes trên Máy 1 sẽ huỷ vé",
+      "Huỷ vé 18:00–19:00 · Tennis S6, Thứ Sáu 16/10? App Vinhomes trên Máy 1 sẽ đăng nhập tài khoản của vé",
     );
     expect(requestsTo(app.fetch, "POST /api/tickets/1000002/cancel")).toBe(0);
 
@@ -493,21 +493,6 @@ describe("Cancelling a ticket", () => {
         { timeout: 4000 },
       ),
     ).toBeVisible();
-  });
-
-  it("says so, and sends nothing, for a ticket whose account is on no machine", async () => {
-    const tickets = TICKETS.map((item) =>
-      item.code === "1000002" ? { ...item, machine: null } : item,
-    );
-    const { app, dialog } = await openWith({ "GET /api/tickets/cancel": reply({}) }, tickets);
-
-    fireEvent.click(within(dialog).getByRole("button", { name: "Huỷ vé" }));
-
-    expect(within(dialog).getByRole("region", { name: "Huỷ vé" }).textContent).toContain(
-      "không gắn máy nào",
-    );
-    expect(within(dialog).queryByRole("button", { name: "Có, huỷ vé" })).not.toBeInTheDocument();
-    expect(requestsTo(app.fetch, "POST /api/tickets/1000002/cancel")).toBe(0);
   });
 
   it("offers no cancel for a slot begun already", async () => {

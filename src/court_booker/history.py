@@ -254,6 +254,8 @@ def _stamp(moment: datetime) -> str:
 
 _SLOT_KINDS = frozenset({EventKind.SLOT_STARTED, EventKind.SLOT_BOOKED})
 _SETUP_KINDS = frozenset({EventKind.SETUP_STARTED, EventKind.SETUP_ITEM, EventKind.SETUP_FINISHED})
+_ACCOUNT_CHECKS_READ = 200
+"""The newest account checks looked through for a machine's: a few a day on each machine."""
 
 
 def category(event: Event) -> str:
@@ -382,15 +384,25 @@ class History:
         return row is not None
 
     def last_account(self, device: int) -> str | None:
-        """Return the masked phone number last seen logged in on MuMu instance ``device``."""
+        """Return the masked phone number last seen logged in on MuMu instance ``device``.
+
+        A run's checks name the machine in the run, a task's (a quota read or a cancel, which
+        may log another account in on the check machine) in the event itself, so a run near
+        the start never takes an account a task left logged in for the machine's own.
+        """
         with self._lock:
             try:
-                row = self.connection.execute(
-                    "SELECT events.data FROM events JOIN runs ON runs.id = events.run_id"
-                    " WHERE events.kind = ? AND runs.device = ? ORDER BY events.id DESC LIMIT 1",
-                    (EventKind.ACCOUNT_CHECKED.value, device),
-                ).fetchone()
-                return None if row is None else json.loads(row[0]).get("phone")
+                rows = self.connection.execute(
+                    "SELECT events.data, runs.device FROM events"
+                    " LEFT JOIN runs ON runs.id = events.run_id"
+                    " WHERE events.kind = ? ORDER BY events.id DESC LIMIT ?",
+                    (EventKind.ACCOUNT_CHECKED.value, _ACCOUNT_CHECKS_READ),
+                ).fetchall()
+                for data, run_device in rows:
+                    checked = json.loads(data)
+                    if (run_device if run_device is not None else checked.get("device")) == device:
+                        return checked.get("phone")
+                return None
             except (sqlite3.Error, ValueError):
                 return None
 

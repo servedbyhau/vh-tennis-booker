@@ -308,6 +308,20 @@ class Booker:
         self.read_account(home)
         logger.info("Ready on the home screen")
 
+    def switch_account(self, login_for: Callable[[], Login | None]) -> None:
+        """Have the app logged in with ``login_for``'s account, from any screen.
+
+        For a task on the check machine (:mod:`court_booker.machine_task`), which logs in a
+        customer's account and the machine's own again once done. The app is restarted, so
+        whatever screen, notice or login it shows, :meth:`prepare` starts from its first
+        screen; the account is then read and changed (:meth:`check_account`).
+        """
+        self._login_for = login_for
+        self._account_known = False
+        self._account_unread = 0
+        self._logged_in = False
+        self.prepare(restart=True)
+
     def _settle_home(self, screen: Screen) -> Screen:
         """Return the home screen from ``screen``, with the popup that may come over it closed.
 
@@ -359,7 +373,12 @@ class Booker:
                 )
         self._account_known = True
         logger.info("Account: %s, the saved login's", login.masked_phone)
-        self.report(EventKind.ACCOUNT_CHECKED, phone=login.masked_phone, switched=switched)
+        self.report(
+            EventKind.ACCOUNT_CHECKED,
+            phone=login.masked_phone,
+            switched=switched,
+            device=self.config.mumu_index,
+        )
         _, screen = self.tap_and_advance(
             page, self.home_tab, self.labels.home_tab, self._home_or_popup
         )

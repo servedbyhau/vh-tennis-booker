@@ -260,16 +260,18 @@ On the **Management** page:
   ticket cancelled in the Vinhomes app (by hand, or by the management after rain) shows
   cancelled, faded, from the next quota read on, with a button that takes it off the list. A press
   on the ticket opens its picture, where a button marks it sent or not, with its QR code, and
-  buttons save it as a file and copy it, to paste it where it is sent. A ticket still to play has a button that cancels it in the Vinhomes app, after a question: the
-  machine its account is on opens the ticket and cancels it (about a minute), and the quota
-  comes back. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
+  buttons save it as a file and copy it, to paste it where it is sent. A ticket still to play has a button that cancels it in the Vinhomes app, after a question: machine 1
+  logs its account in, cancels it (about a minute) and logs its own account in again, and the
+  quota comes back; the app logs that account out on its other machine or phone, whose next run
+  logs it in again. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
   once every machine has booked, and stay on this PC, the pictures in
   `%LOCALAPPDATA%\CourtBooker\tickets`, until the day of play is over.
 - **Hạn mức / Quota**: the customers on the left (with the same search as the customers' page),
   one marked when an account has one booking or none left of a sport; beside them the chosen
   customer's accounts in rows and their sports in columns, what each booked in the month booked
   for (or another month read), "3/8", or "Full" at the limit, and a button that reads an account
-  on a machine again; "See the tickets" lists that customer's tickets.
+  again on machine 1, whichever machine it is on or none (machine 1 logs it in, then its own
+  account again; the app logs it out on its other machine or phone); "See the tickets" lists that customer's tickets.
 - **Thống kê / Statistics**: what the 06:00 runs of the last 30 days tell: the share of slots
   booked by machine and by slot, how long a slot booked took on average, and why slots were lost.
 - **Lịch sử / History**: each run in two lines, its play day, court and count ("2/2"), then every

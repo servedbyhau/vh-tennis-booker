@@ -22,16 +22,6 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
   if (phase.kind === "idle") {
     return null;
   }
-  if (phase.kind === "asking" && ticket.machine === null) {
-    return (
-      <section className={styles.cancel} aria-label={t("pages.tickets.cancel.button")}>
-        <p>{t("pages.tickets.cancel.noMachine")}</p>
-        <div className={styles.answers}>
-          <Button onClick={onDismiss}>{t("pages.tickets.close")}</Button>
-        </div>
-      </section>
-    );
-  }
   if (phase.kind === "asking") {
     const name = t("pages.tickets.row", {
       slot: f.slot(ticket.slot),
@@ -43,7 +33,7 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
           {t("pages.tickets.cancel.question", {
             name,
             day: f.day(ticket.play_date),
-            machine: machineName(t, machines, ticket.machine ?? ticket.device),
+            machine: machineName(t, machines, ticket.machine),
           })}
         </p>
         <div className={styles.answers}>

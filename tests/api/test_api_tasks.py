@@ -1,4 +1,4 @@
-"""The quota read of a machine, started from the app, with the process launch replaced."""
+"""The quota read of an account, started from the app, with the process launch replaced."""
 
 from datetime import datetime
 from typing import ClassVar
@@ -42,57 +42,89 @@ def launched(monkeypatch):
     return calls
 
 
-def attach_account(client, index):
-    customer = client.post("/api/customers", json={"name": "An"}).json()
-    account = {"phone": "0900000079", "password": "x", "label": "Căn A"}
+def add_account(client, phone="0900000079", password="x"):
+    """Add a customer with one account; return the account's id."""
+    customer = client.post("/api/customers", json={"name": f"An {phone}"}).json()
+    account = {"phone": phone, "password": password, "label": "Căn A"}
     added = client.post(f"/api/customers/{customer['id']}/accounts", json=account).json()
-    account_id = added["accounts"][0]["id"]
+    return added["accounts"][0]["id"]
+
+
+def attach_account(client, index, phone="0900000079"):
+    """Add an account and attach it to machine ``index``; return its id."""
+    account_id = add_account(client, phone)
     assert client.put(f"/api/machines/{index}/account", json={"account_id": account_id}).is_success
+    return account_id
 
 
-def test_a_machine_reads_its_account_s_quota_again(app, client, launched):
-    attach_account(client, 2)
+def test_the_check_machine_reads_an_account_on_another_machine(app, client, launched):
+    attach_account(client, 0)
+    other = attach_account(client, 2, "0911111111")
     assert client.get("/api/machines/quota").json()["machine"] is None
 
-    answer = client.post("/api/machines/2/quota")
+    answer = client.post(f"/api/customer-accounts/{other}/quota")
     app.state.quota.process.finish()
     state = client.get("/api/machines/quota").json()
 
     assert answer.status_code == 202
     assert answer.json()["running"] is True
-    assert launched == [["quota", "--instance", "2"]]
-    assert (state["machine"], state["running"], state["exit_code"]) == (2, False, 0)
+    assert launched == [["quota", "--account", other]]
+    assert (state["machine"], state["account_id"]) == (0, other)
+    assert (state["running"], state["exit_code"]) == (False, 0)
 
 
-def test_the_first_machine_reads_it_without_an_instance(client, launched):
+def test_an_account_on_no_machine_is_read_too(client, launched):
     attach_account(client, 0)
+    loose = add_account(client, "0911111111")
 
-    assert client.post("/api/machines/0/quota").status_code == 202
-    assert launched == [["quota"]]
+    assert client.post(f"/api/customer-accounts/{loose}/quota").status_code == 202
+    assert launched == [["quota", "--account", loose]]
 
 
-def test_a_machine_without_an_account_reads_nothing(client, launched):
-    answer = client.post("/api/machines/1/quota")
+def test_without_an_account_of_its_own_the_check_machine_reads_nothing(client, launched):
+    loose = add_account(client)
+
+    answer = client.post(f"/api/customer-accounts/{loose}/quota")
 
     assert (answer.status_code, answer.json()["error"]) == (409, "no_machine")
     assert launched == []
 
 
-def test_one_task_at_a_time_across_kinds(app, client, launched):
-    attach_account(client, 2)
-    client.post("/api/machines/2/quota")
+def test_an_unknown_account_is_not_read(client, launched):
+    attach_account(client, 0)
 
-    second = client.post("/api/machines/2/quota")
+    answer = client.post(f"/api/customer-accounts/{'0' * 32}/quota")
+
+    assert (answer.status_code, answer.json()["error"]) == (404, "not_found")
+    assert launched == []
+
+
+def test_an_account_without_a_saved_login_is_not_read(client, launched, monkeypatch):
+    attach_account(client, 0)
+    loose = add_account(client, "0911111111")
+    monkeypatch.setattr(tasks.CustomerBook, "login", lambda book, account_id: None)
+
+    answer = client.post(f"/api/customer-accounts/{loose}/quota")
+
+    assert (answer.status_code, answer.json()["error"]) == (409, "no_login")
+    assert launched == []
+
+
+def test_one_task_at_a_time_across_kinds(app, client, launched):
+    own = attach_account(client, 0)
+    client.post(f"/api/customer-accounts/{own}/quota")
+
+    second = client.post(f"/api/customer-accounts/{own}/quota")
 
     assert (second.status_code, second.json()["error"]) == (409, "lock_held")
-    assert second.json()["detail"] == "Another task is in progress: quota on MuMu 2"
+    assert second.json()["detail"] == "Another task is in progress: quota on MuMu 0"
 
 
 def test_no_quota_read_around_the_scheduled_run(client, launched, monkeypatch):
-    attach_account(client, 2)
+    own = attach_account(client, 0)
     monkeypatch.setattr(At, "moment", datetime(2026, 10, 2, 5, 50))
 
-    assert client.post("/api/machines/2/quota").status_code == 400
+    assert client.post(f"/api/customer-accounts/{own}/quota").status_code == 400
     assert launched == []
 
 
@@ -137,8 +169,8 @@ def test_a_machine_on_shows_its_window(client, mumu):
 
 
 def test_no_machine_opens_while_a_task_uses_it(app, client, mumu, launched):
-    attach_account(client, 2)
-    client.post("/api/machines/2/quota")
+    own = attach_account(client, 0)
+    client.post(f"/api/customer-accounts/{own}/quota")
 
     answer = client.post("/api/machines/1/open")
 
@@ -201,8 +233,8 @@ def test_no_new_machine_without_room(client, launched, room, monkeypatch):
 
 
 def test_no_new_machine_while_a_task_runs(client, launched, room):
-    attach_account(client, 0)
-    assert client.post("/api/machines/0/quota").status_code == 202
+    own = attach_account(client, 0)
+    assert client.post(f"/api/customer-accounts/{own}/quota").status_code == 202
 
     answer = client.post("/api/machines/new")
 

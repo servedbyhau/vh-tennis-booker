@@ -33,7 +33,11 @@ class NotificationError(CourtBookerError):
 
 
 class NoMachineError(CourtBookerError):
-    """The ticket's account is attached to no machine, so none can cancel it."""
+    """The check machine has no account of its own to log in again after a task."""
+
+
+class NoLoginError(CourtBookerError):
+    """The account has no saved login, so the check machine cannot log it in."""
 
 
 class TicketCancelledError(CourtBookerError):
@@ -70,6 +74,7 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (PhoneTakenError, 409, "phone_taken"),
     (AccountAttachedError, 409, "account_attached"),
     (NoMachineError, 409, "no_machine"),
+    (NoLoginError, 409, "no_login"),
     (TicketCancelledError, 409, "ticket_cancelled"),
     (NoRoomError, 409, "no_room"),
     (TimeSyncDeclinedError, 409, "time_sync_declined"),

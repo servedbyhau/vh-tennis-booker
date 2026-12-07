@@ -213,3 +213,89 @@ def test_a_machine_busy_with_a_run_reads_nothing(command, monkeypatch):
 
     assert command() == cli.EXIT_BUSY
     assert command.reads == []
+
+
+@pytest.fixture
+def accounts(data_home, saved_logins):
+    """The machine's own account on MuMu 0 and a customer's on no machine: (own, guest) ids."""
+    from court_booker.credentials import Login
+    from court_booker.customers import CustomerBook
+    from court_booker.history import connect
+
+    data_home.mkdir(parents=True, exist_ok=True)
+    db = connect(data_home / "booker.db")
+    book = CustomerBook(db, saved_logins)
+    own = book.add_account(book.add_customer("An").id, Login("0900000011", "x"), "Căn A")
+    book.attach(own.id, 0)
+    guest = book.add_account(book.add_customer("Bình").id, Login("0900000022", "y"), "Căn B")
+    db.close()
+    return own.id, guest.id
+
+
+@pytest.fixture
+def switched(monkeypatch):
+    """The logins the check machine logged in again after its task."""
+    found = []
+
+    def switch(booker, login_for):
+        found.append(login_for())
+
+    monkeypatch.setattr(machine_task.Booker, "switch_account", switch)
+    return found
+
+
+def test_another_account_is_read_on_the_check_machine(command, accounts, switched):
+    _, guest = accounts
+
+    assert command("--account", guest) == cli.EXIT_OK
+
+    assert [account for _, _, account in command.reads] == [guest]
+    assert [login.phone for login in switched] == ["0900000011"]  # its own again
+
+
+def test_the_machine_s_own_account_is_read_without_a_switch(command, accounts, switched):
+    own, _ = accounts
+
+    assert command("--account", own) == cli.EXIT_OK
+
+    assert [account for _, _, account in command.reads] == [own]
+    assert switched == []
+
+
+def test_without_an_account_of_its_own_the_check_machine_reads_nothing(
+    command, accounts, saved_logins, switched
+):
+    _, guest = accounts
+    saved_logins.delete(0)
+
+    assert command("--account", guest) == cli.EXIT_BAD_REQUEST
+    assert command.reads == []
+    assert switched == []
+
+
+def test_an_account_without_a_saved_login_is_not_read(command, accounts, saved_logins):
+    _, guest = accounts
+    saved_logins.delete(guest)
+
+    assert command("--account", guest) == cli.EXIT_BAD_REQUEST
+    assert command.reads == []
+
+
+def test_a_read_that_fails_still_logs_the_own_account_in(command, accounts, switched):
+    _, guest = accounts
+    command.found = None  # the page was not read far enough
+
+    assert command("--account", guest) == cli.EXIT_ROUND_FAILED
+    assert [login.phone for login in switched] == ["0900000011"]
+
+
+def test_a_failed_switch_back_only_logs(command, accounts, monkeypatch, capsys):
+    _, guest = accounts
+
+    def fail(booker, login_for):
+        raise machine_task.CourtBookerError("the login screen did not show")
+
+    monkeypatch.setattr(machine_task.Booker, "switch_account", fail)
+
+    assert command("--account", guest) == cli.EXIT_OK
+    assert "MuMu 0 is left with another account logged in" in capsys.readouterr().out

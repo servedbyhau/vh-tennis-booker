@@ -76,6 +76,12 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- Machine 1 reads every account's quota and cancels every ticket: it logs the account in, then
+  its own account again, so an account on no machine (switched off after its 8 bookings) is
+  read and its tickets cancelled too, and no other MuMu is started (`court-booker quota` and
+  `cancel` take `--account`; `POST /api/customer-accounts/{id}/quota` replaces
+  `POST /api/machines/{mumu_index}/quota`). A run near the start no longer takes an account a
+  task left logged in for its own.
 - Buttons follow one design on every page: the small ones inside a row are one size, and
   cancelling a ticket or unlinking the Zalo bot answers in red, as removing a customer does.
 - Filters, section names and round icons look alike on every page: a chosen filter (a month, a

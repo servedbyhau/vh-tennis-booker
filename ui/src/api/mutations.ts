@@ -73,7 +73,7 @@ export function useStartNewMachine() {
   });
 }
 
-/** Read a machine's quota again; the overview shows the task running. */
+/** Read an account's quota again; the overview shows the task running. */
 export function useReadQuota() {
   const cache = useQueryClient();
   return useMutation({

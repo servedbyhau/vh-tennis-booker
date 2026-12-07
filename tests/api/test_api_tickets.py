@@ -211,10 +211,10 @@ def launched(monkeypatch):
     return calls
 
 
-def attach_account(client, index):
+def attach_account(client, index, phone="0900000079"):
     """Add a customer's account and attach it to MuMu instance ``index``; return its id."""
-    customer = client.post("/api/customers", json={"name": "An"}).json()
-    account = {"phone": "0900000079", "password": "x", "label": "Căn A"}
+    customer = client.post("/api/customers", json={"name": f"An {phone}"}).json()
+    account = {"phone": phone, "password": "x", "label": "Căn A"}
     added = client.post(f"/api/customers/{customer['id']}/accounts", json=account).json()
     account_id = added["accounts"][0]["id"]
     if index is not None:
@@ -224,23 +224,48 @@ def attach_account(client, index):
     return account_id
 
 
-def test_a_ticket_is_cancelled_by_the_machine_its_account_is_on(client, context, save, launched):
-    account_id = attach_account(client, 2)
+def test_a_ticket_is_cancelled_by_the_check_machine(client, context, save, launched):
+    attach_account(client, 0)
+    account_id = attach_account(client, 2, "0911111111")
     save(1, ticket(), holder=history.Holder(account_id, "An", "Căn A"))
 
     (listed,) = client.get("/api/tickets").json()
     answer = client.post("/api/tickets/1234567/cancel")
 
-    assert listed["machine"] == 2  # moved since machine 1 read it
+    assert listed["machine"] == 0  # the check machine logs its account in
     assert answer.status_code == 202
     assert answer.json() == {
         "code": "1234567",
-        "machine": 2,
+        "account_id": account_id,
+        "machine": 0,
         "started_at": "2026-10-02T14:00:00",
         "running": True,
         "exit_code": None,
     }
-    assert launched == [(context.config_path.resolve(), ["cancel", "1234567", "--instance", "2"])]
+    assert launched == [
+        (context.config_path.resolve(), ["cancel", "1234567", "--account", account_id])
+    ]
+
+
+def test_a_ticket_of_an_account_on_no_machine_is_cancelled_too(client, save, launched):
+    attach_account(client, 0)
+    account_id = attach_account(client, None, "0911111111")
+    save(1, ticket(), holder=history.Holder(account_id, "An", "Căn A"))
+
+    assert client.post("/api/tickets/1234567/cancel").status_code == 202
+    assert launched[0][1] == ["cancel", "1234567", "--account", account_id]
+
+
+def test_a_ticket_read_without_a_chosen_account_is_cancelled_where_it_was_read(
+    client, save, launched
+):
+    save(2, ticket())
+
+    (listed,) = client.get("/api/tickets").json()
+
+    assert listed["machine"] == 2
+    assert client.post("/api/tickets/1234567/cancel").status_code == 202
+    assert launched[0][1] == ["cancel", "1234567", "--instance", "2"]
 
 
 def test_a_ticket_of_the_first_machine_needs_no_instance(client, save, launched):
@@ -261,15 +286,23 @@ def test_the_cancel_started_last_tells_how_it_ended(app, client, save, launched)
     assert (state["code"], state["running"], state["exit_code"]) == ("1234567", False, 1)
 
 
-def test_a_ticket_whose_account_is_on_no_machine_is_not_cancelled(client, save, launched):
-    account_id = attach_account(client, None)
+def test_without_an_account_of_its_own_the_check_machine_cancels_nothing(client, save, launched):
+    account_id = attach_account(client, 2)
     save(1, ticket(), holder=history.Holder(account_id, "An", "Căn A"))
 
-    (listed,) = client.get("/api/tickets").json()
     answer = client.post("/api/tickets/1234567/cancel")
 
-    assert listed["machine"] is None
     assert (answer.status_code, answer.json()["error"]) == (409, "no_machine")
+    assert launched == []
+
+
+def test_a_ticket_of_a_removed_account_is_not_cancelled(client, save, launched):
+    attach_account(client, 0)
+    save(1, ticket(), holder=history.Holder("0" * 32, "An", "Căn A"))
+
+    answer = client.post("/api/tickets/1234567/cancel")
+
+    assert (answer.status_code, answer.json()["error"]) == (404, "not_found")
     assert launched == []
 
 

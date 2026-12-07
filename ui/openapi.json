@@ -569,7 +569,7 @@
           "tickets"
         ],
         "summary": "Start Cancel",
-        "description": "Cancel the ticket in the app of the machine its account is on; it takes about a minute.\n\nRefused when the ticket is not recorded (404 ``not_found``) or cancelled already (409\n``ticket_cancelled``), when its account is on no machine (409 ``no_machine``), and as\n:func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run or\ntask going on). The cancel checks again itself.",
+        "description": "Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.\n\nThe check machine logs the ticket's account in for it, as a quota read does. Refused when\nthe ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled\nalready (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.account_argv` refuses,\nand as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run\nor task going on). The cancel checks again itself.",
         "operationId": "start_cancel_api_tickets__code__cancel_post",
         "parameters": [
           {
@@ -2439,7 +2439,7 @@
           "tasks"
         ],
         "summary": "Read Quota Task",
-        "description": "Show the quota read started last: on which machine, and how it ended.",
+        "description": "Show the quota read started last: of which account, and how it ended.",
         "operationId": "read_quota_task_api_machines_quota_get",
         "responses": {
           "200": {
@@ -2475,27 +2475,24 @@
         }
       }
     },
-    "/api/machines/{mumu_index}/quota": {
+    "/api/customer-accounts/{account_id}/quota": {
       "post": {
         "tags": [
           "tasks"
         ],
         "summary": "Start Quota",
-        "description": "Read the quota of the account on machine ``mumu_index`` again, in its app (about a minute).\n\nRefused for a machine without a chosen account (409 ``no_machine``), as the reading would be\nof no customer, and as :func:`start` refuses.",
-        "operationId": "start_quota_api_machines__mumu_index__quota_post",
+        "description": "Read the quota of an account again, on the check machine (about a minute).\n\nThat machine logs the account in, logging it out wherever else it is (its own machine logs\nit in again at its next run), then logs its own account in again. Refused as\n:func:`account_argv` and :func:`start` refuse.",
+        "operationId": "start_quota_api_customer_accounts__account_id__quota_post",
         "parameters": [
           {
-            "name": "mumu_index",
+            "name": "account_id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer",
-              "maximum": 63,
-              "minimum": 0,
-              "description": "The MuMu instance",
-              "title": "Mumu Index"
-            },
-            "description": "The MuMu instance"
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Account Id"
+            }
           }
         ],
         "responses": {
@@ -4518,6 +4515,17 @@
             ],
             "title": "Code"
           },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "machine": {
             "anyOf": [
               {
@@ -4674,14 +4682,7 @@
             "title": "Sent At"
           },
           "machine": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Machine"
           }
         },

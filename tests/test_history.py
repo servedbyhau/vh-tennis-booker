@@ -505,6 +505,19 @@ def test_the_account_last_seen_on_a_machine_is_told(connection):
     assert store.last_account(1) is None  # a database that cannot be read
 
 
+def test_an_account_a_task_logged_in_is_the_one_last_seen(connection):
+    """A quota read on the check machine logs a customer in: no run then takes it for its own."""
+    run = history.History(connection)
+    report = Reporter(run)
+    report(EventKind.RUN_STARTED, trigger="scheduled", dry_run=False, version="1", device=0)
+    report(EventKind.ACCOUNT_CHECKED, phone="09••••••11", switched=False, device=0)
+    task = Reporter(history.History(connection))  # no run: the event names the machine
+    task(EventKind.ACCOUNT_CHECKED, phone="09••••••22", switched=True, device=0)
+    task(EventKind.ACCOUNT_CHECKED, phone="09••••••33", switched=True, device=2)
+
+    assert run.last_account(0) == "09••••••22"
+
+
 def test_another_run_going_on_is_told(connection):
     first, second = history.History(connection), history.History(connection)
     Reporter(first)(EventKind.RUN_STARTED, trigger="scheduled", dry_run=False, version="1")
