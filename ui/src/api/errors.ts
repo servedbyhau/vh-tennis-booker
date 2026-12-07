@@ -27,6 +27,7 @@ export const ERROR_CODES = [
   "time_sync_declined",
   "time_sync",
   "ticket_cancelled",
+  "many_machines",
   "engine",
   "invalid_settings",
   "invalid_request",

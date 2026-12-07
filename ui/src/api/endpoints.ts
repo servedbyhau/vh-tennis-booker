@@ -97,6 +97,19 @@ export function cancelTicket(code: string): Promise<CancelState> {
   return call(client.POST("/api/tickets/{code}/cancel", { params: { path: { code } } }));
 }
 
+/**
+ * Cancel tickets `codes` one after another in the app of their machine, each account's together;
+ * about a minute each.
+ */
+export function cancelTickets(codes: string[]): Promise<CancelState> {
+  return call(client.POST("/api/tickets/cancel", { body: { codes } }));
+}
+
+/** Ask the cancel going on to stop once the ticket it cancels is done. */
+export function stopCancel(): Promise<void> {
+  return call(client.POST("/api/tickets/cancel/stop")).then(() => undefined);
+}
+
 /** Read how the ticket cancel started last goes. */
 export function getCancel(): Promise<CancelState> {
   return call(client.GET("/api/tickets/cancel"));

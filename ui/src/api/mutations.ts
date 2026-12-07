@@ -6,6 +6,8 @@ import {
   addCustomer,
   attachAccount,
   cancelTicket,
+  cancelTickets,
+  stopCancel,
   changeAccount,
   changeCustomer,
   detachAccount,
@@ -47,6 +49,31 @@ export function useCancelTicket() {
       cache.setQueryData(queryKeys.cancel, state);
       await cache.invalidateQueries({ queryKey: queryKeys.overview });
     },
+  });
+}
+
+/** The key of the cancels of several tickets started, which the tickets page sees started here. */
+export const CANCEL_TICKETS = ["cancelTickets"] as const;
+
+/** Start the cancel of several tickets in one go; how each goes is read from then on. */
+export function useCancelTickets() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationKey: CANCEL_TICKETS,
+    mutationFn: cancelTickets,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.cancel, state);
+      await cache.invalidateQueries({ queryKey: queryKeys.overview });
+    },
+  });
+}
+
+/** Ask the cancel going on to stop after its ticket; its state is read again. */
+export function useStopCancel() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: stopCancel,
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.cancel }),
   });
 }
 
@@ -114,6 +141,25 @@ export function useHideTicket() {
   return useMutation({
     mutationFn: hideTicket,
     onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
+  });
+}
+
+/** Mark several tickets sent to their customers, or not; the tickets are read again once. */
+export function useMarkManySent() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: ({ codes, sent }: { codes: string[]; sent: boolean }) =>
+      Promise.all(codes.map((code) => markSent({ code, sent }))),
+    onSettled: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
+  });
+}
+
+/** Take several tickets off the list (cancelled ones); the list is read again once. */
+export function useHideTickets() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (codes: string[]) => Promise.all(codes.map(hideTicket)),
+    onSettled: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
   });
 }
 

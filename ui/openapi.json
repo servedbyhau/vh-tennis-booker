@@ -521,13 +521,68 @@
         }
       }
     },
+    "/api/tickets/photos": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Ticket Photos",
+        "description": "Answer with the pictures of the tickets ``code`` in a zip, those that have one.\n\n404 when none of them has a picture.",
+        "operationId": "ticket_photos_api_tickets_photos_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^\\d{1,20}$"
+              },
+              "minItems": 1,
+              "maxItems": 2000,
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pictures",
+            "content": {
+              "application/zip": {}
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tickets/cancel": {
       "get": {
         "tags": [
           "tickets"
         ],
         "summary": "Read Cancel",
-        "description": "Show the cancel started last: which ticket, on which machine, and how it ended.",
+        "description": "Show the cancel started last: of which tickets, on which machine, how each went (as\ntheir ``ticket_cancelled`` and ``ticket_not_cancelled`` events tell), and how it ended.",
         "operationId": "read_cancel_api_tickets_cancel_get",
         "responses": {
           "200": {
@@ -561,6 +616,91 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Start Cancel Many",
+        "description": "Cancel several tickets in the app in one go, about a minute each; refused as\n:func:`start_cancels` refuses.",
+        "operationId": "start_cancel_many_api_tickets_cancel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/cancel/stop": {
+      "post": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Stop Cancel",
+        "description": "Ask the cancel going on to stop once the ticket it cancels is done.\n\nIt then logs the check machine's own account in again, and tells each ticket left as not\ncancelled (``Stopped by the user``). Nothing is asked when no cancel goes on.",
+        "operationId": "stop_cancel_api_tickets_cancel_stop_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/tickets/{code}/cancel": {
@@ -569,7 +709,7 @@
           "tickets"
         ],
         "summary": "Start Cancel",
-        "description": "Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.\n\nThe check machine logs the ticket's account in for it, as a quota read does. Refused when\nthe ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled\nalready (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.checked_accounts` refuses,\nand as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run\nor task going on). The cancel checks again itself.",
+        "description": "Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.\n\nRefused as :func:`start_cancels` refuses.",
         "operationId": "start_cancel_api_tickets__code__cancel_post",
         "parameters": [
           {
@@ -2995,6 +3135,26 @@
         "title": "AttachedAccount",
         "description": "The account a machine books with from its next run on."
       },
+      "CancelRequest": {
+        "properties": {
+          "codes": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{1,20}$"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codes"
+        ],
+        "title": "CancelRequest",
+        "description": "The tickets to cancel in one go."
+      },
       "CustomerAccount": {
         "properties": {
           "id": {
@@ -4587,7 +4747,7 @@
           "state"
         ],
         "title": "TaskItem",
-        "description": "One job of a task: an account whose quota is read, and how it goes."
+        "description": "One job of a task: an account whose quota is read or a ticket cancelled, and how it goes."
       },
       "TaskState": {
         "properties": {

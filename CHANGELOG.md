@@ -7,6 +7,12 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The tickets page ticks several tickets (Shift for a range, a whole day, all; Escape clears)
+  and then copies their details by customer or their codes, saves their pictures in one zip
+  (`GET /api/tickets/photos`), marks them sent, takes the cancelled ones off the list, or
+  cancels those still to play in one go on machine 1, each account's together, showing how
+  each goes, with a stop and a cancel again of those that failed (`POST /api/tickets/cancel`,
+  `POST /api/tickets/cancel/stop`, `court-booker cancel <code>...`).
 - "Check several accounts" on the quota page reads the quota of the accounts ticked (by hand,
   all, those not full or those on no machine) in one go on machine 1, showing how each goes,
   with a stop after the account being read and a read again of those that failed.

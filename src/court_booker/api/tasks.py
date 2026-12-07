@@ -67,14 +67,15 @@ class Task:
     account_id: Optional[str] = None
     """The account a cancel logs in."""
     items: tuple[str, ...] = ()
-    """The jobs of a task of several, in the order it does them: a quota read's accounts."""
+    """The jobs of a task, in the order it does them: a quota read's accounts, a cancel's
+    tickets."""
 
 
 class TaskItem(BaseModel):
-    """One job of a task: an account whose quota is read, and how it goes."""
+    """One job of a task: an account whose quota is read or a ticket cancelled, and how it goes."""
 
     key: str
-    """The account's id."""
+    """The account's id, or the ticket's code."""
     state: Literal["waiting", "running", "done", "failed"]
     reason: Optional[str] = None
     """Why it failed, in English, for the log."""
@@ -88,7 +89,7 @@ class TaskState(BaseModel):
     account_id: Optional[str] = None
     """The account a cancel logs in, empty for one of a ticket without an account."""
     items: list[TaskItem] = []
-    """A quota read's accounts, in the order it reads them."""
+    """A quota read's accounts or a cancel's tickets, in the order it does them."""
     machine: Optional[int] = None
     started_at: Optional[str] = None
     running: bool = False
@@ -283,11 +284,16 @@ def stop_quota(context: Context, request: Request) -> Response:
     It then logs the check machine's own account in again, and tells each account left as
     failed (``Stopped by the user``). Nothing is asked when no quota read goes on.
     """
-    task = last(request, "quota")
+    ask_stop(context, request, "quota")
+    return Response(status_code=204)
+
+
+def ask_stop(context: AppContext, request: Request, kind: str) -> None:
+    """Ask the task of ``kind`` going on to stop after the job it does; none, nothing asked."""
+    task = last(request, kind)
     if task is not None and task.process.poll() is None:
         context.data.ensure()
         context.data.task_stop.write_text("", encoding="utf-8")
-    return Response(status_code=204)
 
 
 @router.post("/machines/{mumu_index}/open", status_code=204, response_class=Response)

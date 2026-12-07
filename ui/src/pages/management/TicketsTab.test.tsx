@@ -616,3 +616,190 @@ describe("Tickets from the quota", () => {
     expect((await days()).map(([day]) => day)).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
   });
 });
+
+describe("Selecting several tickets", () => {
+  const ROWS = {
+    first: "Chọn 18:00–19:00 · Tennis S6",
+    second: "Chọn 19:00–20:00 · Tennis S6",
+    cancelled: "Chọn 08:00–09:00 · Tennis S6",
+    last: "Chọn 18:00–19:00 · Pickleball S9",
+  };
+
+  function tick(name: string, shiftKey = false) {
+    fireEvent.click(within(panel()).getByRole("checkbox", { name }), { shiftKey });
+  }
+
+  function chosen() {
+    const bar = screen.queryByRole("region", { name: "Vé đã chọn" });
+    return bar === null ? null : within(bar).getByText(/^Đã chọn/).textContent;
+  }
+
+  function actions() {
+    return screen.getByRole("region", { name: "Vé đã chọn" });
+  }
+
+  it("ticks one, a range with Shift, a day or all, and clears with Escape", async () => {
+    await openTab();
+    await days();
+    expect(chosen()).toBeNull();
+
+    tick(ROWS.first);
+    expect(chosen()).toBe("Đã chọn 1 vé · 1 khách");
+    tick(ROWS.last, true); // every ticket from the first to the last listed
+    expect(chosen()).toBe("Đã chọn 4 vé · 2 khách");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(chosen()).toBeNull();
+
+    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn mọi vé Thứ Sáu 16/10" }));
+    expect(chosen()).toBe("Đã chọn 3 vé · 1 khách");
+    fireEvent.click(within(panel()).getByRole("button", { name: "Chọn tất cả" }));
+    expect(chosen()).toBe("Đã chọn 4 vé · 2 khách");
+    fireEvent.click(within(actions()).getByRole("button", { name: "Bỏ chọn" }));
+    expect(chosen()).toBeNull();
+  });
+
+  it("copies the tickets' details by customer, or their codes alone", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    try {
+      await openTab();
+      await days();
+      fireEvent.click(within(panel()).getByRole("button", { name: "Chọn tất cả" }));
+
+      fireEvent.click(within(actions()).getByRole("button", { name: "Copy thông tin" }));
+      expect(await within(actions()).findByText("Đã copy 4 vé, dán vào Zalo")).toBeVisible();
+      fireEvent.click(within(actions()).getByRole("button", { name: "Copy mã vé" }));
+
+      expect(writeText.mock.calls).toEqual([
+        [
+          [
+            "Anh An",
+            "Thứ Sáu 16/10 · 18:00–19:00 · Tennis S6 · Mã 1000002",
+            "Thứ Sáu 16/10 · 19:00–20:00 · Tennis S6 · Mã 1000003",
+            "Thứ Sáu 16/10 · 08:00–09:00 · Tennis S6 · Mã 1000001",
+            "",
+            "Chị Bình",
+            "Thứ Bảy 17/10 · 18:00–19:00 · Pickleball S9 · Mã 1000004",
+          ].join("\n"),
+        ],
+        ["1000002\n1000003\n1000001\n1000004"],
+      ]);
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("saves the pictures in one zip, marks the tickets sent and removes the cancelled", async () => {
+    const app = await openTab(TICKETS, {
+      "PUT /api/tickets/1000002/sent": { status: 204, body: null },
+      "PUT /api/tickets/1000003/sent": { status: 204, body: null },
+      "PUT /api/tickets/1000004/sent": { status: 204, body: null },
+      "DELETE /api/tickets/1000001": { status: 204, body: null },
+    });
+    await days();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Chọn tất cả" }));
+
+    // The tickets that have a picture.
+    expect(within(actions()).getByRole("link", { name: "Tải ảnh (2)" })).toHaveAttribute(
+      "href",
+      "/api/tickets/photos?code=1000002&code=1000004",
+    );
+    fireEvent.click(within(actions()).getByRole("button", { name: "Đánh dấu đã gửi (3)" }));
+    fireEvent.click(within(actions()).getByRole("button", { name: "Xoá 1 vé đã huỷ" }));
+
+    await waitFor(() => expect(requestsTo(app.fetch, "DELETE /api/tickets/1000001")).toBe(1));
+    for (const code of ["1000002", "1000003", "1000004"]) {
+      expect(requestsTo(app.fetch, `PUT /api/tickets/${code}/sent`)).toBe(1);
+    }
+    await waitFor(() => expect(requestsTo(app.fetch, "GET /api/tickets")).toBeGreaterThan(1));
+  });
+
+  /** A cancel of several tickets: each in its state, going on unless `exit` is given. */
+  function cancels(items: [string, string, string?][], exit: number | null = null) {
+    return {
+      code: null,
+      account_id: null,
+      items: items.map(([key, state, reason]) => ({ key, state, reason: reason ?? null })),
+      machine: 0,
+      started_at: "2026-10-15T09:30:00",
+      running: exit === null,
+      exit_code: exit,
+    };
+  }
+
+  it("cancels the tickets to come on machine 1 once asked, each told, the failed again", async () => {
+    const app = await openTab(TICKETS, {
+      "POST /api/tickets/cancel": reply(
+        cancels([
+          ["1000002", "running"],
+          ["1000003", "waiting"],
+          ["1000004", "waiting"],
+        ]),
+        202,
+      ),
+      "GET /api/tickets/cancel": reply(
+        cancels(
+          [
+            ["1000002", "done"],
+            ["1000003", "done"],
+            ["1000004", "failed", "Ticket 1000004 still reads 'Đã đăng ký'"],
+          ],
+          1,
+        ),
+      ),
+    });
+    await days();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Chọn tất cả" }));
+
+    // The cancelled one is left out.
+    fireEvent.click(within(actions()).getByRole("button", { name: "Huỷ 3 vé" }));
+    const dialog = screen.getByRole("dialog", { name: "Huỷ 3 vé" });
+    expect(dialog.textContent).toContain("Máy 1 sẽ lần lượt đăng nhập tài khoản của từng vé");
+    expect(dialog.textContent).toContain("Vé đã huỷ thì không lấy lại được.");
+    expect(requestsTo(app.fetch, "POST /api/tickets/cancel")).toBe(0);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Có, huỷ 3 vé" }));
+
+    expect(await within(dialog).findByText("Đã xong 0/3 vé")).toBeVisible();
+    expect(
+      await within(dialog).findByText(
+        "Xong: 2 vé đã huỷ, 1 vé chưa huỷ được",
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeVisible();
+    expect(within(dialog).getByText("Chưa huỷ được")).toHaveAttribute(
+      "title",
+      "Ticket 1000004 still reads 'Đã đăng ký'",
+    );
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Huỷ lại 1 vé lỗi" }));
+    await waitFor(() => expect(requestsTo(app.fetch, "POST /api/tickets/cancel")).toBe(2));
+    const sent = app.fetch.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.method === "POST");
+    expect(await Promise.all(sent.map((request) => request.clone().json()))).toEqual([
+      { codes: ["1000002", "1000003", "1000004"] },
+      { codes: ["1000004"] },
+    ]);
+  });
+
+  it("cancels nothing together that different machines hold", async () => {
+    await openTab([
+      ticket("1000002", AN),
+      ticket("1000004", { ...BINH, slot: "19:00 - 20:00", machine: 2 }),
+    ]);
+    await days();
+    fireEvent.click(within(panel()).getByRole("button", { name: "Chọn tất cả" }));
+
+    fireEvent.click(within(actions()).getByRole("button", { name: "Huỷ 2 vé" }));
+    const dialog = screen.getByRole("dialog", { name: "Huỷ 2 vé" });
+
+    expect(dialog.textContent).toContain("Các vé này của nhiều máy khác nhau");
+    expect(within(dialog).getByRole("button", { name: "Có, huỷ 2 vé" })).toBeDisabled();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(chosen()).toBe("Đã chọn 2 vé · 2 khách"); // the selection stays
+  });
+});

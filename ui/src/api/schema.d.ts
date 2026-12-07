@@ -150,6 +150,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ticket Photos
+         * @description Answer with the pictures of the tickets ``code`` in a zip, those that have one.
+         *
+         *     404 when none of them has a picture.
+         */
+        get: operations["ticket_photos_api_tickets_photos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/cancel": {
         parameters: {
             query?: never;
@@ -159,11 +181,40 @@ export interface paths {
         };
         /**
          * Read Cancel
-         * @description Show the cancel started last: which ticket, on which machine, and how it ended.
+         * @description Show the cancel started last: of which tickets, on which machine, how each went (as
+         *     their ``ticket_cancelled`` and ``ticket_not_cancelled`` events tell), and how it ended.
          */
         get: operations["read_cancel_api_tickets_cancel_get"];
         put?: never;
-        post?: never;
+        /**
+         * Start Cancel Many
+         * @description Cancel several tickets in the app in one go, about a minute each; refused as
+         *     :func:`start_cancels` refuses.
+         */
+        post: operations["start_cancel_many_api_tickets_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/cancel/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Cancel
+         * @description Ask the cancel going on to stop once the ticket it cancels is done.
+         *
+         *     It then logs the check machine's own account in again, and tells each ticket left as not
+         *     cancelled (``Stopped by the user``). Nothing is asked when no cancel goes on.
+         */
+        post: operations["stop_cancel_api_tickets_cancel_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -183,11 +234,7 @@ export interface paths {
          * Start Cancel
          * @description Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.
          *
-         *     The check machine logs the ticket's account in for it, as a quota read does. Refused when
-         *     the ticket is not recorded or its account removed (404 ``not_found``), when it is cancelled
-         *     already (409 ``ticket_cancelled``), as :func:`court_booker.api.tasks.checked_accounts` refuses,
-         *     and as :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run
-         *     or task going on). The cancel checks again itself.
+         *     Refused as :func:`start_cancels` refuses.
          */
         post: operations["start_cancel_api_tickets__code__cancel_post"];
         delete?: never;
@@ -1052,6 +1099,14 @@ export interface components {
             account_id: string;
         };
         /**
+         * CancelRequest
+         * @description The tickets to cancel in one go.
+         */
+        CancelRequest: {
+            /** Codes */
+            codes: string[];
+        };
+        /**
          * CustomerAccount
          * @description A customer's Vinhomes account, without its password.
          */
@@ -1673,7 +1728,7 @@ export interface components {
         };
         /**
          * TaskItem
-         * @description One job of a task: an account whose quota is read, and how it goes.
+         * @description One job of a task: an account whose quota is read or a ticket cancelled, and how it goes.
          */
         TaskItem: {
             /** Key */
@@ -2092,6 +2147,46 @@ export interface operations {
             };
         };
     };
+    ticket_photos_api_tickets_photos_get: {
+        parameters: {
+            query: {
+                code: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pictures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     read_cancel_api_tickets_cancel_get: {
         parameters: {
             query?: never;
@@ -2109,6 +2204,84 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TaskState"];
                 };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_cancel_many_api_tickets_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stop_cancel_api_tickets_cancel_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid request values, one line per value */
             422: {

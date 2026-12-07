@@ -28,6 +28,10 @@ import { TicketWeek } from "./TicketWeek";
 import styles from "./TicketsTab.module.css";
 import { Chip } from "../../components/Chip";
 import { useManagement } from "./state";
+import { type TicketSelection, useTicketSelection } from "./selection";
+import { TicketActions } from "./TicketActions";
+import { TicketCancels } from "./TicketCancels";
+import { useCancelProgress, useCancelRun } from "./cancelling";
 
 interface CustomerFilterProps {
   /** The customers with tickets. */
@@ -61,6 +65,9 @@ function CustomerFilter({ customers, customer, onCustomer }: CustomerFilterProps
 
 interface TicketRowProps {
   ticket: Ticket;
+  selected: boolean;
+  /** Tick it or untick it; `range` (Shift held) from the one ticked last. */
+  onSelect: (range: boolean) => void;
   onOpen: () => void;
   onRemove: () => void;
   removing: boolean;
@@ -72,7 +79,7 @@ interface TicketRowProps {
  * yellow edge while it is still to send. A cancelled one, faded, is taken off the list past its
  * perforation.
  */
-function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
+function TicketRow({ ticket, selected, onSelect, onOpen, onRemove, removing }: TicketRowProps) {
   const { t } = useTranslation();
   const f = useFormat();
   const row = t("pages.tickets.row", { slot: f.slot(ticket.slot), court: f.court(ticket.court) });
@@ -81,9 +88,25 @@ function TicketRow({ ticket, onOpen, onRemove, removing }: TicketRowProps) {
   const status =
     ticket.status === "other" ? ticket.status_text : t(`pages.tickets.status.${ticket.status}`);
   const label = [row, status, unsent && t("pages.tickets.unsent")];
-  const classes = [styles.item, styles[ticket.status], unsent && styles.toSend];
+  const classes = [
+    styles.item,
+    styles[ticket.status],
+    unsent && styles.toSend,
+    selected && styles.selected,
+  ];
   return (
     <li className={classes.filter(Boolean).join(" ")}>
+      <label className={styles.pick}>
+        <input
+          type="checkbox"
+          aria-label={t("pages.tickets.select.one", { row })}
+          checked={selected}
+          onChange={(event) => {
+            const native = event.nativeEvent;
+            onSelect(native instanceof MouseEvent && native.shiftKey);
+          }}
+        />
+      </label>
       <button
         type="button"
         aria-label={label.filter(Boolean).join(" · ")}
@@ -124,6 +147,7 @@ interface AccountTicketsProps {
   onOpen: (code: string) => void;
   onRemove: (code: string) => void;
   removing: string | null;
+  selection: TicketSelection;
 }
 
 /** One account's tickets of a day on a card, headed by the account (the machine, while unknown). */
@@ -133,6 +157,7 @@ function AccountTickets({
   onOpen,
   onRemove,
   removing,
+  selection,
 }: AccountTicketsProps) {
   const { t } = useTranslation();
   const machines = useMachines();
@@ -154,6 +179,8 @@ function AccountTickets({
           <TicketRow
             key={ticket.code}
             ticket={ticket}
+            selected={selection.has(ticket.code)}
+            onSelect={(range) => selection.toggle(ticket.code, range)}
             onOpen={() => onOpen(ticket.code)}
             onRemove={() => onRemove(ticket.code)}
             removing={removing === ticket.code}
@@ -177,10 +204,11 @@ function ticketSports(tickets: readonly Ticket[]): string[] {
 interface DayHeadProps {
   day: string;
   tickets: readonly Ticket[];
+  selection: TicketSelection;
 }
 
 /** A day of play: its name, "today" or "tomorrow" when it is, and what its tickets need. */
-function DayHead({ day, tickets }: DayHeadProps) {
+function DayHead({ day, tickets, selection }: DayHeadProps) {
   const { t } = useTranslation();
   const f = useFormat();
   const near = relativeDay(day, localToday());
@@ -192,8 +220,17 @@ function DayHead({ day, tickets }: DayHeadProps) {
     unsent > 0 && t("pages.tickets.unsentCount", { count: unsent }),
     cancelled > 0 && t("pages.tickets.cancelledCount", { count: cancelled }),
   ];
+  const codes = tickets.map((ticket) => ticket.code);
+  const all = codes.every((code) => selection.has(code));
   return (
     <h3 className={styles.day}>
+      <input
+        type="checkbox"
+        className={styles.dayPick}
+        aria-label={t("pages.tickets.select.day", { day: f.day(day) })}
+        checked={all}
+        onChange={() => selection.set(codes, !all)}
+      />
       <span className={styles.dayName}>{f.day(day)}</span>
       {(near === "today" || near === "tomorrow") && (
         <span className={styles.near}>{t(`pages.tickets.near.${near}`)}</span>
@@ -283,6 +320,14 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
   // In the order they show, for the dialog to move through.
   const shown = days.flatMap((day) => day.groups.flatMap((group) => group.tickets));
   const open = shown.findIndex((ticket) => ticket.code === openCode);
+  const [cancelling, setCancelling] = useState<{ asked: Ticket[]; asking: boolean } | null>(null);
+  const run = useCancelRun();
+  useCancelProgress();
+  // Shown by itself while a cancel of several runs, as after the page is opened again.
+  const panel =
+    cancelling ?? (run.running && run.items.length > 0 ? { asked: [], asking: false } : null);
+  const selection = useTicketSelection(shown, open < 0 && panel === null);
+  const allPicked = shown.length > 0 && selection.selected.length === shown.length;
   return (
     <>
       <div className={styles.bar}>
@@ -298,6 +343,21 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
           unsentOnly={unsentOnly}
           onUnsentOnly={setUnsentOnly}
         />
+        {!week && shown.length > 0 && (
+          <Chip
+            pressed={allPicked}
+            onClick={() =>
+              allPicked
+                ? selection.clear()
+                : selection.set(
+                    shown.map((ticket) => ticket.code),
+                    true,
+                  )
+            }
+          >
+            {t("pages.tickets.select.all")}
+          </Chip>
+        )}
       </div>
       {hide.isError && (
         <p role="alert" className={styles.error}>
@@ -311,7 +371,7 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
           <>
             {days.map(({ day, tickets: list, groups }) => (
               <section key={day} aria-label={f.day(day)}>
-                <DayHead day={day} tickets={list} />
+                <DayHead day={day} tickets={list} selection={selection} />
                 <div className={styles.cards}>
                   {groups.map((group) => (
                     <AccountTickets
@@ -321,6 +381,7 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
                       onOpen={setOpenCode}
                       onRemove={(code) => hide.mutate(code)}
                       removing={hide.isPending ? (hide.variables ?? null) : null}
+                      selection={selection}
                     />
                   ))}
                 </div>
@@ -332,6 +393,27 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
           </>
         )}
       </div>
+      {selection.selected.length > 0 && (
+        <TicketActions
+          tickets={selection.selected}
+          cancelling={run.running || run.busy}
+          onCancel={(asked) => setCancelling({ asked, asking: true })}
+          onClear={selection.clear}
+        />
+      )}
+      {panel !== null && (
+        <TicketCancels
+          tickets={tickets}
+          asked={panel.asked}
+          asking={panel.asking}
+          run={run}
+          onStart={(codes) => {
+            setCancelling({ asked: panel.asked, asking: false });
+            run.cancel(codes);
+          }}
+          onClose={() => setCancelling(null)}
+        />
+      )}
       {open >= 0 && (
         <TicketDialog
           tickets={shown}
