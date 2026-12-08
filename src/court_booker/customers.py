@@ -305,6 +305,22 @@ def holder_of(path: Path, store: CredentialStore, account_id: str) -> Holder | N
     return _holder(path, store, lambda account: account.id == account_id)
 
 
+def attached(path: Path, store: CredentialStore) -> dict[str, int]:
+    """Return the MuMu instance each account with a saved login is attached to; ``path`` is
+    the database."""
+    connection = connect(path)
+    try:
+        customers = CustomerBook(connection, store).customers()
+    finally:
+        connection.close()
+    return {
+        account.id: account.device
+        for customer in customers
+        for account in customer.accounts
+        if account.device is not None
+    }
+
+
 def _holder(path: Path, store: CredentialStore, wanted: Callable[[Account], bool]) -> Holder | None:
     """Return the holder of the first account with a saved login that ``wanted`` takes."""
     connection = connect(path)

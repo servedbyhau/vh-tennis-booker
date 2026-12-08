@@ -85,6 +85,11 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- The 21:05 evening read starts machine 1 alone: it logs in each machine's account in turn,
+  then each customer's account not known to have used its month up, instead of starting every
+  machine's MuMu; a warning of too few left is of the run of the machine the account is on.
+  When MuMu stops answering during such a task (a quota read or cancel of several), the task
+  brings it back and does that account or ticket again, and ends at once when it cannot.
 - Machine 1 reads every account's quota and cancels every ticket: it logs the account in, then
   its own account again, so an account on no machine (switched off after its 8 bookings) is
   read and its tickets cancelled too, and no other MuMu is started (`court-booker quota` and

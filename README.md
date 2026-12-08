@@ -57,8 +57,10 @@ through, and each step as it happens; a list of the last runs is beside it](docs
 - **The quota in sight.** After the tickets, a run counts on the app's history page what the
   account used of the month's 8 bookings and the day's 2; the quota section and each machine's
   card show what is left. Every evening at 21:05, once the app takes no more bookings that day,
-  each machine reads it again, so a ticket cancelled during the day (by hand on a phone, or by the management after
-  rain) is counted and shows cancelled. When the next run would have too few, a notification,
+  machine 1 alone reads it again, logging in each machine's account in turn and then each
+  customer's account that has not used its month up, so a ticket cancelled during the day (by
+  hand on a phone, or by the management after rain) is counted and shows cancelled. The other
+  machines are not started; their app logs their account in again at the next run. When the next run would have too few, a notification,
   the machine's tab and its account say so, so another account can be chosen in time; a run
   never changes the account by itself.
 - **Several accounts at once.** Each extra MuMu instance books with its own account, court

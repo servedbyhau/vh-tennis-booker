@@ -8,7 +8,7 @@ from datetime import date, datetime
 import pytest
 
 from court_booker import cli, machine_task, quota_command
-from court_booker.errors import LockHeldError
+from court_booker.errors import DeviceConnectionError, LockHeldError
 from court_booker.quota import Quota
 
 
@@ -37,7 +37,9 @@ class FakeSupervisor:
         made.append(self)
 
     def prepare(self, booker, deadline):
-        pass
+        # The login the app is brought up with: the first account's, then after a repair.
+        login = booker._login_for()
+        self.logins = [*getattr(self, "logins", []), None if login is None else login.phone]
 
 
 made = []
@@ -140,7 +142,54 @@ class Finished:
         self.returncode = returncode
 
 
-def test_the_evening_reads_each_machine_in_turn(tmp_path, monkeypatch):
+@pytest.fixture
+def book(data_home, saved_logins):
+    """Add a customer's account with ``phone``, attached to MuMu ``device``; return its id."""
+    from court_booker.credentials import Login
+    from court_booker.customers import CustomerBook
+    from court_booker.history import connect
+
+    data_home.mkdir(parents=True, exist_ok=True)
+
+    def add(phone, device=None, login=True):
+        db = connect(data_home / "booker.db")
+        try:
+            customers = CustomerBook(db, saved_logins)
+            account = customers.add_account(customers.add_customer(phone).id, Login(phone, "x"))
+            if device is not None:
+                customers.attach(account.id, device)
+            if not login:
+                saved_logins.delete(account.id)
+            return account.id
+        finally:
+            db.close()
+
+    return add
+
+
+def read_before(data_home, account_id, used, month="2026-11"):
+    """Record a quota read of the account's tennis, ``used`` of 8 in ``month``."""
+    from court_booker.events import EventKind, Reporter
+    from court_booker.history import History, connect
+
+    store = History(connect(data_home / "booker.db"))
+    Reporter(store)(
+        EventKind.QUOTA_READ,
+        account_id=account_id,
+        utility="Sân Tennis",
+        month=month,
+        used=used,
+        month_limit=8,
+        sport="tennis",
+    )
+    store.close()
+
+
+@pytest.fixture
+def evening(tmp_path, monkeypatch):
+    """Run ``court-booker evening`` at 21:05 with three machines; record the one command."""
+    monkeypatch.setattr(quota_command, "datetime", At)
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
     config = tmp_path / "config.toml"
     config.write_text(
         "mumu_index = 0\n[[instances]]\nmumu_index = 1\n[[instances]]\nmumu_index = 2\n",
@@ -148,34 +197,56 @@ def test_the_evening_reads_each_machine_in_turn(tmp_path, monkeypatch):
     )
     calls = []
 
-    def run(command, **kwargs):
-        calls.append((command, kwargs["timeout"]))
-        if "2" in command:
-            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
-        return Finished(5 if "1" in command else 0)
+    def go(exit_code=0):
+        def run(command, **kwargs):
+            calls.append((command, kwargs["timeout"]))
+            if exit_code is None:
+                raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+            return Finished(exit_code)
 
-    code = quota_command.evening(["--config", str(config)], run=run, engine=["engine"])
+        return quota_command.evening(["--config", str(config)], run=run, engine=["e"])
 
-    assert code == 1  # MuMu 1 was busy and MuMu 2 never ended
-    expected = ["engine", "quota", "--config", str(config.resolve()), "--evening"]
-    assert calls == [
-        (expected, quota_command.MACHINE_SECONDS),
-        ([*expected, "--instance", "1"], quota_command.MACHINE_SECONDS),
-        ([*expected, "--instance", "2"], quota_command.MACHINE_SECONDS),
+    go.calls = calls
+    go.base = ["e", "quota", "--config", str(config.resolve()), "--evening"]
+    return go
+
+
+def test_the_evening_reads_every_account_on_the_check_machine_alone(evening, book, data_home):
+    first = book("0900000001", device=0)
+    third = book("0900000003", device=2)
+    second = book("0900000002", device=1)
+    unread = book("0900000004")
+    used_up = book("0900000005")
+    read_before(data_home, used_up, 8)
+    some_left = book("0900000006")
+    read_before(data_home, some_left, 6)
+    older = book("0900000007")
+    read_before(data_home, older, 8, month="2026-10")  # says nothing of November
+    book("0900000008", login=False)  # cannot be logged in
+
+    assert evening() == 0
+
+    # One task, on the first machine (no --instance): the machines' accounts in the machines'
+    # order, then the customers' not known to have used the month up.
+    ((command, timeout),) = evening.calls
+    accounts = [first, second, third, unread, some_left, older]
+    assert command == [*evening.base, *(part for one in accounts for part in ("--account", one))]
+    assert timeout == machine_task.PREPARE_SECONDS * 3 + quota_command.ACCOUNT_SECONDS * 6
+
+
+def test_without_accounts_the_evening_reads_the_check_machine_as_it_is(evening):
+    assert evening() == 0
+
+    assert evening.calls == [
+        (evening.base, machine_task.PREPARE_SECONDS * 3 + quota_command.ACCOUNT_SECONDS)
     ]
 
 
-def test_the_evening_is_done_once_every_machine_is_read(tmp_path):
-    config = tmp_path / "config.toml"
-    config.write_text("mumu_index = 1\n", encoding="utf-8")
-    calls = []
+@pytest.mark.parametrize("exit_code", [1, 5, None])
+def test_an_evening_not_read_through_fails(evening, book, exit_code):
+    book("0900000001", device=0)
 
-    def run(command, **kwargs):
-        calls.append(command)
-        return Finished(0)
-
-    assert quota_command.evening(["--config", str(config)], run=run, engine=["e"]) == 0
-    assert calls == [["e", "quota", "--config", str(config.resolve()), "--evening"]]
+    assert evening(exit_code) == 1
 
 
 def test_cli_dispatches_the_evening(monkeypatch):
@@ -386,3 +457,105 @@ def test_a_task_stopped_by_the_user_reads_no_more_and_logs_its_own_in(
     assert failed == [{"account_id": third, "reason": "Stopped by the user"}]
     assert [login.phone for login in switched] == ["0900000011"]
     assert not (data_home / "task.stop").exists()
+
+
+def test_the_evening_warns_of_each_machine_s_next_run_with_its_own_settings(
+    command, told, book, switched, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
+    (tmp_path / "missing.toml").write_text(
+        'slots = ["18:00 - 19:00"]\n[[instances]]\nmumu_index = 1\n'
+        'slots = ["18:00 - 19:00", "19:00 - 20:00"]\n',
+        encoding="utf-8",
+    )
+    own = book("0900000001", device=0)
+    theirs = book("0900000002", device=1)
+    customer = book("0900000003")  # books on no machine
+    command.found = [Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0)]
+
+    assert command("--evening", "--account", own, "--account", theirs, "--account", customer) == 0
+
+    # One left: enough for MuMu 0's one slot, too few for MuMu 1's two.
+    assert told == [(1, 1)]
+
+
+def test_the_evening_warns_of_the_sport_the_machine_books(command, told, book, monkeypatch):
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
+    own = book("0900000001", device=0)
+    command.found = [
+        Quota("Sân Pickleball", "2026-11", 8, "2026-11-27", 0),
+        Quota("Sân Tennis", "2026-11", 6, "2026-11-27", 0),
+    ]
+
+    assert command("--evening", "--account", own) == 0
+
+    assert told == []  # tennis has two left for the two slots
+
+
+def test_a_job_the_device_failed_is_done_again_once_mumu_is_back(
+    command, accounts, third, switched, monkeypatch, data_home
+):
+    _, guest = accounts
+    failures = [guest]
+
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+        command.reads.append((play_date, moment, account_id))
+        if account_id in failures:
+            failures.remove(account_id)
+            raise DeviceConnectionError("adb -s failed: timed out")
+        return command.found
+
+    monkeypatch.setattr(quota_command, "read_quotas", read_quotas)
+
+    assert command("--account", guest, "--account", third) == cli.EXIT_OK
+
+    assert [account for _, _, account in command.reads] == [guest, guest, third]
+    # Brought up with the guest's login, then brought back with it after the failure.
+    assert made[0].logins == ["0900000022", "0900000022"]
+    assert [kind for kind, _ in events(data_home) if kind == "quota_not_read"] == []
+
+
+def test_a_device_that_keeps_failing_is_brought_back_before_each_login(
+    command, accounts, third, switched, monkeypatch, data_home
+):
+    _, guest = accounts
+
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+        command.reads.append((play_date, moment, account_id))
+        raise DeviceConnectionError("adb -s failed: timed out")
+
+    monkeypatch.setattr(quota_command, "read_quotas", read_quotas)
+
+    assert command("--account", guest, "--account", third) == cli.EXIT_ROUND_FAILED
+
+    # Each read again once after MuMu is brought back.
+    assert [account for _, _, account in command.reads] == [guest, guest, third, third]
+    failed = [data["account_id"] for kind, data in events(data_home) if kind == "quota_not_read"]
+    assert failed == [guest, third]
+    # Each later login, the machine's own last, after MuMu is brought back; no plain switch.
+    assert made[0].logins == ["0900000022", "0900000022", "0900000033", "0900000033", "0900000011"]
+    assert switched == []
+
+
+def test_a_task_ends_when_mumu_cannot_be_brought_back(
+    command, accounts, third, switched, monkeypatch, data_home
+):
+    _, guest = accounts
+
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+        raise DeviceConnectionError("adb -s failed: timed out")
+
+    def repair(self, booker, deadline):
+        self.repairs = getattr(self, "repairs", 0) + 1
+        if self.repairs > 1:
+            raise DeviceConnectionError("adb connect failed")
+
+    monkeypatch.setattr(quota_command, "read_quotas", read_quotas)
+    monkeypatch.setattr(FakeSupervisor, "prepare", repair)
+
+    assert command("--account", guest, "--account", third) == cli.EXIT_DEVICE
+
+    assert made[0].repairs == 2  # brought up, then a repair that failed; no login after it
+    failed = [data["account_id"] for kind, data in events(data_home) if kind == "quota_not_read"]
+    assert failed == [guest, third]
+    assert switched == []

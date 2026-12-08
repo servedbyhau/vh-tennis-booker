@@ -316,11 +316,16 @@ class Booker:
         whatever screen, notice or login it shows, :meth:`prepare` starts from its first
         screen; the account is then read and changed (:meth:`check_account`).
         """
+        self.use_login(login_for)
+        self.prepare(restart=True)
+
+    def use_login(self, login_for: Callable[[], Login | None]) -> None:
+        """Take ``login_for``'s account as the one the app must be logged in with from now on:
+        the next :meth:`prepare` reads the account and changes it, logging in once."""
         self._login_for = login_for
         self._account_known = False
         self._account_unread = 0
         self._logged_in = False
-        self.prepare(restart=True)
 
     def _settle_home(self, screen: Screen) -> Screen:
         """Return the home screen from ``screen``, with the popup that may come over it closed.
