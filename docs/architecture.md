@@ -143,6 +143,11 @@ Details live in the docstrings; this page says where things are and what must st
   changed); the app logs the account out on its own machine or phone, whose next run logs it
   in again. A job that fails is reported with its fields (the account's id, the ticket's code)
   and the next one done, unless the device is lost; for several jobs the exit code is then 1.
+  A job the device failed (a `DeviceError` while it still connects, such as adb timing out on a
+  frozen MuMu) is done again once after `Supervisor.prepare` brings MuMu, ADB, the driver and
+  the app back (`Booker.use_login`, 2 repairs a task at most, `MAX_REPAIRS`); the job after it,
+  and the machine's own account at the end, come up the same way. A repair that fails ends the
+  task, the jobs left reported, without logging the own account in.
   Between two jobs the task stops when the data folder holds `task.stop` (the jobs left
   reported `Stopped by the user`). Refused (exit 2, every job reported) for an account
   without a saved login, and for a machine without one of its own; a failed switch back only
@@ -180,10 +185,16 @@ Details live in the docstrings; this page says where things are and what must st
   `start_at` + 2 days), and a `quota_read` (`moment` `asked`, with the account's id) for the
   machine's own utility and each other one with a ticket that month (`quota.read_quotas`);
   `quota_not_read` when the page was not read far enough. With `--evening` the `moment` is
-  `evening`, and a Windows notification (`cli.tell_short_quota`) says when that run books more
-  slots than the account has left. `court-booker evening`, the evening task's, runs
-  `quota --evening` for each machine of the config in turn (`machines`), a process each given at
-  most 10 min, and ends 1 when one was not read.
+  `evening`, and a Windows notification (`cli.tell_short_quota`) says when the next run of
+  the machine the account is attached to (`machines_of`; none for an account on no machine)
+  books more slots than that machine's sport has left, with that machine's settings.
+  `court-booker evening`, the evening task's, runs one `quota --evening` on the check machine
+  alone, the config's first, with an `--account` for each account to read
+  (`evening_accounts`): each booking machine's (`machines`) in their order, a machine with
+  none only logged, then each other customer's account with a saved login not known to have
+  used the month of the next run up (`full`: every utility read that month has none left; an
+  account unread that month is read). It is given 9 min plus 5 min an account, and ends 1
+  when one was not read; without accounts it reads the check machine as it is logged in.
 - A machine's `days` (config only, `[[instances]]` each its own, `books_on`; no UI) keep the
   daily task from booking for another day of play: `cli.main` returns before the run
   for an instance off that day, and the first machine off that day still starts the others and
@@ -203,7 +214,7 @@ Details live in the docstrings; this page says where things are and what must st
   days; `read_since` goes back further at the start of a month, to the bookings of the tickets
   still to play), or to its end (a swipe that brought no card, then one more); neither within
   25 swipes and 60 s, and it tells nothing, as cards left unread would show more left than there
-  is. `cli.read_tickets` reads it after the tickets, and the evening task every machine at 21:05
+  is. `cli.read_tickets` reads it after the tickets, and the evening task the accounts at 21:05
   (`quota_command.evening`), the day's cancels in: from 21:00 to 06:00 nothing can be booked,
   so that is what the app checks at the next opening. Nothing is read before the rounds: the
   app's own quota notice stops them (`QuotaFullError`). Each read is a `quota_read` event

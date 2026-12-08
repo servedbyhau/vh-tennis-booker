@@ -28,7 +28,12 @@ from court_booker import credentials
 from court_booker.config import Config, load_config
 from court_booker.credentials import CredentialStore
 from court_booker.customers import holder_of, holder_on
-from court_booker.errors import CourtBookerError, DeviceNotRespondingError, RequestError
+from court_booker.errors import (
+    CourtBookerError,
+    DeviceError,
+    DeviceNotRespondingError,
+    RequestError,
+)
 from court_booker.events import EventKind, LogSink, MultiSink, Reporter
 from court_booker.flow import Booker
 from court_booker.history import History, Holder, close_history, open_history
@@ -43,6 +48,8 @@ PREPARE_SECONDS = 180.0
 """Longest time to bring MuMu, the driver and the app up, repairs included."""
 MAX_ACCOUNTS = 50
 """The most accounts one task logs in, about a minute each."""
+MAX_REPAIRS = 2
+"""The most times one task brings MuMu back after it stopped answering in a job."""
 STOPPED = "Stopped by the user"
 """The reason of each job left when the user stopped the task (:attr:`DataFolder.task_stop`)."""
 
@@ -185,6 +192,8 @@ def on_machine(
     lock.acquire(task)
     supervisor: Supervisor | None = None
     booker: Booker | None = None
+    broken = False  # the device failed the last job: MuMu is brought back first
+    lost = False  # MuMu could not be brought back
     others = False
     started_here = False
     try:
@@ -194,6 +203,7 @@ def on_machine(
         started_here = _mumu_off(config)
         current: credentials.Key | None = None
         errors: list[CourtBookerError] = []
+        repairs = 0
         _unlink(folder.task_stop)  # one left by a task before asks this one nothing
         for step in steps:
             if folder.task_stop.exists():
@@ -205,37 +215,64 @@ def on_machine(
                 break
             if history is not None:
                 history.holder = step.holder
-            try:
-                if booker is None:
-                    booker = Booker(
-                        supervisor.device,
-                        config,
-                        report,
-                        login_for=lambda key=step.key: store.read(key),
-                        account_seen=lambda: (
-                            None if history is None else history.last_account(config.mumu_index)
-                        ),
-                    )
-                    supervisor.prepare(booker, datetime.now() + timedelta(seconds=PREPARE_SECONDS))
-                elif step.key != current:
-                    booker.switch_account(lambda key=step.key: store.read(key))
-                current = step.key
-                step.job.work(booker, config, history, report)
-            except CourtBookerError as exc:
-                if not _usable(supervisor.device):
-                    raise
-                current = None  # the app may show anything now: the next job logs in again
-                logger.error("%s", exc)
-                report(failed, **step.job.fields, reason=str(exc))
-                errors.append(exc)
+            retried = False
+            while True:
+                repairing = False  # Supervisor.prepare repairs until its deadline itself
+                try:
+                    if booker is None:
+                        booker = Booker(
+                            supervisor.device,
+                            config,
+                            report,
+                            login_for=login(store, step.key),
+                            account_seen=lambda: (
+                                None if history is None else history.last_account(config.mumu_index)
+                            ),
+                        )
+                        repairing = True
+                        supervisor.prepare(booker, _deadline())
+                    elif broken:  # MuMu, ADB, the driver and the app brought back first
+                        booker.use_login(login(store, step.key))
+                        repairing = True
+                        supervisor.prepare(booker, _deadline())
+                    elif step.key != current:
+                        booker.switch_account(login(store, step.key))
+                    repairing = False
+                    broken = False
+                    current = step.key
+                    step.job.work(booker, config, history, report)
+                except CourtBookerError as exc:
+                    if not _usable(supervisor.device):
+                        raise
+                    current = None  # the app may show anything now: the next job logs in again
+                    broken = isinstance(exc, DeviceError)
+                    if broken and repairing:  # MuMu could not be brought back: no use going on
+                        lost = True
+                        raise
+                    # The device failed the job, not the job itself: it is done again once.
+                    if broken and not repairing and not retried and repairs < MAX_REPAIRS:
+                        repairs += 1
+                        retried = True
+                        logger.warning("MuMu stopped answering (%s): bringing it back", exc)
+                        continue
+                    logger.error("%s", exc)
+                    report(failed, **step.job.fields, reason=str(exc))
+                    errors.append(exc)
+                break
             pending.remove(step.job)
         if not errors:
             return cli.EXIT_OK
         return cli.exit_code(errors[0]) if len(steps) == 1 else cli.EXIT_ROUND_FAILED
     finally:
         device = None if supervisor is None else supervisor.device
-        if others and booker is not None and _usable(device):
-            log_in_own(booker, config, store)
+        if (
+            others
+            and booker is not None
+            and supervisor is not None
+            and _usable(device)
+            and not lost
+        ):
+            log_in_own(booker, config, store, supervisor if broken else None)
         hung = device is not None and device.hung
         if device is not None and _usable(device):
             cli.close_device(device)
@@ -289,8 +326,11 @@ def plan(jobs: Sequence[Job], config: Config, store: CredentialStore) -> list[_S
     return steps
 
 
-def log_in_own(booker: Booker, config: Config, store: CredentialStore) -> None:
-    """Log the machine's own account in again; a failure only logs.
+def log_in_own(
+    booker: Booker, config: Config, store: CredentialStore, repair: Supervisor | None = None
+) -> None:
+    """Log the machine's own account in again, through ``repair`` when the device failed last;
+    a failure only logs.
 
     The task's outcome stands, and the next run reads the account and changes it
     (:meth:`Booker.check_account`); the account check the task recorded keeps that run from
@@ -298,13 +338,27 @@ def log_in_own(booker: Booker, config: Config, store: CredentialStore) -> None:
     """
     logger.info("Logging MuMu %d's own account in again", config.mumu_index)
     try:
-        booker.switch_account(lambda: store.read(config.mumu_index))
+        if repair is None:
+            booker.switch_account(login(store, config.mumu_index))
+        else:
+            booker.use_login(login(store, config.mumu_index))
+            repair.prepare(booker, _deadline())
     except Exception:  # any failure: the task's own outcome must still be reported
         logger.error(
             "MuMu %d is left with another account logged in; its next run logs its own in",
             config.mumu_index,
             exc_info=True,
         )
+
+
+def login(store: CredentialStore, key: credentials.Key) -> Callable[[], credentials.Login | None]:
+    """Return what reads the saved login of ``key`` when the app needs it."""
+    return lambda: store.read(key)
+
+
+def _deadline() -> datetime:
+    """Return when MuMu, the driver and the app must be up, from now."""
+    return datetime.now() + timedelta(seconds=PREPARE_SECONDS)
 
 
 def account_of(history: History | None) -> str | None:
