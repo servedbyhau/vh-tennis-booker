@@ -14,11 +14,11 @@ from court_booker.notify import (
     REASONS,
     court_name,
     failure_reason,
+    format_chat_report,
+    format_chat_test,
     format_notification,
     format_quota_warning,
     format_ticket_caption,
-    format_zalo_report,
-    format_zalo_test,
     send_windows,
 )
 from court_booker.runner import RoundResult
@@ -310,11 +310,11 @@ def test_the_quota_warning_names_the_sport_in_its_language():
     assert body("vi").startswith("Sân Pickleball còn 1/8")
 
 
-def test_the_zalo_report_is_the_same_as_windows():
-    assert format_zalo_report("✅ T2 30/11 · S6 · 1/1", "17:00–18:00") == (
+def test_the_chat_report_is_the_same_as_windows():
+    assert format_chat_report("✅ T2 30/11 · S6 · 1/1", "17:00–18:00") == (
         "✅ T2 30/11 · S6 · 1/1\n17:00–18:00"
     )
-    assert format_zalo_report("⏹ T2 30/11 · S6 · đã dừng", "") == "⏹ T2 30/11 · S6 · đã dừng"
+    assert format_chat_report("⏹ T2 30/11 · S6 · đã dừng", "") == "⏹ T2 30/11 · S6 · đã dừng"
 
 
 @pytest.mark.parametrize(
@@ -337,6 +337,6 @@ def test_a_ticket_s_caption_is_its_court_day_and_slot(language, caption):
     )
 
 
-def test_the_zalo_test_message_is_in_the_saved_language():
-    assert format_zalo_test("vi").startswith("Court Booker đã kết nối.")
-    assert format_zalo_test("en").startswith("Court Booker is linked.")
+def test_the_chat_test_message_is_in_the_saved_language():
+    assert format_chat_test("vi").startswith("Court Booker đã kết nối.")
+    assert format_chat_test("en").startswith("Court Booker is linked.")

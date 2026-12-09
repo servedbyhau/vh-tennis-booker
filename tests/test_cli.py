@@ -1228,3 +1228,55 @@ def test_the_tickets_booked_go_to_zalo_with_their_pictures(
     ((picture, caption),) = zalo_sent[1][1]
     assert picture == data_home / "tickets" / "1234567.png"
     assert caption == "S6 · T7 10/10 · 18:00–19:00"
+
+
+@pytest.fixture
+def discord_sent(monkeypatch, saved_logins):
+    """A linked Discord webhook; what a run would post there: the report, then pictures."""
+    from court_booker import discord
+
+    discord.save_link(
+        saved_logins, discord.Link("https://discord.com/api/webhooks/1/token", "Court Booker")
+    )
+    sent = []
+    monkeypatch.setattr(discord, "send_report", lambda link, text: sent.append(("report", text)))
+    monkeypatch.setattr(
+        discord, "send_tickets", lambda link, pictures: sent.append(("tickets", pictures))
+    )
+    return sent
+
+
+def test_a_real_run_sends_its_outcome_to_discord(monkeypatch, tmp_path, discord_sent):
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+
+    assert discord_sent == [("report", "✅ T7 10/10 · S10 · 1/1\n18:00–19:00")]
+
+
+def test_a_dry_run_sends_nothing_to_discord(monkeypatch, tmp_path, discord_sent):
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)], args=("--dry-run",))
+
+    assert discord_sent == []
+
+
+def test_discord_and_zalo_each_follow_their_own_switch(
+    monkeypatch, tmp_path, zalo_sent, discord_sent
+):
+    path = tmp_path / "missing.toml"
+    path.write_text("windows_notification = false\nzalo_notification = false\n", encoding="utf-8")
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+    assert (len(zalo_sent), len(discord_sent)) == (0, 1)
+
+    path.write_text("discord_notification = false\n", encoding="utf-8")
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+    assert (len(zalo_sent), len(discord_sent)) == (1, 1)
+
+
+def test_the_tickets_booked_go_to_discord_with_their_pictures(
+    monkeypatch, tmp_path, reader, data_home, discord_sent
+):
+    run_with_booker(monkeypatch, tmp_path, BOOKED)
+
+    assert [kind for kind, _ in discord_sent] == ["report", "tickets"]
+    ((picture, caption),) = discord_sent[1][1]
+    assert picture == data_home / "tickets" / "1234567.png"
+    assert caption == "S6 · T7 10/10 · 18:00–19:00"

@@ -6,7 +6,7 @@
 import type { SetupReport } from "./api/types";
 import { enabledMachines, type Machine } from "./machines";
 
-export const STEPS = ["power", "mumu", "app", "zalo"] as const;
+export const STEPS = ["power", "mumu", "app", "zalo", "discord"] as const;
 
 export type StepId = (typeof STEPS)[number];
 
@@ -20,6 +20,8 @@ export interface SetupFacts {
   machines: readonly Machine[];
   /** Whether a Zalo bot is linked; `undefined` while not read. */
   zalo: boolean | undefined;
+  /** Whether a Discord webhook is linked; `undefined` while not read. */
+  discord: boolean | undefined;
 }
 
 /** Return the MuMu instances of the machines the runs book with. */
@@ -62,7 +64,9 @@ export function stepsDone(facts: SetupFacts): Record<StepId, boolean> {
       report.machines.length > 0 &&
       missingMachines(facts).length === 0,
     app: report !== undefined && present(facts).length > 0 && appMissing(facts).length === 0,
-    zalo: facts.zalo === true,
+    // One chat is enough: the other step counts done with it.
+    zalo: facts.zalo === true || facts.discord === true,
+    discord: facts.zalo === true || facts.discord === true,
   };
 }
 
@@ -74,7 +78,7 @@ export type SetupProblem =
  * Return what keeps a machine the runs book with from booking, worst first: no MuMu Player, a
  * MuMu instance not made, the Vinhomes app not there (one not known yet is no problem); else
  * `null`. The other steps have words of their own (the daily switch, the accounts) or keep
- * nothing from booking (the PC kept on, Zalo).
+ * nothing from booking (the PC kept on, Zalo, Discord).
  */
 export function setupProblem(facts: SetupFacts): SetupProblem | null {
   const report = facts.report;

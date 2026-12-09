@@ -712,6 +712,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Discord
+         * @description Read whether runs send to Discord, and through which webhook.
+         */
+        get: operations["read_discord_api_discord_get"];
+        /**
+         * Switch Discord
+         * @description Switch sending to Discord on or off; it applies from the next run.
+         */
+        put: operations["switch_discord_api_discord_put"];
+        post?: never;
+        /**
+         * Unlink Discord
+         * @description Forget the webhook; nothing is sent to Discord until linked again.
+         */
+        delete: operations["unlink_discord_api_discord_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discord/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Discord
+         * @description Link the webhook at ``url`` and switch sending on.
+         *
+         *     Posts a message in the saved language first; only a webhook that posted it is saved. An
+         *     address that is no webhook, or one Discord does not know, answers 400 ``discord_url``; any
+         *     other failure 503 ``discord``.
+         */
+        post: operations["link_discord_api_discord_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discord/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Discord
+         * @description Post a sample message through the linked webhook, whether sending is on or not.
+         *
+         *     Without a link 409 ``discord_unlinked``; a message Discord did not take 503 ``discord``,
+         *     and 400 ``discord_url`` when the webhook was deleted since.
+         */
+        post: operations["test_discord_api_discord_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/setup": {
         parameters: {
             query?: never;
@@ -1162,6 +1237,34 @@ export interface components {
             note: string;
             /** Accounts */
             accounts: components["schemas"]["CustomerAccount"][];
+        };
+        /**
+         * DiscordLinkRequest
+         * @description The address of the user's webhook, as Discord copied it.
+         */
+        DiscordLinkRequest: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * DiscordState
+         * @description Whether a run's outcome and tickets go to Discord, and through which webhook.
+         */
+        DiscordState: {
+            /** Linked */
+            linked: boolean;
+            /** Name */
+            name?: string | null;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * DiscordSwitch
+         * @description Sending to Discord on or off.
+         */
+        DiscordSwitch: {
+            /** Enabled */
+            enabled: boolean;
         };
         /**
          * DryRunStarted
@@ -3440,6 +3543,200 @@ export interface operations {
         };
     };
     test_zalo_api_zalo_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_discord_api_discord_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    switch_discord_api_discord_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unlink_discord_api_discord_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    link_discord_api_discord_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    test_discord_api_discord_test_post: {
         parameters: {
             query?: never;
             header?: never;

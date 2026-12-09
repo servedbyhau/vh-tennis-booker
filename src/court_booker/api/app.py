@@ -12,6 +12,7 @@ from court_booker import __version__
 from court_booker.api import (
     accounts,
     customers,
+    discord,
     history,
     keep_on,
     live,
@@ -75,6 +76,7 @@ def create_app(context: AppContext, ui_folder: Path | None = None) -> FastAPI:
         customers,
         notifications,
         zalo,
+        discord,
         setup,
         keep_on,
         time_sync,

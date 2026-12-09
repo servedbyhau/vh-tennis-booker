@@ -195,7 +195,7 @@ Management**. On the booking page:
   over, so writing them takes nothing from the booking.
 - **Cài đặt / Settings** on the right, what is used day to day: the daily switch (it creates
   or removes the Windows task; a dry run is not needed first), the Windows notification and
-  the Zalo notification (switches alone; the Zalo one waits for a bot linked in the Setup), the
+  the Zalo and Discord notifications (switches alone; each waits for its link in the Setup), the
   machine shown by its name and whether it books (the first always does; switching on one whose MuMu instance is not on the PC yet
   leads to the Setup page, where it is made) with a button that opens its MuMu to see its
   screen, the account it books with (its phone number and
@@ -206,7 +206,7 @@ Management**. On the booking page:
   least: the others (each logged in to another account) book alongside the first once their
   switch in the Setup is on.
 
-The **Setup** page holds what a new PC needs once, in four steps from top to bottom, each
+The **Setup** page holds what a new PC needs once, in five steps from top to bottom, each
 checked by the app (a tick once done, and how many are; **Check again** reads them anew). It
 opens on the first step not done:
 
@@ -231,10 +231,16 @@ opens on the first step not done:
    Windows notification (the day, the court, how many slots and which were booked, e.g. "✅ T3
    01/12 · S6 · 2/2" then "18:00–19:00, 19:00–20:00") and the picture of each ticket booked come
    to your Zalo, to forward to customers; the details are in Court Booker. It goes through a bot of your own, free, with only your Zalo account (no other
-   sign-up): in Zalo find **Zalo Bot Manager**, press **Tạo bot** (its name starts with "Bot";
+   sign-up, though Zalo may first ask you to verify your identity, eKYC): in Zalo find **Zalo Bot Manager**, press **Tạo bot** (its name starts with "Bot";
    Zalo sends you its token), send the bot any message, then paste the token here and press
    **Kết nối / Link**. The bot writes back at once; the step then names the chat, with a test
    message and unlinking. The token stays in Windows Credential Manager.
+5. **Gửi về Discord / Send to Discord**: the same report and pictures, posted to a channel of
+   your own Discord server instead of (or as well as) Zalo; one of the two is enough. Free, no
+   identity check: in Discord create a server (the **+** on the left), then on a channel press
+   **Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL**, paste the URL
+   here and press **Kết nối / Link**. A test message comes at once; install the Discord app on
+   your phone to be told of each. The URL stays in Windows Credential Manager.
 
 On the **Management** page:
 

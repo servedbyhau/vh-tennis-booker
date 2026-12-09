@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { errorMessage } from "../../api/errors";
 import {
   useOpenMachine,
+  useSwitchDiscord,
   useSaveNotifications,
   useSwitchInstance,
   useSwitchKeepOn,
@@ -11,6 +12,7 @@ import {
   useSwitchZalo,
 } from "../../api/mutations";
 import {
+  useDiscord,
   useKeepOn,
   useMumuInstances,
   useNotifications,
@@ -103,6 +105,35 @@ export function ZaloNotifyRow() {
     </SetupRow>
   );
 }
+
+/**
+ * The run's outcome and tickets posted to Discord, by its switch alone; the webhook is linked on
+ * the Setup page, and the switch waits for it. It shows once the backend is read.
+ */
+export function DiscordNotifyRow() {
+  const { t } = useTranslation();
+  const discord = useDiscord();
+  const toggle = useSwitchDiscord();
+  if (discord.data === undefined) {
+    return null;
+  }
+  const title = t("pages.setup.discord");
+  return (
+    <SetupRow
+      icon="send"
+      title={title}
+      problem={toggle.isError ? errorMessage(t, toggle.error) : null}
+    >
+      <Switch
+        label={title}
+        checked={discord.data.linked && discord.data.enabled}
+        disabled={!discord.data.linked || toggle.isPending}
+        onChange={(on) => toggle.mutate(on)}
+      />
+    </SetupRow>
+  );
+}
+
 /**
  * The PC kept on while plugged in (no sleep, no hibernation, nothing on closing the lid), read
  * from Windows; off gives back the values it had. It shows once Windows is read, not when

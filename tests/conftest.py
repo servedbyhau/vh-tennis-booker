@@ -126,6 +126,17 @@ def zalo_offline(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def discord_offline(monkeypatch):
+    """Fail any request to Discord that a test did not stand in for: none reaches the network."""
+    from court_booker import discord
+
+    def request(method, url, body, content_type, timeout):
+        raise AssertionError("a test reached for Discord")
+
+    monkeypatch.setattr(discord, "http_request", request)
+
+
+@pytest.fixture(autouse=True)
 def no_elevation(monkeypatch):
     """Fail any elevation a test did not stand in for: no test makes Windows ask for rights."""
     from court_booker import time_sync

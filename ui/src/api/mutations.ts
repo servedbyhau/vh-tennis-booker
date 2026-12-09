@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Language } from "../i18n";
-import type { AccountChange, CustomerFields, NewAccount, ZaloState } from "./types";
+import type { AccountChange, CustomerFields, NewAccount, ZaloState, DiscordState } from "./types";
 import {
   addAccount,
   addCustomer,
@@ -34,6 +34,10 @@ import {
   switchZalo,
   testZalo,
   unlinkZalo,
+  linkDiscord,
+  switchDiscord,
+  testDiscord,
+  unlinkDiscord,
 } from "./endpoints";
 import { queryKeys } from "./queries";
 
@@ -269,6 +273,45 @@ export function useUnlinkZalo() {
 /** Send a sample message to the linked chat. */
 export function useTestZalo() {
   return useMutation({ mutationFn: testZalo });
+}
+
+/** Link the user's Discord webhook, or switch sending there on or off; the activity log shows it. */
+function useDiscordChange<Variables>(change: (variables: Variables) => Promise<DiscordState>) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.discord, state);
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Link the webhook at an address. */
+export function useLinkDiscord() {
+  return useDiscordChange(linkDiscord);
+}
+
+/** Switch sending to Discord on or off. */
+export function useSwitchDiscord() {
+  return useDiscordChange(switchDiscord);
+}
+
+/** Forget the webhook; the state is read again, whatever came of it. */
+export function useUnlinkDiscord() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: unlinkDiscord,
+    onSettled: async () => {
+      await cache.invalidateQueries({ queryKey: queryKeys.discord });
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Post a sample message through the linked webhook. */
+export function useTestDiscord() {
+  return useMutation({ mutationFn: testDiscord });
 }
 
 /**

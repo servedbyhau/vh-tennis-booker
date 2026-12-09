@@ -383,6 +383,7 @@
       },
       "notify": "Thông báo Windows",
       "zalo": "Thông báo Zalo",
+      "discord": "Thông báo Discord",
       "keepOn": {
         "title": "Giữ máy luôn chạy",
         "on": "Khi cắm sạc: không ngủ, không ngủ đông, gập máy vẫn chạy; màn hình tắt theo cài đặt của bạn",
@@ -498,7 +499,7 @@
       },
       "zalo": {
         "title": "Gửi về Zalo",
-        "why": "Kết quả và ảnh vé của mỗi lần đặt thật gửi về Zalo của bạn, qua bot của riêng bạn.",
+        "why": "Kết quả và ảnh vé của mỗi lần đặt thật gửi về Zalo của bạn, qua bot của riêng bạn. Chỉ cần Zalo hoặc Discord.",
         "to": "Gửi cho {{name}}",
         "sent": "Đã gửi tin thử",
         "link": "Kết nối",
@@ -510,6 +511,23 @@
         "test": "Gửi tin thử qua Zalo",
         "unlink": "Bỏ kết nối Zalo",
         "ask": "Bỏ kết nối? Muốn nối lại cần token.",
+        "yes": "Bỏ",
+        "no": "Giữ"
+      },
+      "discord": {
+        "title": "Gửi về Discord",
+        "why": "Kết quả và ảnh vé của mỗi lần đặt thật gửi về một kênh Discord của bạn, qua webhook của kênh. Chỉ cần Zalo hoặc Discord.",
+        "to": "Gửi qua webhook {{name}}",
+        "sent": "Đã gửi tin thử",
+        "link": "Kết nối",
+        "linking": "Đang gửi tin thử…",
+        "step1": "Trong Discord, tạo một server của riêng bạn (nút + ở cột bên trái).",
+        "step2": "Ở một kênh, bấm Chỉnh sửa kênh → Tích hợp → Webhook → Webhook mới, rồi bấm Sao chép URL Webhook.",
+        "step3": "Dán URL vào đây rồi bấm Kết nối. Cài app Discord trên điện thoại để nhận tin.",
+        "url": "URL Webhook",
+        "test": "Gửi tin thử qua Discord",
+        "unlink": "Bỏ kết nối Discord",
+        "ask": "Bỏ kết nối? Muốn nối lại cần URL Webhook.",
         "yes": "Bỏ",
         "no": "Giữ"
       }
@@ -787,6 +805,9 @@
     "zalo_no_message": "Chưa thấy tin nhắn nào gửi cho bot. Nhắn một tin cho bot rồi bấm Kết nối lại.",
     "zalo_unlinked": "Chưa kết nối bot Zalo.",
     "zalo": "Zalo chưa nhận tin. Kiểm tra mạng rồi thử lại.",
+    "discord_url": "Đây không phải URL Webhook của Discord, hoặc webhook đã bị xoá. Sao chép lại URL Webhook.",
+    "discord_unlinked": "Chưa kết nối webhook Discord.",
+    "discord": "Discord chưa nhận tin. Kiểm tra mạng rồi thử lại.",
     "power": "Không đổi được cài đặt nguồn điện của Windows. Xem nhật ký trong thư mục logs.",
     "time_sync_declined": "Windows chưa được cho quyền quản trị nên chưa đổi gì. Bật lại rồi bấm Có trong hộp thoại.",
     "time_sync": "Không cài được đồng bộ giờ chuẩn. Xem nhật ký trong thư mục logs."

@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NoReturn
 
-from court_booker import __version__, credentials, device_setup, schedule
+from court_booker import __version__, credentials, device_setup, discord, schedule
 from court_booker.adb import AUTO
 from court_booker.clock import NtpClock, ntp_offset, resolve_start, wait_until
 from court_booker.config import DAYS_AHEAD, Config, books_on, instance_config, load_config
@@ -36,10 +36,10 @@ from court_booker.history import History, Holder, close_history, open_history
 from court_booker.lock import TAKE_OVER_AHEAD, RunLock, check_quiet_time
 from court_booker.logging_setup import LOGGER_NAME, add_file_handler, configure_logging
 from court_booker.notify import (
+    format_chat_report,
     format_notification,
     format_quota_warning,
     format_ticket_caption,
-    format_zalo_report,
     send_windows,
 )
 from court_booker.paths import data_folder
@@ -343,17 +343,29 @@ def zalo_link(config: Config) -> Link | None:
         return None
 
 
+def discord_link(config: Config) -> discord.Link | None:
+    """Return the user's Discord link when sending there is on; a failure only logs."""
+    if not config.discord_notification:
+        return None
+    try:
+        return discord.read_link(credentials.default_store())
+    except Exception:  # reporting never costs anything
+        logger.warning("Discord link not read", exc_info=True)
+        return None
+
+
 def send_ticket_pictures(
     config: Config,
     tickets: Sequence[Ticket],
     photos: Mapping[str, str],
     folder: Path,
 ) -> None:
-    """Send the picture of each ticket just booked to the user's Zalo, if linked."""
+    """Send the picture of each ticket just booked to the user's Zalo and Discord, if linked."""
     if not photos:
         return
     link = zalo_link(config)
-    if link is None:
+    hook = discord_link(config)
+    if link is None and hook is None:
         return
     pictures = []
     for ticket in tickets:
@@ -367,7 +379,10 @@ def send_ticket_pictures(
             language=config.notification_language,
         )
         pictures.append((folder / name, caption))
-    send_tickets(link, pictures)
+    if link is not None:
+        send_tickets(link, pictures)
+    if hook is not None:
+        discord.send_tickets(hook, pictures)
 
 
 def warn_short_quota(
@@ -438,13 +453,14 @@ def notify_outcome(
     interrupted: bool,
     target: date,
 ) -> None:
-    """Show the outcome as a Windows notification and send it to Zalo, each if it is on.
+    """Show the outcome as a Windows notification and send it to Zalo and Discord, each if on.
 
-    Both get the same short report. Only a real run goes to Zalo; a dry run is watched at the
-    PC. A failure only logs.
+    All get the same short report. Only a real run goes to the chats; a dry run is watched at
+    the PC. A failure only logs.
     """
     link = None if dry_run else zalo_link(config)
-    if not config.windows_notification and link is None:
+    hook = None if dry_run else discord_link(config)
+    if not config.windows_notification and link is None and hook is None:
         return
     try:
         title, body = format_notification(
@@ -465,7 +481,9 @@ def notify_outcome(
         except Exception:  # reporting never costs a booking
             logger.warning("Windows notification not shown", exc_info=True)
     if link is not None:
-        send_report(link, format_zalo_report(title, body))
+        send_report(link, format_chat_report(title, body))
+    if hook is not None:
+        discord.send_report(hook, format_chat_report(title, body))
 
 
 def setup_main(argv: list[str]) -> int:

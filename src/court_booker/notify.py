@@ -1,4 +1,4 @@
-"""Report the outcome of a run: a Windows notification, and its words for Zalo."""
+"""Report the outcome of a run: a Windows notification, and its words for Zalo and Discord."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ TEXTS = {
         " {slots} khung giờ. Đổi tài khoản trong Thiết lập.",
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
-        "zalo_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
+        "chat_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
     },
     "en": {
         "not_booked": "Nothing booked, see Court Booker",
@@ -71,7 +71,7 @@ TEXTS = {
         " Choose another account in the Setup.",
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
-        "zalo_test": "Court Booker is linked. Each booking and its tickets will come here.",
+        "chat_test": "Court Booker is linked. Each booking and its tickets will come here.",
     },
 }
 """Words of the notification, per language of the app's interface."""
@@ -198,7 +198,7 @@ def format_notification(
     court: str,
     language: str = DEFAULT_LANGUAGE,
 ) -> tuple[str, str]:
-    """Return the title and the text of a finished run's report, the same on Windows and Zalo.
+    """Return the title and the text of a finished run's report, the same on Windows and the chats.
 
     Short on purpose: the outcome's mark, the play day, the court and how many slots were
     booked, then the slots booked (or that none was). Why a slot failed, whose account and the
@@ -281,8 +281,8 @@ def _day(day: date, language: str) -> str:
     return f"{weekday} {day.day} {_MONTHS[day.month - 1]}"
 
 
-def format_zalo_report(title: str, body: str) -> str:
-    """Return a run's Zalo message: the report's title, then its text."""
+def format_chat_report(title: str, body: str) -> str:
+    """Return a run's Zalo or Discord message: the report's title, then its text."""
     return f"{title}\n{body}" if body else title
 
 
@@ -298,9 +298,9 @@ def format_ticket_caption(
     return f"{court_name(court)} · {_day(play_date, language)} · {slot_text(slot)}"
 
 
-def format_zalo_test(language: str = DEFAULT_LANGUAGE) -> str:
-    """Return the message sent to Zalo once a bot is linked, and on request."""
-    return TEXTS.get(language, TEXTS[DEFAULT_LANGUAGE])["zalo_test"]
+def format_chat_test(language: str = DEFAULT_LANGUAGE) -> str:
+    """Return the message sent to Zalo or Discord once linked, and on request."""
+    return TEXTS.get(language, TEXTS[DEFAULT_LANGUAGE])["chat_test"]
 
 
 def format_test_notification(language: str = DEFAULT_LANGUAGE) -> tuple[str, str]:

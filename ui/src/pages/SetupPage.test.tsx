@@ -48,6 +48,7 @@ async function openPage(path: string, backend: Backend = {}) {
     "GET /api/runs": reply([]),
     "GET /api/notifications": reply({ enabled: true, language: "vi" }),
     "GET /api/zalo": reply(LINKED),
+    "GET /api/discord": reply(UNLINKED),
     ...extra,
   };
   const app = renderApp(path, replies);
@@ -76,9 +77,9 @@ describe("SetupPage", () => {
     });
 
     const app = await stepNamed("App Vinhomes");
-    expect(app.getByText("Bước 3/4")).toBeVisible();
+    expect(app.getByText("Bước 3/5")).toBeVisible();
     expect(app.getByText("Chưa có app")).toBeVisible();
-    expect(screen.getByText("3/4 bước xong")).toBeVisible();
+    expect(screen.getByText("4/5 bước xong")).toBeVisible();
     expect(router.state.location.search).toBe("?step=app");
     const steps = within(screen.getByRole("list", { name: "Các bước" }));
     expect(steps.getByRole("button", { name: /App Vinhomes/ })).toHaveTextContent("Cần làm");
@@ -95,9 +96,9 @@ describe("SetupPage", () => {
     fireEvent.click(app.getByRole("button", { name: "Bước trước" }));
     await stepNamed("MuMu Player");
 
-    fireEvent.click(screen.getByRole("button", { name: /Gửi về Zalo/ }));
-    const zalo = await stepNamed("Gửi về Zalo");
-    expect(zalo.getByRole("link", { name: "Xong, về Đặt sân" })).toHaveAttribute("href", "/");
+    fireEvent.click(screen.getByRole("button", { name: /Gửi về Discord/ }));
+    const discord = await stepNamed("Gửi về Discord");
+    expect(discord.getByRole("link", { name: "Xong, về Đặt sân" })).toHaveAttribute("href", "/");
   });
 
   it("checks again on demand, and says why the checks waited", async () => {
@@ -115,7 +116,7 @@ describe("SetupPage", () => {
     await i18n.changeLanguage("en");
     await openPage("/setup?step=power");
     const power = await stepNamed("Windows");
-    expect(power.getByText("Step 1 of 4")).toBeVisible();
+    expect(power.getByText("Step 1 of 5")).toBeVisible();
     expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
   });
 });
@@ -302,6 +303,50 @@ describe("SetupPage steps", () => {
     ]);
     // Sending is switched in the Settings, not here.
     expect(zalo.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("links a Discord webhook from its URL, then tests and unlinks it", async () => {
+    const hook = { linked: true, name: "Court Booker", enabled: true };
+    const { fetch } = await openPage("/setup?step=discord", {
+      extra: {
+        "POST /api/discord/link": reply(hook),
+        "POST /api/discord/test": { status: 204, body: null },
+        "DELETE /api/discord": { status: 204, body: null },
+      },
+    });
+    const discord = await stepNamed("Gửi về Discord");
+    const form = within(await discord.findByRole("form", { name: "Gửi về Discord" }));
+    expect(form.getByRole("button", { name: "Kết nối" })).toBeDisabled();
+    const url = "https://discord.com/api/webhooks/1/abc";
+
+    fireEvent.change(form.getByLabelText("URL Webhook"), { target: { value: ` ${url} ` } });
+    fireEvent.click(form.getByRole("button", { name: "Kết nối" }));
+
+    expect(await discord.findByText("Gửi qua webhook Court Booker")).toBeVisible();
+    const sent = fetch.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.method === "POST" && request.url.endsWith("/api/discord/link"));
+    expect(await Promise.all(sent.map((request) => request.clone().json()))).toEqual([{ url }]);
+
+    fireEvent.click(discord.getByRole("button", { name: "Gửi tin thử qua Discord" }));
+    expect(await discord.findByText("Đã gửi tin thử")).toBeVisible();
+    fireEvent.click(discord.getByRole("button", { name: "Bỏ kết nối Discord" }));
+    fireEvent.click(discord.getByRole("button", { name: "Bỏ" }));
+    await waitFor(() => expect(requestsTo(fetch, "DELETE /api/discord")).toBe(1));
+  });
+
+  it("says why a Discord link failed", async () => {
+    await openPage("/setup?step=discord", {
+      extra: {
+        "POST /api/discord/link": reply({ error: "discord_url", detail: "no webhook" }, 400),
+      },
+    });
+    const discord = await stepNamed("Gửi về Discord");
+    const form = within(await discord.findByRole("form", { name: "Gửi về Discord" }));
+    fireEvent.change(form.getByLabelText("URL Webhook"), { target: { value: "https://x.y/z" } });
+    fireEvent.click(form.getByRole("button", { name: "Kết nối" }));
+
+    expect(await form.findByRole("alert")).toHaveTextContent(/không phải URL Webhook của Discord/);
   });
 
   it("says why a Zalo link failed", async () => {

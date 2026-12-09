@@ -383,6 +383,7 @@
       },
       "notify": "Windows notification",
       "zalo": "Zalo notification",
+      "discord": "Discord notification",
       "keepOn": {
         "title": "Keep the PC on",
         "on": "Plugged in: no sleep, no hibernation, closing the lid does nothing; the screen turns off as you set it",
@@ -498,7 +499,7 @@
       },
       "zalo": {
         "title": "Send to Zalo",
-        "why": "Each real run's outcome and ticket pictures come to your Zalo, through a bot of your own.",
+        "why": "Each real run's outcome and ticket pictures come to your Zalo, through a bot of your own. Zalo or Discord is enough.",
         "to": "Sends to {{name}}",
         "sent": "Test message sent",
         "link": "Link",
@@ -510,6 +511,23 @@
         "test": "Send a test message to Zalo",
         "unlink": "Unlink Zalo",
         "ask": "Unlink? Linking again needs the token.",
+        "yes": "Unlink",
+        "no": "Keep"
+      },
+      "discord": {
+        "title": "Send to Discord",
+        "why": "Each real run's outcome and ticket pictures come to a Discord channel of yours, through the channel's webhook. Zalo or Discord is enough.",
+        "to": "Posts through webhook {{name}}",
+        "sent": "Test message sent",
+        "link": "Link",
+        "linking": "Sending a test message…",
+        "step1": "In Discord, create a server of your own (the + button on the left).",
+        "step2": "On a channel, press Edit Channel → Integrations → Webhooks → New Webhook, then Copy Webhook URL.",
+        "step3": "Paste the URL here and press Link. Install the Discord app on your phone to get the messages.",
+        "url": "Webhook URL",
+        "test": "Send a test message to Discord",
+        "unlink": "Unlink Discord",
+        "ask": "Unlink? Linking again needs the webhook URL.",
         "yes": "Unlink",
         "no": "Keep"
       }
@@ -787,6 +805,9 @@
     "zalo_no_message": "No message to the bot yet. Send the bot a message, then press Link again.",
     "zalo_unlinked": "No Zalo bot is linked.",
     "zalo": "Zalo did not take the message. Check the network and try again.",
+    "discord_url": "This is not a Discord webhook URL, or the webhook was deleted. Copy the webhook URL again.",
+    "discord_unlinked": "No Discord webhook is linked.",
+    "discord": "Discord did not take the message. Check the network and try again.",
     "power": "The Windows power settings could not be changed. The log folder tells why.",
     "time_sync_declined": "Windows was not given administrator rights, so nothing changed. Switch it on again and answer Yes.",
     "time_sync": "The sync to standard time could not be set up. The log folder tells why."

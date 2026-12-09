@@ -357,3 +357,32 @@ describe("SetupPanel Zalo", () => {
     expect(panel.queryByRole("button", { name: "Kết nối" })).not.toBeInTheDocument();
   });
 });
+
+describe("SetupPanel Discord", () => {
+  const LINKED = { linked: true, name: "Court Booker", enabled: true };
+
+  it("switches sending off, by the switch alone", async () => {
+    const { panel, fetch } = await openSetup({
+      extra: {
+        "GET /api/discord": reply(LINKED),
+        "PUT /api/discord": reply({ ...LINKED, enabled: false }),
+      },
+    });
+    const toggle = await panel.findByRole("switch", { name: "Thông báo Discord" });
+    expect(toggle).toBeChecked();
+
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(requestsTo(fetch, "PUT /api/discord")).toBe(1));
+    expect(await bodies(fetch, "PUT /api/discord")).toEqual([{ enabled: false }]);
+  });
+
+  it("waits for a webhook linked on the Setup page", async () => {
+    const { panel } = await openSetup({
+      extra: { "GET /api/discord": reply({ linked: false, name: null, enabled: true }) },
+    });
+    const toggle = await panel.findByRole("switch", { name: "Thông báo Discord" });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toBeDisabled();
+  });
+});

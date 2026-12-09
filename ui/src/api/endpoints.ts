@@ -24,6 +24,7 @@ import type {
   TaskState,
   Ticket,
   ZaloState,
+  DiscordState,
   paths,
 } from "./types";
 
@@ -356,6 +357,31 @@ export function unlinkZalo(): Promise<void> {
 /** Send a sample message to the linked chat. */
 export function testZalo(): Promise<void> {
   return call(client.POST("/api/zalo/test"));
+}
+
+/** Read whether runs send to Discord, and the name of the webhook they post through. */
+export function getDiscord(): Promise<DiscordState> {
+  return call(client.GET("/api/discord"));
+}
+
+/** Link the webhook at `url`; the backend posts a message through it first. */
+export function linkDiscord(url: string): Promise<DiscordState> {
+  return call(client.POST("/api/discord/link", { body: { url } }));
+}
+
+/** Switch sending to Discord on or off. */
+export function switchDiscord(enabled: boolean): Promise<DiscordState> {
+  return call(client.PUT("/api/discord", { body: { enabled } }));
+}
+
+/** Forget the webhook. */
+export function unlinkDiscord(): Promise<void> {
+  return call(client.DELETE("/api/discord"));
+}
+
+/** Post a sample message through the linked webhook. */
+export function testDiscord(): Promise<void> {
+  return call(client.POST("/api/discord/test"));
 }
 
 /** Switch the daily schedule on (needs a passed dry run) or off. */
