@@ -94,6 +94,9 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- A ticket's picture holds only what a customer needs: its QR code whole, then its code,
+  transaction, day and time, and court, without the service, fee and description between
+  them. Near square, it shows whole in a chat even among other pictures.
 - The 21:05 evening read starts machine 1 alone: it logs in each machine's account in turn,
   then each customer's account not known to have used its month up, instead of starting every
   machine's MuMu; a warning of too few left is of the run of the machine the account is on.

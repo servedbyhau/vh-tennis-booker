@@ -14,6 +14,8 @@ dependencies = [
     "uiautomator2>=3.0",
     "tomli>=2.0; python_version < '3.11'",
     "tomli-w>=1.0",
+    # The ticket's compact picture (court_booker.tickets); uiautomator2 brings it too.
+    "Pillow>=9.0",
 ]
 classifiers = [
     "Programming Language :: Python :: 3",

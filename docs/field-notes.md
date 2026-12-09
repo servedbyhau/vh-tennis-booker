@@ -141,6 +141,12 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   quota came back at once (0/8 of badminton read right after). Not seen in English.
 - The ticket moves its lower half while its description loads: the place of `Chỉ đường` read
   0.5 s after the ticket showed was 232 px too low by the time of the picture.
+- Layout of a ticket once still (2026-12-09, four tickets alike, 540x1600): the QR code
+  `[133,165][408,440]` on grey (247) from y 107 to 478; then dark text at 510-533 (service),
+  591-612 (fee), 678-780 (description, three lines); `Xem thêm` in orange; the rows, dark
+  text 30 px apart: 916-930, 965-979, 1013-1030, 1061-1077; `Chỉ đường` (green) 1091-1140.
+  A chat that shows several pictures as a grid cuts each to a square, so a picture of the
+  whole page showed only the lower half of the QR code and the fee there.
 - The app does not block screenshots of these pages. Reading the page and two tickets took
   5-6 s, one ticket 4 s. How long after 06:00 a ticket turns from `Đang xử lý` to `Đã đăng ký`
   is not known yet.
