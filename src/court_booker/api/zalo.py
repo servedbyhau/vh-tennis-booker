@@ -87,7 +87,7 @@ def link_zalo(context: Context, request: ZaloLinkRequest) -> ZaloState:
     bot = zalo.Bot(request.token)
     bot.check()
     chat = bot.next_chat(WAIT_FOR_MESSAGE)
-    bot.send_text(chat.id, notify.format_zalo_test(context.config().notification_language))
+    bot.send_text(chat.id, notify.format_chat_test(context.config().notification_language))
     zalo.save_link(credentials.default_store(), zalo.Link(request.token.strip(), chat))
     record(context, EventKind.SETTINGS_SAVED, changed=["zalo_link"])
     switch(context, True)
@@ -119,5 +119,5 @@ def test_zalo(context: Context) -> Response:
     if link is None:
         raise ZaloUnlinkedError("No Zalo bot is linked")
     language = context.config().notification_language
-    zalo.Bot(link.token).send_text(link.chat.id, notify.format_zalo_test(language))
+    zalo.Bot(link.token).send_text(link.chat.id, notify.format_chat_test(language))
     return Response(status_code=204)

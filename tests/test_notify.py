@@ -12,13 +12,16 @@ import pytest
 
 from court_booker.notify import (
     REASONS,
+    MachineOutcome,
+    SlotOutcome,
     court_name,
     failure_reason,
+    format_chat_report,
+    format_chat_test,
     format_notification,
     format_quota_warning,
+    format_summary,
     format_ticket_caption,
-    format_zalo_report,
-    format_zalo_test,
     send_windows,
 )
 from court_booker.runner import RoundResult
@@ -310,11 +313,11 @@ def test_the_quota_warning_names_the_sport_in_its_language():
     assert body("vi").startswith("Sân Pickleball còn 1/8")
 
 
-def test_the_zalo_report_is_the_same_as_windows():
-    assert format_zalo_report("✅ T2 30/11 · S6 · 1/1", "17:00–18:00") == (
+def test_the_chat_report_is_the_same_as_windows():
+    assert format_chat_report("✅ T2 30/11 · S6 · 1/1", "17:00–18:00") == (
         "✅ T2 30/11 · S6 · 1/1\n17:00–18:00"
     )
-    assert format_zalo_report("⏹ T2 30/11 · S6 · đã dừng", "") == "⏹ T2 30/11 · S6 · đã dừng"
+    assert format_chat_report("⏹ T2 30/11 · S6 · đã dừng", "") == "⏹ T2 30/11 · S6 · đã dừng"
 
 
 @pytest.mark.parametrize(
@@ -337,6 +340,78 @@ def test_a_ticket_s_caption_is_its_court_day_and_slot(language, caption):
     )
 
 
-def test_the_zalo_test_message_is_in_the_saved_language():
-    assert format_zalo_test("vi").startswith("Court Booker đã kết nối.")
-    assert format_zalo_test("en").startswith("Court Booker is linked.")
+def test_the_chat_test_message_is_in_the_saved_language():
+    assert format_chat_test("vi").startswith("Court Booker đã kết nối.")
+    assert format_chat_test("en").startswith("Court Booker is linked.")
+
+
+MORNING = [
+    MachineOutcome(
+        1,
+        "S6 - Sân tennis",
+        "Nhóm Tennis 68",
+        "BONBON",
+        (
+            SlotOutcome("18:00 - 19:00", True, code="2585458"),
+            SlotOutcome("19:00 - 20:00", True, code="2585564"),
+        ),
+        "ok",
+    ),
+    MachineOutcome(
+        2,
+        "S10 - Sân tennis",
+        "Nhóm Tennis 68",
+        "Viết Quang (A Hội)",
+        (
+            SlotOutcome("19:00 - 20:00", True, code="2585463"),
+            SlotOutcome("18:00 - 19:00", False, "Court S10 - Sân tennis is fully booked"),
+        ),
+        "partial",
+    ),
+    MachineOutcome(
+        3,
+        "S10 - Sân tennis",
+        "Nhóm Tennis 68",
+        "Hậu Phạm",
+        (SlotOutcome("17:00 - 18:00", True, code="2585457"),),
+        "ok",
+    ),
+]
+
+
+def test_the_summary_puts_every_machine_in_one_message():
+    summary = format_summary(MORNING, date(2026, 12, 12))
+
+    assert summary.headline == "**Lịch sân T7, 12/12/2026** · Thành công **4/5** ca"
+    assert summary.tone == "partial"
+    assert summary.text == (
+        "**S6 · Nhóm Tennis 68** · Máy 1 · BONBON\n"
+        "✅ `18:00–19:00` · Vé `2585458`\n"
+        "✅ `19:00–20:00` · Vé `2585564`\n"
+        "\n"
+        "**S10 · Nhóm Tennis 68** · Máy 2 · Viết Quang (A Hội)\n"
+        "❌ `18:00–19:00` · Sân S10 đã kín\n"
+        "✅ `19:00–20:00` · Vé `2585463`\n"
+        "\n"
+        "**S10 · Nhóm Tennis 68** · Máy 3 · Hậu Phạm\n"
+        "✅ `17:00–18:00` · Vé `2585457`"
+    )
+
+
+def test_the_summary_tone_follows_the_slots_booked():
+    assert format_summary(MORNING[:1], date(2026, 12, 11)).tone == "ok"
+    failed = MachineOutcome(3, None, None, None, (), "failed", "The app is logged out on MuMu 2")
+    summary = format_summary([failed], date(2026, 12, 11), "en")
+    assert summary.tone == "failed"
+    assert summary.headline == "**Court schedule Fri, 11/12/2026** · Booked **0/0** slots"
+    assert summary.text == (
+        "**Machine 3**\n❌ The Vinhomes app is logged out and no login is saved"
+    )
+
+
+def test_a_machine_without_a_customer_leads_with_its_court():
+    alone = MachineOutcome(1, "S6 - Sân tennis", None, "BONBON", (), "interrupted")
+
+    assert format_summary([alone], date(2026, 12, 11)).text == (
+        "**S6** · Máy 1 · BONBON\n⏹ đã dừng"
+    )

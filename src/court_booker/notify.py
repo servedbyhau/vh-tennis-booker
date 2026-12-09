@@ -1,4 +1,4 @@
-"""Report the outcome of a run: a Windows notification, and its words for Zalo."""
+"""Report the outcome of a run: a Windows notification, and its words for Zalo and Discord."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Callable
 from xml.sax.saxutils import escape
@@ -60,7 +61,10 @@ TEXTS = {
         " {slots} khung giờ. Đổi tài khoản trong Thiết lập.",
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
-        "zalo_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
+        "chat_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
+        "summary": "**Lịch sân {day}** · Thành công **{booked}/{total}** ca",
+        "machine": "Máy {number}",
+        "ticket": "Vé",
     },
     "en": {
         "not_booked": "Nothing booked, see Court Booker",
@@ -71,7 +75,10 @@ TEXTS = {
         " Choose another account in the Setup.",
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
-        "zalo_test": "Court Booker is linked. Each booking and its tickets will come here.",
+        "chat_test": "Court Booker is linked. Each booking and its tickets will come here.",
+        "summary": "**Court schedule {day}** · Booked **{booked}/{total}** slots",
+        "machine": "Machine {number}",
+        "ticket": "Ticket",
     },
 }
 """Words of the notification, per language of the app's interface."""
@@ -198,7 +205,7 @@ def format_notification(
     court: str,
     language: str = DEFAULT_LANGUAGE,
 ) -> tuple[str, str]:
-    """Return the title and the text of a finished run's report, the same on Windows and Zalo.
+    """Return the title and the text of a finished run's report, the same on Windows and the chats.
 
     Short on purpose: the outcome's mark, the play day, the court and how many slots were
     booked, then the slots booked (or that none was). Why a slot failed, whose account and the
@@ -281,8 +288,8 @@ def _day(day: date, language: str) -> str:
     return f"{weekday} {day.day} {_MONTHS[day.month - 1]}"
 
 
-def format_zalo_report(title: str, body: str) -> str:
-    """Return a run's Zalo message: the report's title, then its text."""
+def format_chat_report(title: str, body: str) -> str:
+    """Return a run's Zalo or Discord message: the report's title, then its text."""
     return f"{title}\n{body}" if body else title
 
 
@@ -298,9 +305,9 @@ def format_ticket_caption(
     return f"{court_name(court)} · {_day(play_date, language)} · {slot_text(slot)}"
 
 
-def format_zalo_test(language: str = DEFAULT_LANGUAGE) -> str:
-    """Return the message sent to Zalo once a bot is linked, and on request."""
-    return TEXTS.get(language, TEXTS[DEFAULT_LANGUAGE])["zalo_test"]
+def format_chat_test(language: str = DEFAULT_LANGUAGE) -> str:
+    """Return the message sent to Zalo or Discord once linked, and on request."""
+    return TEXTS.get(language, TEXTS[DEFAULT_LANGUAGE])["chat_test"]
 
 
 def format_test_notification(language: str = DEFAULT_LANGUAGE) -> tuple[str, str]:
@@ -355,3 +362,84 @@ def _toast_xml(title: str, body: str) -> str:
         f"<text>{escape(title, entities)}</text><text>{escape(body, entities)}</text>"
         "</binding></visual></toast>"
     )
+
+
+@dataclass(frozen=True)
+class SlotOutcome:
+    """One slot a machine tried: booked with its ticket's code once read, or why it failed."""
+
+    slot: str
+    ok: bool
+    reason: str | None = None
+    code: str | None = None
+
+
+@dataclass(frozen=True)
+class MachineOutcome:
+    """What one machine of a run did, as the history holds it once the run is over."""
+
+    number: int
+    """The machine's number as the app shows it, from 1."""
+    court: str | None
+    customer: str | None
+    """The customer whose account it booked with, if known."""
+    account: str | None
+    """That account's name, if known."""
+    slots: tuple[SlotOutcome, ...]
+    status: str
+    """The run's status: ``ok``, ``partial``, ``failed`` or ``interrupted``."""
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class Summary:
+    """The one message of a whole run: a headline (all a phone shows), the text and a tone."""
+
+    headline: str
+    text: str
+    tone: str
+    """``ok`` when every slot was booked, ``partial`` when some were, else ``failed``."""
+
+
+def format_summary(
+    machines: Sequence[MachineOutcome], target: date, language: str = DEFAULT_LANGUAGE
+) -> Summary:
+    """Return the one message of a run of several machines, sent once all is over and saved.
+
+    The headline holds the play day with its year, to find it again by search, and how many
+    slots were booked of all the machines'. Then a block per machine, led by what a phone's
+    notification shows first: the court and the customer, then the machine and the account;
+    then a line per slot, earliest first, its time and the ticket's code as code (a tap copies
+    it on a phone), or the few words of why it was not booked.
+    """
+    if language not in TEXTS:  # the config is not validated when loaded
+        language = DEFAULT_LANGUAGE
+    texts = TEXTS[language]
+    slots = [slot for machine in machines for slot in machine.slots]
+    booked = sum(slot.ok for slot in slots)
+    tone = "ok" if slots and booked == len(slots) else "partial" if booked else "failed"
+    day = f"{_WEEKDAYS[language][target.weekday()]}, {target.strftime('%d/%m/%Y')}"
+    headline = texts["summary"].format(day=day, booked=booked, total=len(slots))
+    blocks = []
+    for machine in machines:
+        name = texts["machine"].format(number=machine.number)
+        lead = [
+            part for part in (machine.court and court_name(machine.court), machine.customer) if part
+        ]
+        rest = [name, *([machine.account] if machine.account else [])]
+        if not lead:
+            lead, rest = [name], rest[1:]
+        lines = [" · ".join([f"**{' · '.join(lead)}**", *rest])]
+        for slot in sorted(machine.slots, key=lambda slot: slot.slot):
+            time = f"`{slot_text(slot.slot)}`"
+            if slot.ok:
+                ticket = f" · {texts['ticket']} `{slot.code}`" if slot.code else ""
+                lines.append(f"✅ {time}{ticket}")
+            else:
+                lines.append(f"❌ {time} · {failure_reason(slot.reason, language)}")
+        if machine.status == "interrupted":
+            lines.append(f"⏹ {texts['stopped']}")
+        elif not machine.slots:
+            lines.append(f"❌ {failure_reason(machine.error, language)}")
+        blocks.append("\n".join(lines))
+    return Summary(headline, "\n\n".join(blocks), tone)

@@ -7,6 +7,15 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- A real run also posts one message to a channel of the user's own Discord server, through
+  the channel's webhook, once linked: free and with no identity check, unlike a Zalo bot
+  (`/api/discord`, `discord_notification`). Sent once every machine is done and saved, it
+  holds the whole run: a headline with the play day (its year too, to search) and how many
+  slots were booked, a card coloured by the outcome with each machine's court and customer,
+  machine and account, and its slots earliest first (the ticket's code, or why not; times and
+  codes copy with a tap), and the tickets' pictures. "Send to Discord"
+  in the Setup links it from the webhook's URL and sends a test message; "Discord notification"
+  in the Settings switches sending. Zalo or Discord is enough for the Setup's step.
 - The tickets page ticks several tickets (Shift for a range, a whole day, all; Escape clears)
   and then copies their details by customer or their codes, saves their pictures in one zip
   (`GET /api/tickets/photos`), marks them sent, takes the cancelled ones off the list, or

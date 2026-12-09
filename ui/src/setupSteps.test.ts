@@ -29,6 +29,7 @@ function facts(fields: Partial<SetupFacts> = {}, both = false): SetupFacts {
     report: READY,
     machines: machinesOf(chosen, [0, 1]),
     zalo: true,
+    discord: false,
     ...fields,
   };
 }
@@ -40,7 +41,15 @@ describe("stepsDone", () => {
       mumu: true,
       app: true,
       zalo: true,
+      discord: true,
     });
+  });
+
+  it("counts both chat steps done once Zalo or Discord is linked", () => {
+    const discordOnly = stepsDone(facts({ zalo: false, discord: true }));
+    expect([discordOnly.zalo, discordOnly.discord]).toEqual([true, true]);
+    const neither = stepsDone(facts({ zalo: false, discord: undefined }));
+    expect([neither.zalo, neither.discord]).toEqual([false, false]);
   });
 
   it("asks only of the machines the runs book with", () => {

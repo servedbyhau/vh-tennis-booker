@@ -19,7 +19,9 @@ Details live in the docstrings; this page says where things are and what must st
   (`zalo.py`); a failure of either only logs a warning. The report is short on purpose
   (`format_notification`): a mark (✅ all, ⚠️ some, ❌ none, ⏹ stopped), the play day with its
   weekday, the court booked and how many slots, then the slots booked or "nothing booked, see
-  Court Booker"; reasons, accounts and the rest are in the app.
+  Court Booker"; reasons, accounts and the rest are in the app. Discord gets one message for
+  the whole run instead, from the first machine's process once every machine is done and
+  saved (`send_run_summary`, see `discord.py`).
   After a real run with at
   least one round, `close_emulator` shuts MuMu down.
 - Other MuMu instances (`[[instances]]` in the config, each with its own account and its own
@@ -245,7 +247,8 @@ Details live in the docstrings; this page says where things are and what must st
   generic credential `CourtBooker/vinhomes/mumu-N`, kept for this Windows user on this PC,
   whom the daily task runs as); in memory where Windows is missing. `Login`'s repr hides the
   password. The run reads its own instance's (`cli` → `run_booking(login_for=...)`).
-  The link to the user's Zalo bot is kept there too (`ZALO`, `CourtBooker/zalo`).
+  The link to the user's Zalo bot is kept there too (`ZALO`, `CourtBooker/zalo`), and their
+  Discord webhook (`DISCORD`, `CourtBooker/discord`).
 - `zalo.py`: the user's own Zalo Bot (bot.zapps.me, free; the token from the "Zalo Bot Creator"
   mini app). Zalo lets a bot write only to someone who wrote to it, so linking reads who wrote
   to the bot last (`getUpdates`, waiting up to 10 s), writes back, and only then keeps the token
@@ -255,6 +258,25 @@ Details live in the docstrings; this page says where things are and what must st
   booked with a caption (`send_tickets`: court, day and slot; the picture shows the rest); a failure
   skips that message only. `zalo_notification` switches it off; tests never reach the network
   (`tests/conftest.py`).
+- `discord.py`: the run's one message, through a webhook of a channel on the user's own
+  Discord server (free, no identity check). A webhook posts whenever asked, so linking only checks the address
+  (`GET` the webhook, for its name), posts the test message and keeps the address in the vault
+  (`Link`; it holds the webhook's secret, so it is never logged, written to the config or
+  answered). Posts mention nobody, wait for Discord's answer (`?wait=true`), send a User-Agent
+  of their own (Discord turns away urllib's) and, when Discord answers 429, retry once after
+  the wait it gives (up to 10 s). The other machines' processes send nothing there: the first
+  machine's process, which starts and waits for them, reads the whole run back from the
+  history once all are done and its tickets saved (`cli.run_summary`:
+  `history_read.runs_since`, the newest real run of each machine since the run began, its
+  slots, account and tickets) and posts one message (`notify.format_summary`,
+  `send_summary`): a headline, all a phone's notification shows, with the play day and its
+  year to find it by search ("**Lịch sân T6, 12/12/2026** · Thành công **4/5** ca"), then a
+  card coloured by the outcome (green all, yellow some, red none) with a block per machine,
+  led by what a phone shows first ("**S6 · customer** · Máy N · account"), then a line per
+  slot, earliest first: its time and the ticket's code as inline code (a tap copies them), or
+  the few words of why not, as the app says them; and the tickets' pictures attached (10 at
+  most). A message refused with its pictures goes once more without them.
+  `discord_notification` switches it off.
 - `prepare()` makes sure of the account (`check_account`) when a login is saved for the machine:
   it opens the account tab, reads the phone number, and logs out and in with the saved login
   if it is another one, once a run; then the number must be right (`WrongAccountError`, not
@@ -450,6 +472,7 @@ values 422 `invalid_request`.
 | `PUT /api/instances/{mumu_index}` | A machine beside the first on or off: adds its `[[instances]]` table (taking every setting from the top) or removes it; no `enabled` key, which an older runner would refuse |
 | `GET`/`PUT /api/notifications`, `POST .../test` | The Windows notification's switch and language; a sample notification |
 | `GET`/`PUT`/`DELETE /api/zalo`, `POST .../link`, `POST .../test` | Whether runs send to Zalo and the name of the chat (never the token), the switch, forgetting the link; linking a bot's token to whoever wrote to it last (400 `zalo_token`, 409 `zalo_no_message`, 503 `zalo`), a sample message (409 `zalo_unlinked`) |
+| `GET`/`PUT`/`DELETE /api/discord`, `POST .../link`, `POST .../test` | Whether runs post to Discord and the webhook's name (never its address), the switch, forgetting the link; linking a webhook's address after a test post through it (400 `discord_url` for no webhook or one Discord does not know, 503 `discord`), a sample message (409 `discord_unlinked`) |
 | `GET`/`PUT /api/time-sync` | Whether the clock is set to NTP time before each wake and when (`time_sync.py`); `PUT` switches it once Windows' question is answered, 409 `time_sync_declined` when it was not, 503 `time_sync` when setting up failed |
 | `GET`/`PUT /api/keep-on` | Whether the PC is kept on while plugged in (`keep_on.py`), and whether it has Modern Standby; `PUT` switches it, 503 `power` when `powercfg` fails |
 | `GET /api/setup` | What the PC has: MuMu Player, wake timers, and each MuMu instance's screen, cores and RAM, and app; nothing is changed (auto setup is the command line's). 409 `lock_held` around the scheduled run and while a run or a task uses MuMu |
@@ -556,8 +579,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   its subdivision, sport, court and up to two slots, saved on each press;
   or `LiveTicket` while a booking or a dry run goes on: one ticket per run of `running.runs`,
   named "MuMu N" when several instances book side by side) and `SetupPanel` ("Cài đặt",
-  Settings) beside it: `SetupSwitches.tsx` (the daily booking, the Windows and the Zalo
-  notification, switches alone, the Zalo one disabled until a bot is linked; and the machine
+  Settings) beside it: `SetupSwitches.tsx` (the daily booking, the Windows, Zalo and Discord
+  notification, switches alone, the Zalo and Discord ones disabled until linked; and the machine
   shown, named "Máy N", with, beside any but the first (which always books), its switch, `PUT
   /api/instances/{mumu_index}`; switched on while its
   MuMu instance is not on the PC, it leads to `/setup?step=mumu` instead; and, while its
@@ -593,17 +616,19 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   has it (else its first sport) and takes the first court. The UI never calls
   `POST /api/notifications/test` (the route stays for the command line and tools).
 - `pages/SetupPage.tsx` (`/setup`): the steps of a new PC (`setupSteps.ts`: Windows (the PC kept on
-  and its clock), MuMu Player with the machines, the Vinhomes app and Zalo; the
+  and its clock), MuMu Player with the machines, the Vinhomes app, Zalo and Discord (either
+  chat done once one of them is linked); the
   dry run, the daily switch and the accounts are on the booking page only), each done once every machine the runs book with has what it needs, from
   `GET /api/setup` (read on each visit and focus, never retried, as the backend refuses it
-  while MuMu is in use), the keep-on state, the clock sync and the Zalo link. The list on the
+  while MuMu is in use), the keep-on state, the clock sync and the Zalo and Discord links. The list on the
   left ticks the steps done; the step shown (`?step=`, else the first not done, then kept in the
   address so it stays put as its switch is pressed) holds its rows (`setup/StepBody.tsx`):
   `KeepOnRow` and `TimeSyncRow` (the PC step is done once both are on), MuMu Player then
   each machine (shown once MuMu is there, the step done once both are) with `NewMachineRow`,
   `AppInstallRow`, `ZaloBody` (the steps to make a bot and its
   token field, waiting on `POST /api/zalo/link`; once linked, the chat's name, a test message and
-  unlinking after a question).
+  unlinking after a question), `DiscordBody` (the same for a webhook's URL, `POST
+  /api/discord/link`).
   An install or a new machine that ends reads the checks again.
 
 ## Driver (`android/`)

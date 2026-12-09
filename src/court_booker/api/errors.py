@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from court_booker.credentials import CredentialError
 from court_booker.customers import AccountAttachedError, PhoneTakenError, UnknownRecordError
+from court_booker.discord import DiscordError, DiscordUrlError
 from court_booker.errors import (
     AppNotReadyError,
     CourtBookerError,
@@ -46,6 +47,10 @@ class TicketCancelledError(CourtBookerError):
 
 class ManyMachinesError(CourtBookerError):
     """Tickets asked to be cancelled in one go that only different machines can cancel."""
+
+
+class DiscordUnlinkedError(CourtBookerError):
+    """No Discord webhook is linked, so there is nothing to send with."""
 
 
 class ZaloUnlinkedError(CourtBookerError):
@@ -86,6 +91,8 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (NoMessageError, 409, "zalo_no_message"),
     (ZaloUnlinkedError, 409, "zalo_unlinked"),
     (ZaloTokenError, 400, "zalo_token"),
+    (DiscordUnlinkedError, 409, "discord_unlinked"),
+    (DiscordUrlError, 400, "discord_url"),
     (RequestError, 400, "bad_request"),
     (DeviceError, 503, "device"),
     (AppNotReadyError, 503, "app_not_ready"),
@@ -95,6 +102,7 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (TimeSyncError, 503, "time_sync"),
     (CredentialError, 503, "credentials"),
     (ZaloError, 503, "zalo"),
+    (DiscordError, 503, "discord"),
 )
 """First match wins: HTTP status and code per error class."""
 

@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NoReturn
 
-from court_booker import __version__, credentials, device_setup, schedule
+from court_booker import __version__, credentials, device_setup, discord, history_read, schedule
 from court_booker.adb import AUTO
 from court_booker.clock import NtpClock, ntp_offset, resolve_start, wait_until
 from court_booker.config import DAYS_AHEAD, Config, books_on, instance_config, load_config
@@ -36,10 +36,14 @@ from court_booker.history import History, Holder, close_history, open_history
 from court_booker.lock import TAKE_OVER_AHEAD, RunLock, check_quiet_time
 from court_booker.logging_setup import LOGGER_NAME, add_file_handler, configure_logging
 from court_booker.notify import (
+    MachineOutcome,
+    SlotOutcome,
+    Summary,
+    format_chat_report,
     format_notification,
     format_quota_warning,
+    format_summary,
     format_ticket_caption,
-    format_zalo_report,
     send_windows,
 )
 from court_booker.paths import data_folder
@@ -343,13 +347,27 @@ def zalo_link(config: Config) -> Link | None:
         return None
 
 
+def discord_link(config: Config) -> discord.Link | None:
+    """Return the user's Discord link when sending there is on; a failure only logs."""
+    if not config.discord_notification:
+        return None
+    try:
+        return discord.read_link(credentials.default_store())
+    except Exception:  # reporting never costs anything
+        logger.warning("Discord link not read", exc_info=True)
+        return None
+
+
 def send_ticket_pictures(
     config: Config,
     tickets: Sequence[Ticket],
     photos: Mapping[str, str],
     folder: Path,
 ) -> None:
-    """Send the picture of each ticket just booked to the user's Zalo, if linked."""
+    """Send the picture of each ticket just booked to the user's Zalo, if linked.
+
+    Discord gets them in the run's one message instead (:func:`send_run_summary`).
+    """
     if not photos:
         return
     link = zalo_link(config)
@@ -368,6 +386,65 @@ def send_ticket_pictures(
         )
         pictures.append((folder / name, caption))
     send_tickets(link, pictures)
+
+
+def send_run_summary(config: Config, order: Sequence[int], since: datetime) -> None:
+    """Send a run's one message to Discord once all its machines are done and saved.
+
+    Nothing when Discord is not linked or no machine ran; a failure only logs.
+    """
+    link = discord_link(config)
+    if link is None:
+        return
+    try:
+        built = run_summary(order, since, config.notification_language)
+    except Exception:  # reporting never costs anything
+        logger.warning("The run's Discord message not written", exc_info=True)
+        return
+    if built is not None:
+        summary, pictures = built
+        discord.send_summary(link, summary.headline, summary.text, summary.tone, pictures)
+
+
+def run_summary(
+    order: Sequence[int], since: datetime, language: str
+) -> tuple[Summary, list[Path]] | None:
+    """Return a run's one message and its tickets' pictures, read back from the history.
+
+    The newest real run of each machine of ``order`` started at ``since`` or later, with its
+    slots, account and the tickets booked; ``None`` when no machine ran.
+    """
+    folder = data_folder()
+    db = history_read.open_read_only(folder.database)
+    try:
+        runs = history_read.runs_since(db, since.isoformat(timespec="milliseconds"), order)
+    finally:
+        db.close()
+    days = [run["play_date"] for run in runs if run["play_date"]]
+    if not days:
+        return None
+    machines = []
+    pictures = []
+    for run in runs:
+        slots = []
+        for slot in run["slots"]:
+            ticket = run["tickets"].get(slot["slot"]) if slot["ok"] else None
+            code = None if ticket is None else ticket["code"]
+            slots.append(SlotOutcome(slot["slot"], slot["ok"], slot["reason"], code))
+            if ticket is not None and ticket["photo"]:
+                pictures.append(folder.tickets / ticket["photo"])
+        machines.append(
+            MachineOutcome(
+                number=list(order).index(run["device"]) + 1,
+                court=run["court"],
+                customer=run["customer"] or None,
+                account=run["account"] or None,
+                slots=tuple(slots),
+                status=run["status"],
+                error=run["error"],
+            )
+        )
+    return format_summary(machines, date.fromisoformat(days[0]), language), pictures
 
 
 def warn_short_quota(
@@ -441,7 +518,8 @@ def notify_outcome(
     """Show the outcome as a Windows notification and send it to Zalo, each if it is on.
 
     Both get the same short report. Only a real run goes to Zalo; a dry run is watched at the
-    PC. A failure only logs.
+    PC. Discord gets the whole run's one message at its end instead (:func:`send_run_summary`).
+    A failure only logs.
     """
     link = None if dry_run else zalo_link(config)
     if not config.windows_notification and link is None:
@@ -465,7 +543,7 @@ def notify_outcome(
         except Exception:  # reporting never costs a booking
             logger.warning("Windows notification not shown", exc_info=True)
     if link is not None:
-        send_report(link, format_zalo_report(title, body))
+        send_report(link, format_chat_report(title, body))
 
 
 def setup_main(argv: list[str]) -> int:
@@ -585,6 +663,10 @@ def main(argv: list[str] | None = None) -> int:
     bookers: list[Booker] = []
     clock: NtpClock | None = None
     off_day = False
+    full: Config | None = None
+    order: list[int] = []
+    # Before any run of this one is recorded: the runs of its machines start at this or later.
+    since = datetime.now()
     try:
         config = apply_overrides(load_config(args.config), args)
         full = config
@@ -764,6 +846,11 @@ def main(argv: list[str] | None = None) -> int:
         wait_for_instances(instances)
         if args.instance is None and not args.dry_run:
             forget_expired(data_folder(), datetime.now().date())
+    if args.instance is None and not args.dry_run and full is not None:
+        if frozen:  # the other machines may still book: their outcome belongs in the message
+            wait_for_instances(instances)
+        # Once every machine is done and saved: the run's one message, all its machines in it.
+        send_run_summary(full, [index for index in order if isinstance(index, int)], since)
     if lock is not None:
         lock.release()
     if history is not None:

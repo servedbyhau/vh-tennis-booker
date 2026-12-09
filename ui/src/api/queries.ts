@@ -17,6 +17,7 @@ import {
   getRun,
   getNotifications,
   getZalo,
+  getDiscord,
   getSettings,
   getSetup,
   listEvents,
@@ -40,6 +41,7 @@ export const queryKeys = {
   mumuInstances: ["mumuInstances"] as const,
   notifications: ["notifications"] as const,
   zalo: ["zalo"] as const,
+  discord: ["discord"] as const,
   keepOn: ["keepOn"] as const,
   timeSync: ["timeSync"] as const,
   setup: ["setup"] as const,
@@ -232,6 +234,11 @@ export function useNotifications() {
 /** Read whether runs send to Zalo, and to whom. */
 export function useZalo() {
   return useQuery({ queryKey: queryKeys.zalo, queryFn: getZalo });
+}
+
+/** Read whether runs send to Discord, and through which webhook. */
+export function useDiscord() {
+  return useQuery({ queryKey: queryKeys.discord, queryFn: getDiscord });
 }
 
 /** Read the subdivision each MuMu instance's account told last. */

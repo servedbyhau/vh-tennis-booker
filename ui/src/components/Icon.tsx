@@ -64,7 +64,7 @@ const DRAWINGS = {
   alarm: AlarmClock,
   /** The Windows notification. */
   bell: Bell,
-  /** A message sent to Zalo. */
+  /** A message sent to Zalo or Discord. */
   send: Send,
   /** The Vinhomes app installed from a file. */
   install: HardDriveDownload,

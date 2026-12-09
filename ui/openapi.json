@@ -2171,6 +2171,218 @@
         }
       }
     },
+    "/api/discord": {
+      "get": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Read Discord",
+        "description": "Read whether runs send to Discord, and through which webhook.",
+        "operationId": "read_discord_api_discord_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Switch Discord",
+        "description": "Switch sending to Discord on or off; it applies from the next run.",
+        "operationId": "switch_discord_api_discord_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Unlink Discord",
+        "description": "Forget the webhook; nothing is sent to Discord until linked again.",
+        "operationId": "unlink_discord_api_discord_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discord/link": {
+      "post": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Link Discord",
+        "description": "Link the webhook at ``url`` and switch sending on.\n\nPosts a message in the saved language first; only a webhook that posted it is saved. An\naddress that is no webhook, or one Discord does not know, answers 400 ``discord_url``; any\nother failure 503 ``discord``.",
+        "operationId": "link_discord_api_discord_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discord/test": {
+      "post": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Test Discord",
+        "description": "Post a sample message through the linked webhook, whether sending is on or not.\n\nWithout a link 409 ``discord_unlinked``; a message Discord did not take 503 ``discord``,\nand 400 ``discord_url`` when the webhook was deleted since.",
+        "operationId": "test_discord_api_discord_test_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/setup": {
       "get": {
         "tags": [
@@ -3282,6 +3494,68 @@
         ],
         "title": "CustomerRecord",
         "description": "A customer with the accounts they gave."
+      },
+      "DiscordLinkRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 8,
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "DiscordLinkRequest",
+        "description": "The address of the user's webhook, as Discord copied it."
+      },
+      "DiscordState": {
+        "properties": {
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linked",
+          "enabled"
+        ],
+        "title": "DiscordState",
+        "description": "Whether a run's outcome and tickets go to Discord, and through which webhook."
+      },
+      "DiscordSwitch": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "DiscordSwitch",
+        "description": "Sending to Discord on or off."
       },
       "DryRunStarted": {
         "properties": {

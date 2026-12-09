@@ -11,6 +11,7 @@ import { NewMachineRow } from "../home/NewMachine";
 import { SetupRow } from "../home/SetupRow";
 import { KeepOnRow, TimeSyncRow } from "../home/SetupSwitches";
 import styles from "./StepBody.module.css";
+import { DiscordBody } from "./DiscordBody";
 import { ZaloBody } from "./ZaloBody";
 
 interface BodyProps {
@@ -165,6 +166,7 @@ const BODIES: Record<StepId, (props: BodyProps) => React.JSX.Element | null> = {
   mumu: MumuBody,
   app: AppBody,
   zalo: ZaloBody,
+  discord: DiscordBody,
 };
 
 /** What a step shows and lets be done. */

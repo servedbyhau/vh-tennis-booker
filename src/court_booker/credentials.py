@@ -8,7 +8,7 @@ Credential Manager as a generic credential, encrypted for the signed-in Windows 
 also runs the daily task. It is never written to ``config.toml``, a log, the history or an
 answer of the backend; the backend only tells whether one is saved, with the phone number
 masked. The link to the user's Zalo bot (:mod:`court_booker.zalo`) is kept there too, under
-:data:`ZALO`.
+:data:`ZALO`, and their Discord webhook (:mod:`court_booker.discord`) under :data:`DISCORD`.
 """
 
 from __future__ import annotations
@@ -35,6 +35,8 @@ Key = Union[int, str]
 """Whose login: a MuMu instance, by its index, or a customer's account, by its id."""
 ZALO = "zalo"
 """The key of the Zalo link: the chat as the user name, the bot's token in the secret."""
+DISCORD = "discord"
+"""The key of the Discord link: the webhook's name as the user name, its address the secret."""
 MAX_PASSWORD = 128
 """Longest password kept; the vault holds up to 2560 bytes."""
 
@@ -71,8 +73,8 @@ def target(key: Key) -> str:
     """
     home = os.environ.get(HOME_ENV)
     app = APP if not home else f"{APP}-{zlib.crc32(home.encode('utf-8')):08x}"
-    if key == ZALO:
-        return f"{app}/{ZALO}"
+    if key in (ZALO, DISCORD):
+        return f"{app}/{key}"
     owner = f"mumu-{key}" if isinstance(key, int) else f"account-{key}"
     return TARGET.format(app=app, owner=owner)
 
@@ -162,7 +164,7 @@ class WindowsVault:
         credential = _CREDENTIAL(
             Type=_CRED_TYPE_GENERIC,
             TargetName=target(key),
-            Comment="Court Booker: a login of the Vinhomes app, or the Zalo bot",
+            Comment="Court Booker: a login of the Vinhomes app, its Zalo bot or Discord webhook",
             CredentialBlobSize=len(secret),
             CredentialBlob=ctypes.cast(blob, ctypes.POINTER(ctypes.c_ubyte)),
             Persist=_CRED_PERSIST_LOCAL_MACHINE,
