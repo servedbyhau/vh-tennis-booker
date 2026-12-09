@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Callable
 from xml.sax.saxutils import escape
@@ -61,6 +62,9 @@ TEXTS = {
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
         "chat_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
+        "summary": "đặt được {booked}/{total}",
+        "machine": "Máy {number}",
+        "ticket": "Vé",
     },
     "en": {
         "not_booked": "Nothing booked, see Court Booker",
@@ -72,6 +76,9 @@ TEXTS = {
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
         "chat_test": "Court Booker is linked. Each booking and its tickets will come here.",
+        "summary": "booked {booked}/{total}",
+        "machine": "Machine {number}",
+        "ticket": "Ticket",
     },
 }
 """Words of the notification, per language of the app's interface."""
@@ -355,3 +362,76 @@ def _toast_xml(title: str, body: str) -> str:
         f"<text>{escape(title, entities)}</text><text>{escape(body, entities)}</text>"
         "</binding></visual></toast>"
     )
+
+
+@dataclass(frozen=True)
+class SlotOutcome:
+    """One slot a machine tried: booked with its ticket's code once read, or why it failed."""
+
+    slot: str
+    ok: bool
+    reason: str | None = None
+    code: str | None = None
+
+
+@dataclass(frozen=True)
+class MachineOutcome:
+    """What one machine of a run did, as the history holds it once the run is over."""
+
+    number: int
+    """The machine's number as the app shows it, from 1."""
+    court: str | None
+    holder: str | None
+    """Whose account it booked with, ``customer · account``, if known."""
+    slots: tuple[SlotOutcome, ...]
+    status: str
+    """The run's status: ``ok``, ``partial``, ``failed`` or ``interrupted``."""
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class Summary:
+    """The one message of a whole run: a headline (all a phone shows), the text and a tone."""
+
+    headline: str
+    text: str
+    tone: str
+    """``ok`` when every slot was booked, ``partial`` when some were, else ``failed``."""
+
+
+def format_summary(
+    machines: Sequence[MachineOutcome], target: date, language: str = DEFAULT_LANGUAGE
+) -> Summary:
+    """Return the one message of a run of several machines, sent once all is over and saved.
+
+    The headline holds the outcome's mark, the play day and how many slots were booked of all
+    the machines'. Then a block per machine: its number, court and account, then a line per
+    slot, the ticket's code when booked (as code, to copy), else the few words of why not.
+    """
+    if language not in TEXTS:  # the config is not validated when loaded
+        language = DEFAULT_LANGUAGE
+    texts = TEXTS[language]
+    slots = [slot for machine in machines for slot in machine.slots]
+    booked = sum(slot.ok for slot in slots)
+    tone = "ok" if slots and booked == len(slots) else "partial" if booked else "failed"
+    mark = {"ok": "✅", "partial": "⚠️", "failed": "❌"}[tone]
+    count = texts["summary"].format(booked=booked, total=len(slots))
+    headline = f"{mark} {_day(target, language)} · {count}"
+    blocks = []
+    for machine in machines:
+        head = [texts["machine"].format(number=machine.number)]
+        if machine.court:
+            head.append(court_name(machine.court))
+        lines = [f"**{' · '.join(head)}**" + (f" · {machine.holder}" if machine.holder else "")]
+        for slot in machine.slots:
+            if slot.ok:
+                ticket = f" · {texts['ticket']} `{slot.code}`" if slot.code else ""
+                lines.append(f"✅ {slot_text(slot.slot)}{ticket}")
+            else:
+                lines.append(f"❌ {slot_text(slot.slot)} · {failure_reason(slot.reason, language)}")
+        if machine.status == "interrupted":
+            lines.append(f"⏹ {texts['stopped']}")
+        elif not machine.slots:
+            lines.append(f"❌ {failure_reason(machine.error, language)}")
+        blocks.append("\n".join(lines))
+    return Summary(headline, "\n\n".join(blocks), tone)

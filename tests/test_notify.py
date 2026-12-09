@@ -12,12 +12,15 @@ import pytest
 
 from court_booker.notify import (
     REASONS,
+    MachineOutcome,
+    SlotOutcome,
     court_name,
     failure_reason,
     format_chat_report,
     format_chat_test,
     format_notification,
     format_quota_warning,
+    format_summary,
     format_ticket_caption,
     send_windows,
 )
@@ -340,3 +343,59 @@ def test_a_ticket_s_caption_is_its_court_day_and_slot(language, caption):
 def test_the_chat_test_message_is_in_the_saved_language():
     assert format_chat_test("vi").startswith("Court Booker đã kết nối.")
     assert format_chat_test("en").startswith("Court Booker is linked.")
+
+
+MORNING = [
+    MachineOutcome(
+        1,
+        "S6 - Sân tennis",
+        "Nhóm A · BONBON",
+        (
+            SlotOutcome("18:00 - 19:00", True, code="2585458"),
+            SlotOutcome("19:00 - 20:00", True, code="2585564"),
+        ),
+        "ok",
+    ),
+    MachineOutcome(
+        2,
+        "S10 - Sân tennis",
+        None,
+        (
+            SlotOutcome("19:00 - 20:00", True),
+            SlotOutcome("18:00 - 19:00", False, "Court S10 - Sân tennis is fully booked"),
+        ),
+        "partial",
+    ),
+]
+
+
+def test_the_summary_puts_every_machine_in_one_message():
+    summary = format_summary(MORNING, date(2026, 12, 11))
+
+    assert summary.headline == "⚠️ T6 11/12 · đặt được 3/4"
+    assert summary.tone == "partial"
+    assert summary.text == (
+        "**Máy 1 · S6** · Nhóm A · BONBON\n"
+        "✅ 18:00–19:00 · Vé `2585458`\n"
+        "✅ 19:00–20:00 · Vé `2585564`\n"
+        "\n"
+        "**Máy 2 · S10**\n"
+        "✅ 19:00–20:00\n"
+        "❌ 18:00–19:00 · Sân S10 đã kín"
+    )
+
+
+def test_the_summary_tone_follows_the_slots_booked():
+    assert format_summary(MORNING[:1], date(2026, 12, 11)).tone == "ok"
+    failed = MachineOutcome(3, None, None, (), "failed", "The app is logged out on MuMu 2")
+    summary = format_summary([failed], date(2026, 12, 11), "en")
+    assert (summary.tone, summary.headline) == ("failed", "❌ Fri 11 Dec · booked 0/0")
+    assert summary.text == (
+        "**Machine 3**\n❌ The Vinhomes app is logged out and no login is saved"
+    )
+
+
+def test_a_machine_stopped_says_so():
+    stopped = MachineOutcome(1, "S6 - Sân tennis", None, (), "interrupted")
+
+    assert format_summary([stopped], date(2026, 12, 11)).text == "**Máy 1 · S6**\n⏹ đã dừng"

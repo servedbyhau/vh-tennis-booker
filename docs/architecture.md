@@ -16,10 +16,12 @@ Details live in the docstrings; this page says where things are and what must st
   `DeviceError` 3, `AppNotReadyError` 4, `LockHeldError` 5, Ctrl+C 130; a failed round 1). On
   every path it logs the summary, records the run, sends the
   Windows notification (`notify.py`) and, for a real run, the same words to the user's Zalo
-  (`zalo.py`) and Discord (`discord.py`); a failure of any only logs a warning. The report is short on purpose
+  (`zalo.py`); a failure of either only logs a warning. The report is short on purpose
   (`format_notification`): a mark (✅ all, ⚠️ some, ❌ none, ⏹ stopped), the play day with its
   weekday, the court booked and how many slots, then the slots booked or "nothing booked, see
-  Court Booker"; reasons, accounts and the rest are in the app.
+  Court Booker"; reasons, accounts and the rest are in the app. Discord gets one message for
+  the whole run instead, from the first machine's process once every machine is done and
+  saved (`send_run_summary`, see `discord.py`).
   After a real run with at
   least one round, `close_emulator` shuts MuMu down.
 - Other MuMu instances (`[[instances]]` in the config, each with its own account and its own
@@ -256,14 +258,23 @@ Details live in the docstrings; this page says where things are and what must st
   booked with a caption (`send_tickets`: court, day and slot; the picture shows the rest); a failure
   skips that message only. `zalo_notification` switches it off; tests never reach the network
   (`tests/conftest.py`).
-- `discord.py`: the same through a webhook of a channel on the user's own Discord server (free,
-  no identity check). A webhook posts whenever asked, so linking only checks the address
+- `discord.py`: the run's one message, through a webhook of a channel on the user's own
+  Discord server (free, no identity check). A webhook posts whenever asked, so linking only checks the address
   (`GET` the webhook, for its name), posts the test message and keeps the address in the vault
   (`Link`; it holds the webhook's secret, so it is never logged, written to the config or
   answered). Posts mention nobody, wait for Discord's answer (`?wait=true`), send a User-Agent
   of their own (Discord turns away urllib's) and, when Discord answers 429, retry once after
-  the wait it gives (up to 10 s; the machines post side by side at 06:00). The report and the
-  pictures are those sent to Zalo; `discord_notification` switches it off.
+  the wait it gives (up to 10 s). The other machines' processes send nothing there: the first
+  machine's process, which starts and waits for them, reads the whole run back from the
+  history once all are done and its tickets saved (`cli.run_summary`:
+  `history_read.runs_since`, the newest real run of each machine since the run began, its
+  slots, account and tickets) and posts one message (`notify.format_summary`,
+  `send_summary`): a headline, all a phone's notification shows ("⚠️ T6 11/12 · đặt được
+  4/5"), then a card coloured by the outcome (green all, yellow some, red none) with a block
+  per machine ("Máy N · court · customer · account", then a line per slot: the ticket's code,
+  or the few words of why not, as the app says them), and the tickets' pictures attached (10
+  at most). A message refused with its pictures goes once more without them.
+  `discord_notification` switches it off.
 - `prepare()` makes sure of the account (`check_account`) when a login is saved for the machine:
   it opens the account tab, reads the phone number, and logs out and in with the saved login
   if it is another one, once a run; then the number must be right (`WrongAccountError`, not

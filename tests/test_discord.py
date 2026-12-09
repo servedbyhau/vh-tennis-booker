@@ -14,8 +14,7 @@ from court_booker.discord import (
     forget_link,
     read_link,
     save_link,
-    send_report,
-    send_tickets,
+    send_summary,
     webhook_url,
 )
 
@@ -103,18 +102,41 @@ def test_a_message_is_posted_as_json_mentioning_nobody_and_cut():
     assert sent["allowed_mentions"] == {"parse": []}
 
 
-def test_a_picture_is_posted_as_a_file(tmp_path):
-    picture = tmp_path / "1234567.png"
-    picture.write_bytes(b"\x89PNG picture")
+def payload_of(body):
+    """Return the JSON part of a multipart post."""
+    part = body.split(b'name="payload_json"\r\nContent-Type: application/json\r\n\r\n', 1)[1]
+    return json.loads(part.split(b"\r\n--", 1)[0])
+
+
+def test_a_card_carries_the_headline_its_colour_and_the_pictures(tmp_path):
+    pictures = []
+    for code in ("1234567", "7654321"):
+        picture = tmp_path / f"{code}.png"
+        picture.write_bytes(b"\x89PNG " + code.encode())
+        pictures.append(picture)
     api = FakeDiscord(ok())
 
-    Webhook(URL, api).send_photo(picture, "S6 · 30/11")
+    Webhook(URL, api).send_card("✅ T6 11/12 · đặt được 2/2", "**Máy 1 · S6**", "ok", pictures)
 
-    _, _, body, content_type = api.asked[0]
+    method, url, body, content_type = api.asked[0]
+    assert (method, url) == ("POST", f"{URL}?wait=true")
     assert content_type.startswith("multipart/form-data; boundary=")
-    assert '"content": "S6 · 30/11"'.encode() in body
+    payload = payload_of(body)
+    assert payload["content"] == "✅ T6 11/12 · đặt được 2/2"
+    assert payload["embeds"] == [{"description": "**Máy 1 · S6**", "color": 0x2ECC71}]
+    assert payload["allowed_mentions"] == {"parse": []}
     assert b'name="files[0]"; filename="1234567.png"\r\nContent-Type: image/png\r\n\r\n' in body
-    assert b"\x89PNG picture" in body
+    assert b'name="files[1]"; filename="7654321.png"' in body
+    assert b"\x89PNG 7654321" in body
+
+
+@pytest.mark.parametrize(("tone", "colour"), [("partial", 0xF1C40F), ("failed", 0xE74C3C)])
+def test_the_card_s_colour_tells_the_outcome(tone, colour):
+    api = FakeDiscord(ok())
+
+    Webhook(URL, api).send_card("x", "y", tone)
+
+    assert payload_of(api.asked[0][2])["embeds"][0]["color"] == colour
 
 
 def test_a_post_too_fast_waits_as_told_and_goes_once_more():
@@ -178,28 +200,39 @@ def test_the_link_has_a_vault_name_of_its_own(monkeypatch):
     assert credentials.target(credentials.DISCORD) == "CourtBooker/discord"
 
 
-def test_a_report_that_fails_only_logs(caplog):
+def test_a_summary_that_fails_only_logs(caplog):
     api = FakeDiscord((500, None))
 
     with caplog.at_level(logging.WARNING):
-        assert send_report(LINK, "Đặt sân 30/11: 2/2 thành công", api) is False
+        assert send_summary(LINK, "✅ T6 11/12 · đặt được 2/2", "x", "ok", (), api) is False
     assert "Discord message not sent" in caplog.text
     assert "secret" not in caplog.text
 
 
-def test_a_report_is_sent():
+def test_a_summary_leaves_out_pictures_gone_from_the_folder(tmp_path):
+    kept, gone = tmp_path / "1.png", tmp_path / "2.png"
+    kept.write_bytes(b"png")
     api = FakeDiscord(ok())
 
-    assert send_report(LINK, "Đặt sân", api) is True
-    assert api.json()["content"] == "Đặt sân"
+    assert send_summary(LINK, "h", "t", "ok", [kept, gone], api) is True
+    body = api.asked[0][2]
+    assert b'filename="1.png"' in body
+    assert b"2.png" not in body
 
 
-def test_a_picture_that_fails_costs_no_other(tmp_path):
-    pictures = [(tmp_path / f"{code}.png", f"Mã vé {code}") for code in ("1", "2", "3")]
-    for picture, _ in pictures:
-        picture.write_bytes(b"png")
-    pictures[1][0].unlink()  # gone from the folder
-    api = FakeDiscord(ok(), (500, None))
+def test_a_summary_refused_with_its_pictures_goes_without_them(tmp_path):
+    picture = tmp_path / "1.png"
+    picture.write_bytes(b"png")
+    api = FakeDiscord((413, {"message": "Request entity too large"}), ok())
 
-    assert send_tickets(LINK, pictures, api) == 1
-    assert len(api.asked) == 2
+    assert send_summary(LINK, "h", "t", "ok", [picture], api) is True
+    assert [b"1.png" in body for _, _, body, _ in api.asked] == [True, False]
+
+
+def test_an_unknown_webhook_is_not_tried_again(tmp_path):
+    picture = tmp_path / "1.png"
+    picture.write_bytes(b"png")
+    api = FakeDiscord((404, {"message": "Unknown Webhook"}))
+
+    assert send_summary(LINK, "h", "t", "ok", [picture], api) is False
+    assert len(api.asked) == 1

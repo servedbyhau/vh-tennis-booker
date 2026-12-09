@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -114,6 +115,35 @@ def list_runs(
     )
     runs = [_run(row) for row in rows]
     _add_slots(db, runs)
+    return runs
+
+
+def runs_since(db: sqlite3.Connection, since: str, devices: Sequence[int]) -> list[dict[str, Any]]:
+    """Return the newest real run of each machine in ``devices`` started at ``since`` or later.
+
+    They come in the order of ``devices``, each with its slots, as :func:`list_runs` gives them,
+    and with ``tickets``: the codes and pictures of the tickets booked for its play date and
+    slots on that machine, by slot.
+    """
+    if not devices:
+        return []
+    marks = ", ".join("?" * len(devices))
+    rows = db.execute(
+        f"SELECT {_RUN_COLUMNS} FROM runs WHERE runs.started_at >= ? AND NOT runs.dry_run"
+        f" AND runs.device IN ({marks}) ORDER BY runs.id",
+        [since, *devices],
+    )
+    newest = {run["device"]: run for run in map(_run, rows)}
+    runs = [newest[device] for device in devices if device in newest]
+    _add_slots(db, runs)
+    for run in runs:
+        run["tickets"] = {}
+        for row in db.execute(
+            "SELECT code, slot, photo FROM tickets WHERE device = ? AND play_date = ?"
+            " AND status != 'cancelled' ORDER BY seen_at",
+            (run["device"], run["play_date"]),
+        ):
+            run["tickets"][row["slot"]] = {"code": row["code"], "photo": row["photo"]}
     return runs
 
 

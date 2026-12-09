@@ -22,7 +22,7 @@ from court_booker.customers import CustomerBook
 from court_booker.device_setup import Check, Status
 from court_booker.engine import engine_command
 from court_booker.errors import AppNotReadyError, DeviceNotRespondingError, EmulatorError
-from court_booker.events import EventKind
+from court_booker.events import EventKind, Reporter
 from court_booker.history import History as HistoryStore
 from court_booker.history import HistoryHandler, connect
 from court_booker.lock import Holder
@@ -1232,24 +1232,56 @@ def test_the_tickets_booked_go_to_zalo_with_their_pictures(
 
 @pytest.fixture
 def discord_sent(monkeypatch, saved_logins):
-    """A linked Discord webhook; what a run would post there: the report, then pictures."""
+    """A linked Discord webhook; each message a run would post: headline, text, tone, pictures."""
     from court_booker import discord
 
     discord.save_link(
         saved_logins, discord.Link("https://discord.com/api/webhooks/1/token", "Court Booker")
     )
     sent = []
-    monkeypatch.setattr(discord, "send_report", lambda link, text: sent.append(("report", text)))
-    monkeypatch.setattr(
-        discord, "send_tickets", lambda link, pictures: sent.append(("tickets", pictures))
-    )
+
+    def send_summary(link, headline, text, tone, pictures=()):
+        sent.append((headline, text, tone, list(pictures)))
+        return True
+
+    monkeypatch.setattr(discord, "send_summary", send_summary)
     return sent
 
 
-def test_a_real_run_sends_its_outcome_to_discord(monkeypatch, tmp_path, discord_sent):
-    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+def reported(run):
+    """Wrap fake rounds so that the history records them, as the real rounds do."""
 
-    assert discord_sent == [("report", "✅ T7 10/10 · S10 · 1/1\n18:00–19:00")]
+    def run_booking(device, config, *, results, report, **kwargs):
+        report(EventKind.BOOKING_STARTED, date="2026-10-10", court=config.court)
+        run(device, config, results=results, report=report, **kwargs)
+        for result in results:
+            kind = EventKind.SLOT_BOOKED if result.ok else EventKind.SLOT_FAILED
+            reason = None if result.ok else f"Slot {result.slot} is fully booked"
+            report(kind, slot=result.slot, reason=reason, seconds=1.0, commands=1)
+        return results
+
+    return run_booking
+
+
+def test_a_real_run_sends_one_message_to_discord_once_saved(
+    monkeypatch, tmp_path, reader, data_home, discord_sent
+):
+    inner = reported(fake_run(BOOKED))
+
+    def run_booking(device, config, *, on_booker=None, **kwargs):
+        on_booker(argparse.Namespace(config=config, device=device))
+        return inner(device, config, **kwargs)
+
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", run_booking)
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+    cli.main(["--config", str(tmp_path / "missing.toml")])
+
+    ((headline, text, tone, pictures),) = discord_sent
+    assert headline == "⚠️ T7 10/10 · đặt được 1/2"
+    assert tone == "partial"
+    assert text == "**Máy 1 · S10**\n✅ 18:00–19:00 · Vé `1234567`\n❌ 19:00–20:00 · Hết chỗ"
+    assert pictures == [data_home / "tickets" / "1234567.png"]
 
 
 def test_a_dry_run_sends_nothing_to_discord(monkeypatch, tmp_path, discord_sent):
@@ -1263,20 +1295,59 @@ def test_discord_and_zalo_each_follow_their_own_switch(
 ):
     path = tmp_path / "missing.toml"
     path.write_text("windows_notification = false\nzalo_notification = false\n", encoding="utf-8")
-    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", reported(fake_run([("18:00 - 19:00", True)])))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+    cli.main(["--config", str(path)])
     assert (len(zalo_sent), len(discord_sent)) == (0, 1)
 
     path.write_text("discord_notification = false\n", encoding="utf-8")
-    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", reported(fake_run([("18:00 - 19:00", True)])))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+    cli.main(["--config", str(path)])
     assert (len(zalo_sent), len(discord_sent)) == (1, 1)
 
 
-def test_the_tickets_booked_go_to_discord_with_their_pictures(
-    monkeypatch, tmp_path, reader, data_home, discord_sent
+def test_the_other_machines_leave_discord_to_the_first(
+    monkeypatch, tmp_path, data_home, spawned, discord_sent
 ):
-    run_with_booker(monkeypatch, tmp_path, BOOKED)
+    path = days_config(tmp_path)
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
 
-    assert [kind for kind, _ in discord_sent] == ["report", "tickets"]
-    ((picture, caption),) = discord_sent[1][1]
-    assert picture == data_home / "tickets" / "1234567.png"
-    assert caption == "S6 · T7 10/10 · 18:00–19:00"
+    cli.main(["--config", str(path), "--instance", "1"])
+
+    assert discord_sent == []
+
+
+def test_the_first_machine_sends_every_machine_s_outcome_after_waiting(
+    monkeypatch, tmp_path, data_home, spawned, discord_sent
+):
+    path = days_config(tmp_path)
+    monkeypatch.setattr(cli, "MuMu", lambda *args, **kwargs: None)
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", reported(fake_run([("18:00 - 19:00", True)])))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    def wait(self):
+        # The other machine's run, done and saved before its process ends.
+        history = HistoryStore(connect(data_home / "booker.db"))
+        report = Reporter(history)
+        report(EventKind.RUN_STARTED, trigger="manual", dry_run=False, version="t", device=1)
+        report(EventKind.BOOKING_STARTED, date="2026-10-10")
+        full = "Slot 20:00 - 21:00 is fully booked"
+        report(EventKind.SLOT_FAILED, slot="20:00 - 21:00", reason=full, seconds=1.0, commands=1)
+        report(EventKind.RUN_FINISHED, status="failed", booked=0, total=1, error=None)
+        history.close()
+        return 0
+
+    monkeypatch.setattr(FakeProcess, "wait", wait)
+
+    cli.main(["--config", str(path)])
+
+    ((headline, text, _, _),) = discord_sent
+    assert headline == "⚠️ T7 10/10 · đặt được 1/2"
+    assert "**Máy 1 · S10**\n✅ 18:00–19:00" in text
+    assert text.endswith("**Máy 2**\n❌ 20:00–21:00 · Hết chỗ")
