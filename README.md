@@ -238,9 +238,10 @@ opens on the first step not done:
 5. **Gửi về Discord / Send to Discord**: once every machine is done and its tickets saved
    (about 06:03), one message for the whole run, posted to a channel of your own Discord
    server, instead of (or as well as) Zalo; one of the two is enough. Its first line, all your
-   phone shows, gives the day and how many slots were booked (e.g. "⚠️ T6 11/12 · đặt được
-   4/5"); below, coloured green, yellow or red, a block per machine (its court and account,
-   then each slot with its ticket's code, or why it failed), and the tickets' pictures. Free, no
+   phone shows, gives the day and how many slots were booked (e.g. "Lịch sân T6, 12/12/2026
+   · Thành công 4/5 ca"); below, coloured green, yellow or red, a block per machine (its court
+   and customer first, then the machine and account; then each slot, earliest first, with its
+   ticket's code, or why it failed; a tap copies a time or a code), and the tickets' pictures. Free, no
    identity check: in Discord create a server (the **+** on the left), then on a channel press
    **Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL**, paste the URL
    here and press **Kết nối / Link**. A test message comes at once; install the Discord app on

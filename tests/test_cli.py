@@ -1278,9 +1278,9 @@ def test_a_real_run_sends_one_message_to_discord_once_saved(
     cli.main(["--config", str(tmp_path / "missing.toml")])
 
     ((headline, text, tone, pictures),) = discord_sent
-    assert headline == "⚠️ T7 10/10 · đặt được 1/2"
+    assert headline == "**Lịch sân T7, 10/10/2026** · Thành công **1/2** ca"
     assert tone == "partial"
-    assert text == "**Máy 1 · S10**\n✅ 18:00–19:00 · Vé `1234567`\n❌ 19:00–20:00 · Hết chỗ"
+    assert text == ("**S10** · Máy 1\n✅ `18:00–19:00` · Vé `1234567`\n❌ `19:00–20:00` · Hết chỗ")
     assert pictures == [data_home / "tickets" / "1234567.png"]
 
 
@@ -1348,6 +1348,5 @@ def test_the_first_machine_sends_every_machine_s_outcome_after_waiting(
     cli.main(["--config", str(path)])
 
     ((headline, text, _, _),) = discord_sent
-    assert headline == "⚠️ T7 10/10 · đặt được 1/2"
-    assert "**Máy 1 · S10**\n✅ 18:00–19:00" in text
-    assert text.endswith("**Máy 2**\n❌ 20:00–21:00 · Hết chỗ")
+    assert headline == "**Lịch sân T7, 10/10/2026** · Thành công **1/2** ca"
+    assert text == ("**S10** · Máy 1\n✅ `18:00–19:00`\n\n**Máy 2**\n❌ `20:00–21:00` · Hết chỗ")

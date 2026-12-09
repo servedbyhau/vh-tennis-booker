@@ -269,11 +269,13 @@ Details live in the docstrings; this page says where things are and what must st
   history once all are done and its tickets saved (`cli.run_summary`:
   `history_read.runs_since`, the newest real run of each machine since the run began, its
   slots, account and tickets) and posts one message (`notify.format_summary`,
-  `send_summary`): a headline, all a phone's notification shows ("⚠️ T6 11/12 · đặt được
-  4/5"), then a card coloured by the outcome (green all, yellow some, red none) with a block
-  per machine ("Máy N · court · customer · account", then a line per slot: the ticket's code,
-  or the few words of why not, as the app says them), and the tickets' pictures attached (10
-  at most). A message refused with its pictures goes once more without them.
+  `send_summary`): a headline, all a phone's notification shows, with the play day and its
+  year to find it by search ("**Lịch sân T6, 12/12/2026** · Thành công **4/5** ca"), then a
+  card coloured by the outcome (green all, yellow some, red none) with a block per machine,
+  led by what a phone shows first ("**S6 · customer** · Máy N · account"), then a line per
+  slot, earliest first: its time and the ticket's code as inline code (a tap copies them), or
+  the few words of why not, as the app says them; and the tickets' pictures attached (10 at
+  most). A message refused with its pictures goes once more without them.
   `discord_notification` switches it off.
 - `prepare()` makes sure of the account (`check_account`) when a login is saved for the machine:
   it opens the account tab, reads the phone number, and logs out and in with the saved login

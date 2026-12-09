@@ -62,7 +62,7 @@ TEXTS = {
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
         "chat_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
-        "summary": "đặt được {booked}/{total}",
+        "summary": "**Lịch sân {day}** · Thành công **{booked}/{total}** ca",
         "machine": "Máy {number}",
         "ticket": "Vé",
     },
@@ -76,7 +76,7 @@ TEXTS = {
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
         "chat_test": "Court Booker is linked. Each booking and its tickets will come here.",
-        "summary": "booked {booked}/{total}",
+        "summary": "**Court schedule {day}** · Booked **{booked}/{total}** slots",
         "machine": "Machine {number}",
         "ticket": "Ticket",
     },
@@ -381,8 +381,10 @@ class MachineOutcome:
     number: int
     """The machine's number as the app shows it, from 1."""
     court: str | None
-    holder: str | None
-    """Whose account it booked with, ``customer · account``, if known."""
+    customer: str | None
+    """The customer whose account it booked with, if known."""
+    account: str | None
+    """That account's name, if known."""
     slots: tuple[SlotOutcome, ...]
     status: str
     """The run's status: ``ok``, ``partial``, ``failed`` or ``interrupted``."""
@@ -404,9 +406,11 @@ def format_summary(
 ) -> Summary:
     """Return the one message of a run of several machines, sent once all is over and saved.
 
-    The headline holds the outcome's mark, the play day and how many slots were booked of all
-    the machines'. Then a block per machine: its number, court and account, then a line per
-    slot, the ticket's code when booked (as code, to copy), else the few words of why not.
+    The headline holds the play day with its year, to find it again by search, and how many
+    slots were booked of all the machines'. Then a block per machine, led by what a phone's
+    notification shows first: the court and the customer, then the machine and the account;
+    then a line per slot, earliest first, its time and the ticket's code as code (a tap copies
+    it on a phone), or the few words of why it was not booked.
     """
     if language not in TEXTS:  # the config is not validated when loaded
         language = DEFAULT_LANGUAGE
@@ -414,21 +418,25 @@ def format_summary(
     slots = [slot for machine in machines for slot in machine.slots]
     booked = sum(slot.ok for slot in slots)
     tone = "ok" if slots and booked == len(slots) else "partial" if booked else "failed"
-    mark = {"ok": "✅", "partial": "⚠️", "failed": "❌"}[tone]
-    count = texts["summary"].format(booked=booked, total=len(slots))
-    headline = f"{mark} {_day(target, language)} · {count}"
+    day = f"{_WEEKDAYS[language][target.weekday()]}, {target.strftime('%d/%m/%Y')}"
+    headline = texts["summary"].format(day=day, booked=booked, total=len(slots))
     blocks = []
     for machine in machines:
-        head = [texts["machine"].format(number=machine.number)]
-        if machine.court:
-            head.append(court_name(machine.court))
-        lines = [f"**{' · '.join(head)}**" + (f" · {machine.holder}" if machine.holder else "")]
-        for slot in machine.slots:
+        name = texts["machine"].format(number=machine.number)
+        lead = [
+            part for part in (machine.court and court_name(machine.court), machine.customer) if part
+        ]
+        rest = [name, *([machine.account] if machine.account else [])]
+        if not lead:
+            lead, rest = [name], rest[1:]
+        lines = [" · ".join([f"**{' · '.join(lead)}**", *rest])]
+        for slot in sorted(machine.slots, key=lambda slot: slot.slot):
+            time = f"`{slot_text(slot.slot)}`"
             if slot.ok:
                 ticket = f" · {texts['ticket']} `{slot.code}`" if slot.code else ""
-                lines.append(f"✅ {slot_text(slot.slot)}{ticket}")
+                lines.append(f"✅ {time}{ticket}")
             else:
-                lines.append(f"❌ {slot_text(slot.slot)} · {failure_reason(slot.reason, language)}")
+                lines.append(f"❌ {time} · {failure_reason(slot.reason, language)}")
         if machine.status == "interrupted":
             lines.append(f"⏹ {texts['stopped']}")
         elif not machine.slots:

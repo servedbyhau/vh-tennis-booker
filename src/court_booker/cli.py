@@ -433,12 +433,12 @@ def run_summary(
             slots.append(SlotOutcome(slot["slot"], slot["ok"], slot["reason"], code))
             if ticket is not None and ticket["photo"]:
                 pictures.append(folder.tickets / ticket["photo"])
-        holder = " · ".join(part for part in (run["customer"], run["account"]) if part)
         machines.append(
             MachineOutcome(
                 number=list(order).index(run["device"]) + 1,
                 court=run["court"],
-                holder=holder or None,
+                customer=run["customer"] or None,
+                account=run["account"] or None,
                 slots=tuple(slots),
                 status=run["status"],
                 error=run["error"],

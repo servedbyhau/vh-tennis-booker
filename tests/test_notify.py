@@ -349,7 +349,8 @@ MORNING = [
     MachineOutcome(
         1,
         "S6 - Sân tennis",
-        "Nhóm A · BONBON",
+        "Nhóm Tennis 68",
+        "BONBON",
         (
             SlotOutcome("18:00 - 19:00", True, code="2585458"),
             SlotOutcome("19:00 - 20:00", True, code="2585564"),
@@ -359,43 +360,58 @@ MORNING = [
     MachineOutcome(
         2,
         "S10 - Sân tennis",
-        None,
+        "Nhóm Tennis 68",
+        "Viết Quang (A Hội)",
         (
-            SlotOutcome("19:00 - 20:00", True),
+            SlotOutcome("19:00 - 20:00", True, code="2585463"),
             SlotOutcome("18:00 - 19:00", False, "Court S10 - Sân tennis is fully booked"),
         ),
         "partial",
+    ),
+    MachineOutcome(
+        3,
+        "S10 - Sân tennis",
+        "Nhóm Tennis 68",
+        "Hậu Phạm",
+        (SlotOutcome("17:00 - 18:00", True, code="2585457"),),
+        "ok",
     ),
 ]
 
 
 def test_the_summary_puts_every_machine_in_one_message():
-    summary = format_summary(MORNING, date(2026, 12, 11))
+    summary = format_summary(MORNING, date(2026, 12, 12))
 
-    assert summary.headline == "⚠️ T6 11/12 · đặt được 3/4"
+    assert summary.headline == "**Lịch sân T7, 12/12/2026** · Thành công **4/5** ca"
     assert summary.tone == "partial"
     assert summary.text == (
-        "**Máy 1 · S6** · Nhóm A · BONBON\n"
-        "✅ 18:00–19:00 · Vé `2585458`\n"
-        "✅ 19:00–20:00 · Vé `2585564`\n"
+        "**S6 · Nhóm Tennis 68** · Máy 1 · BONBON\n"
+        "✅ `18:00–19:00` · Vé `2585458`\n"
+        "✅ `19:00–20:00` · Vé `2585564`\n"
         "\n"
-        "**Máy 2 · S10**\n"
-        "✅ 19:00–20:00\n"
-        "❌ 18:00–19:00 · Sân S10 đã kín"
+        "**S10 · Nhóm Tennis 68** · Máy 2 · Viết Quang (A Hội)\n"
+        "❌ `18:00–19:00` · Sân S10 đã kín\n"
+        "✅ `19:00–20:00` · Vé `2585463`\n"
+        "\n"
+        "**S10 · Nhóm Tennis 68** · Máy 3 · Hậu Phạm\n"
+        "✅ `17:00–18:00` · Vé `2585457`"
     )
 
 
 def test_the_summary_tone_follows_the_slots_booked():
     assert format_summary(MORNING[:1], date(2026, 12, 11)).tone == "ok"
-    failed = MachineOutcome(3, None, None, (), "failed", "The app is logged out on MuMu 2")
+    failed = MachineOutcome(3, None, None, None, (), "failed", "The app is logged out on MuMu 2")
     summary = format_summary([failed], date(2026, 12, 11), "en")
-    assert (summary.tone, summary.headline) == ("failed", "❌ Fri 11 Dec · booked 0/0")
+    assert summary.tone == "failed"
+    assert summary.headline == "**Court schedule Fri, 11/12/2026** · Booked **0/0** slots"
     assert summary.text == (
         "**Machine 3**\n❌ The Vinhomes app is logged out and no login is saved"
     )
 
 
-def test_a_machine_stopped_says_so():
-    stopped = MachineOutcome(1, "S6 - Sân tennis", None, (), "interrupted")
+def test_a_machine_without_a_customer_leads_with_its_court():
+    alone = MachineOutcome(1, "S6 - Sân tennis", None, "BONBON", (), "interrupted")
 
-    assert format_summary([stopped], date(2026, 12, 11)).text == "**Máy 1 · S6**\n⏹ đã dừng"
+    assert format_summary([alone], date(2026, 12, 11)).text == (
+        "**S6** · Máy 1 · BONBON\n⏹ đã dừng"
+    )
