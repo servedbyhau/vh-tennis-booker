@@ -117,7 +117,11 @@ Details live in the docstrings; this page says where things are and what must st
 - `tickets.py`: after a real run that booked, once its result is recorded and notified, reads
   the app's history page (`TicketReader`, through the run's own `Booker`, which `run_booking`
   hands over by `on_booker`) and saves a picture of each ticket just booked in
-  `<data folder>\tickets\<code>.png`, cut under the directions link. `cli.read_tickets` starts
+  `<data folder>\tickets\<code>.png`: its QR code with the grey around it, then right under
+  it the ticket's rows (code, transaction, day and time, court), the service, fee and
+  description between them left out (`compact_png`, with Pillow), near square so a chat shows
+  it whole; where the QR code or the rows cannot be told apart, the screen down to the
+  directions link as before. `cli.read_tickets` starts
   it 3 min after the start of a timed run (06:03) and once no other run is recorded as
   running, 30 s later all the same (a killed run stays recorded so), and limits it to 90 s;
   the lock is held and MuMu stays open meanwhile. Nothing in it changes the run's result or

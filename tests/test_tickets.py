@@ -92,6 +92,61 @@ def png(width=4, height=6, channels=4, interlace=0):
     )
 
 
+GREY, INK = (247, 247, 247), (30, 30, 30)
+STATIC = [(510, 533), (591, 612), (678, 780)]
+"""The service, its fee and the court's description: dark lines between the QR and the rows."""
+TICKET_ROWS = [(916, 930), (965, 979), (1013, 1030), (1061, 1077)]
+"""The ticket's code, transaction, day and time, and court, as measured on 2026-12-09."""
+
+
+def ticket_png(rows=TICKET_ROWS):
+    """Return a screenshot of a ticket's page laid out as the app's: grey around the QR code,
+    the static lines, then the ticket's ``rows`` above the directions link."""
+    from io import BytesIO
+
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (WIDTH, HEIGHT), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 107, WIDTH - 1, 478), fill=GREY)
+    draw.rectangle((133, 165, 407, 439), fill=INK)
+    for top, bottom in STATIC + list(rows):
+        draw.rectangle((36, top, 300, bottom - 1), fill=INK)
+    draw.rectangle((400, 1100, 500, 1125), fill=(40, 160, 70))  # the link: green, not dark
+    out = BytesIO()
+    image.save(out, "PNG")
+    return out.getvalue()
+
+
+def picture_rows(data):
+    """Return, for each row of a picture, whether it holds dark pixels, and its size."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    image = Image.open(BytesIO(data)).convert("RGB")
+    pixels = image.load()
+    dark = [any(max(pixels[x, y]) < 160 for x in range(image.width)) for y in range(image.height)]
+    return dark, image.size
+
+
+def test_the_compact_picture_keeps_the_qr_code_and_the_rows_only():
+    data = tickets.compact_png(ticket_png(), (133, 165, 408, 440), 1091)
+
+    dark, picture_size = picture_rows(data)
+    # The QR code with 24 px of grey around it, then the rows from 18 px above the first.
+    assert picture_size == (WIDTH, (464 - 141) + (1091 - 898))
+    bands = [y for y in range(1, len(dark)) if dark[y] and not dark[y - 1]]
+    assert bands == [165 - 141, *(323 + top - 898 for top, _ in TICKET_ROWS)]
+
+
+def test_rows_not_told_apart_raise():
+    with pytest.raises(ValueError, match="rows are not found"):
+        tickets.compact_png(ticket_png(rows=[]), (133, 165, 408, 440), 1091)
+    with pytest.raises(ValueError, match="not above"):
+        tickets.compact_png(ticket_png(), (133, 165, 408, 1200), 1091)
+
+
 def rows(data):
     """Return the size and raw rows of a PNG."""
     width, height = struct.unpack_from(">II", data, 16)
@@ -118,7 +173,7 @@ class HistoryApp:
         self.screen = "left"  # the ticket the last round ended on
         self.opened = 0
         self.taps = []
-        self.take = screenshot or (lambda path: path.write_bytes(png(WIDTH, HEIGHT)))
+        self.take = screenshot or (lambda path: path.write_bytes(ticket_png()))
 
     @property
     def cards(self):
@@ -311,7 +366,7 @@ def test_tickets_are_read_and_the_booked_one_pictured(read, tmp_path):
     assert [ticket.code for ticket in found.tickets] == ["1234567", "1234501"]
     assert found.photos == {"1234567": "1234567.png"}
     saved = (tmp_path / "tickets" / "1234567.png").read_bytes()
-    assert rows(saved)[:2] == (WIDTH, 1150)
+    assert size(saved) == (WIDTH, 516)
     assert [path.name for path in (tmp_path / "tickets").iterdir()] == ["1234567.png"]
     # The icon, then the card: nothing else, and never a ticket's cancel button.
     assert app.taps == [ICON, card("1234567")]
@@ -383,14 +438,22 @@ def test_a_picture_taken_while_the_ticket_moves_is_taken_again(read, tmp_path, m
 
     def screenshot(path):
         shots.append(path)
-        path.write_bytes(png(WIDTH, HEIGHT))
+        path.write_bytes(ticket_png())
 
     app = HistoryApp([card("11111")], screenshot=screenshot)
     # The link is read as the ticket opens and before the picture, then moves up.
     move_link(monkeypatch, app, [1372, 1372])
     read(app, WANTED)
     assert len(shots) == 2
+    assert size((tmp_path / "tickets" / "11111.png").read_bytes()) == (WIDTH, 516)
+
+
+def test_a_ticket_whose_rows_are_not_found_is_cut_under_the_link(read, tmp_path, caplog):
+    app = HistoryApp([card("11111")], screenshot=lambda path: path.write_bytes(png(WIDTH, HEIGHT)))
+    with caplog.at_level(logging.WARNING):
+        read(app, WANTED)
     assert size((tmp_path / "tickets" / "11111.png").read_bytes()) == (WIDTH, 1150)
+    assert "picture cut under the directions link" in caplog.text
 
 
 def test_a_ticket_that_never_holds_still_is_pictured_whole(read, tmp_path, monkeypatch, caplog):

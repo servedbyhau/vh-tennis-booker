@@ -79,6 +79,19 @@ REGISTER_WAIT = 45.0
 taken of them as they are."""
 _MARGIN = 10
 """Pixels kept under the directions link, where the picture of a ticket ends."""
+_QR_MARGIN = 24
+"""Pixels kept above and below the QR code in the compact picture, on the page's grey."""
+_ROWS_MARGIN = 18
+"""Pixels kept above the ticket's first row and below its last in the compact picture."""
+_DARK = 160
+"""A pixel darker than this in every colour is text: the rows' labels and values (2026-12-09)."""
+_ROWS_GAP = 60
+"""Blank rows that part the ticket's rows from what is above them; its rows are 30 px apart,
+the "see more" link above them is coloured, not dark, and leaves 120 px (2026-12-09)."""
+_LONGEST_ROWS = 600
+"""Height above which the rows found are not the ticket's: the picture is cut as before."""
+_FEWEST_LINES = 3
+"""Lines of text the ticket's rows hold at least: its code, transaction, time and court."""
 
 
 @dataclass(frozen=True)
@@ -229,11 +242,11 @@ def ticket_details(screen: Screen, code: str) -> Node | None:
     return next((node for node in screen.nodes if code in node.desc.split("\n")), None)
 
 
-def picture_end(screen: Screen, code: str) -> int | None:
-    """Return the row where the picture of ticket ``code`` ends, or ``None`` if not found.
+def directions_link(screen: Screen, code: str) -> Node | None:
+    """Return the directions link ("Chỉ đường") of ticket ``code``, or ``None`` if not found.
 
-    That is just under the directions link ("Chỉ đường"): the lowest button within the
-    details that stays in the right half; the fees and the payment below it are left out.
+    It is the lowest button within the details that stays in the right half; the fees and
+    the payment below it are left out.
     """
     details = ticket_details(screen, code)
     if details is None:
@@ -247,7 +260,76 @@ def picture_end(screen: Screen, code: str) -> int | None:
         and node.box[0] >= middle
         and is_inside(node.box, details.box)
     ]
-    return max((node.box[3] for node in links), default=None)
+    return max(links, key=lambda node: node.box[3], default=None)
+
+
+def picture_end(screen: Screen, code: str) -> int | None:
+    """Return the row where the picture of ticket ``code`` ends, or ``None`` if not found.
+
+    That is just under the directions link ("Chỉ đường").
+    """
+    link = directions_link(screen, code)
+    return None if link is None else link.box[3]
+
+
+def qr_code(screen: Screen) -> Node | None:
+    """Return the ticket's QR code, if ``screen`` shows it."""
+    return next((node for node in screen.nodes if node.desc == _QR), None)
+
+
+def compact_png(data: bytes, qr: tuple[int, int, int, int], link_top: int) -> bytes:
+    """Return the ticket's picture with only what a customer needs: its QR code and its rows.
+
+    The screen shows, from the top, the QR code on grey, the service, its fee and the court's
+    description, then the ticket's rows (its code, the transaction, the day and time, the
+    court) and the directions link. The picture keeps the QR code with its grey around it and,
+    right under it, the rows: those dark lines above the link that no wider blank parts from
+    each other (:data:`_ROWS_GAP`). Near square, a chat shows it whole even among others.
+
+    Raises ``ValueError`` for a picture whose rows cannot be told apart.
+    """
+    from io import BytesIO
+
+    from PIL import Image
+
+    with Image.open(BytesIO(data)) as opened:
+        image = opened.convert("RGB")
+    width, height = image.size
+    qr_top, qr_bottom = max(qr[1] - _QR_MARGIN, 0), qr[3] + _QR_MARGIN
+    if not qr_bottom < link_top <= height:
+        raise ValueError("The QR code is not above the directions link")
+    pixels = image.load()
+
+    def dark(row: int) -> bool:
+        return any(max(pixels[x, row]) < _DARK for x in range(0, width, 2))
+
+    last = first = None
+    blank = lines = 0
+    for row in range(link_top - 1, qr_bottom, -1):
+        if dark(row):
+            last = row if last is None else last
+            lines += first is None or blank > 0
+            first, blank = row, 0
+        elif first is not None:
+            blank += 1
+            if blank >= _ROWS_GAP:
+                break
+    if (
+        first is None
+        or last is None
+        or link_top - last > _ROWS_GAP
+        or last - first > _LONGEST_ROWS
+        or lines < _FEWEST_LINES
+    ):
+        raise ValueError("The ticket's rows are not found")
+    rows_top = max(first - _ROWS_MARGIN, qr_bottom)
+    rows_bottom = min(last + 1 + _ROWS_MARGIN, link_top)
+    picture = Image.new("RGB", (width, qr_bottom - qr_top + rows_bottom - rows_top), "white")
+    picture.paste(image.crop((0, qr_top, width, qr_bottom)), (0, 0))
+    picture.paste(image.crop((0, rows_top, width, rows_bottom)), (0, qr_bottom - qr_top))
+    out = BytesIO()
+    picture.save(out, "PNG", optimize=True)
+    return out.getvalue()
 
 
 def crop_png(data: bytes, height: int) -> bytes:
@@ -439,10 +521,11 @@ class TicketReader:
             raise NavigationError("Back from a ticket did not show the history page")
 
     def _save_picture(self, screen: Screen, code: str) -> str:
-        """Save the screen as ``<code>.png`` down to the directions link; return its name.
+        """Save the ticket as ``<code>.png``, its QR code over its rows; return its name.
 
         The picture counts only if the link is at the same place before and after it;
-        after :data:`_PICTURE_TRIES` it is kept whole.
+        after :data:`_PICTURE_TRIES` it is kept whole. Where the QR code or the rows cannot
+        be told apart, it is the screen down to the directions link (:func:`compact_png`).
         """
         self.folder.mkdir(parents=True, exist_ok=True)
         path = self.folder / f"{code}.png"
@@ -462,13 +545,23 @@ class TicketReader:
             if end is None or png_width(data) != screen.size[0]:
                 logger.warning("Ticket %s: no steady directions link; picture kept whole", code)
             else:
-                data = crop_png(data, end + _MARGIN)
+                data = self._compact(data, screen, code, end)
             part.write_bytes(data)
             part.replace(path)
         finally:
             part.unlink(missing_ok=True)
         logger.info("Saved the picture of ticket %s", code)
         return path.name
+
+    def _compact(self, data: bytes, screen: Screen, code: str, end: int) -> bytes:
+        """Return the ticket's compact picture, else the screen down to the directions link."""
+        qr, link = qr_code(screen), directions_link(screen, code)
+        if qr is not None and link is not None:
+            try:
+                return compact_png(data, qr.box, link.box[1])
+            except (ValueError, OSError) as exc:
+                logger.warning("Ticket %s: %s; picture cut under the directions link", code, exc)
+        return crop_png(data, end + _MARGIN)
 
     def _left(self, wait: float) -> float:
         """Return ``wait`` cut to the time left; raises once none is."""
