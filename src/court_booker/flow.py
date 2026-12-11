@@ -33,6 +33,7 @@ from court_booker.errors import (
     ElementNotFoundError,
     LoggedOutError,
     LoginFailedError,
+    LoginStalledError,
     NavigationError,
     QuotaFullError,
     SlotUnavailableError,
@@ -89,8 +90,10 @@ _LOGIN_SETTLE = 0.3
 """Pause between the login button showing enabled and its tap. On 2026-11-18 a tap 1 ms after
 the read that showed it enabled did nothing for 30 s, as "Xác nhận" a few frames after the
 tick (field notes); the app takes the password a few frames after the button turns."""
-_LOGIN_TIMEOUT = 60.0
-"""How long the app may take to answer a login; it is typed in 15 minutes before the start."""
+_LOGIN_TIMEOUT = 40.0
+"""How long the app may take to answer a login, two taps :data:`_LOGIN_RETAP_AFTER` apart: the
+server answers in 7-11 s. Longer means MuMu froze (2026-12-10), so the login is left early for
+the restart of MuMu (:class:`LoginStalledError`)."""
 _LOGIN_RETAP_AFTER = 20.0
 """How long the login screen may stay as it was after a tap before the button is tapped again.
 The screen stays unchanged while the server checks the login: 7-11 s on 2026-11-22, when taps
@@ -508,6 +511,8 @@ class Booker:
         :data:`_LOGIN_TAPS` times: the app locks an account after 5 wrong passwords. The home
         screen (or the popup over it) means logged in; a notice or a
         message in a field means refused, and the run stops with :class:`LoginFailedError`.
+        No answer within :data:`_LOGIN_TIMEOUT` raises :class:`LoginStalledError`, which may
+        send the login again once MuMu is restarted.
         One notice alone is not a refusal: that the old session expired, which the app shows
         about 2 s after its login screen, so it may come over the login just sent
         (2026-12-01); it is closed with Back and the login typed in once more.
@@ -600,7 +605,8 @@ class Booker:
             if outcome is not None:
                 break
             if time.monotonic() >= deadline:
-                raise LoginFailedError(
+                self._logged_in = False  # no refusal: the restart may send the login again
+                raise LoginStalledError(
                     f"Neither the home screen nor a message showed {_LOGIN_TIMEOUT:.0f} s "
                     f"after {self.labels.login!r} ({taps} tap(s)); check the app"
                 )

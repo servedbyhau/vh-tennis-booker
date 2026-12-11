@@ -56,7 +56,9 @@ Details live in the docstrings; this page says where things are and what must st
   answer in 10 s) from a lost connection; no answer restarts MuMu at once by ending its
   `MuMuNxDevice` process (`MuMu.kill`, found by its command line), as MuMuManager hangs on
   a frozen instance; another restart shuts it down through MuMuManager and ends the process
-  only if it still runs after 20 s. Once booted, MuMu is not asked again: the ping tells
+  only if it still runs after 20 s. A stalled login (`LoginStalledError`) ends the process
+  at once too: a MuMu that froze that way still answered reads of the same screen (field
+  notes). Once booted, MuMu is not asked again: the ping tells
   whether it answers. A layer failing `ESCALATE_AFTER` times in a row gets the one below repaired too.
   Failures no repair can change end the run at once (`PERMANENT_ERRORS`: config, MuMu or adb
   missing, the app not installed, a logout without a saved login, a refused login); limits
@@ -114,7 +116,9 @@ Details live in the docstrings; this page says where things are and what must st
   5 wrong passwords and was seen to take 11 s to answer), and waits for the home screen (`logged_in` step) or a refusal, a notice or a message inside
   a field: `LoginFailedError`. The one notice that is no refusal, that the old session
   expired (`AppLanguage.session_expired`, Vietnamese only), is closed with Back and the login
-  typed in once more. Both errors are `AppNotReadyError` (exit 4). The masked phone is
+  typed in once more. Neither the home screen nor a message within 40 s is no refusal either:
+  `LoginStalledError`, which the supervisor repairs as a frozen MuMu (below), so the login is
+  sent again after the restart. All three are `AppNotReadyError` (exit 4). The masked phone is
   logged, never the phone or the password; `Node` keeps no field text.
 - `tickets.py`: after a real run that booked, once its result is recorded and notified, reads
   the app's history page (`TicketReader`, through the run's own `Booker`, which `run_booking`

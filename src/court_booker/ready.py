@@ -41,6 +41,7 @@ from court_booker.errors import (
     EmulatorError,
     LoggedOutError,
     LoginFailedError,
+    LoginStalledError,
     MultipleDevicesError,
     MuMuNotFoundError,
     RequestError,
@@ -594,6 +595,11 @@ class Supervisor:
         self._fail(layer)
         if layer is Layer.ADB and isinstance(error, DeviceNotRespondingError):
             # Android gave no answer at all: MuMu froze, and nothing above it can help.
+            self._pending.add(Layer.MUMU)
+            self._frozen = True
+        if isinstance(error, LoginStalledError) and self.mumu is not None:
+            # The login screen stood still with no message: MuMu froze while still answering
+            # reads (2026-12-10). Waiting does not help; its process is ended at once.
             self._pending.add(Layer.MUMU)
             self._frozen = True
         if Layer.MUMU in self._pending and self._mumu_restarts >= MUMU_RESTARTS:
