@@ -148,6 +148,9 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the status line no longer asks for one.
 
 ### Fixed
+- A login that gets no answer at all (the login screen standing still, no message, for 40 s)
+  now restarts MuMu at once and logs in again until 05:58, as MuMu froze that way; it ended a
+  machine's run at 05:48 on 2026-12-10. A refused login still stops at once.
 - The notice of bills due ("Thông báo thanh toán") that the Vinhomes app shows over the home
   screen after each start is closed with "Bỏ qua"; it stopped the machine getting ready.
 - The app's backend no longer fails every request when built with opentelemetry-api 1.46.0,

@@ -19,6 +19,7 @@ from court_booker.errors import (
     ElementNotFoundError,
     LoggedOutError,
     LoginFailedError,
+    LoginStalledError,
     NavigationError,
     QuotaFullError,
     SlotUnavailableError,
@@ -1658,12 +1659,25 @@ def test_a_login_screen_that_never_changes_gets_two_taps_at_most(fake_time):
     app = logged_out_app()
     app.swallow["Đăng nhập"] = 99
 
-    with pytest.raises(LoginFailedError, match=r"\(2 tap\(s\)\)") as raised:
+    with pytest.raises(LoginStalledError, match=r"40 s .*\(2 tap\(s\)\)") as raised:
         Booker(app, Config(), login_for=lambda: SAVED).prepare()
 
     assert failure_reason(str(raised.value)) == "Chưa tự đăng nhập lại được"
-
+    assert not isinstance(raised.value, LoginFailedError)  # no refusal: repaired, not final
     assert app.taps == ["Đăng nhập"] * 2
+
+
+def test_a_stalled_login_is_sent_again_after_the_restart(fake_time):
+    app = logged_out_app()
+    app.swallow["Đăng nhập"] = 2  # the frozen MuMu took neither tap (2026-12-10)
+    booker = Booker(app, Config(), login_for=lambda: SAVED)
+    with pytest.raises(LoginStalledError):
+        booker.prepare()
+
+    booker.prepare(restart=True)
+
+    assert app.screen == "home"
+    assert app.taps[:3] == ["Đăng nhập"] * 3
 
 
 def test_a_notice_after_the_login_refuses_it():

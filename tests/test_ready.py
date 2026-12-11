@@ -21,6 +21,7 @@ from court_booker.errors import (
     EmulatorError,
     LoggedOutError,
     LoginFailedError,
+    LoginStalledError,
     MuMuNotFoundError,
     NavigationError,
 )
@@ -280,6 +281,39 @@ def test_android_that_gives_no_answer_restarts_mumu_at_once(world, caplog):
     reconnect = ["disconnect", "connect", "ping", "driver", "probe", "prepare"]
     assert world.script.calls == ["screen", "boot", "connect", "ping", *restart, *reconnect]
     assert "which froze" in caplog.text
+
+
+STALLED = LoginStalledError("Neither the home screen nor a message showed 40 s after 'Đăng nhập'")
+
+
+def test_a_stalled_login_ends_the_mumu_process_at_once(world, caplog):
+    world.script.fail("prepare", STALLED)
+
+    world.prepare()
+
+    assert world.repaired() == ["restart_mumu"]
+    # Its process ended at once, as for a MuMu that gives no answer at all.
+    restart = ["kill", "stopped?", "disconnect", "boot"]
+    assert world.script.calls[: len(UP) + 4] == [*UP, *restart]
+    assert world.script.calls[-1] == "prepare"
+    assert "shutdown" not in world.script.calls
+    assert "which froze" in caplog.text
+
+
+def test_a_login_stalled_after_every_restart_gives_up(world):
+    world.script.fail("prepare", STALLED, STALLED, STALLED)
+
+    with pytest.raises(LoginStalledError):
+        world.prepare()
+    assert world.repaired() == ["restart_mumu", "restart_mumu"]
+
+
+def test_a_stalled_login_without_mumu_restarts_the_app(world):
+    world.script.fail("prepare", STALLED)
+
+    world.prepare(world.supervisor(config=Config(mumu_manager="")))
+
+    assert world.repaired() == ["restart_app"]
 
 
 def test_a_driver_that_does_not_start_is_started_again(world):
