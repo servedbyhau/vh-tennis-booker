@@ -94,6 +94,10 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- The account list of a machine on the booking page shows every account at once under its
+  customer, chosen with one press, each with what it has left of the sport the machine books
+  this month; the account in use shows it too, and when it has fewer than the machine's
+  slots, how many it books and how many are left.
 - A ticket's picture holds only what a customer needs: its QR code whole, then its code,
   transaction, day and time, and court, without the service, fee and description between
   them. Near square, it shows whole in a chat even among other pictures.
