@@ -61,8 +61,9 @@ through, and each step as it happens; a list of the last runs is beside it](docs
   customer's account that has not used its month up, so a ticket cancelled during the day (by
   hand on a phone, or by the management after rain) is counted and shows cancelled. The other
   machines are not started; their app logs their account in again at the next run. When the next run would have too few, a notification,
-  the machine's tab and its account say so, so another account can be chosen in time; a run
-  never changes the account by itself.
+  the machine's tab and its account say so (how many it books, how many are left), and the
+  list of accounts to choose from shows what each has left of the sport the machine books, so
+  another account can be chosen in time; a run never changes the account by itself.
 - **Several accounts at once.** Each extra MuMu instance books with its own account, court
   and slots, in a process of its own, so one that fails holds up no other.
 - **Tested without a device.** Fakes replace the emulator, ADB, the clock and Task

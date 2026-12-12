@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Customer } from "../../api/types";
+import type { Customer, QuotaReading, Settings } from "../../api/types";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
 import { type Reply, reply, requestsTo } from "../../test/backend";
@@ -8,28 +8,45 @@ import { account, customer } from "../../test/customers";
 import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
 
+/** A read of the tennis quota for October, the month of the next booking (18/10). */
+function tennis(used: number, fields: Partial<QuotaReading> = {}): QuotaReading {
+  return {
+    utility: "Sân Tennis",
+    sport: "tennis",
+    month: "2026-10",
+    used,
+    month_limit: 8,
+    read_at: "2026-10-15T21:05:00",
+    ...fields,
+  };
+}
+
 const AN = customer("a1", {
   accounts: [
-    account("b1", { device: 0 }),
-    account("b2", { label: "Căn B", phone: "0900000022" }),
-    account("b3", { label: "", phone: "0900000033", device: 1 }),
+    account("b1", { device: 0, quota: [tennis(2)] }),
+    account("b2", { label: "Căn B", phone: "0900000022", quota: [tennis(7)] }),
+    account("b3", { label: "", phone: "0900000033", device: 1, quota: [tennis(8)] }),
   ],
 });
 const BINH = customer("a2", {
   name: "Chị Bình",
   accounts: [account("b4", { label: "", phone: null })],
 });
-/** A customer whose accounts no machine has. */
+/** A customer whose accounts no machine has, its quota never read. */
 const FREE = customer("a3", {
   name: "Anh Cường",
   accounts: [account("b5", { label: "", phone: "0900000055" })],
 });
 
 /** The first machine's part of the Setup, its account read. */
-async function openMachine(customers: Customer[], extra: Record<string, Reply> = {}) {
+async function openMachine(
+  customers: Customer[],
+  extra: Record<string, Reply> = {},
+  booking: Partial<Settings> = {},
+) {
   const app = renderApp(paths.overview, {
     "GET /api/status": reply(overview()),
-    "GET /api/settings": reply(settings()),
+    "GET /api/settings": reply(settings(booking)),
     "GET /api/runs": reply([]),
     "GET /api/customers": reply(customers),
     ...extra,
@@ -41,38 +58,57 @@ async function openMachine(customers: Customer[], extra: Record<string, Reply> =
   return { ...app, machine, button };
 }
 
-/** Open the list and press `name`, a customer, to list their accounts. */
-function openCustomer(
-  machine: Awaited<ReturnType<typeof openMachine>>["machine"],
-  button: HTMLElement,
-  name: string,
-) {
-  fireEvent.click(button);
-  fireEvent.click(machine.getByRole("button", { name: new RegExp(`^${name}`) }));
-}
-
-/** The customers or accounts listed, the one in use in brackets. */
+/** The lines to choose, as their tooltips name them; the one in use in brackets. */
 function listed(list: HTMLElement) {
   return within(list)
     .getAllByRole<HTMLButtonElement>("button")
     .map((item) => {
-      const text = `${item.textContent}${item.disabled ? " (off)" : ""}`;
+      const text = `${item.title}${item.disabled ? " (off)" : ""}`;
       return item.getAttribute("aria-pressed") === "true" ? `[${text}]` : text;
     });
 }
 
+/** What each account line says it has left, in order. */
+function lefts(list: HTMLElement) {
+  return within(list)
+    .getAllByRole<HTMLButtonElement>("button")
+    .map((item) => item.querySelector("[class*='left']")?.firstChild?.textContent ?? "");
+}
+
 describe("AccountPicker", () => {
-  it("shows the account in use under its title, and the customers once pressed", async () => {
+  it("shows the account in use with what it has left of the machine's sport", async () => {
     const { machine, button } = await openMachine([AN, BINH, customer("a4", { name: "Chưa có" })]);
-    expect(button).toHaveTextContent("Tài khoản0900000011 · Căn A");
+    expect(button).toHaveTextContent("Tài khoản0900000011 · Căn Acòn 6/8");
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(machine.queryByRole("group", { name: "Tài khoản" })).not.toBeInTheDocument();
+  });
 
+  it("lists every account at once under its customer, each with what it has left", async () => {
+    const { machine, button } = await openMachine([AN, BINH, customer("a4", { name: "Chưa có" })]);
     fireEvent.click(button);
 
     expect(button).toHaveAttribute("aria-expanded", "true");
     const list = machine.getByRole("group", { name: "Tài khoản" });
-    expect(listed(list)).toEqual(["[Anh An3 tài khoản]", "Chị Bình1 tài khoản", "Không chọn"]);
+    expect(within(list).getByText("Tennis · tháng 10/2026")).toBeVisible();
+    expect(
+      within(list)
+        .getAllByRole("heading")
+        .map((head) => head.textContent),
+    ).toEqual(["Anh An", "Chị Bình"]);
+    expect(listed(list)).toEqual([
+      "[0900000011 · Căn A]",
+      "0900000022 · Căn B",
+      "0900000033",
+      "mất mật khẩu, bấm sửa để nhập lại (off)",
+      "Không chọn · Dùng tài khoản đang đăng nhập trong MuMu",
+    ]);
+    // 2 slots booked: one left is too few, none is none.
+    expect(lefts(list)).toEqual(["còn 6", "còn 1", "còn 0", "", ""]);
+    expect(within(list).getByText("đang ở Máy 2")).toBeVisible();
+    expect(within(list).getByText("còn 6")).toHaveAttribute(
+      "title",
+      expect.stringContaining("Tennis: đã dùng 2/8 của tháng 10/2026"),
+    );
     // A customer without accounts is none of them.
     expect(within(list).queryByText("Chưa có")).not.toBeInTheDocument();
     expect(within(list).getByRole("link", { name: "Quản lý khách hàng" })).toHaveAttribute(
@@ -81,45 +117,38 @@ describe("AccountPicker", () => {
     );
   });
 
-  it("lists a customer's accounts once pressed, and goes back to the customers", async () => {
-    const { machine, button } = await openMachine([AN, BINH]);
-    openCustomer(machine, button, "Anh An");
-
+  it("marks a quota not read for the month", async () => {
+    const { machine, button } = await openMachine([FREE]);
+    fireEvent.click(button);
     const list = machine.getByRole("group", { name: "Tài khoản" });
-    expect(listed(list)).toEqual([
-      "Anh AnChọn khách khác",
-      "[0900000011Căn A]",
-      "0900000022Căn B",
-      "0900000033đang ở Máy 2",
-    ]);
-    expect(within(list).getByRole("button", { name: /^Anh An/ })).toHaveFocus();
-
-    fireEvent.click(within(list).getByRole("button", { name: /^Anh An/ }));
-    fireEvent.click(machine.getByRole("button", { name: /^Chị Bình/ }));
-    expect(listed(list)).toEqual([
-      "Chị BìnhChọn khách khác",
-      "mất mật khẩu, bấm sửa để nhập lại (off)",
-    ]);
+    expect(lefts(list)).toEqual(["?", ""]);
+    expect(within(list).getByTitle("Chưa đọc hạn mức Tennis tháng 10/2026")).toBeVisible();
   });
 
-  it("starts from the customers each time it opens", async () => {
-    const { machine, button } = await openMachine([AN, BINH]);
-    openCustomer(machine, button, "Chị Bình");
+  it("counts the sport the machine books, not another", async () => {
+    const { machine, button } = await openMachine([AN], {}, { sport: "pickleball" });
+    expect(button).toHaveTextContent("Căn A?");
     fireEvent.click(button);
-    fireEvent.click(button);
+    expect(machine.getByText("Pickleball · tháng 10/2026")).toBeVisible();
+  });
 
-    expect(machine.getByRole("button", { name: /^Anh An/ })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+  it("says why the account in use is marked", async () => {
+    const short = customer("a1", {
+      accounts: [account("b1", { device: 0, quota: [tennis(7)] })],
+    });
+    const { button } = await openMachine([short]);
+    await waitFor(() =>
+      expect(button).toHaveTextContent("Cần 2 ca, chỉ còn 1: chọn tài khoản khác"),
     );
+    expect(button).toHaveTextContent("còn 1/8");
   });
 
-  it("books with the account pressed, and shuts", async () => {
+  it("books with the account pressed, with one press, and shuts", async () => {
     const { machine, button, fetch } = await openMachine([AN, FREE], {
       "PUT /api/machines/0/account": reply(FREE),
     });
     const read = requestsTo(fetch, "GET /api/customers");
-    openCustomer(machine, button, "Anh Cường");
+    fireEvent.click(button);
     fireEvent.click(machine.getByRole("button", { name: /0900000055/ }));
 
     await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "false"));
@@ -132,7 +161,7 @@ describe("AccountPicker", () => {
     const { machine, button, fetch } = await openMachine([AN], {
       "PUT /api/machines/0/account": reply(AN),
     });
-    openCustomer(machine, button, "Anh An");
+    fireEvent.click(button);
     fireEvent.click(machine.getByRole("button", { name: /0900000033/ }));
     expect(machine.getByText("Chuyển từ Máy 2 sang Máy 1?")).toBeVisible();
     expect(requestsTo(fetch, "PUT /api/machines/0/account")).toBe(0);
@@ -156,7 +185,7 @@ describe("AccountPicker", () => {
 
   it("sends nothing for the choice there is", async () => {
     const { machine, button, fetch } = await openMachine([AN]);
-    openCustomer(machine, button, "Anh An");
+    fireEvent.click(button);
     fireEvent.click(machine.getByRole("button", { name: /^0900000011/ }));
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(fetch.mock.calls.every(([request]) => request.method === "GET")).toBe(true);
@@ -164,7 +193,7 @@ describe("AccountPicker", () => {
 
   it("shuts on Escape", async () => {
     const { machine, button } = await openMachine([AN]);
-    openCustomer(machine, button, "Anh An");
+    fireEvent.click(button);
     fireEvent.keyDown(machine.getByRole("button", { name: /0900000022/ }), { key: "Escape" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(button).toHaveFocus();
@@ -179,7 +208,7 @@ describe("AccountPicker", () => {
     const { machine, button } = await openMachine([AN], {
       "PUT /api/machines/0/account": reply({ error: "lock_held", detail: "running" }, 409),
     });
-    openCustomer(machine, button, "Anh An");
+    fireEvent.click(button);
     fireEvent.click(machine.getByRole("button", { name: /0900000022/ }));
     expect(await machine.findByRole("alert")).toHaveTextContent(
       "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.",

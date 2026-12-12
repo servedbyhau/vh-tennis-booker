@@ -421,7 +421,13 @@
         "moveYes": "Chuyển",
         "moveNo": "Thôi",
         "manage": "Quản lý khách hàng",
-        "otherCustomer": "Chọn khách khác"
+        "left": "còn {{count}}",
+        "leftOf": "còn {{left}}/{{limit}}",
+        "leftHead": "Còn lại",
+        "quotaHead": "{{sport}} · tháng {{month}}",
+        "unread": "Chưa đọc hạn mức {{sport}} tháng {{month}}",
+        "short": "Cần {{count}} ca, chỉ còn {{left}}: chọn tài khoản khác",
+        "noneHint": "Dùng tài khoản đang đăng nhập trong MuMu"
       },
       "dryRun": {
         "button": "Chạy thử",

@@ -421,7 +421,13 @@
         "moveYes": "Move",
         "moveNo": "No",
         "manage": "Manage customers",
-        "otherCustomer": "Another customer"
+        "left": "{{count}} left",
+        "leftOf": "{{left}}/{{limit}} left",
+        "leftHead": "Left",
+        "quotaHead": "{{sport}} · {{month}}",
+        "unread": "{{sport}} quota for {{month}} not read yet",
+        "short": "Books {{count}}, {{left}} left: choose another account",
+        "noneHint": "Uses the account logged in on MuMu"
       },
       "dryRun": {
         "button": "Dry run",

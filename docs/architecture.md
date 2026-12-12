@@ -595,10 +595,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   instance is there, the Setup's open button, `POST /api/machines/{mumu_index}/open`; the first
   and the last locked while a run goes on), the account of the machine chosen on the ticket, which `HomePage` holds, and the dry run
   (`DryRun`) with the booking now beside it (`BookNow`: after a question, from the wake time to
-  21:00 by `useNow`'s clock). `AccountPicker` shows the account in use under its title and, once pressed, the
-  customers who have accounts; a customer pressed, their accounts (back to the customers above
-  them, each opening starts from the customers); a press saves one, and one that another machine
-  books with moves only after a question.
+  21:00 by `useNow`'s clock). `AccountPicker` shows the account in use under its title, with what it has left of
+  the sport the machine books in the month of the next booking ("còn 1/8", from its last quota
+  read, marked when fewer than the machine's slots, with why) and, once pressed, every account
+  at once under its customer's name, each with what it has left ("còn 2", "?" when not read);
+  a press saves one, and one that another machine books with moves only after a question.
   On the machines' cards, `components/QuotaLine.tsx` shows what is left
   of each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
   `next_play_date`), as the last run read it ("Tennis còn 1/8", the sport in the interface's language, the app's words for a read without it), none left marked, when it was

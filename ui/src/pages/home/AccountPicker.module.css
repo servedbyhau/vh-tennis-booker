@@ -171,33 +171,84 @@
   gap: var(--space-2);
 }
 
-/* Back to the customers, over the accounts of the one pressed. */
-.back {
+/* Over the list: the sport and month the counts are of, and what they are. */
+.head {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  min-height: 40px;
-  padding: 0 var(--space-2);
-  border: 0;
-  border-bottom: var(--border-hairline) solid var(--color-hairline);
-  background: transparent;
-  color: var(--color-ink);
-  text-align: left;
-  cursor: pointer;
+  padding: var(--space-1) var(--space-2) 0;
+  color: var(--color-muted);
+  font-size: var(--text-label);
 }
 
-.back:hover {
-  background: var(--color-paper);
+/* Each customer's accounts under the customer's name. */
+.customer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.backName {
-  flex: 1 1 auto;
-  min-width: 0;
+.customerName {
+  margin: var(--space-2) var(--space-2) 0;
+  color: var(--color-muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-data);
+}
+
+/* None: set apart from the accounts. */
+.noneItem {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--border-hairline) solid var(--color-hairline);
+  border-radius: 0;
+}
+
+/* Why the account is marked: fewer left than the slots the machine books. */
+.why {
+  color: var(--color-ink);
+  font-size: var(--text-small);
   font-weight: var(--weight-semibold);
+}
+
+/* What is left of the sport's quota: a count at the end of a line. */
+.left {
+  flex: none;
+  min-width: 2.2em;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Enough for every slot the machine books. */
+.enough {
+  background: var(--color-tint);
+  color: var(--color-stamp);
+}
+
+/* Fewer than the slots: the app refuses the ones over. */
+.short {
+  background: var(--color-highlight);
+  color: var(--color-ink);
+}
+
+/* None left. */
+.out {
+  background: var(--color-tint);
+  color: var(--color-failed);
+}
+
+/* Not read for this month yet. */
+.unread {
+  color: var(--color-muted);
+  font-weight: var(--weight-regular);
 }
 
 .manage {
@@ -222,4 +273,9 @@
   padding: 0 var(--space-4) var(--space-2) 60px;
   color: var(--color-failed);
   font-size: var(--text-small);
+}
+
+/* On the marked button, whose ground is the same yellow. */
+.remind .short {
+  background: var(--color-paper);
 }
