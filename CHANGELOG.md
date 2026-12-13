@@ -103,6 +103,10 @@ uses [Semantic Versioning](https://semver.org/).
   daily switch, notifications, the setup's steps, the language, the version). The Setup page is
   at `/settings/setup`; every old address leads to the page that now holds it. A number on Today
   in the header counts what stops the next run.
+- The Schedule page has no title in view, and each machine's card holds the account it books
+  with (its name, phone number and what it has left); a press on it opens a window named for
+  the machine, with the customers and a search on the left and the chosen one's accounts on the
+  right, in place of the list that opened in the page.
 - The tickets, quota, customers and history pages pick with the shared chips, checkboxes and
   segmented control, a list with nothing to show says why and what to do, and cancelling
   tickets asks in a dialog. Every page fits from 1024 wide (the window's minimum, was 1280),

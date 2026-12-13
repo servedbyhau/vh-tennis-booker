@@ -71,10 +71,12 @@ afterEach(() => {
 });
 
 describe("SchedulePage machines", () => {
-  it("shows the first machine at first: its account, then what it books", async () => {
+  it("shows the first machine at first, its account on its card, then what it books", async () => {
     const { page } = await openSchedule();
     const machine = within(await page.findByRole("region", { name: "Máy 1" }));
-    expect(await machine.findByRole("button", { name: /^Tài khoản/ })).toBeVisible();
+    // Only the first books here: the others have no account line.
+    expect(await (await cards()).findAllByRole("button", { name: /^Tài khoản/ })).toHaveLength(1);
+    expect(machine.queryByRole("button", { name: /^Tài khoản/ })).not.toBeInTheDocument();
     // The first always books, so it has no switch.
     expect(machine.queryByRole("switch")).not.toBeInTheDocument();
     expect(page.getByRole("region", { name: "Lần đặt tiếp theo" })).toBeInTheDocument();
@@ -142,7 +144,8 @@ describe("SchedulePage machines", () => {
       "GET /api/settings": reply(settings()),
       "GET /api/customers": reply([]),
     });
-    expect(await screen.findByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+    // Named for screen readers; the header names it on screen.
+    expect(await screen.findByRole("heading", { level: 1, name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Dry run" })).toBeVisible();
     await i18n.changeLanguage("vi");
   });

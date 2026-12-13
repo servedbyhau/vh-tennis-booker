@@ -88,7 +88,6 @@
     },
     "schedule": {
       "title": "Schedule",
-      "description": "Each machine books one court with one account. Pick a machine to edit it; each press is saved at once.",
       "tryTitle": "Try it first",
       "tryText": "Dry run and Book now use every machine switched on, like the 06:00 run."
     },
@@ -469,7 +468,6 @@
       "account": {
         "title": "Account",
         "emptyHint": "Books with the one logged in on MuMu",
-        "none": "None",
         "onMachine": "on {{machine}}",
         "move": "Move it from {{from}} to {{to}}?",
         "moveYes": "Move",
@@ -477,11 +475,19 @@
         "manage": "Manage customers",
         "left": "{{count}} left",
         "leftOf": "{{left}}/{{limit}} left",
-        "leftHead": "Left",
-        "quotaHead": "{{sport}} · {{month}}",
         "unread": "{{sport}} quota for {{month}} not read yet",
         "short": "Books {{count}}, {{left}} left: choose another account",
-        "noneHint": "Uses the account logged in on MuMu"
+        "dialogTitle": "Choose the account for {{machine}}",
+        "noneButton": "No account",
+        "noCustomers": "No customer has an account yet. Add one on the Customers page.",
+        "customers": "Customers",
+        "inUse": "in use",
+        "count_one": "{{count}} account",
+        "count_other": "{{count}} accounts",
+        "accountsOf": "Accounts of {{name}}",
+        "emptyName": "No account chosen",
+        "quotaMeta": "Left: {{sport}}, {{month}}",
+        "search": "Find a customer or phone"
       },
       "dryRun": {
         "button": "Dry run",
