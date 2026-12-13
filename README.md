@@ -32,10 +32,11 @@ itself with one button.
 > [!IMPORTANT]
 > An educational, personal project, not affiliated with or endorsed by Vinhomes.
 
-![The app during a dry run: the ticket shows round 2 of 2 being booked large, one slot
-through, and each step as it happens; a list of the last runs is beside it](docs/img/running.png)
+![The Today page: the next 06:00 run is ready, each of three machines with its court, slots
+and account; beside it this morning's results, one machine booked 1 of 2, and the tickets not
+sent to their customer yet](docs/img/today.png)
 
-<sub>The app during a dry run, as of 1.0.0. All screenshots show made-up data.</sub>
+<sub>The Today page. All screenshots show made-up data.</sub>
 
 ## Highlights
 
@@ -306,12 +307,12 @@ On the **History** page, two sections:
   booked by machine and by slot, how long a slot booked took on average, and why slots were lost.
 
 <p>
-  <img src="docs/img/home.png" width="49%" alt="Ready for 06:00: the ticket with the daily
-  switch on, the play day, the court and two slots in booking order, and the
-  subdivision, sport and court to choose; the History lists each booking with its count and
-  slots">
-  <img src="docs/img/setup.png" width="49%" alt="First use: the Setup tab opens with a count
-  of three tasks, three lines on how to start and the steps to tick">
+  <img src="docs/img/schedule.png" width="49%" alt="The Schedule page: a card per machine on
+  the left; machine 1 open on the right with its account and the ticket: the play day, the
+  court and two slots, and the subdivision, sport and court to choose">
+  <img src="docs/img/tickets.png" width="49%" alt="The Tickets and customers page: filters by
+  customer and not sent, then the tickets by day of play, each with its slot, court, account,
+  customer and status">
 </p>
 
 ## Project layout
