@@ -58,10 +58,10 @@
 }
 
 .done {
-  color: var(--color-stamp-strong);
+  color: var(--color-success-text);
 }
 
 .failed {
   margin: 0;
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }

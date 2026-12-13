@@ -153,11 +153,11 @@
 }
 
 .booked {
-  color: var(--color-stamp);
+  color: var(--color-success-text);
 }
 
 .failed {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }
 
 .more {

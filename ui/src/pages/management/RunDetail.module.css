@@ -119,11 +119,11 @@
 }
 
 .booked {
-  color: var(--color-stamp);
+  color: var(--color-success-text);
 }
 
 .failed {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }
 
 /* In a step only the mark takes the colour; the words stay ink. */
@@ -133,11 +133,11 @@
 }
 
 .booked .mark {
-  color: var(--color-stamp);
+  color: var(--color-success-text);
 }
 
 .failed .mark {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }
 
 .extra {

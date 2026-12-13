@@ -24,12 +24,12 @@
 
 /* What the Setup page checked: right in the stamp's blue, to do in the failed colour. */
 .ok .icon {
-  background: var(--color-stamp);
+  background: var(--color-success-text);
   color: var(--color-on-ink);
 }
 
 .bad .icon {
-  color: var(--color-failed);
+  color: var(--color-warning-text);
 }
 
 .text {
@@ -59,7 +59,7 @@
 }
 
 .problem {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }
 
 /* Two small buttons side by side: a question's answers. */

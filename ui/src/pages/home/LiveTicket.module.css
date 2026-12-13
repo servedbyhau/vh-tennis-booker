@@ -54,11 +54,11 @@
 }
 
 .booked {
-  background: var(--color-stamp);
+  background: var(--color-success-text);
 }
 
 .failed {
-  background: var(--color-failed);
+  background: var(--color-danger-text);
 }
 
 .current {
@@ -98,11 +98,11 @@
 }
 
 .yes {
-  color: var(--color-stamp);
+  color: var(--color-success-text);
 }
 
 .no {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }
 
 .text {
