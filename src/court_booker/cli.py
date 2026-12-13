@@ -300,8 +300,10 @@ def read_tickets(
 ) -> None:
     """Record the account's tickets, with a picture of each one booked, then its quota.
 
-    A quota too short for the next day's slots is told by a Windows notification
-    (:func:`warn_short_quota`), under ``instance`` if given.
+    An account that has used the month of the next run up is taken off the machine
+    (:func:`court_booker.quota_command.release_locked`); else a quota too short for the next
+    day's slots is told by a Windows notification (:func:`warn_short_quota`), under
+    ``instance`` if given.
 
     Waits until every machine is done booking, a timed run until :data:`TICKETS_AFTER` the
     start at least, so this takes nothing from the rounds still going on. Raises only
@@ -341,8 +343,15 @@ def read_tickets(
     except Exception as exc:  # the tickets are saved: this only logs
         logger.warning("Quota not read after the tickets: %s", exc)
         return
-    if quota is not None:
-        warn_short_quota(booker.config, quota, history.holder, instance)
+    if quota is None:
+        return
+    holder = history.holder
+    if holder is not None:
+        from court_booker.quota_command import release_locked  # it imports this module
+
+        if release_locked(booker.config, holder.account_id, [quota], datetime.now()):
+            return  # the next run does not book: nothing short to tell
+    warn_short_quota(booker.config, quota, holder, instance)
 
 
 def holder_name(holder: Holder | None) -> str | None:
@@ -466,7 +475,7 @@ def warn_short_quota(
 ) -> None:
     """Tell the user when the next day's run has fewer left than the slots it books.
 
-    They have the day to choose another account; a run never changes it by itself. Only
+    They have the day to choose another account; a run never puts one on by itself. Only
     when Windows notifications are on; a failure only logs.
     """
     left = next_short(quota, len(config.slots))

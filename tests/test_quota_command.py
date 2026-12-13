@@ -565,3 +565,90 @@ def test_a_task_ends_when_mumu_cannot_be_brought_back(
     failed = [data["account_id"] for kind, data in events(data_home) if kind == "quota_not_read"]
     assert failed == [guest, third]
     assert switched == []
+
+
+@pytest.fixture
+def shown(monkeypatch):
+    """The Windows notifications the command shows, as ``(title, body)``."""
+    found = []
+    monkeypatch.setattr(
+        quota_command, "send_windows", lambda title, body: found.append((title, body))
+    )
+    return found
+
+
+def on_machines(data_home):
+    """Return the machine each account with a saved login is attached to."""
+    from court_booker import credentials
+    from court_booker.customers import attached
+
+    return attached(data_home / "booker.db", credentials.default_store())
+
+
+@pytest.mark.parametrize(("pending", "state"), [(2, "tạm hết, có thể được hoàn"), (0, "hết hẳn")])
+def test_an_account_with_the_next_run_s_month_used_up_is_taken_off_its_machine(
+    command, told, book, switched, data_home, shown, monkeypatch, pending, state
+):
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
+    own = book("0900000001", device=0)
+    theirs = book("0900000002", device=1)
+    command.found = [Quota("Sân Tennis", "2026-11", 8, "2026-11-27", 0, pending)]
+
+    assert command("--evening", "--account", own, "--account", theirs) == 0
+
+    assert on_machines(data_home) == {}  # neither books any more
+    assert told == []  # taken off, not warned of
+    assert [title for title, _ in shown] == [
+        "MuMu 0 · Đã gỡ tài khoản khỏi máy",
+        "MuMu 1 · Đã gỡ tài khoản khỏi máy",
+    ]
+    assert f"Tennis đã dùng hết 8 lượt tháng 11/2026 ({state})" in shown[0][1]
+
+
+@pytest.mark.parametrize(
+    ("quota", "moment"),
+    [
+        (Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0, 0), datetime(2026, 11, 24, 21, 5)),
+        (Quota("Sân Pickleball", "2026-11", 8, "2026-11-27", 0, 0), datetime(2026, 11, 24, 21, 5)),
+        # On 28/11 the next run books 01/12: November used up does not count.
+        (Quota("Sân Tennis", "2026-11", 8, "2026-11-30", 0, 0), datetime(2026, 11, 28, 21, 5)),
+    ],
+)
+def test_an_account_with_the_next_run_s_month_open_stays(
+    command, book, switched, data_home, shown, monkeypatch, quota, moment
+):
+    monkeypatch.setattr(At, "moment", moment)
+    own = book("0900000001", device=0)
+    command.found = [quota]
+
+    assert command("--evening", "--account", own) == 0
+
+    assert on_machines(data_home) == {own: 0}
+    assert shown == []
+
+
+def test_a_customer_s_account_on_no_machine_is_only_read(command, book, switched, data_home, shown):
+    book("0900000001", device=0)
+    customer = book("0900000003")
+    command.found = [Quota("Sân Tennis", "2026-11", 8, "2026-11-27", 0, 0)]
+
+    assert command("--account", customer) == 0
+
+    assert len(on_machines(data_home)) == 1
+    assert shown == []
+
+
+def test_an_account_not_taken_off_only_logs(
+    command, book, switched, data_home, shown, monkeypatch, capsys
+):
+    def refuse(*args):
+        raise sqlite3.OperationalError("locked")
+
+    monkeypatch.setattr(quota_command, "holder_of", refuse)
+    own = book("0900000001", device=0)
+    command.found = [Quota("Sân Tennis", "2026-11", 8, "2026-11-27", 0, 0)]
+
+    assert command("--account", own) == 0
+
+    assert on_machines(data_home) == {own: 0}
+    assert "The locked account was not taken off MuMu 0: locked" in capsys.readouterr().out

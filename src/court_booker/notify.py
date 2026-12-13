@@ -59,6 +59,11 @@ TEXTS = {
         "quota_title": "Lần đặt tới thiếu hạn mức",
         "quota_body": "{account}{utility} còn {left}/{limit} của tháng {month}, mà đã chọn"
         " {slots} khung giờ. Đổi tài khoản trong Thiết lập.",
+        "released_title": "Đã gỡ tài khoản khỏi máy",
+        "released_body": "{account}{utility} đã dùng hết {limit} lượt tháng {month} ({state})."
+        " Máy không đặt cho tới khi chọn tài khoản khác.",
+        "held": "tạm hết, có thể được hoàn",
+        "used_up": "hết hẳn",
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
         "chat_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
@@ -73,6 +78,11 @@ TEXTS = {
         "quota_title": "Next booking short of quota",
         "quota_body": "{account}{utility}: {left}/{limit} left in {month}, {slots} slots chosen."
         " Choose another account in the Setup.",
+        "released_title": "Account taken off the machine",
+        "released_body": "{account}{utility}: all {limit} used in {month} ({state})."
+        " The machine books nothing until another account is chosen.",
+        "held": "full for now, may be refunded",
+        "used_up": "used up",
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
         "chat_test": "Court Booker is linked. Each booking and its tickets will come here.",
@@ -276,6 +286,40 @@ def format_quota_warning(
         limit=limit,
         month=shown,
         slots=slots,
+    )
+    return title, body
+
+
+def format_account_released(
+    *,
+    utility: str,
+    month: str,
+    limit: int,
+    lock: str,
+    account: str | None = None,
+    language: str = DEFAULT_LANGUAGE,
+    instance: int | None = None,
+    sport: str | None = None,
+) -> tuple[str, str]:
+    """Return the title and the text of the notice that a locked account was taken off its
+    machine; ``lock`` is ``quota.HELD`` or ``quota.USED_UP``, the rest as
+    :func:`format_quota_warning` takes them."""
+    if language not in TEXTS:
+        language = DEFAULT_LANGUAGE
+    names = SPORTS if language == DEFAULT_LANGUAGE else ENGLISH_SPORTS
+    utility = names.get(sport or "", utility)
+    texts = TEXTS[language]
+    year, number = (int(part) for part in month.split("-"))
+    shown = f"{number}/{year}" if language == DEFAULT_LANGUAGE else f"{_MONTHS[number - 1]} {year}"
+    title = texts["released_title"]
+    if instance is not None:
+        title = f"MuMu {instance} · {title}"
+    body = texts["released_body"].format(
+        account="" if account is None else f"{account}: ",
+        utility=utility,
+        limit=limit,
+        month=shown,
+        state=texts[lock],
     )
     return title, body
 

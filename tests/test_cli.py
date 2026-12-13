@@ -1267,6 +1267,24 @@ def test_a_quota_too_short_for_the_next_run_is_told(
         assert body.startswith("Sân Tennis còn 1/8 của tháng 10/2026, mà đã chọn 2 khung giờ")
 
 
+def test_an_account_with_the_month_used_up_is_taken_off_after_the_run(
+    monkeypatch, tmp_path, reader, data_home, closed_mumu, windows_notifications, saved_logins
+):
+    from court_booker import quota_command
+    from court_booker.customers import attached
+
+    choose_account(data_home, saved_logins, 0)
+    released = []
+    monkeypatch.setattr(quota_command, "send_windows", lambda title, body: released.append(title))
+    monkeypatch.setattr(cli, "read_quota", short_quota(8))
+
+    run_with_booker(monkeypatch, tmp_path, BOOKED)
+
+    assert attached(data_home / "booker.db", saved_logins) == {}
+    assert released == ["MuMu 0 · Đã gỡ tài khoản khỏi máy"]
+    assert "Lần đặt tới thiếu hạn mức" not in [title for title, _ in windows_notifications]
+
+
 @pytest.fixture
 def zalo_sent(monkeypatch, saved_logins):
     """A linked Zalo bot; what a run would send there, as ``("report", text)`` or pictures."""
