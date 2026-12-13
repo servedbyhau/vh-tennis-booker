@@ -14,13 +14,13 @@ interface PageHeaderProps {
 /** The top of a page: its name, what it is for, and its actions. */
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <header className={styles.header}>
+    <div className={styles.header}>
       <PageTitle>{title}</PageTitle>
       <div className={styles.text}>
         <h1 className={styles.title}>{title}</h1>
         {description !== undefined && <p className={styles.description}>{description}</p>}
       </div>
       {actions !== undefined && <div className={styles.actions}>{actions}</div>}
-    </header>
+    </div>
   );
 }

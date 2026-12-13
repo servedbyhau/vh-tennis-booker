@@ -8,15 +8,15 @@ import { stubBackend } from "./test/backend";
 import { createTestQueryClient } from "./test/queries";
 
 /**
- * Render the layout at `path` with a stand-in screen for the home screen; the header's
- * status line and language switch need a cache, and the backend answers nothing.
+ * Render the layout at `path` with a stand-in screen for the first page; the header's
+ * count of blockers needs a cache, and the backend answers nothing.
  */
 function renderAt(path: string) {
   stubBackend({});
   const router = createMemoryRouter(
     [
       {
-        path: paths.overview,
+        path: paths.today,
         element: <App />,
         children: [{ index: true, element: <p>Home screen</p> }],
       },
@@ -32,27 +32,31 @@ function renderAt(path: string) {
 
 describe("App", () => {
   it("shows the current screen inside the main area", () => {
-    renderAt(paths.overview);
+    renderAt(paths.today);
 
     expect(within(screen.getByRole("main")).getByText("Home screen")).toBeInTheDocument();
   });
 
-  it("shows the name, the pages and the language switch in the header", () => {
-    renderAt(paths.overview);
+  it("shows the name and the pages by task in the header, the first one current", () => {
+    renderAt(paths.today);
 
     const header = screen.getByRole("banner");
     expect(header).toHaveTextContent("court booker");
-    expect(within(header).getByRole("group", { name: "Ngôn ngữ" })).toBeInTheDocument();
+    expect(within(header).queryByRole("radiogroup")).not.toBeInTheDocument();
     const pages = within(header).getByRole("navigation", { name: "Trang" });
     expect(
       within(pages)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Thiết lập", "Đặt sân", "Quản lý"]);
+    ).toEqual(["Hôm nay", "Lịch đặt", "Vé và khách", "Lịch sử", "Cài đặt"]);
+    expect(within(pages).getByRole("link", { name: "Hôm nay" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("starts with a link that skips to the main area", () => {
-    renderAt(paths.overview);
+    renderAt(paths.today);
 
     const [first] = screen.getAllByRole("link");
     expect(first).toHaveTextContent("Bỏ qua tới nội dung");

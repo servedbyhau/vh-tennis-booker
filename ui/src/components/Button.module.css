@@ -84,3 +84,18 @@
     transform: none;
   }
 }
+
+/* A link that looks like a button: it goes to another page, where the fix is. */
+.link {
+  text-decoration: none;
+}
+
+.link.secondary:hover,
+.link.quiet:hover {
+  background: var(--button-secondary-hover);
+}
+
+.link.primary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

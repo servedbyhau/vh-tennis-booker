@@ -31,7 +31,7 @@ function renderTicket({
     "GET /api/notifications": reply({ enabled: true, language: "vi" }),
     ...extra,
   };
-  return { replies, ...renderApp(paths.overview, replies) };
+  return { replies, ...renderApp(paths.schedule, replies) };
 }
 
 /** The schedule with some fields changed. */
@@ -247,7 +247,7 @@ describe("BookingTicket choices", () => {
     const { fetch, replies } = renderTicket();
     const instances = await screen.findByRole("group", { name: "Máy" });
     // Off: pale, and no setup of its own counted.
-    const second = within(instances).getByRole("button", { name: "Máy 2, đang tắt" });
+    const second = within(instances).getByRole("button", { name: "Máy 2, Đang tắt" });
 
     fireEvent.click(second);
 
@@ -279,7 +279,7 @@ describe("BookingTicket choices", () => {
     const { fetch, replies } = renderTicket();
     const instances = await screen.findByRole("group", { name: "Máy" });
 
-    fireEvent.click(within(instances).getByRole("button", { name: "Máy 3, đang tắt" }));
+    fireEvent.click(within(instances).getByRole("button", { name: "Máy 3, Đang tắt" }));
 
     const use = screen.getByRole("switch", { name: "Đặt sân bằng máy 3 (MuMu 2)" });
     expect(use).not.toBeChecked();
@@ -297,7 +297,7 @@ describe("BookingTicket choices", () => {
       "true",
     );
     expect(await bodies(fetch, "PUT /api/instances/2")).toEqual([{ enabled: true }]);
-    expect(within(instances).getByRole("button", { name: "Máy 2, đang tắt" })).toBeVisible();
+    expect(within(instances).getByRole("button", { name: "Máy 2, Đang tắt" })).toBeVisible();
     expect(within(instances).getByRole("button", { name: /^Máy 3/ })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -367,7 +367,7 @@ describe("BookingTicket choices", () => {
     renderTicket({ saved: settings({ instances: [other] }) });
     const instances = await screen.findByRole("group", { name: "Máy" });
     expect(within(instances).getByRole("button", { name: /^Máy 2/ })).toBeVisible();
-    expect(within(instances).getByRole("button", { name: "Máy 3, đang tắt" })).toBeVisible();
+    expect(within(instances).getByRole("button", { name: "Máy 3, Đang tắt" })).toBeVisible();
   });
 
   it("takes no press while a save is on its way", async () => {

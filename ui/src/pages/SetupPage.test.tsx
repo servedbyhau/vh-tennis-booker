@@ -52,7 +52,8 @@ async function openPage(path: string, backend: Backend = {}) {
     ...extra,
   };
   const app = renderApp(path, replies);
-  const step = within(await screen.findByRole("region", { name: /./ }));
+  const [first] = await screen.findAllByRole("region", { name: /./ });
+  const step = within(first as HTMLElement);
   return { replies, step, ...app };
 }
 
@@ -72,7 +73,7 @@ afterEach(() => {
 
 describe("SetupPage", () => {
   it("opens on the first step not done, and tells how many are", async () => {
-    const { router } = await openPage("/setup", {
+    const { router } = await openPage("/settings/setup", {
       setup: reply(report({ machines: [machine(0, { app: "user" }), machine(1)] })),
     });
 
@@ -87,7 +88,7 @@ describe("SetupPage", () => {
   });
 
   it("goes from step to step", async () => {
-    await openPage("/setup?step=mumu");
+    await openPage("/settings/setup?step=mumu");
     const mumu = await stepNamed("MuMu Player");
     expect(mumu.getByText("Đã có MuMu Player")).toBeVisible();
 
@@ -98,11 +99,11 @@ describe("SetupPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Gửi về Discord/ }));
     const discord = await stepNamed("Gửi về Discord");
-    expect(discord.getByRole("link", { name: "Xong, về Đặt sân" })).toHaveAttribute("href", "/");
+    expect(discord.getByRole("link", { name: "Xong, về Hôm nay" })).toHaveAttribute("href", "/");
   });
 
   it("checks again on demand, and says why the checks waited", async () => {
-    const { fetch, replies } = await openPage("/setup?step=mumu");
+    const { fetch, replies } = await openPage("/settings/setup?step=mumu");
     await stepNamed("MuMu Player");
     replies["GET /api/setup"] = reply({ error: "lock_held", detail: "busy" }, 409);
 
@@ -114,16 +115,16 @@ describe("SetupPage", () => {
 
   it("is worded in English too", async () => {
     await i18n.changeLanguage("en");
-    await openPage("/setup?step=power");
+    await openPage("/settings/setup?step=power");
     const power = await stepNamed("Windows");
     expect(power.getByText("Step 1 of 5")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   });
 });
 
 describe("SetupPage steps", () => {
   it("keeps the PC on while plugged in, and gives the values back when off", async () => {
-    const { fetch, replies } = await openPage("/setup?step=power", { keepOn: false });
+    const { fetch, replies } = await openPage("/settings/setup?step=power", { keepOn: false });
     const power = await stepNamed("Windows");
     const toggle = await power.findByRole("switch", { name: "Giữ máy luôn chạy" });
     expect(toggle).not.toBeChecked();
@@ -137,7 +138,7 @@ describe("SetupPage steps", () => {
   });
 
   it("syncs the clock once Windows' question is answered", async () => {
-    const { fetch } = await openPage("/setup?step=power", {
+    const { fetch } = await openPage("/settings/setup?step=power", {
       extra: {
         "GET /api/time-sync": reply({ on: false, times: [] }),
         "PUT /api/time-sync": reply(SYNCED),
@@ -158,7 +159,7 @@ describe("SetupPage steps", () => {
   });
 
   it("says nothing changed when Windows' question was declined", async () => {
-    await openPage("/setup?step=power", {
+    await openPage("/settings/setup?step=power", {
       extra: {
         "GET /api/time-sync": reply({ on: false, times: [] }),
         "PUT /api/time-sync": reply({ error: "time_sync_declined", detail: "no" }, 409),
@@ -173,7 +174,7 @@ describe("SetupPage steps", () => {
   });
 
   it("says how to install MuMu Player when the PC has none", async () => {
-    await openPage("/setup", { setup: reply(report({ mumu: "user", machines: [] })) });
+    await openPage("/settings/setup", { setup: reply(report({ mumu: "user", machines: [] })) });
     const mumu = await stepNamed("MuMu Player");
     expect(mumu.getByText("Chưa có MuMu Player")).toBeVisible();
     expect(mumu.getByText(/^Tải ở mumuplayer.com/)).toBeVisible();
@@ -182,7 +183,7 @@ describe("SetupPage steps", () => {
   });
 
   it("tells each machine, and one switched off stays off", async () => {
-    await openPage("/setup?step=mumu", {
+    await openPage("/settings/setup?step=mumu", {
       setup: reply(report({ machines: [machine(0, { performance: "fixable" }), machine(1)] })),
     });
     const machines = await stepNamed("MuMu Player");
@@ -192,7 +193,7 @@ describe("SetupPage steps", () => {
   });
 
   it("opens each machine, and says why one did not", async () => {
-    const { fetch } = await openPage("/setup?step=mumu", {
+    const { fetch } = await openPage("/settings/setup?step=mumu", {
       extra: {
         "POST /api/machines/0/open": { status: 204, body: null },
         "POST /api/machines/1/open": reply({ error: "lock_held", detail: "busy" }, 409),
@@ -209,7 +210,7 @@ describe("SetupPage steps", () => {
 
   it("opens no machine while a run uses them", async () => {
     const running = { trigger: "scheduled", pid: 1, since: "2026-10-15T05:45:00", runs: [] };
-    await openPage("/setup?step=mumu", {
+    await openPage("/settings/setup?step=mumu", {
       extra: { "GET /api/status": reply({ ...overview(), running }) },
     });
     const machines = await stepNamed("MuMu Player");
@@ -219,7 +220,7 @@ describe("SetupPage steps", () => {
 
   it("makes the MuMu instance of a machine that has none, after a question", async () => {
     const TASK = { code: null, machine: 0, started_at: "2026-10-15T10:00:00" };
-    const { fetch } = await openPage("/setup?step=mumu", {
+    const { fetch } = await openPage("/settings/setup?step=mumu", {
       extra: {
         "POST /api/machines/new": reply({ ...TASK, running: true, exit_code: null }, 202),
         "GET /api/machines/new": reply({ ...TASK, running: false, exit_code: 0 }),
@@ -237,7 +238,7 @@ describe("SetupPage steps", () => {
   });
 
   it("says the PC lacks the RAM for another machine, and does not offer it", async () => {
-    await openPage("/setup?step=mumu", {
+    await openPage("/settings/setup?step=mumu", {
       extra: { "GET /api/machines/room": reply({ room: false, reason: "ram" }) },
     });
     const machines = await stepNamed("MuMu Player");
@@ -248,7 +249,7 @@ describe("SetupPage steps", () => {
 
   it("installs the app from a file and checks again once done", async () => {
     const APP_TASK = { code: null, machine: 0, started_at: "2026-10-15T09:12:00" };
-    const { fetch } = await openPage("/setup?step=app", {
+    const { fetch } = await openPage("/settings/setup?step=app", {
       extra: {
         "POST /api/app/install": reply({ ...APP_TASK, running: true, exit_code: null }, 202),
         "GET /api/app/install": reply({ ...APP_TASK, running: false, exit_code: 0 }),
@@ -267,7 +268,7 @@ describe("SetupPage steps", () => {
   });
 
   it("offers to open a machine whose app is not known yet", async () => {
-    const { fetch } = await openPage("/setup?step=app", {
+    const { fetch } = await openPage("/settings/setup?step=app", {
       setup: reply(report({ machines: [machine(0, { app: "unknown" })] })),
       extra: { "POST /api/machines/0/open": { status: 204, body: null } },
     });
@@ -280,7 +281,7 @@ describe("SetupPage steps", () => {
   });
 
   it("links a Zalo bot from its token, once someone wrote to it", async () => {
-    const { fetch } = await openPage("/setup?step=zalo", {
+    const { fetch } = await openPage("/settings/setup?step=zalo", {
       extra: {
         "GET /api/zalo": reply(UNLINKED),
         "POST /api/zalo/link": reply(LINKED),
@@ -307,7 +308,7 @@ describe("SetupPage steps", () => {
 
   it("links a Discord webhook from its URL, then tests and unlinks it", async () => {
     const hook = { linked: true, name: "Court Booker", enabled: true };
-    const { fetch } = await openPage("/setup?step=discord", {
+    const { fetch } = await openPage("/settings/setup?step=discord", {
       extra: {
         "POST /api/discord/link": reply(hook),
         "POST /api/discord/test": { status: 204, body: null },
@@ -336,7 +337,7 @@ describe("SetupPage steps", () => {
   });
 
   it("says why a Discord link failed", async () => {
-    await openPage("/setup?step=discord", {
+    await openPage("/settings/setup?step=discord", {
       extra: {
         "POST /api/discord/link": reply({ error: "discord_url", detail: "no webhook" }, 400),
       },
@@ -350,7 +351,7 @@ describe("SetupPage steps", () => {
   });
 
   it("says why a Zalo link failed", async () => {
-    await openPage("/setup?step=zalo", {
+    await openPage("/settings/setup?step=zalo", {
       extra: {
         "GET /api/zalo": reply(UNLINKED),
         "POST /api/zalo/link": reply({ error: "zalo_no_message", detail: "none" }, 409),
@@ -365,7 +366,7 @@ describe("SetupPage steps", () => {
   });
 
   it("sends a Zalo test, and unlinks after a question", async () => {
-    const { fetch } = await openPage("/setup?step=zalo", {
+    const { fetch } = await openPage("/settings/setup?step=zalo", {
       extra: {
         "POST /api/zalo/test": { status: 204, body: null },
         "DELETE /api/zalo": { status: 204, body: null },
@@ -384,18 +385,20 @@ describe("SetupPage steps", () => {
   });
 });
 
-describe("SetupPage in the header", () => {
-  it("counts the steps left, and the status line leads to the step a booking lacks", async () => {
+describe("SetupPage from the Today page", () => {
+  it("counts a step a booking lacks in the header, and the Today page leads to it", async () => {
     const { router } = await openPage("/", {
       setup: reply(report({ machines: [machine(0, { app: "user" }), machine(1)] })),
       keepOn: false,
     });
 
-    const link = await screen.findByRole("link", { name: "Thiết lập, còn 2 bước" });
-    expect(link).toHaveTextContent("2");
-    fireEvent.click(await screen.findByRole("link", { name: /^Máy 1 chưa có app Vinhomes/ }));
+    const link = await screen.findByRole("link", { name: "Hôm nay, 1 việc chặn lượt 06:00" });
+    expect(link).toHaveTextContent("1");
+    expect(await screen.findByText("Máy ảo chưa có app Vinhomes.")).toBeVisible();
+    fireEvent.click(screen.getByRole("link", { name: "Cài app" }));
 
     await waitFor(() => expect(router.state.location.search).toBe("?step=app"));
+    expect(router.state.location.pathname).toBe("/settings/setup");
   });
 
   it("checks no more on each focus outside the Setup page", async () => {

@@ -1,0 +1,319 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Overview, RunSummary } from "../api/types";
+import i18n from "../i18n";
+import { paths } from "../paths";
+import { renderApp } from "../test/app";
+import { expectNoAxeViolations } from "../test/axe";
+import { type Reply, reply, requestsTo } from "../test/backend";
+import { account, customer } from "../test/customers";
+import { overview } from "../test/overview";
+import { runSummary } from "../test/runs";
+import { settings } from "../test/settings";
+
+const BUSY = "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.";
+
+/** A dry run of 15/10 at 09:12, as GET /api/runs?dry_run=true gives it. */
+function dryRun(fields: Partial<RunSummary> = {}): RunSummary {
+  return runSummary(31, {
+    trigger: "dry_run",
+    dry_run: true,
+    started_at: "2026-10-15T09:12:00.000",
+    finished_at: "2026-10-15T09:13:02.000",
+    ...fields,
+  });
+}
+
+interface Backend {
+  status?: Overview;
+  runs?: RunSummary[];
+  extra?: Record<string, Reply>;
+  path?: string;
+}
+
+/** The schedule page, once its dry run is drawn. */
+// Only stand-in backends here: a real PUT /api/schedule rewrites the Windows task.
+async function openSchedule({
+  status = overview(),
+  runs = [],
+  extra = {},
+  path = paths.schedule,
+}: Backend = {}) {
+  const replies: Record<string, Reply> = {
+    "GET /api/status": reply(status),
+    "GET /api/settings": reply(settings()),
+    "GET /api/runs": reply(runs),
+    "GET /api/accounts": reply([]),
+    "GET /api/customers": reply([]),
+    "GET /api/notifications": reply({ enabled: true, language: "vi" }),
+    ...extra,
+  };
+  const app = renderApp(path, replies);
+  const page = within(screen.getByRole("main"));
+  const tryIt = within(await page.findByRole("region", { name: "Thử trước" }));
+  await tryIt.findByRole("button", { name: "Chạy thử" });
+  return { replies, page, tryIt, ...app };
+}
+
+/** The machines' cards. */
+async function cards() {
+  return within(await screen.findByRole("group", { name: "Máy" }));
+}
+
+beforeEach(() => {
+  // "Today" is 15/10.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 9, 15, 10, 0));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("SchedulePage machines", () => {
+  it("shows the first machine at first: its account, then what it books", async () => {
+    const { page } = await openSchedule();
+    const machine = within(await page.findByRole("region", { name: "Máy 1" }));
+    expect(await machine.findByRole("button", { name: /^Tài khoản/ })).toBeVisible();
+    // The first always books, so it has no switch.
+    expect(machine.queryByRole("switch")).not.toBeInTheDocument();
+    expect(page.getByRole("region", { name: "Lần đặt tiếp theo" })).toBeInTheDocument();
+    expect((await cards()).getByRole("button", { name: /^Máy 1/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("shows the machine pressed and keeps it in the address", async () => {
+    const { page, router } = await openSchedule();
+
+    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 3/ }));
+
+    const third = within(page.getByRole("region", { name: "Máy 3" }));
+    expect(third.getByRole("switch", { name: "Đặt sân bằng máy 3 (MuMu 2)" })).not.toBeChecked();
+    expect(page.queryByRole("region", { name: "Máy 1" })).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe("?machine=3");
+  });
+
+  it("opens the machine the address names", async () => {
+    const { page } = await openSchedule({ path: `${paths.schedule}?machine=2` });
+
+    expect(await page.findByRole("region", { name: "Máy 2" })).toBeInTheDocument();
+  });
+
+  it("names each machine's state on its card, a machine switched off as such", async () => {
+    const an = customer("a1", { accounts: [account("b1"), account("b2")] });
+    await openSchedule({ extra: { "GET /api/customers": reply([an]) } });
+
+    const machines = await cards();
+    expect(
+      await machines.findByRole("button", {
+        name: "Máy 1, Chưa sẵn sàng, Chưa chọn tài khoản: máy này sẽ không đặt.",
+      }),
+    ).toBeVisible();
+    expect(machines.getByRole("button", { name: "Máy 2, Đang tắt" })).toBeVisible();
+  });
+
+  it("marks the slot another machine books on the same court, where it is chosen", async () => {
+    const same = {
+      mumu_index: 1,
+      slots: ["16:00 - 17:00"],
+      subdivision: "",
+      sport: "tennis",
+      court: "S6 - Sân tennis",
+      venue_keyword: "Origami",
+      days: [],
+    };
+    await openSchedule({ extra: { "GET /api/settings": reply(settings({ instances: [same] })) } });
+
+    expect(
+      await screen.findByText("Máy 2 cũng chọn sân này lúc 16:00–17:00: chỉ một máy được"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "16:00–17:00, thứ tự 2, trùng với máy 2" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "15:00–16:00, thứ tự 1" })).toBeVisible();
+  });
+
+  it("is worded in English too", async () => {
+    await i18n.changeLanguage("en");
+    renderApp(paths.schedule, {
+      "GET /api/status": reply(overview()),
+      "GET /api/settings": reply(settings()),
+      "GET /api/customers": reply([]),
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "Schedule" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Dry run" })).toBeVisible();
+    await i18n.changeLanguage("vi");
+  });
+
+  it("has no accessibility violations", async () => {
+    const { page } = await openSchedule();
+    await page.findByRole("region", { name: "Máy 1" });
+    await expectNoAxeViolations();
+  });
+});
+
+describe("SchedulePage while a run goes on", () => {
+  it("leaves the machines as they are", async () => {
+    const { page } = await openSchedule({
+      status: overview({ running: { trigger: "setup", pid: 4242, since: "21:00:00", runs: [] } }),
+    });
+    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 2/ }));
+    expect(page.getByRole("switch", { name: /^Đặt sân bằng máy 2/ })).toBeDisabled();
+    expect(page.getByRole("button", { name: "Mở MuMu 1 để xem màn hình" })).toBeDisabled();
+  });
+
+  it("keeps the next booking in view during auto setup, its dry run locked", async () => {
+    const { page, tryIt } = await openSchedule({
+      status: overview({ running: { trigger: "setup", pid: 4242, since: "21:00:00", runs: [] } }),
+    });
+
+    expect(page.getByRole("region", { name: "Lần đặt tiếp theo" })).toBeInTheDocument();
+    expect(tryIt.getByText("Chạy thử tạm khóa cho tới khi xong")).toBeVisible();
+    expect(tryIt.getByRole("button", { name: "Chạy thử" })).toBeDisabled();
+  });
+
+  it("shows a booking as it goes in place of the choices", async () => {
+    const { page } = await openSchedule({
+      status: overview({ running: { trigger: "dry_run", pid: 4242, since: null, runs: [] } }),
+    });
+
+    expect(await page.findByRole("region", { name: "Đang chuẩn bị" })).toBeInTheDocument();
+    expect(page.queryByRole("region", { name: "Lần đặt tiếp theo" })).not.toBeInTheDocument();
+  });
+});
+
+describe("SchedulePage open button", () => {
+  it("opens the machine shown", async () => {
+    const opened = reply(null, 204);
+    const { page, fetch } = await openSchedule({
+      extra: { "POST /api/machines/2/open": opened },
+    });
+    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 3/ }));
+
+    fireEvent.click(page.getByRole("button", { name: "Mở MuMu 2 để xem màn hình" }));
+
+    await waitFor(() => expect(requestsTo(fetch, "POST /api/machines/2/open")).toBe(1));
+  });
+
+  it("says why it could not open it", async () => {
+    const held = reply({ error: "lock_held", detail: "Another run is in progress" }, 409);
+    const { page } = await openSchedule({ extra: { "POST /api/machines/0/open": held } });
+    fireEvent.click(await page.findByRole("button", { name: "Mở MuMu 0 để xem màn hình" }));
+    expect(await page.findByRole("alert")).toHaveTextContent(BUSY);
+  });
+
+  it("is not there for a machine without its MuMu instance", async () => {
+    const { page } = await openSchedule({
+      extra: { "GET /api/mumu-instances": reply({ indexes: [0] }) },
+    });
+    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 2/ }));
+    expect(await page.findByText("Chưa có máy ảo MuMu")).toBeVisible();
+    expect(page.queryByRole("button", { name: /^Mở MuMu/ })).not.toBeInTheDocument();
+  });
+
+  it("leads a machine without its MuMu instance to the setup when switched on", async () => {
+    const { page, router, fetch } = await openSchedule({
+      extra: { "GET /api/mumu-instances": reply({ indexes: [0] }) },
+    });
+    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 2/ }));
+    await page.findByText("Chưa có máy ảo MuMu");
+
+    fireEvent.click(page.getByRole("switch", { name: /^Đặt sân bằng máy 2/ }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(paths.setup));
+    expect(router.state.location.search).toBe("?step=mumu");
+    expect(requestsTo(fetch, "PUT /api/instances/1")).toBe(0);
+  });
+});
+
+describe("SchedulePage dry run", () => {
+  it("says it uses every machine switched on", async () => {
+    const { tryIt } = await openSchedule();
+    expect(
+      tryIt.getByText("Chạy thử và Đặt ngay dùng mọi máy đang bật, như lượt 06:00."),
+    ).toBeVisible();
+  });
+
+  it("offers a first dry run while the app takes bookings", async () => {
+    const { tryIt } = await openSchedule();
+    expect(await tryIt.findByText("Mất khoảng một phút, không đặt thật")).toBeVisible();
+    const button = tryIt.getByRole("button", { name: "Chạy thử" });
+    expect(button).toBeEnabled();
+    expect(button.parentElement).not.toHaveAttribute("title");
+  });
+
+  it("offers none while the app is closed, and says when it may", async () => {
+    vi.setSystemTime(new Date(2026, 9, 15, 21, 30));
+    const { tryIt } = await openSchedule();
+
+    const button = tryIt.getByRole("button", { name: "Chạy thử" });
+    expect(button).toBeDisabled();
+    expect(button.parentElement).toHaveAttribute(
+      "title",
+      "Chạy thử được từ 06:05 đến 21:00, khi app Vinhomes nhận đặt sân.",
+    );
+  });
+
+  it("says when the last one passed", async () => {
+    const { tryIt, fetch } = await openSchedule({ runs: [dryRun()] });
+    expect(await tryIt.findByText(/^Lần gần nhất/)).toHaveTextContent(
+      "Lần gần nhất: sáng nay 09:12 · thành công",
+    );
+    const asked = fetch.mock.calls.map(([request]) => new URL(request.url).search);
+    expect(asked).toContain("?dry_run=true&limit=1");
+  });
+
+  it("says why the last one did not pass", async () => {
+    const full = { ok: false, reason: "Slot 15:00 - 16:00 is fully booked" };
+    const slots = dryRun().slots.map((slot, index) => (index === 0 ? { ...slot, ...full } : slot));
+    const { tryIt } = await openSchedule({
+      runs: [dryRun({ status: "partial", booked: 1, slots })],
+    });
+    expect(await tryIt.findByText(/^Lần gần nhất/)).toHaveTextContent(
+      "Lần gần nhất: sáng nay 09:12 · không qua: Hết chỗ",
+    );
+  });
+
+  it("starts one", async () => {
+    const started = reply({ pid: 4242, started_at: "2026-10-15T10:00:00.000" }, 202);
+    const { tryIt, fetch } = await openSchedule({
+      extra: { "POST /api/runs/dry-run": started },
+    });
+    fireEvent.click(tryIt.getByRole("button", { name: "Chạy thử" }));
+    await waitFor(() => expect(requestsTo(fetch, "POST /api/runs/dry-run")).toBe(1));
+  });
+
+  it("says why one could not start", async () => {
+    const held = reply({ error: "lock_held", detail: "Another run is in progress" }, 409);
+    const { tryIt } = await openSchedule({ extra: { "POST /api/runs/dry-run": held } });
+    fireEvent.click(tryIt.getByRole("button", { name: "Chạy thử" }));
+    expect(await tryIt.findByRole("alert")).toHaveTextContent(BUSY);
+  });
+});
+
+describe("SchedulePage book now", () => {
+  it("books for real after a question, while the app takes bookings", async () => {
+    vi.setSystemTime(new Date(2026, 9, 15, 14, 0));
+    const { tryIt, fetch } = await openSchedule({
+      extra: { "POST /api/runs/now": reply({ pid: 1, started_at: "2026-10-15T14:00:00" }, 202) },
+    });
+
+    fireEvent.click(tryIt.getByRole("button", { name: "Đặt ngay" }));
+    expect(tryIt.getByText(/^Đặt sân thật ngay bây giờ\?/)).toBeVisible();
+    expect(requestsTo(fetch, "POST /api/runs/now")).toBe(0);
+    fireEvent.click(tryIt.getByRole("button", { name: "Đặt" }));
+
+    await waitFor(() => expect(requestsTo(fetch, "POST /api/runs/now")).toBe(1));
+  });
+
+  it("cannot book now while the app is closed", async () => {
+    vi.setSystemTime(new Date(2026, 9, 15, 22, 0));
+    const { tryIt } = await openSchedule();
+
+    const button = tryIt.getByRole("button", { name: "Đặt ngay" });
+    expect(button).toBeDisabled();
+    expect(button.parentElement).toHaveAttribute("title", expect.stringMatching(/đến 21:00/));
+  });
+});

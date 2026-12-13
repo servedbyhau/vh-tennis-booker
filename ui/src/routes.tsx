@@ -2,39 +2,58 @@ import type { RouteObject } from "react-router";
 import { App } from "./App";
 import { Redirect } from "./components/Redirect";
 import { ErrorPage } from "./pages/ErrorPage";
-import { HomePage } from "./pages/HomePage";
 import { CustomersTab } from "./pages/management/CustomersTab";
 import { HistoryTab } from "./pages/management/HistoryTab";
-import { OverviewTab } from "./pages/management/OverviewTab";
 import { QuotaTab } from "./pages/management/QuotaTab";
 import { StatsTab } from "./pages/management/StatsTab";
 import { TicketsTab } from "./pages/management/TicketsTab";
-import { ManagementPage } from "./pages/ManagementPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { SchedulePage } from "./pages/SchedulePage";
+import { SectionsPage } from "./pages/SectionsPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { SetupPage } from "./pages/SetupPage";
+import { TodayPage } from "./pages/TodayPage";
 import { OLD_PATHS, paths } from "./paths";
+
+/** The sections of "Vé và khách", one address each. */
+const TICKET_SECTIONS = [
+  { to: paths.tickets, title: "pages.tickets.title" },
+  { to: paths.customers, title: "pages.customers.title" },
+  { to: paths.quota, title: "pages.quota.title" },
+] as const;
+
+/** The sections of "Lịch sử". */
+const HISTORY_SECTIONS = [
+  { to: paths.history, title: "pages.history.runsTitle" },
+  { to: paths.stats, title: "pages.stats.title" },
+] as const;
 
 /** Every screen under the app's layout; shared by the browser router and the tests. */
 export const routes: RouteObject[] = [
   {
-    path: paths.overview,
+    path: paths.today,
     element: <App />,
     errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: paths.setup, element: <SetupPage /> },
+      { index: true, element: <TodayPage /> },
+      { path: paths.schedule, element: <SchedulePage /> },
       {
-        path: paths.management,
-        element: <ManagementPage />,
+        element: <SectionsPage title="nav.tickets" sections={TICKET_SECTIONS} />,
         children: [
-          { index: true, element: <OverviewTab /> },
-          { path: paths.customers, element: <CustomersTab /> },
           { path: paths.tickets, element: <TicketsTab /> },
+          { path: paths.customers, element: <CustomersTab /> },
           { path: paths.quota, element: <QuotaTab /> },
+        ],
+      },
+      {
+        element: <SectionsPage title="nav.history" sections={HISTORY_SECTIONS} />,
+        children: [
           { path: paths.history, element: <HistoryTab /> },
           { path: paths.stats, element: <StatsTab /> },
         ],
       },
+      { path: paths.settings, element: <SettingsPage /> },
+      { path: paths.setup, element: <SetupPage /> },
       ...OLD_PATHS.map(([path, to]) => ({ path, element: <Redirect to={to} /> })),
       { path: "*", element: <NotFoundPage /> },
     ],

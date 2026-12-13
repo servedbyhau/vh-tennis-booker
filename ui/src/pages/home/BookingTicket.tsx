@@ -24,7 +24,6 @@ import { machineAt, useMachines } from "../../machines";
 import { clashes } from "../../readiness";
 import { useFormat } from "../../useFormat";
 import styles from "./BookingTicket.module.css";
-import { MachineBar } from "./MachineBar";
 import { TicketFrame } from "./TicketFrame";
 
 /** The slots sit in rows of this many: the six of the morning, then the seven after. */
@@ -148,9 +147,10 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
   const machines = useMachines();
   const place = machines.find((machine) => machine.entry === index)?.place;
   // As the choices hold it: told at the press that makes two machines book the same.
-  const clash = clashes(settings, machines).find(
+  const clashing = clashes(settings, machines).filter(
     ({ places }) => place !== undefined && places.includes(place),
   );
+  const clash = clashing[0];
 
   function choose(change: Partial<Booking>) {
     if (busy) {
@@ -298,6 +298,12 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
             }
             const order = shown.slots.indexOf(slot) + 1;
             const blocked = order === 0 && full;
+            const others = clashing
+              .find((item) => item.slot === slot)
+              ?.places.filter((other) => other !== place)
+              .map((other) => other + 1)
+              .join(", ");
+            const classes = [styles.slot, blocked && styles.blocked, others && styles.clash];
             return (
               <button
                 key={slot}
@@ -305,12 +311,21 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
                 aria-pressed={order > 0}
                 aria-disabled={busy || blocked || undefined}
                 aria-label={
-                  order > 0 ? t("pages.ticket.slot", { slot: f.slot(slot), order }) : undefined
+                  order === 0
+                    ? undefined
+                    : others
+                      ? t("pages.ticket.slotClash", { slot: f.slot(slot), order, machines: others })
+                      : t("pages.ticket.slot", { slot: f.slot(slot), order })
                 }
-                className={blocked ? `${styles.slot} ${styles.blocked}` : styles.slot}
+                className={classes.filter(Boolean).join(" ")}
                 onClick={() => toggle(slot)}
               >
                 {f.slot(slot)}
+                {others && (
+                  <span className={styles.clashIcon}>
+                    <Icon name="warn" />
+                  </span>
+                )}
                 {order > 0 && (
                   <span aria-hidden="true" className={styles.order}>
                     {order}
@@ -327,9 +342,8 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
 
 interface BookingTicketProps {
   overview: Overview;
-  /** The machine shown (0: the first), chosen on the machines' tabs on top. */
+  /** The machine shown (0: the first), chosen among the machines beside it. */
   machine: number;
-  onMachine: (place: number) => void;
 }
 
 /**
@@ -337,7 +351,7 @@ interface BookingTicketProps {
  * slots), under the perforation the sport, court and slots to choose, saved on each press. A
  * press shows on top at once, as the save goes out.
  */
-export function BookingTicket({ overview, machine, onMachine }: BookingTicketProps) {
+export function BookingTicket({ overview, machine }: BookingTicketProps) {
   const { t } = useTranslation();
   const settings = useSettings();
   const accounts = useAccounts();
@@ -353,11 +367,9 @@ export function BookingTicket({ overview, machine, onMachine }: BookingTicketPro
   return (
     <TicketFrame
       aria-labelledby="next-title"
-      tabs={<MachineBar machines={machines} machine={machine} onMachine={onMachine} />}
       top={<NextBooking schedule={schedule} booking={booking} />}
-      contained
     >
-      <div className={styles.scroll}>
+      <div className={styles.body}>
         {entry === null ? (
           <p className={styles.off}>{t("pages.ticket.useOff", { number: shown.place + 1 })}</p>
         ) : (

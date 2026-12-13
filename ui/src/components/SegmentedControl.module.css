@@ -1,6 +1,7 @@
 /* One frame with the choices inside, so it never reads as a row of filter chips. */
 .group {
   display: inline-flex;
+  align-self: flex-start; /* as wide as its segments, in a column too */
   padding: 3px;
   border: var(--border-hairline) solid var(--choice-border);
   border-radius: var(--radius-button);
