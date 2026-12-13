@@ -187,19 +187,24 @@ describe("TodayPage results and tickets", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists the tickets of today and tomorrow not sent to their customer", async () => {
+  it("lists the tickets of today and tomorrow not sent to their customer, soonest first", async () => {
     renderToday(overview(), {
       "GET /api/tickets": reply([
         ticket("T1", { customer: "Anh An" }),
         ticket("T2", { sent_at: "2026-10-15T00:10" }),
         ticket("T3", { customer: null, account: null }),
+        ticket("T4", { customer: "Chị Bình", play_date: "2026-10-15", slot: "19:00 - 20:00" }),
+        ticket("T5", { customer: "Anh Cường", play_date: "2026-10-17" }),
       ]),
     });
 
     const unsent = within(await screen.findByRole("region", { name: "Vé chưa gửi khách" }));
-    expect(await unsent.findByText("Anh An")).toBeInTheDocument();
-    expect(unsent.getByText("Chưa gán khách")).toBeInTheDocument();
-    expect(unsent.getAllByRole("listitem")).toHaveLength(2);
+    await unsent.findByText("Anh An");
+    expect(unsent.getAllByRole("listitem").map((item) => item.firstChild?.textContent)).toEqual([
+      "Chị Bình",
+      "Anh An",
+      "Chưa gán khách",
+    ]);
     expect(unsent.getByRole("link", { name: "Mở vé" })).toHaveAttribute("href", "/tickets");
   });
 });

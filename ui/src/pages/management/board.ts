@@ -10,10 +10,10 @@ export function addDays(day: string, days: number): string {
   return localToday(moved);
 }
 
-/** Return the tickets of today and tomorrow not yet sent to their customer. */
+/** Return the tickets of today and tomorrow not yet sent to their customer, soonest first. */
 export function unsentSoon(tickets: readonly Ticket[], today: string): Ticket[] {
   const tomorrow = addDays(today, 1);
-  return tickets.filter(
-    (ticket) => toSend(ticket) && ticket.play_date >= today && ticket.play_date <= tomorrow,
-  );
+  return tickets
+    .filter((ticket) => toSend(ticket) && ticket.play_date >= today && ticket.play_date <= tomorrow)
+    .sort((a, b) => `${a.play_date} ${a.slot}`.localeCompare(`${b.play_date} ${b.slot}`));
 }
