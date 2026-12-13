@@ -71,8 +71,8 @@ export function AppInstallRow({ running }: { running: boolean }) {
       <IconButton
         icon="upload"
         label={t("pages.setup.app.choose")}
-        disabled={running || busy}
-        onClick={() => picker.current?.click()}
+        isDisabled={running || busy}
+        onPress={() => picker.current?.click()}
       />
     </SetupRow>
   );

@@ -67,15 +67,20 @@ export function DryRun({ schedule, running }: { schedule: ScheduleState; running
     <div className={styles.dryRun}>
       <div className={styles.line}>{line}</div>
       <div className={styles.buttons}>
-        <Button
+        {/* A disabled button takes no pointer, so the words of why are on what holds it. */}
+        <span
           className={styles.button}
           title={open ? undefined : t("pages.setup.dryRun.hours", { from, to: BOOKING_CLOSES })}
-          disabled={running || dryRun.isPending || !open}
-          onClick={() => dryRun.mutate()}
         >
-          <Icon name="play" />
-          {t(dryRun.isPending ? "pages.setup.dryRun.starting" : "pages.setup.dryRun.button")}
-        </Button>
+          <Button
+            className={styles.fill}
+            isDisabled={running || dryRun.isPending || !open}
+            onPress={() => dryRun.mutate()}
+          >
+            <Icon name="play" />
+            {t(dryRun.isPending ? "pages.setup.dryRun.starting" : "pages.setup.dryRun.button")}
+          </Button>
+        </span>
         <BookNow schedule={schedule} running={running} />
       </div>
     </div>

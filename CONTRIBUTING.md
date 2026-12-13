@@ -18,6 +18,7 @@ The app's screens live in `ui/` (React, TypeScript, Vite) and need Node.js 22.12
 cd ui
 npm ci            # install the exact versions from package-lock.json
 npm run dev       # development server with hot reload
+npm run storybook # the component catalog, every state of each component
 ```
 
 The driver that runs install on the emulator lives in `android/` (Java, the usual Gradle
@@ -64,6 +65,7 @@ npm run lint
 npm run format       # or format:check to only report
 npm test
 npm run build
+npm run build-storybook
 ```
 
 After changing a backend route, a model or the catalog (`catalog.py`), regenerate the UI's

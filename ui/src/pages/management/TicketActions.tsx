@@ -77,11 +77,11 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
       <span className={styles.chosen}>
         {t("pages.tickets.select.count", { count: tickets.length, customers })}
       </span>
-      <Button size="small" onClick={() => copy(details())}>
+      <Button size="small" onPress={() => copy(details())}>
         <Icon name="copy" />
         {t("pages.tickets.select.copy")}
       </Button>
-      <Button size="small" onClick={() => copy(tickets.map((ticket) => ticket.code).join("\n"))}>
+      <Button size="small" onPress={() => copy(tickets.map((ticket) => ticket.code).join("\n"))}>
         {t("pages.tickets.select.copyCodes")}
       </Button>
       {photos.length > 0 && (
@@ -93,8 +93,8 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
       {unsent.length > 0 ? (
         <Button
           size="small"
-          disabled={mark.isPending}
-          onClick={() => mark.mutate({ codes: unsent, sent: true })}
+          isDisabled={mark.isPending}
+          onPress={() => mark.mutate({ codes: unsent, sent: true })}
         >
           <Icon name="check" />
           {t("pages.tickets.select.markSent", { count: unsent.length })}
@@ -103,15 +103,15 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
         sent.length > 0 && (
           <Button
             size="small"
-            disabled={mark.isPending}
-            onClick={() => mark.mutate({ codes: sent, sent: false })}
+            isDisabled={mark.isPending}
+            onPress={() => mark.mutate({ codes: sent, sent: false })}
           >
             {t("pages.tickets.select.markUnsent", { count: sent.length })}
           </Button>
         )
       )}
       {gone.length > 0 && (
-        <Button size="small" disabled={hide.isPending} onClick={() => hide.mutate(gone)}>
+        <Button size="small" isDisabled={hide.isPending} onPress={() => hide.mutate(gone)}>
           <Icon name="remove" />
           {t("pages.tickets.select.remove", { count: gone.length })}
         </Button>
@@ -120,8 +120,8 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
         <Button
           size="small"
           variant="danger"
-          disabled={cancelling}
-          onClick={() => onCancel(toCancel)}
+          isDisabled={cancelling}
+          onPress={() => onCancel(toCancel)}
         >
           <Icon name="cancel" />
           {t("pages.tickets.select.cancel", { count: toCancel.length })}
@@ -129,7 +129,7 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
       )}
       <span className={styles.clear}>
         <span className={styles.hint}>{t("pages.tickets.select.hint")}</span>
-        <Button size="small" onClick={onClear}>
+        <Button size="small" onPress={onClear}>
           {t("pages.tickets.select.clear")}
         </Button>
       </span>

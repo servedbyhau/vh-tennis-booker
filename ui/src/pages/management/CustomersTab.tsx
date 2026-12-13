@@ -5,7 +5,7 @@ import { useCustomers } from "../../api/queries";
 import type { Customer } from "../../api/types";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
-import { EmptyState } from "../../components/States";
+import { EmptyState } from "../../components/EmptyState";
 import styles from "./CustomersTab.module.css";
 import { CustomerDetail } from "./CustomerDetail";
 import { CustomerFile } from "./CustomerFile";
@@ -59,9 +59,11 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
           </div>
         ) : shown === undefined ? (
           <div className={styles.form}>
-            <EmptyState>
-              {t(customers.length === 0 ? "pages.customers.empty" : "pages.customers.noMatch")}
-            </EmptyState>
+            <EmptyState
+              title={t(
+                customers.length === 0 ? "pages.customers.empty" : "pages.customers.noMatch",
+              )}
+            />
           </div>
         ) : (
           // Another customer starts with no form open.

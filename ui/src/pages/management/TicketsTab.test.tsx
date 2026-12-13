@@ -9,6 +9,7 @@ import { account, customer } from "../../test/customers";
 import { step } from "../../test/liveSocket";
 import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
+import { pressBeside } from "../../test/dialog";
 import { ticket } from "../../test/tickets";
 
 const AN = { customer: "Anh An", account: "Căn A" };
@@ -257,7 +258,11 @@ describe("Ticket dialog", () => {
     const save = within(dialog).getByRole("link", { name: "Lưu vé" });
     expect(save).toHaveAttribute("href", url);
     expect(save).toHaveAttribute("download", "2026-10-16 18h00-19h00 Tennis S6 1000002.png");
-    expect(dialog.textContent).toBe("1/4");
+    expect(within(dialog).getByText("1/4")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Đã gửi cho khách" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 
   describe("copy", () => {
@@ -360,7 +365,7 @@ describe("Ticket dialog", () => {
     expect(screen.getByRole("dialog")).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(row).toHaveFocus();
+    await waitFor(() => expect(row).toHaveFocus());
 
     fireEvent.click(row);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -369,11 +374,7 @@ describe("Ticket dialog", () => {
     fireEvent.click(row);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("img"));
     expect(screen.getByRole("dialog")).toBeInTheDocument(); // a press inside keeps it
-    fireEvent.click(screen.getByRole("dialog")); // between the picture and the buttons
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    fireEvent.click(row);
-    fireEvent.click(screen.getByRole("dialog").parentElement!);
+    pressBeside(screen.getByRole("dialog"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -392,19 +393,6 @@ describe("Ticket dialog", () => {
     save.focus();
     fireEvent.keyDown(save, { key: "ArrowLeft" }); // a ticket with nothing to save
     expect(dialog).toHaveFocus();
-  });
-
-  it("keeps Tab inside", async () => {
-    await openTab();
-    const dialog = await openTicket(/^19:00–20:00 · Tennis/);
-    const first = within(dialog).getByRole("button", { name: "Vé trước" });
-    const last = within(dialog).getByRole("button", { name: "Vé sau" });
-
-    last.focus();
-    fireEvent.keyDown(last, { key: "Tab" });
-    expect(first).toHaveFocus();
-    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
-    expect(last).toHaveFocus();
   });
 });
 

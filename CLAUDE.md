@@ -60,6 +60,8 @@ npm run format                                       # Prettier (format:check in
 npm test                                             # Vitest + Testing Library (jsdom)
 npm run build                                        # type-check and build to ui/dist
 npm run api:types                                    # src/api/schema.d.ts from openapi.json
+npm run storybook                                    # component catalog, http://localhost:6006
+npm run build-storybook                              # build it to ui/storybook-static
 ```
 
 ## Rules
@@ -201,7 +203,8 @@ Utilities list. Details, labels and their dates are in `docs/field-notes.md`.
   `Start-Process python` returns is not the pid in `run.lock`), Git.
 - CI (GitHub Actions): `lint` (ruff check + format), `test` (Python 3.9, 3.11, 3.12, 3.13,
   3.14), `driver` (build the Android sources with JDK 21 and SDK 35), and `ui` (Node 22:
-  `npm ci`, generated API type check, typecheck, lint, format check, test, build); the `Tag`
+  `npm ci`, generated API type check, typecheck, lint, format check, test, build, Storybook
+  build); the `Tag`
   workflow tags each push to `main` with its version and calls the `Desktop` workflow, which
   builds the NSIS installer on Windows and publishes the release page; it also builds for
   `feat/desktop-*` and `fix/desktop-*` pushes. Ruff's version is pinned once, in

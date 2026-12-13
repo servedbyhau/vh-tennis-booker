@@ -94,6 +94,11 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- The UI's controls are built on React Aria Components, so each works with the keyboard and a
+  screen reader as its kind should; a component catalog opens with `npm run storybook` (CI
+  builds it), and every component's tests check it with axe. The ticket's picture opens in a
+  dialog with its name and place on top and its actions in words at the foot; an error says
+  what failed with a retry beside it.
 - The screens follow one design guide (`docs/design.md`): a status has one of five meanings
   (success, warning, danger, info, neutral), each with its colour, icon and words, so a run
   that booked 1/2 is a warning and a cancelled ticket is neutral; labels and stamps are in

@@ -83,7 +83,7 @@ export function QuotaBatch({ customers, month, onClose }: QuotaBatchProps) {
         <h2 className={`${styles.sectionTitle} ${styles.value}`}>{t("pages.quota.batch.title")}</h2>
         {!run.running && (
           <span className={own.end}>
-            <Button size="small" onClick={onClose}>
+            <Button size="small" onPress={onClose}>
               {t("pages.quota.batch.close")}
             </Button>
           </span>
@@ -167,7 +167,7 @@ export function QuotaBatch({ customers, month, onClose }: QuotaBatchProps) {
             <span role="status">
               {t("pages.quota.batch.progress", { done: over.length, count: run.items.length })}
             </span>
-            <Button onClick={run.stop} disabled={run.stopping}>
+            <Button onPress={run.stop} isDisabled={run.stopping}>
               {run.stopping ? t("pages.quota.batch.stopping") : t("pages.quota.batch.stop")}
             </Button>
           </>
@@ -182,14 +182,14 @@ export function QuotaBatch({ customers, month, onClose }: QuotaBatchProps) {
                 : t("pages.quota.batch.chosen", { count: chosen.size })}
             </span>
             {failed.length > 0 && (
-              <Button onClick={() => run.read(failed)}>
+              <Button onPress={() => run.read(failed)}>
                 {t("pages.quota.batch.again", { count: failed.length })}
               </Button>
             )}
             <Button
               variant="primary"
-              disabled={chosen.size === 0}
-              onClick={() => run.read([...chosen])}
+              isDisabled={chosen.size === 0}
+              onPress={() => run.read([...chosen])}
             >
               {t("pages.quota.batch.start", { count: chosen.size })}
             </Button>

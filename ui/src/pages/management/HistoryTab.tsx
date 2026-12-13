@@ -6,7 +6,7 @@ import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
-import { EmptyState } from "../../components/States";
+import { EmptyState } from "../../components/EmptyState";
 import { Stamp } from "../../components/Stamp";
 import { DAYS_SHOWN, runDay } from "../../days";
 import { failureReason } from "../../reasons";
@@ -176,17 +176,19 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState>
-                    {runs.hasNextPage
-                      ? t("pages.history.emptyRealDays", { count: days })
-                      : t("pages.history.emptyReal")}
-                  </EmptyState>
+                  <EmptyState
+                    title={
+                      runs.hasNextPage
+                        ? t("pages.history.emptyRealDays", { count: days })
+                        : t("pages.history.emptyReal")
+                    }
+                  />
                 )}
                 {runs.hasNextPage && (
                   <Button
                     className={styles.more}
-                    onClick={() => void runs.fetchNextPage()}
-                    disabled={runs.isFetchingNextPage}
+                    onPress={() => void runs.fetchNextPage()}
+                    isDisabled={runs.isFetchingNextPage}
                   >
                     {runs.isFetchingNextPage
                       ? t("common.loading")
@@ -219,7 +221,7 @@ export function HistoryTab() {
       </section>
       <div className={styles.run}>
         {runId === undefined ? (
-          <EmptyState>{t("pages.history.choose")}</EmptyState>
+          <EmptyState title={t("pages.history.choose")} />
         ) : (
           <RunDetail key={runId} runId={runId} />
         )}

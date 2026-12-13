@@ -32,6 +32,9 @@ const TEXT_PAIRS: [string, string][] = [
   ...STATUSES.flatMap((status): [string, string][] => [
     [`${status}-text`, `${status}-bg`],
     ...SURFACES.map((surface): [string, string] => [`${status}-text`, surface]),
+    // An alert keeps its words ink and muted on its tint.
+    ["ink", `${status}-bg`],
+    ["muted", `${status}-bg`],
   ]),
   // The danger button turns red when pointed at, with paper words.
   ["on-ink", "danger-text"],

@@ -52,14 +52,14 @@ function DiscordLinked({ name }: { name: string }) {
           <Button
             variant="danger"
             size="small"
-            onClick={() => {
+            onPress={() => {
               setAsked(false);
               unlink.mutate();
             }}
           >
             {t("pages.setupPage.discord.yes")}
           </Button>
-          <Button size="small" onClick={() => setAsked(false)}>
+          <Button size="small" onPress={() => setAsked(false)}>
             {t("pages.setupPage.discord.no")}
           </Button>
         </span>
@@ -68,14 +68,14 @@ function DiscordLinked({ name }: { name: string }) {
           <IconButton
             icon="send"
             label={t("pages.setupPage.discord.test")}
-            disabled={test.isPending}
-            onClick={() => test.mutate()}
+            isDisabled={test.isPending}
+            onPress={() => test.mutate()}
           />
           <IconButton
             icon="remove"
             label={t("pages.setupPage.discord.unlink")}
-            disabled={unlink.isPending}
-            onClick={() => setAsked(true)}
+            isDisabled={unlink.isPending}
+            onPress={() => setAsked(true)}
           />
         </>
       )}
@@ -121,7 +121,7 @@ function DiscordLink() {
         </span>
       )}
       <span className={rowStyles.buttons}>
-        <Button type="submit" variant="primary" size="small" disabled={!ready}>
+        <Button type="submit" variant="primary" size="small" isDisabled={!ready}>
           {t(link.isPending ? "pages.setupPage.discord.linking" : "pages.setupPage.discord.link")}
         </Button>
       </span>

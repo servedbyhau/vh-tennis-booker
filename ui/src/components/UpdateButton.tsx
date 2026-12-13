@@ -42,8 +42,8 @@ export function UpdateButton({ now = () => new Date() }: { now?: () => Date }) {
     <div className={styles.update}>
       <Button
         variant="primary"
-        disabled={locked || install.isPending}
-        onClick={() => install.mutate()}
+        isDisabled={locked || install.isPending}
+        onPress={() => install.mutate()}
       >
         {install.isPending ? t("update.installing") : t("update.button", { version })}
       </Button>

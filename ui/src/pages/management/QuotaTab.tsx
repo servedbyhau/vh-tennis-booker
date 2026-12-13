@@ -7,7 +7,7 @@ import { Button } from "../../components/Button";
 import { IconButton } from "../../components/IconButton";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
-import { EmptyState } from "../../components/States";
+import { EmptyState } from "../../components/EmptyState";
 import { paths } from "../../paths";
 import { FEW_LEFT, leftOf, sportName, useBookingMonth } from "../../quota";
 import { useFormat } from "../../useFormat";
@@ -118,8 +118,8 @@ function Row({ account, columns, month }: RowProps) {
           <IconButton
             icon="refresh"
             label={t("pages.quota.readOn", { machine: machineText })}
-            disabled={run.running}
-            onClick={() => run.read([account.id])}
+            isDisabled={run.running}
+            onPress={() => run.read([account.id])}
           />
         )}
         {text !== null && (
@@ -167,7 +167,7 @@ function Table({ customer, month, months, onMonth, onBatch }: TableProps) {
         <Link to={paths.tickets} className={own.tickets} onClick={() => onCustomer(customer.name)}>
           {t("pages.quota.tickets")}
         </Link>
-        <Button size="small" onClick={onBatch}>
+        <Button size="small" onPress={onBatch}>
           {t("pages.quota.batch.open")}
         </Button>
       </div>
@@ -215,7 +215,7 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
   const months = monthsOf(customers);
   const month = chosenMonth ?? booking ?? months[0];
   if (month === undefined || customers.length === 0) {
-    return <EmptyState>{t("pages.quota.empty")}</EmptyState>;
+    return <EmptyState title={t("pages.quota.empty")} />;
   }
   const found = customers.filter((customer) => customerFound(customer, query));
   const shown = found.find((customer) => customer.id === chosen) ?? found[0];
@@ -234,7 +234,7 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
           <QuotaBatch customers={customers} month={month} onClose={() => setBatch(false)} />
         ) : shown === undefined ? (
           <div className={own.body}>
-            <EmptyState>{t("pages.customers.noMatch")}</EmptyState>
+            <EmptyState title={t("pages.customers.noMatch")} />
           </div>
         ) : (
           <Table

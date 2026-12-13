@@ -37,8 +37,8 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
           })}
         </p>
         <div className={styles.answers}>
-          <Button onClick={onDismiss}>{t("pages.tickets.cancel.no")}</Button>
-          <Button variant="danger" onClick={onConfirm}>
+          <Button onPress={onDismiss}>{t("pages.tickets.cancel.no")}</Button>
+          <Button variant="danger" onPress={onConfirm}>
             {t("pages.tickets.cancel.yes")}
           </Button>
         </div>
@@ -56,7 +56,7 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
       </p>
       {phase.kind !== "running" && (
         <div className={styles.answers}>
-          <Button onClick={onDismiss}>{t("pages.tickets.close")}</Button>
+          <Button onPress={onDismiss}>{t("pages.tickets.close")}</Button>
         </div>
       )}
     </section>

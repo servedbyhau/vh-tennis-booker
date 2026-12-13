@@ -252,7 +252,7 @@ describe("BookingTicket choices", () => {
     fireEvent.click(second);
 
     const use = screen.getByRole("switch", { name: "Đặt sân bằng máy 2 (MuMu 1)" });
-    expect(use).toHaveAttribute("aria-checked", "false");
+    expect(use).not.toBeChecked();
     expect(screen.queryByRole("group", { name: "Sân" })).not.toBeInTheDocument();
     expect(
       screen.getByText("Máy 2 đang tắt. Bật ở Thiết lập để đặt bằng máy này."),
@@ -263,10 +263,7 @@ describe("BookingTicket choices", () => {
 
     expect(await screen.findByRole("group", { name: "Sân" })).toBeInTheDocument();
     expect(await bodies(fetch, "PUT /api/instances/1")).toEqual([{ enabled: true }]);
-    expect(screen.getByRole("switch", { name: "Đặt sân bằng máy 2 (MuMu 1)" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    expect(screen.getByRole("switch", { name: "Đặt sân bằng máy 2 (MuMu 1)" })).toBeChecked();
   });
 
   it("shows a third machine, off, and books with MuMu 2 once switched on", async () => {
@@ -285,7 +282,7 @@ describe("BookingTicket choices", () => {
     fireEvent.click(within(instances).getByRole("button", { name: "Máy 3, đang tắt" }));
 
     const use = screen.getByRole("switch", { name: "Đặt sân bằng máy 3 (MuMu 2)" });
-    expect(use).toHaveAttribute("aria-checked", "false");
+    expect(use).not.toBeChecked();
     expect(
       screen.getByText("Máy 3 đang tắt. Bật ở Thiết lập để đặt bằng máy này."),
     ).toBeInTheDocument();

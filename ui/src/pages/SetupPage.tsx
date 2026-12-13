@@ -62,8 +62,8 @@ export function SetupPage() {
             </span>
             <Button
               className={styles.check}
-              disabled={report.isFetching}
-              onClick={() => void report.refetch()}
+              isDisabled={report.isFetching}
+              onPress={() => void report.refetch()}
             >
               <Icon name="refresh" />
               {t(report.isFetching ? "pages.setupPage.checking" : "pages.setupPage.check")}
@@ -111,7 +111,7 @@ export function SetupPage() {
             <StepBody step={shown} facts={facts} running={running} />
             <div className={styles.foot}>
               {previous !== undefined ? (
-                <Button onClick={() => go(previous)}>
+                <Button onPress={() => go(previous)}>
                   <Icon name="back" />
                   {t("pages.setupPage.previous")}
                 </Button>
@@ -119,7 +119,7 @@ export function SetupPage() {
                 <span />
               )}
               {next !== undefined ? (
-                <Button variant="primary" onClick={() => go(next)}>
+                <Button variant="primary" onPress={() => go(next)}>
                   {t("pages.setupPage.next")}
                   <Icon name="forward" />
                 </Button>

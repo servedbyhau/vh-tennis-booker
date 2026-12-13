@@ -60,11 +60,11 @@ function EditForm({ title, pending, error, onSave, onClose, children }: FormProp
     <form ref={form} className={styles.form} aria-label={title} onSubmit={submit}>
       <div className={styles.fields}>{children}</div>
       <div className={styles.actions}>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="primary" isDisabled={pending}>
           <Icon name="check" />
           {t("pages.customers.save")}
         </Button>
-        <Button onClick={onClose}>
+        <Button onPress={onClose}>
           <Icon name="close" />
           {t("pages.customers.cancel")}
         </Button>

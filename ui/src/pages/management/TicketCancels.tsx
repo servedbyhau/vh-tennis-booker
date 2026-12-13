@@ -126,11 +126,11 @@ export function TicketCancels(props: TicketCancelsProps) {
         <div className={styles.cancelsFoot}>
           {!started ? (
             <>
-              <Button onClick={onClose}>{t("pages.tickets.cancels.no")}</Button>
+              <Button onPress={onClose}>{t("pages.tickets.cancels.no")}</Button>
               <Button
                 variant="danger"
-                disabled={places.size > 1}
-                onClick={() => onStart(asked.map((ticket) => ticket.code))}
+                isDisabled={places.size > 1}
+                onPress={() => onStart(asked.map((ticket) => ticket.code))}
               >
                 {t("pages.tickets.cancels.yes", { count: asked.length })}
               </Button>
@@ -143,7 +143,7 @@ export function TicketCancels(props: TicketCancelsProps) {
                   count: run.items.length,
                 })}
               </span>
-              <Button onClick={run.stop} disabled={run.stopping}>
+              <Button onPress={run.stop} isDisabled={run.stopping}>
                 {run.stopping
                   ? t("pages.tickets.cancels.stopping")
                   : t("pages.tickets.cancels.stop")}
@@ -158,11 +158,11 @@ export function TicketCancels(props: TicketCancelsProps) {
                 })}
               </span>
               {failed.length > 0 && (
-                <Button onClick={() => run.cancel(failed)}>
+                <Button onPress={() => run.cancel(failed)}>
                   {t("pages.tickets.cancels.again", { count: failed.length })}
                 </Button>
               )}
-              <Button variant="primary" onClick={onClose}>
+              <Button variant="primary" onPress={onClose}>
                 {t("pages.tickets.cancels.close")}
               </Button>
             </>
