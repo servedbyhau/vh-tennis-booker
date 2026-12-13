@@ -7,6 +7,7 @@ import { failureReason } from "../../reasons";
 import { runStamp } from "../../runs";
 import { stepMessage } from "../../steps";
 import { useFormat } from "../../useFormat";
+import { useMachines } from "../../machines";
 import styles from "./RunDetail.module.css";
 import { runTitle, runWhen } from "../home/runText";
 
@@ -90,6 +91,7 @@ function SlotLine({ slot, dryRun }: { slot: SlotResult; dryRun: boolean }) {
 function RunHeader({ run }: { run: Run }) {
   const { t } = useTranslation();
   const f = useFormat();
+  const machines = useMachines();
   const stamp = runStamp(t, run);
   return (
     <div className={styles.header}>
@@ -101,7 +103,7 @@ function RunHeader({ run }: { run: Run }) {
           {stamp.text}
         </Stamp>
       </div>
-      <p className={styles.meta}>{runWhen(t, f, run)}</p>
+      <p className={styles.meta}>{runWhen(t, f, run, machines)}</p>
     </div>
   );
 }

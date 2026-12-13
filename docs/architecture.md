@@ -472,7 +472,7 @@ values 422 `invalid_request`.
 | Route | Does |
 |---|---|
 | `GET /api/health` | Version; no device access |
-| `GET /api/status` | The Overview in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on); never calls MuMu |
+| `GET /api/status` | The Today page in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on); never calls MuMu |
 | `GET /api/runs`, `/api/runs/{id}`, `/api/runs/months` | Runs newest first (filters, paging by id or by days) with whose account each booked with, one run with steps and log lines, months of real bookings |
 | `GET /api/events` | Activity steps newest first |
 | `GET`/`PUT /api/settings` | Booking settings without the hidden keys (`HIDDEN`: the notification), with each `[[instances]]` entry in full; `PUT` validates, refuses added or removed instances, saves only on a change |
@@ -532,108 +532,122 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `steps.ts` words each event kind (a new kind fails the type check); `reasons.ts` turns the
   engine's English reasons into a few words (`notify.REASONS` holds the same words; a test
   compares them).
-- Two pages, a press apart in the middle of the header: the booking and the management
-  (`pages/ManagementPage.tsx`, parts in `pages/management/`), whose sections each have an
-  address: `OverviewTab` (the index: the alerts of `board.ts`, one look for all, while there are
-  some, and the machines in a table: the account each books with, what it books, its last 06:00
-  run), `QuotaTab` (`CustomerList` with its search, a customer marked
-  when an account has one booking or none left of a sport; beside it the one in the address,
-  `?customer=`, else the first found: a row an account, a column a sport it was read for, what
-  was booked of the limit, "Full" at it, from the readings of the month chosen, a read again
-  on machine 1 for each account with a saved login (`quotaRefresh.ts`: `useQuotaRun`, how each
-  account goes, shown while it runs and once over if started on the page; `useQuotaProgress`
-  reads the customers and tickets again as each account is done), a button that opens
-  `QuotaBatch` in the card (every customer's accounts ticked by hand or by a quick choice: all,
-  not full, on no machine; how each goes, a stop, the failed ones again; open by itself while a
-  read of several goes on)
-  and a link to the customer's tickets; the overview's alert of a machine short of quota opens its customer there), `StatsTab` (the scheduled runs of the last 30 days summed by
-  `stats.ts`: by machine, by slot, the reasons of the slots lost), the first two from
-  `machineFacts.ts` (the settings, the customers and the newest scheduled run of each MuMu
-  instance, `useRuns` limited to 60) and styled by `Board.module.css`; `CustomersTab` (`CustomerList` with its search and a button that opens `CustomerFile` beside
-  it, the export and the import with what a file changes shown before it is applied; `customerSearch.ts`: by name and facts without
-  Vietnamese marks, an account by its name or, for digits, its phone number; and `CustomerDetail`
-  beside it, the one in the address, `?customer=`, else the first found: who they are and their
-  accounts, each phone number whole with a copy button, those found marked; one form is open at a time, under what it changes,
-  an account's filled with its saved login, read then and kept nowhere else, a removal is beside each edit and
-  asks first over the page (`RemoveQuestion`), naming the accounts lost and the machines left without
-  one), `TicketsTab` (the tickets from today on by day of play, of one customer or
-  all, the choices on one bar; each day with how many tickets hold their slot, are not sent and
-  were cancelled; each account's tickets of a day on a card (`ticketGroups`, the cancelled ones
-  last), a ticket a row: the slot, the court, the stamp of its status (`TicketStamp`, the app's words for `other`),
-  a yellow edge while still to send (`toSend` in `tickets.ts`: not sent, its slot still to
-  play), and for a cancelled one, faded, past a perforation a button that
-  takes it off the list (`useHideTicket`); those whose holder is not known name the machine, picked in `tickets.ts` without a request; a press opens
-  `TicketDialog` (a `Dialog`: the ticket and its place in the list on top, the picture between
-  the arrows to the ones before and after, and at the foot, in words, a plain download link that
-  saves it under `photoFileName`, a copy, the sent mark and the cancel); read
-  again after `tickets_saved`. A ticket whose slot is still to come has a cancel button there:
-  a question over the picture first (`TicketCancel`, naming the machine that logs the account in),
-  then how it goes, read every 2 s (`cancelling.ts`), and how it ended; the customers' quotas are
-  read again once it is over, the tickets once its words are put away, as the ticket then shows
-  cancelled. A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last,
-  a day's box its tickets, "Select all" every one shown, Escape clears; those filtered out count
-  no more); `TicketActions` at the foot then copies their details by customer or their codes,
-  saves their pictures in one zip (`photosUrl`), marks them sent or not and takes the cancelled
-  off the list (`useMarkManySent`, `useHideTickets`, a request a ticket), and cancels those still
-  to come in one go: `TicketCancels` over the page asks first, naming each ticket, then shows how
-  each goes (`useCancelRun`, the list read again as each is done, `useCancelProgress`), with a
-  stop and a cancel again of those that failed; it shows by itself while such a cancel runs)
-  and `HistoryTab` (runs ten days at a time, real bookings unless
-  dry runs are ticked; `?run=` shows one run's slots, steps and log beside the list). What a
-  section lists is kept while another shows (`state.ts`).
-- The booking page (`pages/HomePage.tsx`, parts in `pages/home/`): the ticket (`BookingTicket`:
-  on top what is set: the play day and court side by side, the slots
-  on a row of their own (fixed rows, whatever the court's name), and a line only while the
-  switch is off, for the machine chosen on its tabs on top (`MachineBar`, "Máy 1", "Máy 2",
-  "Máy 3": one per MuMu instance, by its index, always three at least: those the
-  `[[instances]]` lack are the lowest MuMu instances free (MuMu 1, MuMu 2), switched off and
-  pale, so each keeps its name whichever of the others is on; a red mark on a machine that
-  books with setup of its own left),
-  following each press as its save goes out; under the perforation, while that machine books,
-  its subdivision, sport, court and up to two slots, saved on each press;
-  or `LiveTicket` while a booking or a dry run goes on: one ticket per run of `running.runs`,
-  named "MuMu N" when several instances book side by side) and `SetupPanel` ("Cài đặt",
-  Settings) beside it: `SetupSwitches.tsx` (the daily booking, the Windows, Zalo and Discord
-  notification, switches alone, the Zalo and Discord ones disabled until linked; and the machine
-  shown, named "Máy N", with, beside any but the first (which always books), its switch, `PUT
-  /api/instances/{mumu_index}`; switched on while its
-  MuMu instance is not on the PC, it leads to `/setup?step=mumu` instead; and, while its
-  instance is there, the Setup's open button, `POST /api/machines/{mumu_index}/open`; the first
-  and the last locked while a run goes on), the account of the machine chosen on the ticket, which `HomePage` holds, and the dry run
-  (`DryRun`) with the booking now beside it (`BookNow`: after a question, from the wake time to
-  21:00 by `useNow`'s clock). `AccountPicker` shows the account in use under its title, with what it has left of
-  the sport the machine books in the month of the next booking ("còn 1/8", from its last quota
-  read, marked when fewer than the machine's slots, with why) and, once pressed, every account
-  at once under its customer's name, each with what it has left ("còn 2", "?" when not read);
-  a press saves one, and one that another machine books with moves only after a question.
-  On the machines' cards, `components/QuotaLine.tsx` shows what is left
-  of each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
-  `next_play_date`), as the last run read it ("Tennis còn 1/8", the sport in the interface's language, the app's words for a read without it), none left marked, when it was
-  read in the tooltip. The header (`components/SiteHeader.tsx`) shows the Setup's steps left
-  in red (`useSetupSteps(true)`: the checks read when the app opens and every 15 minutes, never
-  on focus, as they ask MuMu). Its status line (`components/StatusLine.tsx`)
-  shows the run going on, else the one thing to do, a link to the Setup's step when a machine
-  that books lacks MuMu Player, its MuMu instance or the Vinhomes app (`setupProblem`; an app
-  not known yet is none); `readiness.ts` finds the machines that book
-  without an account (while a customer has one to choose), the courts and slots that two would
-  book, and the machines whose account has fewer left in that month for their sport than their
-  slots (`shortOfQuota`), which only their tabs and the account picker show (set off as for
-  no account), not the status line. `machines.ts` lists the machines from the
-  settings and from the MuMu instances on the PC (`GET /api/mumu-instances`, read once): every
-  instance shows, three at least, those the settings lack switched off. `booking.ts` holds the slots and the two-slot limit, and reads
-  the subdivisions, sports and courts from `catalog.json`, written from `catalog.py`.
-  `useFormat`'s `courtLabel` tells a court from the others of its sport ("BE7 · tập ném 01",
-  in English "BE7 · shooting 01": the app keeps court names in Vietnamese in both languages,
-  so the kind's words are in `courtKinds` of the language files) and `court` adds the sport
-  ("Tennis S6"). The ticket's subdivision is the one the settings
+- Five pages by task, named in the header in the order of a day (`components/SiteHeader.tsx`,
+  `paths.ts`; the addresses of the pages there were before redirect, keeping the query,
+  `OLD_PATHS`): Hôm nay `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`,
+  `/quota`), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
+  `/settings/setup`). The pages of a list beside its detail fill the window, each part
+  scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
+  wide (`--app-min-width`) and is at most 1360 wide. The header counts on "Hôm nay" what stops
+  the next 06:00 run and shows the run going on (`RunningStatus`); the language and the version
+  are in the Settings.
+- `blockers.ts` (`useBlockers`) lists what stops the next 06:00 run or costs it a slot, each with
+  its fix beside it: the daily switch off (switched on in place), Windows keeping the PC from
+  waking, what the setup lacks for a machine that books (`setupProblem`: MuMu Player, its MuMu
+  instance, the Vinhomes app; the setup checks read when the app opens and every 15 minutes,
+  `useSetupSteps(true)`, never on focus, as they ask MuMu), and from `readiness.ts` a machine
+  that books without an account (while a customer has one to choose), two machines that would
+  book the same court and slot, and an account with fewer bookings left that month for the
+  machine's sport than its slots (`shortOfQuota`). The danger ones stop a booking, the warnings
+  cost a slot.
+- `pages/TodayPage.tsx` answers whether the next 06:00 run will book: when it starts (a countdown
+  by `useNow`) and for which day, the blockers of the whole PC as `Alert`s with their fix, then
+  each machine that books (what it books, its account, ready or not, its own blockers with the
+  fix in its row); beside it how this morning's 06:00 runs went (`machineFacts.ts`: the
+  settings, the customers and the newest scheduled run of each MuMu instance, `useRuns` limited
+  to 60; the day before while none ran yet), each a link to its run, and the tickets of today
+  and tomorrow not sent (`unsentSoon` in `board.ts`). While a booking or a dry run goes on,
+  `LiveTicket` shows it on top: one ticket per run of `running.runs`, named "MuMu N" when
+  several instances book side by side. A new PC with setup steps left and no run yet is led to
+  the steps first.
+- `pages/SchedulePage.tsx`: every machine as a card (`schedule/MachineCards.tsx`, "Máy 1",
+  "Máy 2", "Máy 3": one per MuMu instance, by its index, always three at least: those the
+  `[[instances]]` lack are the lowest MuMu instances free, switched off, so each keeps its name
+  whichever of the others is on; each card names its state in words, its court and slots and
+  its account), the one pressed (`?machine=N`) edited beside them: `MachineRow` (its name, and
+  beside any but the first, which always books, its switch, `PUT /api/instances/{mumu_index}`;
+  switched on while its MuMu instance is not on the PC, it leads to
+  `/settings/setup?step=mumu` instead; and, while its instance is there, a button that opens it,
+  `POST /api/machines/{mumu_index}/open`; locked while a run goes on), `AccountPicker`, then the
+  ticket (`BookingTicket`: on top what is set, the play day and court side by side and the
+  slots on a row of their own; under the perforation its subdivision, sport, court and up to
+  two slots, saved on each press; a slot another machine books on the same court is marked on
+  the slot) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
+  the booking now (`BookNow`: after a question, from the wake time to 21:00 by `useNow`'s
+  clock), which use every machine switched on. `AccountPicker` shows the account in use under
+  its title, with what it has left of the sport the machine books in the month of the next
+  booking ("còn 1/8", from its last quota read, marked when fewer than the machine's slots,
+  with why) and, once pressed, every account at once under its customer's name, each with what
+  it has left ("còn 2", "?" when not read); a press saves one, and one that another machine
+  books with moves only after a question. `components/QuotaLine.tsx` shows what is left of
+  each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
+  `next_play_date`), as the last run read it ("Tennis còn 1/8"), none left marked, when it was
+  read in the tooltip. `machines.ts` lists the machines from the settings and from the MuMu
+  instances on the PC (`GET /api/mumu-instances`, read once). `booking.ts` holds the slots and
+  the two-slot limit, and reads the subdivisions, sports and courts from `catalog.json`,
+  written from `catalog.py`. `useFormat`'s `courtLabel` tells a court from the others of its
+  sport ("BE7 · tập ném 01", in English "BE7 · shooting 01": the app keeps court names in
+  Vietnamese in both languages, so the kind's words are in `courtKinds` of the language files)
+  and `court` adds the sport ("Tennis S6"). The ticket's subdivision is the one the settings
   name, else the one the account told last (`GET /api/accounts`, refreshed when a run ends,
   "Theo tài khoản"), else Origami; pressing one saves it, keeps the sport if the subdivision
-  has it (else its first sport) and takes the first court. The UI never calls
-  `POST /api/notifications/test` (the route stays for the command line and tools).
-- `pages/SetupPage.tsx` (`/setup`): the steps of a new PC (`setupSteps.ts`: Windows (the PC kept on
+  has it (else its first sport) and takes the first court.
+- `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
+  tabs under its title; what the sections share (the customer shown, whether dry runs show,
+  `state.ts`) is kept while another shows. Vé và khách: `TicketsTab` (the tickets from today
+  on by day of play, filtered by customer, sport and "not sent" with `ChipGroup`s, as a list
+  or a week by a `SegmentedControl`; each day with how many tickets hold their slot, are not
+  sent and were cancelled; each account's tickets of a day on a card (`ticketGroups`, the
+  cancelled ones last), a ticket a row: the slot, the court, the stamp of its status
+  (`TicketStamp`, the app's words for `other`), a yellow edge while still to send (`toSend` in
+  `tickets.ts`: not sent, its slot still to play), and for a cancelled one, faded, past a
+  perforation a button that takes it off the list (`useHideTicket`); those whose holder is not
+  known name the machine; the week (`TicketWeek`) names each ticket's court, account and
+  customer, and its status, processing apart from registered. A press opens `TicketDialog` (a
+  `Dialog`: the ticket and its place in the list on top, the picture between the arrows to
+  the ones before and after, and at the foot, in words, a download link that saves it under
+  `photoFileName`, a copy, the sent mark and the cancel); read again after `tickets_saved`. A
+  ticket whose slot is still to come has a cancel button there: a question first
+  (`TicketCancel`, naming the machine that logs the account in), then how it goes, read every
+  2 s (`cancelling.ts`), and how it ended; the customers' quotas are read again once it is over.
+  A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last, a day's
+  box its tickets, "Chọn tất cả" every one shown, Escape clears; those filtered out count no
+  more); `TicketActions` at the foot then copies their details by customer or their codes,
+  saves their pictures in one zip (`photosUrl`), marks them sent or not and takes the cancelled
+  off the list, and cancels those still to come in one go: `TicketCancels`, an `alertdialog`,
+  asks first, naming each ticket, then shows how each goes (`useCancelRun`,
+  `useCancelProgress`), with a stop and a cancel again of those that failed; Escape closes it
+  only while no cancel runs, and it shows by itself while one does), `CustomersTab`
+  (`CustomerList` with its search and a button that opens `CustomerFile` beside it, the export
+  and the import with what a file changes shown before it is applied; `customerSearch.ts`: by
+  name and facts without Vietnamese marks, an account by its name or, for digits, its phone
+  number; and `CustomerDetail` beside it, the one in the address, `?customer=`, else the first
+  found: who they are and their accounts, each phone number whole with a copy button; one form
+  is open at a time, under what it changes, an account's filled with its saved login, read then
+  and kept nowhere else; a removal asks first (`RemoveQuestion`, an `alertdialog`), naming the
+  accounts lost and the machines left without one) and `QuotaTab` (`CustomerList`, a customer
+  marked when an account has one booking or none left of a sport; beside it the one in the
+  address, else the first found: a row an account, a column a sport it was read for, what was
+  booked of the limit, "Full" at it, for the month chosen with a `ChipGroup`; a read again on
+  machine 1 for each account with a saved login (`quotaRefresh.ts`), a button that opens
+  `QuotaBatch` (every customer's accounts ticked by hand or by a quick choice: all, not full,
+  on no machine; how each goes, a stop, the failed ones again; open by itself while a read of
+  several goes on) and a link to the customer's tickets; the Today page's blocker of a machine
+  short of quota opens its customer there). Lịch sử: `HistoryTab` (runs ten days at a time,
+  real bookings unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
+  the list) and `StatsTab` (the scheduled runs of the last 30 days summed by `stats.ts`: by
+  machine, by slot, the reasons of the slots lost).
+- `pages/SettingsPage.tsx`: what holds for the whole PC, set once in a while: the daily booking
+  (`DailyRow`, with when the PC wakes and books), the Windows, Zalo and Discord notification
+  (switches alone, the Zalo and Discord ones disabled until linked, `SetupSwitches.tsx`), the
+  setup steps each done or not and a link to its page, the language (`LanguageSwitch`, a
+  `SegmentedControl` that also gives the Windows notification that language), and the version
+  with `UpdateButton`. The UI never calls `POST /api/notifications/test` (the route stays for
+  the command line and tools).
+- `pages/SetupPage.tsx` (`/settings/setup`): the steps of a new PC (`setupSteps.ts`: Windows (the PC kept on
   and its clock), MuMu Player with the machines, the Vinhomes app, Zalo and Discord (either
   chat done once one of them is linked); the
-  dry run, the daily switch and the accounts are on the booking page only), each done once every machine the runs book with has what it needs, from
+  dry run and the accounts are on the Schedule page, the daily switch in the Settings), each done once every machine the runs book with has what it needs, from
   `GET /api/setup` (read on each visit and focus, never retried, as the backend refuses it
   while MuMu is in use), the keep-on state, the clock sync and the Zalo and Discord links. The list on the
   left ticks the steps done; the step shown (`?step=`, else the first not done, then kept in the

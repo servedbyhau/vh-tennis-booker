@@ -7,6 +7,7 @@ import { expectNoAxeViolations } from "../../test/axe";
 import { reply, requestsTo } from "../../test/backend";
 import { step } from "../../test/liveSocket";
 import { runSummary } from "../../test/runs";
+import { settings } from "../../test/settings";
 
 /** This morning's 06:00 run: the first slot booked, the second full. */
 const PARTIAL = runSummary(26, {
@@ -176,7 +177,8 @@ describe("History list", () => {
 
     await waitFor(async () => expect(await rows()).toHaveLength(12));
     expect((await rows()).at(-1)).toMatch(/theo hẹn giờ T6 02\/10$/);
-    const query = new URL(fetch.mock.calls.at(-1)![0].url).searchParams;
+    const runs = fetch.mock.calls.filter(([request]) => request.url.includes("/api/runs"));
+    const query = new URL(runs.at(-1)![0].url).searchParams;
     expect(Object.fromEntries(query)).toEqual({ days: "10", limit: "500", before: "111" });
     expect(within(history).queryByRole("button")).not.toBeInTheDocument();
     expect(within(history).queryByText(/ngày gần nhất/)).not.toBeInTheDocument();
@@ -188,12 +190,15 @@ describe("History list", () => {
     expect(await within(await panel()).findByText("Chưa có lượt chạy nào.")).toBeInTheDocument();
   });
 
-  it("names the MuMu instance of a run that booked beside the first one", async () => {
+  it("names the machine of a run that booked beside the first one", async () => {
     const other = runSummary(27, { device: 1, court: "S9 - Sân tennis", booked: 2 });
-    renderApp(paths.history, { "GET /api/runs": reply([other, { ...PARTIAL, device: 0 }]) });
+    renderApp(paths.history, {
+      "GET /api/runs": reply([other, { ...PARTIAL, device: 0 }]),
+      "GET /api/settings": reply(settings({ mumu_index: 0 })),
+    });
 
     const [first, second] = await rows();
-    expect(first).toMatch(/theo hẹn giờ T5 15\/10 · MuMu 1$/);
+    expect(first).toMatch(/theo hẹn giờ T5 15\/10 · Máy 2$/);
     expect(second).toMatch(/theo hẹn giờ T5 15\/10$/); // the first instance
   });
 
