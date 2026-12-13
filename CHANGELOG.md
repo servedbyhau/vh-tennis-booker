@@ -99,6 +99,10 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- An account a machine books with is taken off it when a quota read (after the run's tickets,
+  in the evening, or asked) finds every booking of the machine's sport used in the month of
+  its next run, for now or for good; a Windows notification says so, and the machine books
+  nothing until another account is chosen. It is not put back when the month opens again.
 - In the daily run, a machine with no account chosen no longer books, machine 1 too: it booked
   with whichever account its app had logged in, which on machine 1 may be a customer's that the
   evening read logged in. As the Today page already said, it books nothing; the machines after

@@ -16,6 +16,7 @@ from court_booker.notify import (
     SlotOutcome,
     court_name,
     failure_reason,
+    format_account_released,
     format_chat_report,
     format_chat_test,
     format_notification,
@@ -286,6 +287,40 @@ def test_the_quota_warning_names_the_account_and_what_is_left(language, title, b
         account="Nhóm 68 · 09••62",
         language=language,
         instance=1,
+    )
+
+    assert shown == (title, body)
+
+
+@pytest.mark.parametrize(
+    ("language", "lock", "title", "body"),
+    [
+        (
+            "vi",
+            "held",
+            "MuMu 1 · Đã gỡ tài khoản khỏi máy",
+            "Nhóm 68 · 09••62: Sân Tennis đã dùng hết 8 lượt tháng 11/2026 (tạm hết, có thể"
+            " được hoàn). Máy không đặt cho tới khi chọn tài khoản khác.",
+        ),
+        (
+            "en",
+            "used_up",
+            "MuMu 1 · Account taken off the machine",
+            "Nhóm 68 · 09••62: Tennis: all 8 used in Nov 2026 (used up). The machine books"
+            " nothing until another account is chosen.",
+        ),
+    ],
+)
+def test_the_release_notice_names_the_account_and_why(language, lock, title, body):
+    shown = format_account_released(
+        utility="Sân Tennis",
+        month="2026-11",
+        limit=8,
+        lock=lock,
+        account="Nhóm 68 · 09••62",
+        language=language,
+        instance=1,
+        sport="tennis",
     )
 
     assert shown == (title, body)

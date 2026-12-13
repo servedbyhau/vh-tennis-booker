@@ -245,8 +245,16 @@ Details live in the docstrings; this page says where things are and what must st
   slots (no booking can be made yet for its day; another month's quota is whole), and
   `cli.warn_short_quota` says so in the log and a Windows notification
   (`notify.format_quota_warning`, when notifications are on), naming whose account it is: the
-  user has the day to choose another. A run never changes the account by itself (logging in to
-  another one just before 06:00 could cost the booking, and may log the customer's phone out).
+  user has the day to choose another. A run never puts another account on a machine by itself
+  (logging in to another one just before 06:00 could cost the booking, and may log the
+  customer's phone out). It only takes one off: when a read (after the tickets, in the evening,
+  or asked) finds the account a machine books with has every booking of the machine's sport
+  used in the month of its next run's day of play, for now or for good (`quota.lock_of`),
+  `quota_command.release_locked` detaches it (that month only: at the month's end the next run
+  books in the next one), logs it and tells it in a Windows notification
+  (`notify.format_account_released`) in place of the warning; the machine then does not book
+  (`cli.idle_machines`) until the user chooses another. It is not put back when the month
+  opens again.
 - `customer_file.py`: the customers as an Excel file (openpyxl, imported by the backend only),
   an account a row; `plan_import` tells what a file read back changes (a customer by name, an
   account by phone number, a 9-digit number given back its 0, each row left out with a code),

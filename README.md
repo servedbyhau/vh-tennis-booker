@@ -66,7 +66,10 @@ sent to their customer yet](docs/img/today.png)
   machines are not started; their app logs their account in again at the next run. When the next run would have too few, a notification,
   the machine's tab and its account say so (how many it books, how many are left), and the
   list of accounts to choose from shows what each has left of the sport the machine books, so
-  another account can be chosen in time; a run never changes the account by itself.
+  another account can be chosen in time. A run never puts another account on a machine by
+  itself; when a read finds the account a machine books with has the next run's month all
+  used, for now or for good, it takes the account off that machine and says so in a
+  notification, and the machine books nothing until another account is chosen.
 - **Several accounts at once.** Each extra MuMu instance books with its own account, court
   and slots, in a process of its own, so one that fails holds up no other.
 - **Tested without a device.** Fakes replace the emulator, ADB, the clock and Task

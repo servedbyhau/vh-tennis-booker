@@ -30,7 +30,7 @@ from typing import Any
 from court_booker import credentials, history_read
 from court_booker.config import DAYS_AHEAD, Config, books_on, load_config
 from court_booker.credentials import CredentialStore
-from court_booker.customers import CustomerBook, attached
+from court_booker.customers import CustomerBook, attached, holder_of
 from court_booker.engine import engine_command
 from court_booker.errors import CourtBookerError, NavigationError
 from court_booker.events import EventKind, Reporter
@@ -47,8 +47,18 @@ from court_booker.machine_task import (
     run_task,
     task_parser,
 )
+from court_booker.notify import format_account_released, send_windows
 from court_booker.paths import data_folder
-from court_booker.quota import ASKED, EVENING, USED_UP, Quota, lock_of, read_quotas, sport_of
+from court_booker.quota import (
+    ASKED,
+    EVENING,
+    MONTH_LIMIT,
+    USED_UP,
+    Quota,
+    lock_of,
+    read_quotas,
+    sport_of,
+)
 from court_booker.schedule import next_start
 
 logger = logging.getLogger(__name__)
@@ -80,7 +90,7 @@ def main(argv: list[str]) -> int:
         help="as the evening task: warn when the next run books more than is left",
     )
     args = parser.parse_args(argv)
-    devices = machines_of(args.account) if args.evening else {}
+    devices = machines_of(args.account)
 
     def work(booker: Booker, config: Config, history: History | None, report: Reporter) -> int:
         play_date = next_play_date(datetime.now(), config)
@@ -90,11 +100,14 @@ def main(argv: list[str]) -> int:
         read = read_quotas(booker, play_date, moment, report, account, seen)
         if read is None:
             raise NavigationError("The history page was not read back far enough")
-        if args.evening:
-            # The warning is of the run of the machine that books with the account.
-            device = config.mumu_index if account is None else devices.get(account)
-            if device is not None and device in machines(config):
-                warn_next_run(machine_config(config, device), read, history)
+        # The machine that books with the account: its next run is the one that counts.
+        device = config.mumu_index if account is None else devices.get(account)
+        if device is None:
+            return 0
+        own = machine_config(config, device)
+        released = account is not None and release_locked(own, account, read, datetime.now())
+        if args.evening and not released and device in machines(config):
+            warn_next_run(own, read, history)
         return 0
 
     accounts = list(dict.fromkeys(args.account or [None]))
@@ -129,6 +142,66 @@ def warn_next_run(config: Config, read: Sequence[Quota], history: History | None
     if books_on(config, day) and quota.left < len(config.slots):
         holder = None if history is None else history.holder
         cli.tell_short_quota(config, quota, quota.left, holder, config.mumu_index)
+
+
+def release_locked(config: Config, account_id: str, read: Sequence[Quota], now: datetime) -> bool:
+    """Take ``account_id`` off machine ``config.mumu_index`` if ``read`` locks it there.
+
+    Locked is every booking of the machine's sport used in the month of its next run's day of
+    play (:func:`court_booker.quota.lock_of`), for now or for good: the run would be refused, and
+    a machine with no account does not book. A month the next run does not book in (at the
+    month's end) leaves it; so does an account the machine no longer books with. It is not put
+    back when the month opens again: the user chooses. A Windows notification says so, when on.
+    Returns whether it was taken off; a failure only logs.
+    """
+    month = next_play_date(now, config).isoformat()[:7]
+    quota = next(
+        (one for one in read if one.month == month and sport_of(one.utility) == config.sport),
+        None,
+    )
+    if quota is None:
+        return False
+    lock = lock_of({"used": quota.used, "month_limit": MONTH_LIMIT, "pending": quota.pending})
+    if lock is None:
+        return False
+    database, store = data_folder().database, credentials.default_store()
+    try:
+        holder = holder_of(database, store, account_id)
+        if attached(database, store).get(account_id) != config.mumu_index:
+            return False
+        db = connect(database)
+        try:
+            CustomerBook(db, store).detach(config.mumu_index)
+        finally:
+            db.close()
+    except (sqlite3.Error, CourtBookerError, OSError) as exc:
+        logger.warning("The locked account was not taken off MuMu %d: %s", config.mumu_index, exc)
+        return False
+    name = None if holder is None else f"{holder.customer} · {holder.account}"
+    logger.warning(
+        "Every %s booking of %s used (%s): account %s taken off MuMu %d",
+        quota.utility,
+        month,
+        lock,
+        name or account_id,
+        config.mumu_index,
+    )
+    if config.windows_notification:
+        try:
+            title, body = format_account_released(
+                utility=quota.utility,
+                month=month,
+                limit=MONTH_LIMIT,
+                lock=lock,
+                account=name,
+                language=config.notification_language,
+                instance=config.mumu_index,
+                sport=config.sport,
+            )
+            send_windows(title, body)
+        except Exception:  # reporting never costs anything
+            logger.warning("Windows notification not shown", exc_info=True)
+    return True
 
 
 def machines(config: Config) -> list[int]:
