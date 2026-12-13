@@ -28,8 +28,8 @@ uses [Semantic Versioning](https://semver.org/).
 - Every ticket on the tickets page shows its status as the Vinhomes app last showed it, registered
   too, and tells a ticket played ("used") from one whose slot passed unused; neither counts as
   still to send to its customer.
-- The booking page's Settings have a button beside the machine shown that opens its MuMu, as
-  the Setup's machines do.
+- The Schedule page has a button beside the machine chosen that opens its MuMu, as the Setup's
+  machines do.
 - Every evening at 21:05, five minutes after the app stops taking bookings, a second daily task
   (`court-booker-evening`, set with the daily task) reads each machine's quota and tickets in
   turn (`court-booker evening`), so a ticket cancelled during the day counts and shows
@@ -52,11 +52,12 @@ uses [Semantic Versioning](https://semver.org/).
   stays in Windows Credential Manager.
 - "Send to Zalo" in the Setup links the bot from its token, in three short steps, then sends a
   test message and unlinks after a question; "Zalo notification" in the Settings switches sending.
-- A Setup page (`/setup`) takes a new PC through four steps, each checked by the app: Windows
+- A Setup page (`/settings/setup`) takes a new PC through four steps, each checked by the app: Windows
   (the PC kept on, its clock), MuMu Player with the machines, the Vinhomes app on each, and
-  Zalo; the accounts, the dry run and Auto-book stay on the booking page. It opens on the first step not done and counts those done.
-- The header counts the Setup's steps left in red, and the status line says when a machine that
-  books lacks MuMu Player, its MuMu instance or the Vinhomes app, its words leading to that step.
+  Zalo; the accounts and the dry run are on the Schedule page, Auto-book in Settings. It opens
+  on the first step not done and counts those done.
+- The Today page counts the Setup's steps left, and says when a machine that books lacks MuMu
+  Player, its MuMu instance or the Vinhomes app, with a button to that step.
 - A machine without its MuMu instance says in the Setup when the PC lacks the RAM or the disk
   for one, and its "Make it" button waits (`/api/machines/room`).
 - "Book now" beside "Dry run" in the Setup books for real after a question, from the wake time
@@ -83,17 +84,29 @@ uses [Semantic Versioning](https://semver.org/).
   with the day's cancels in.
 - The requests section and its routes (`/api/requests`); its table is dropped (schema 10). A
   machine's `days` stay a setting of the config file.
-- The machines section: what it showed is on the booking page, the quota section and the
-  overview.
+- The machines section: what it showed is on the Today and Schedule pages and the quota
+  section.
 - The Guide page, its steps to tick and the count of them in the header and the status line;
-  its old address leads to the booking page.
+  its old address leads to the Today page.
 - The money section and its routes (`/api/money`); its charges, prices and settings are dropped
-  (schema 11), and its old address leads to the management.
+  (schema 11), and its old address leads to the Today page.
 - `dry_run_passed` of `/api/schedule`: nothing waits for a dry run any more.
 - The Telegram summary (`telegram_token`, `telegram_chat_id`): a config that still has them
   loads, and a save drops them.
 
 ### Changed
+- The UI has five pages, one per task: **Today** (is the next 06:00 run ready, each thing that
+  stops it with a button that sets it right, this morning's results, tickets not sent; on a new
+  PC, the setup steps left), **Schedule** (a card per machine; the one chosen with its account,
+  its ticket and a mark on a slot another machine also books; the dry run), **Tickets and
+  customers** (tickets, customers, quota), **History** (runs, statistics) and **Settings** (the
+  daily switch, notifications, the setup's steps, the language, the version). The Setup page is
+  at `/settings/setup`; every old address leads to the page that now holds it. A number on Today
+  in the header counts what stops the next run.
+- The tickets, quota, customers and history pages pick with the shared chips, checkboxes and
+  segmented control, a list with nothing to show says why and what to do, and cancelling
+  tickets asks in a dialog. Every page fits from 1024 wide (the window's minimum, was 1280),
+  works with the keyboard and passes axe.
 - The UI's controls are built on React Aria Components, so each works with the keyboard and a
   screen reader as its kind should; a component catalog opens with `npm run storybook` (CI
   builds it), and every component's tests check it with axe. The ticket's picture opens in a
@@ -106,7 +119,7 @@ uses [Semantic Versioning](https://semver.org/).
   every date is written one way, with its weekday ("T4 14/10" in a list, "Thứ Tư 14/10" in a
   heading); Vietnamese spells hủy and xóa one way, a form is left with "Không lưu" (never
   "Hủy", which cancels a ticket), and "lượt" means a run only.
-- The account list of a machine on the booking page shows every account at once under its
+- The account list of a machine on the Schedule page shows every account at once under its
   customer, chosen with one press, each with what it has left of the sport the machine books
   this month; the account in use shows it too, and when it has fewer than the machine's
   slots, how many it books and how many are left.
@@ -128,12 +141,10 @@ uses [Semantic Versioning](https://semver.org/).
   cancelling a ticket or unlinking the Zalo bot answers in red, as removing a customer does.
 - Filters, section names and round icons look alike on every page: a chosen filter (a month, a
   sport) takes an ink edge, a tint and a tick like the booking's choices, section names are the
-  ticket's small capitals, and the management tabs are as high as the machines'.
-- The panel beside the ticket is "Settings" ("Cài đặt"), with what is used day to day; keeping
-  the PC on, installing the app and making a machine moved to the Setup page, where switching
-  on a machine without its MuMu instance leads.
-- The header lists Setup first, then Booking and Management. The button that opens a machine's
-  MuMu, now a power button, moved from Settings to each machine in the Setup.
+  ticket's small capitals, and the section tabs are one height.
+- Keeping the PC on, installing the app and making a machine moved to the Setup page, where
+  switching on a machine without its MuMu instance leads. The button that opens a machine's
+  MuMu is a power button, also on each machine in the Setup.
 - The Windows notification and the Zalo message share one short report: a mark (✅ ⚠️ ❌ ⏹), the
   play day with its weekday, the court and how many slots, then the slots booked; a ticket's
   picture is captioned with its court, day and slot. Reasons, accounts and repairs are left to
@@ -151,9 +162,6 @@ uses [Semantic Versioning](https://semver.org/).
 - A morning start the PC missed runs as soon as the PC is on, still booking before the start
   time; the installed app installs the daily task again when it opens, so this applies without
   switching Auto-book off and on.
-- The overview shows only what to look at, while there is something, and the machines: the
-  account each books with, what it books and its last 06:00 run. The month's figures and the
-  next days' tickets are gone.
 - The tickets' cards are lighter: two lines, the slot and court then the account, the status only
   when it is not the usual one, a button beside each that marks it sent or not, and each day
   saying how many are not sent yet.
@@ -161,7 +169,7 @@ uses [Semantic Versioning](https://semver.org/).
   instead of 60 s (`open_retry_seconds`): a dry run started outside 06:00-21:00 ends in about
   half a minute. A config saved with the old default of 60 s takes the new one.
 - Auto-book can be switched on without a dry run first: the dry run is a check to use when
-  wanted, and the status line no longer asks for one.
+  wanted, and the app no longer asks for one.
 
 ### Fixed
 - A login that gets no answer at all (the login screen standing still, no message, for 40 s)
@@ -185,7 +193,7 @@ uses [Semantic Versioning](https://semver.org/).
   taskbar on a screen Windows scales (1280 x 900 was taller than a 1080p screen at 125 %).
 - The RAM a new machine needs is checked against the RAM installed, not the less Windows may
   use: a PC of 8 GB was refused a second machine.
-- While a MuMu instance is made, the status line says so instead of "a run is in progress".
+- While a MuMu instance is made, the header says so instead of "a run is in progress".
 
 ## [1.2.0] - 2026-11-25
 
