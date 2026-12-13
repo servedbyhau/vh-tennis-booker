@@ -1150,7 +1150,7 @@ def test_a_real_run_forgets_the_expired_tickets_once_all_is_done(
 
 def short_quota(used):
     def read_quota(booker, play_date, moment, report, seen=None):
-        return Quota("Sân Tennis", play_date.isoformat()[:7], used, play_date.isoformat(), 1)
+        return Quota("Sân Tennis", play_date.isoformat()[:7], used, play_date.isoformat(), 1, 0)
 
     return read_quota
 

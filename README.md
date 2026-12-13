@@ -59,8 +59,10 @@ sent to their customer yet](docs/img/today.png)
   account used of the month's 8 bookings and the day's 2; the quota section and each machine's
   card show what is left. Every evening at 21:05, once the app takes no more bookings that day,
   machine 1 alone reads it again, logging in each machine's account in turn and then each
-  customer's account that has not used its month up, so a ticket cancelled during the day (by
-  hand on a phone, or by the management after rain) is counted and shows cancelled. The other
+  customer's account that has not used its month up for good, so a ticket cancelled during
+  the day (by hand on a phone, or by the management after rain) is counted and shows
+  cancelled. A full month is up for good only once none of its tickets can still be cancelled:
+  each is played, and was read from 18:00 the day after (rain cancels come that morning). The other
   machines are not started; their app logs their account in again at the next run. When the next run would have too few, a notification,
   the machine's tab and its account say so (how many it books, how many are left), and the
   list of accounts to choose from shows what each has left of the sport the machine books, so

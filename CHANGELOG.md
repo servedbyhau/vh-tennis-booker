@@ -177,6 +177,10 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the app no longer asks for one.
 
 ### Fixed
+- The evening read no longer skips an account whose month is full while a ticket of it may
+  still be cancelled (one still to play, or played and not yet past the morning after, when
+  the management cancels for rain), so a slot given back shows the next evening. Each quota
+  read counts those tickets (`pending` in its `quota_read` event).
 - A login that gets no answer at all (the login screen standing still, no message, for 40 s)
   now restarts MuMu at once and logs in again until 05:58, as MuMu froze that way; it ended a
   machine's run at 05:48 on 2026-12-10. A refused login still stops at once.

@@ -345,8 +345,8 @@ def quota_readings(db: sqlite3.Connection, since: str) -> dict[str, list[dict[st
     ``since`` is a month, ``YYYY-MM``; the app picks the month of the next booking, which may
     be the next one. From the ``quota_read`` events of the runs that knew whose account they
     booked with (:mod:`court_booker.quota`), and of a cancel, outside any run, that names it;
-    an event without its fields is left out, and ``sport`` is ``None`` in those read before it
-    was recorded.
+    an event without its fields is left out, and ``sport`` and ``pending`` (the tickets counted
+    that may still be cancelled) are ``None`` in those read before they were recorded.
     """
     newest: dict[tuple[str, str, str], dict[str, Any]] = {}
     rows = db.execute(
@@ -371,6 +371,8 @@ def quota_readings(db: sqlite3.Connection, since: str) -> dict[str, list[dict[st
             continue
         reading = {"utility": utility, "month": month, "used": used, "month_limit": limit}
         sport = sport if isinstance(sport, str) else None
+        pending = fields.get("pending")
+        reading["pending"] = pending if isinstance(pending, int) else None
         newest[(account_id, utility, month)] = {**reading, "sport": sport, "read_at": read_at}
     found: dict[str, list[dict[str, Any]]] = {}
     for (account_id, _, _), reading in newest.items():

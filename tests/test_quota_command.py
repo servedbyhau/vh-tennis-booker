@@ -65,7 +65,7 @@ def command(monkeypatch, tmp_path):
         return cli.main(["quota", "--config", str(tmp_path / "missing.toml"), *argv])
 
     run.reads = reads
-    run.found = [Quota("Sân Tennis", "2026-11", 3, "2026-11-27", 0)]
+    run.found = [Quota("Sân Tennis", "2026-11", 3, "2026-11-27", 0, 0)]
     return run
 
 
@@ -102,7 +102,7 @@ def told(monkeypatch):
 
 def test_the_evening_warns_when_the_next_run_has_too_few_left(command, told, monkeypatch):
     monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
-    command.found = [Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0)]
+    command.found = [Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0, 0)]
 
     assert command("--evening") == cli.EXIT_OK
 
@@ -122,7 +122,7 @@ def test_the_evening_warns_of_nothing_else(
 ):
     monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
     (tmp_path / "missing.toml").write_text(days, encoding="utf-8")
-    command.found = [Quota("Sân Tennis", "2026-11", used, "2026-11-27", 0)]
+    command.found = [Quota("Sân Tennis", "2026-11", used, "2026-11-27", 0, 0)]
 
     assert command("--evening") == cli.EXIT_OK
 
@@ -130,7 +130,7 @@ def test_the_evening_warns_of_nothing_else(
 
 
 def test_a_read_when_asked_warns_of_nothing(command, told, monkeypatch):
-    command.found = [Quota("Sân Tennis", "2026-11", 8, "2026-11-27", 0)]
+    command.found = [Quota("Sân Tennis", "2026-11", 8, "2026-11-27", 0, 0)]
 
     assert command() == cli.EXIT_OK
 
@@ -167,8 +167,9 @@ def book(data_home, saved_logins):
     return add
 
 
-def read_before(data_home, account_id, used, month="2026-11"):
-    """Record a quota read of the account's tennis, ``used`` of 8 in ``month``."""
+def read_before(data_home, account_id, used, month="2026-11", pending=None):
+    """Record a quota read of the account's tennis, ``used`` of 8 in ``month``, ``pending`` of
+    them that may still be cancelled (none recorded, as before it was)."""
     from court_booker.events import EventKind, Reporter
     from court_booker.history import History, connect
 
@@ -181,6 +182,7 @@ def read_before(data_home, account_id, used, month="2026-11"):
         used=used,
         month_limit=8,
         sport="tennis",
+        **({} if pending is None else {"pending": pending}),
     )
     store.close()
 
@@ -217,21 +219,25 @@ def test_the_evening_reads_every_account_on_the_check_machine_alone(evening, boo
     second = book("0900000002", device=1)
     unread = book("0900000004")
     used_up = book("0900000005")
-    read_before(data_home, used_up, 8)
+    read_before(data_home, used_up, 8, pending=0)
     some_left = book("0900000006")
     read_before(data_home, some_left, 6)
     older = book("0900000007")
     read_before(data_home, older, 8, month="2026-10")  # says nothing of November
     book("0900000008", login=False)  # cannot be logged in
+    held = book("0900000009")
+    read_before(data_home, held, 8, pending=2)  # a ticket may still be cancelled
+    read_before_pending = book("0900000010")
+    read_before(data_home, read_before_pending, 8)  # read before pending was recorded
 
     assert evening() == 0
 
     # One task, on the first machine (no --instance): the machines' accounts in the machines'
-    # order, then the customers' not known to have used the month up.
+    # order, then the customers' not known to have used the month up for good.
     ((command, timeout),) = evening.calls
-    accounts = [first, second, third, unread, some_left, older]
+    accounts = [first, second, third, unread, some_left, older, held, read_before_pending]
     assert command == [*evening.base, *(part for one in accounts for part in ("--account", one))]
-    assert timeout == machine_task.PREPARE_SECONDS * 3 + quota_command.ACCOUNT_SECONDS * 6
+    assert timeout == machine_task.PREPARE_SECONDS * 3 + quota_command.ACCOUNT_SECONDS * 8
 
 
 def test_without_accounts_the_evening_reads_the_check_machine_as_it_is(evening):
@@ -471,7 +477,7 @@ def test_the_evening_warns_of_each_machine_s_next_run_with_its_own_settings(
     own = book("0900000001", device=0)
     theirs = book("0900000002", device=1)
     customer = book("0900000003")  # books on no machine
-    command.found = [Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0)]
+    command.found = [Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0, 0)]
 
     assert command("--evening", "--account", own, "--account", theirs, "--account", customer) == 0
 
@@ -483,8 +489,8 @@ def test_the_evening_warns_of_the_sport_the_machine_books(command, told, book, m
     monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
     own = book("0900000001", device=0)
     command.found = [
-        Quota("Sân Pickleball", "2026-11", 8, "2026-11-27", 0),
-        Quota("Sân Tennis", "2026-11", 6, "2026-11-27", 0),
+        Quota("Sân Pickleball", "2026-11", 8, "2026-11-27", 0, 0),
+        Quota("Sân Tennis", "2026-11", 6, "2026-11-27", 0, 0),
     ]
 
     assert command("--evening", "--account", own) == 0
