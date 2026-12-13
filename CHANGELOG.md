@@ -7,6 +7,10 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The account window locks an account with the month's bookings of the machine's sport all
+  used, so no machine is given it: "Full for now" while a ticket may still be cancelled or
+  refunded for rain (it opens again then), "Used up" once none can. Each account shows when
+  it was last read; the backend refuses a locked one (409 `account_locked`).
 - A real run also posts one message to a channel of the user's own Discord server, through
   the channel's webhook, once linked: free and with no identity check, unlike a Zalo bot
   (`/api/discord`, `discord_notification`). Sent once every machine is done and saved, it

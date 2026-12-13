@@ -11,7 +11,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { QueryView } from "../../components/QueryView";
 import { accountOn, useMachines } from "../../machines";
 import { paths } from "../../paths";
-import { leftOf, sportName, useBookingMonth } from "../../quota";
+import { leftOf, lockOf, sportName, useBookingMonth } from "../../quota";
 import { useReadiness } from "../../readiness";
 import { useFormat } from "../../useFormat";
 import { customerFound } from "../management/customerSearch";
@@ -78,7 +78,7 @@ function Left({ account, need, full = false }: LeftProps) {
     );
   }
   const left = leftOf(reading);
-  const tone = left === 0 ? styles.out : left < need.slots ? styles.short : styles.enough;
+  const tone = left < need.slots ? styles.short : styles.enough;
   const read = `${sport}: ${t("quota.read", {
     used: reading.used,
     limit: reading.month_limit,
@@ -86,6 +86,24 @@ function Left({ account, need, full = false }: LeftProps) {
     time: f.time(reading.read_at),
     day: f.date(reading.read_at, "short"),
   })}`;
+  const lock = lockOf(reading);
+  if (lock !== null) {
+    const why = t(`pages.setup.account.${lock}Why`, {
+      used: reading.used,
+      limit: reading.month_limit,
+      month: monthText(reading.month),
+    });
+    return (
+      <span className={`${styles.left} ${styles[lock]}`} title={`${why} · ${read}`}>
+        <Icon name="lock" />
+        {t(`pages.setup.account.${lock}`)}
+        <span className="visually-hidden">
+          {" "}
+          ({why}. {read})
+        </span>
+      </span>
+    );
+  }
   return (
     <span className={`${styles.left} ${tone}`} title={read}>
       {full
@@ -222,6 +240,7 @@ interface AccountDialogProps extends PickerProps {
 function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogProps) {
   const { t } = useTranslation();
   const machines = useMachines();
+  const f = useFormat();
   const attach = useAttachAccount();
   const detach = useDetachAccount();
   const attached = accountOn(customers, mumuIndex);
@@ -339,59 +358,75 @@ function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogPro
               <h3 id="accounts-title" className={styles.accountsTitle}>
                 {t("pages.setup.account.accountsOf", { name: shown.name })}
               </h3>
-              {shown.accounts.map((account) => (
-                <div
-                  key={account.id}
-                  className={
-                    asked?.id === account.id ? `${styles.item} ${styles.asked}` : styles.item
-                  }
-                >
-                  <Choice
-                    icon="key"
-                    title={account.phone ?? t("pages.customers.noLogin")}
-                    mono={account.phone !== null}
-                    hint={account.label}
-                    place={
-                      account.device === null || account.device === mumuIndex
-                        ? undefined
-                        : t("pages.setup.account.onMachine", {
-                            machine: machineName(t, machines, account.device),
-                          })
+              {shown.accounts.map((account) => {
+                const reading = need === undefined ? undefined : readingFor(account, need);
+                // A month used up, for now or for good, is no choice (the backend refuses it).
+                const locked = reading !== undefined && lockOf(reading) !== null;
+                const read =
+                  reading === undefined
+                    ? undefined
+                    : t("pages.setup.account.readAt", {
+                        time: f.time(reading.read_at),
+                        day: f.date(reading.read_at, "short"),
+                      });
+                return (
+                  <div
+                    key={account.id}
+                    className={
+                      asked?.id === account.id ? `${styles.item} ${styles.asked}` : styles.item
                     }
-                    end={
-                      need === undefined || account.phone === null ? undefined : (
-                        <Left account={account} need={need} />
-                      )
-                    }
-                    chosen={account.device === mumuIndex}
-                    disabled={pending || account.phone === null}
-                    onPick={() => pick(account)}
-                  />
-                  {asked?.id === account.id && account.device !== null && (
-                    <div className={styles.move}>
-                      <p>
-                        {t("pages.setup.account.move", {
-                          from: machineName(t, machines, account.device),
-                          to: here,
-                        })}
-                      </p>
-                      <div className={styles.moveButtons}>
-                        <Button
-                          variant="primary"
-                          isDisabled={pending}
-                          size="small"
-                          onPress={() => move(account)}
-                        >
-                          {t("pages.setup.account.moveYes")}
-                        </Button>
-                        <Button size="small" onPress={() => setAsked(null)}>
-                          {t("pages.setup.account.moveNo")}
-                        </Button>
+                  >
+                    <Choice
+                      icon="key"
+                      title={account.phone ?? t("pages.customers.noLogin")}
+                      mono={account.phone !== null}
+                      hint={[account.label, read].filter(Boolean).join(" · ")}
+                      place={
+                        account.device === null || account.device === mumuIndex
+                          ? undefined
+                          : t("pages.setup.account.onMachine", {
+                              machine: machineName(t, machines, account.device),
+                            })
+                      }
+                      end={
+                        need === undefined || account.phone === null ? undefined : (
+                          <Left account={account} need={need} />
+                        )
+                      }
+                      chosen={account.device === mumuIndex}
+                      disabled={
+                        pending ||
+                        account.phone === null ||
+                        (locked && account.device !== mumuIndex)
+                      }
+                      onPick={() => pick(account)}
+                    />
+                    {asked?.id === account.id && account.device !== null && (
+                      <div className={styles.move}>
+                        <p>
+                          {t("pages.setup.account.move", {
+                            from: machineName(t, machines, account.device),
+                            to: here,
+                          })}
+                        </p>
+                        <div className={styles.moveButtons}>
+                          <Button
+                            variant="primary"
+                            isDisabled={pending}
+                            size="small"
+                            onPress={() => move(account)}
+                          >
+                            {t("pages.setup.account.moveYes")}
+                          </Button>
+                          <Button size="small" onPress={() => setAsked(null)}>
+                            {t("pages.setup.account.moveNo")}
+                          </Button>
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ))}
+                    )}
+                  </div>
+                );
+              })}
             </section>
           )}
         </div>

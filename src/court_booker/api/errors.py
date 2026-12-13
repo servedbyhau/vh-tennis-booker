@@ -41,6 +41,10 @@ class NoLoginError(CourtBookerError):
     """The account has no saved login, so the check machine cannot log it in."""
 
 
+class AccountLockedError(CourtBookerError):
+    """The account has used the month's bookings of the machine's sport, for now or for good."""
+
+
 class TicketCancelledError(CourtBookerError):
     """The ticket is cancelled already."""
 
@@ -84,6 +88,7 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (AccountAttachedError, 409, "account_attached"),
     (NoMachineError, 409, "no_machine"),
     (NoLoginError, 409, "no_login"),
+    (AccountLockedError, 409, "account_locked"),
     (TicketCancelledError, 409, "ticket_cancelled"),
     (ManyMachinesError, 409, "many_machines"),
     (NoRoomError, 409, "no_room"),

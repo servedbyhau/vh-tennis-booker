@@ -116,6 +116,50 @@ def test_the_tickets_that_may_still_be_cancelled_are_pending():
 
 
 @pytest.mark.parametrize(
+    ("used", "pending", "lock"),
+    [(7, 2, None), (8, 2, quota.HELD), (8, None, quota.HELD), (8, 0, quota.USED_UP)],
+)
+def test_a_month_with_every_booking_used_is_locked(used, pending, lock):
+    reading = {"used": used, "month_limit": 8, "pending": pending}
+
+    assert quota.lock_of(reading) == lock
+
+
+def test_the_lock_is_the_sport_s_in_the_month():
+    readings = [
+        {
+            "utility": "Sân Tennis",
+            "sport": "tennis",
+            "month": "2026-11",
+            "used": 8,
+            "month_limit": 8,
+            "pending": 0,
+        },
+        {
+            "utility": "Sân Pickleball",
+            "sport": None,
+            "month": "2026-11",
+            "used": 8,
+            "month_limit": 8,
+            "pending": 1,
+        },
+        {
+            "utility": "Sân Tennis",
+            "sport": "tennis",
+            "month": "2026-12",
+            "used": 3,
+            "month_limit": 8,
+            "pending": 3,
+        },
+    ]
+
+    assert quota.sport_lock(readings, "2026-11", "tennis") == quota.USED_UP
+    assert quota.sport_lock(readings, "2026-11", "pickleball") == quota.HELD  # by its name
+    assert quota.sport_lock(readings, "2026-12", "tennis") is None
+    assert quota.sport_lock(readings, "2027-01", "tennis") is None  # not read
+
+
+@pytest.mark.parametrize(
     ("used", "day_used", "left"),
     [(0, 0, 2), (7, 0, 1), (8, 0, 0), (3, 1, 1), (3, 2, 0), (9, 0, 0)],
 )

@@ -194,9 +194,22 @@
   color: var(--color-ink);
 }
 
-/* None left. */
-.out {
-  background: var(--color-tint);
+/* Every booking used while a ticket may still be cancelled: locked, opens again then. */
+.held,
+.usedUp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.held {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+/* Every booking used for good: locked to the month's end. */
+.usedUp {
+  background: var(--color-danger-bg);
   color: var(--color-danger-text);
 }
 

@@ -15,15 +15,16 @@ shows cancelled in the tickets list.
 
 A month used up is not used up for good while a ticket of it may still be cancelled: one not
 played yet, or played but not read since the management's cancels for rain the morning after
-(:func:`settled`). Each read counts those as ``pending``; a month with all its bookings used and
-none pending is used up for good.
+(:func:`settled`). Each read counts those as ``pending``; a month with all its bookings used is
+locked (:func:`lock_of`): :data:`HELD` while some are pending, :data:`USED_UP` for good once
+none are.
 """
 
 from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from datetime import time as day_time
@@ -55,6 +56,10 @@ ASKED = "asked"
 """Read when the user asked for it (:mod:`court_booker.quota_command`)."""
 EVENING = "evening"
 """Read by the evening task, once the app takes no more bookings that day."""
+HELD = "held"
+"""A month with all its bookings used while one of them may still be cancelled: it may open."""
+USED_UP = "used_up"
+"""A month with all its bookings used and none that can still be cancelled: it stays so."""
 SETTLED_FROM = day_time(18, 0)
 """A ticket played on a day is settled when read from this time of the next day on: the
 management cancels a rainy day's tickets the morning after, at 08:52 and 10:51 on the two days
@@ -133,6 +138,28 @@ def settled(ticket: Ticket, now: datetime) -> bool:
         return False
     played = date.fromisoformat(ticket.play_date)
     return now >= datetime.combine(played + timedelta(days=1), SETTLED_FROM)
+
+
+def lock_of(reading: Mapping[str, Any]) -> str | None:
+    """Return how a quota read locks its month (``history_read.quota_readings``).
+
+    ``None`` while bookings are left, :data:`HELD` while one counted may still be cancelled, or
+    when that is not known (read before ``pending`` was recorded), :data:`USED_UP` once none can.
+    """
+    if reading["used"] < reading["month_limit"]:
+        return None
+    return USED_UP if reading.get("pending") == 0 else HELD
+
+
+def sport_lock(readings: Sequence[Mapping[str, Any]], month: str, sport: str) -> str | None:
+    """Return how the read of ``sport`` in ``month`` among ``readings`` locks it; ``None``
+    when it has bookings left or was not read. A read that did not keep its sport goes by its
+    utility's name."""
+    for reading in readings:
+        read_sport = reading.get("sport") or sport_of(reading["utility"])
+        if reading["month"] == month and read_sport == sport:
+            return lock_of(reading)
+    return None
 
 
 def count(tickets: Sequence[Ticket], utility: str, play_date: date, now: datetime) -> Quota:

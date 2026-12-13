@@ -48,7 +48,7 @@ from court_booker.machine_task import (
     task_parser,
 )
 from court_booker.paths import data_folder
-from court_booker.quota import ASKED, EVENING, Quota, read_quotas, sport_of
+from court_booker.quota import ASKED, EVENING, USED_UP, Quota, lock_of, read_quotas, sport_of
 from court_booker.schedule import next_start
 
 logger = logging.getLogger(__name__)
@@ -149,10 +149,7 @@ def used_up(readings: Sequence[dict[str, Any]], month: str) -> bool:
     read before ``pending`` was recorded, it is not used up.
     """
     of_month = [reading for reading in readings if reading["month"] == month]
-    return bool(of_month) and all(
-        reading["used"] >= reading["month_limit"] and reading.get("pending") == 0
-        for reading in of_month
-    )
+    return bool(of_month) and all(lock_of(reading) == USED_UP for reading in of_month)
 
 
 def evening_accounts(

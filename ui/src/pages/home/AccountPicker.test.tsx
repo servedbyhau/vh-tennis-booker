@@ -17,6 +17,7 @@ function tennis(used: number, fields: Partial<QuotaReading> = {}): QuotaReading 
     month: "2026-10",
     used,
     month_limit: 8,
+    pending: null,
     read_at: "2026-10-15T21:05:00",
     ...fields,
   };
@@ -26,7 +27,7 @@ const AN = customer("a1", {
   accounts: [
     account("b1", { device: 0, quota: [tennis(2)] }),
     account("b2", { label: "Căn B", phone: "0900000022", quota: [tennis(7)] }),
-    account("b3", { label: "", phone: "0900000033", device: 1, quota: [tennis(8)] }),
+    account("b3", { label: "", phone: "0900000033", device: 1, quota: [tennis(6)] }),
   ],
 });
 const BINH = customer("a2", {
@@ -82,11 +83,16 @@ function accountsIn() {
     });
 }
 
-/** What each account shown says it has left, in order. */
+/** What each account shown says it has left, in order, as it shows it (not what is hidden). */
 function lefts() {
   return within(within(screen.getByRole("dialog")).getByRole("region"))
     .getAllByRole<HTMLButtonElement>("button")
-    .map((item) => item.querySelector("[class*='left']")?.firstChild?.textContent ?? "");
+    .map((item) =>
+      Array.from(item.querySelector("[class*='left']")?.childNodes ?? [])
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent)
+        .join(""),
+    );
 }
 
 describe("AccountPicker", () => {
@@ -105,9 +111,15 @@ describe("AccountPicker", () => {
     // A customer without accounts is none of them.
     expect(customersIn()).toEqual(["[Anh Anđang dùng]", "Chị Bình1 tài khoản"]);
     expect(dialog.getByRole("heading", { name: "Tài khoản của Anh An" })).toBeVisible();
-    expect(accountsIn()).toEqual(["[0900000011 · Căn A]", "0900000022 · Căn B", "0900000033"]);
-    // 2 slots booked: one left is too few, none is none.
-    expect(lefts()).toEqual(["còn 6", "còn 1", "còn 0"]);
+    // When each was read, beside its label.
+    const read = "đọc 21:05 T5 15/10";
+    expect(accountsIn()).toEqual([
+      `[0900000011 · Căn A · ${read}]`,
+      `0900000022 · Căn B · ${read}`,
+      `0900000033 · ${read}`,
+    ]);
+    // 2 slots booked: one left is too few.
+    expect(lefts()).toEqual(["còn 6", "còn 1", "còn 2"]);
     expect(dialog.getByText("đang ở Máy 2")).toBeVisible();
     expect(dialog.getByText("còn 6")).toHaveAttribute(
       "title",
@@ -136,6 +148,41 @@ describe("AccountPicker", () => {
     fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "không ai" } });
     expect(dialog.getByText("Không có khách nào khớp.")).toBeVisible();
     expect(dialog.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it("locks an account with every booking used, for now or for good", async () => {
+    const full = customer("a5", {
+      name: "Chị Dung",
+      accounts: [
+        account("b6", { label: "", phone: "0900000066", quota: [tennis(8, { pending: 2 })] }),
+        account("b7", { label: "", phone: "0900000077", quota: [tennis(8, { pending: 0 })] }),
+        account("b8", { label: "", phone: "0900000088", quota: [tennis(8)] }),
+      ],
+    });
+    const { button } = await openMachine([full]);
+    const dialog = openDialog(button);
+
+    expect(lefts()).toEqual(["Tạm hết", "Hết hẳn", "Tạm hết"]);
+    expect(accountsIn().map((item) => item.endsWith(" (off)"))).toEqual([true, true, true]);
+    expect(dialog.getByText("Hết hẳn")).toHaveAttribute(
+      "title",
+      expect.stringContaining("khóa đến hết tháng 10/2026"),
+    );
+    expect(dialog.getAllByText("Tạm hết")[0]).toHaveAttribute(
+      "title",
+      expect.stringContaining("khi đó tự mở lại"),
+    );
+    await expectNoAxeViolations(document.body);
+  });
+
+  it("shows the account in use locked on the card, still pressed", async () => {
+    const full = customer("a1", {
+      accounts: [account("b1", { device: 0, quota: [tennis(8, { pending: 1 })] })],
+    });
+    const { button } = await openMachine([full]);
+    expect(button).toHaveTextContent("Tạm hết");
+    openDialog(button);
+    expect(accountsIn()).toEqual([expect.stringMatching(/^\[0900000011 · Căn A · đọc .*\]$/)]);
   });
 
   it("marks a quota not read for the month", async () => {
