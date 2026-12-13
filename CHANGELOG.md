@@ -94,6 +94,13 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- The screens follow one design guide (`docs/design.md`): a status has one of five meanings
+  (success, warning, danger, info, neutral), each with its colour, icon and words, so a run
+  that booked 1/2 is a warning and a cancelled ticket is neutral; labels and stamps are in
+  sentence case, type comes in seven sizes and mono is kept for times, codes and numbers;
+  every date is written one way, with its weekday ("T4 14/10" in a list, "Thứ Tư 14/10" in a
+  heading); Vietnamese spells hủy and xóa one way, a form is left with "Không lưu" (never
+  "Hủy", which cancels a ticket), and "lượt" means a run only.
 - The account list of a machine on the booking page shows every account at once under its
   customer, chosen with one press, each with what it has left of the sport the machine books
   this month; the account in use shows it too, and when it has fewer than the machine's

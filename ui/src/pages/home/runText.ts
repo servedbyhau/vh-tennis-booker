@@ -11,15 +11,15 @@ type RunFacts = Pick<RunSummary, "play_date" | "court" | "started_at">;
 /** Name a run by what it booked ("Chơi Thứ Hai 26/10 · S6"), or by its day before a date. */
 export function runTitle(t: TFunction, f: Formatter, run: RunFacts): string {
   return run.play_date !== null && run.court !== null
-    ? t("pages.history.play", { day: f.day(run.play_date), court: f.court(run.court) })
-    : t("pages.history.runOn", { day: f.day(run.started_at) });
+    ? t("pages.history.play", { day: f.date(run.play_date), court: f.court(run.court) })
+    : t("pages.history.runOn", { day: f.date(run.started_at) });
 }
 
 /** Name a run in a list row: "T2 26/10 · S6", or the day it ran ("T2 12/10") before a date. */
 export function runShortTitle(t: TFunction, f: Formatter, run: RunFacts): string {
   return run.play_date !== null && run.court !== null
-    ? t("pages.history.short", { day: f.shortDay(run.play_date), court: f.court(run.court) })
-    : f.shortDay(run.started_at);
+    ? t("pages.history.short", { day: f.date(run.play_date, "short"), court: f.court(run.court) })
+    : f.date(run.started_at, "short");
 }
 
 /**
@@ -47,7 +47,7 @@ export function runWhen(
 ): string {
   const near = relativeDay(run.started_at, today) !== null;
   const when = near
-    ? `${f.when(run.started_at, today)} ${f.shortDate(run.started_at)}`
+    ? `${f.when(run.started_at, today)} ${f.date(run.started_at, "short")}`
     : f.when(run.started_at, today);
   const text = run.dry_run
     ? t("pages.history.dry", { when })

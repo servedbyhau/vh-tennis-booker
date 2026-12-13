@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDate,
   addMinutes,
   courtName,
   formatClock,
-  formatDay,
-  formatShortDay,
   formatDecimal,
-  formatShortDate,
   formatSlot,
   formatTime,
   dayPeriod,
@@ -60,23 +58,16 @@ describe("parseLocal", () => {
 describe("dates", () => {
   it.each([
     ["2026-10-14", "vi", "Thứ Tư 14/10"],
-    ["2026-10-14", "en", "Wed 14 Oct"],
+    ["2026-10-14", "en", "Wednesday 14 Oct"],
     ["2026-10-18", "vi", "Chủ Nhật 18/10"],
-    ["2026-10-18", "en", "Sun 18 Oct"],
+    ["2026-10-18", "en", "Sunday 18 Oct"],
     ["2026-11-02", "vi", "Thứ Hai 02/11"],
-    ["2026-11-02", "en", "Mon 2 Nov"],
+    ["2026-11-02", "en", "Monday 2 Nov"],
     ["2026-12-31T23:59:59", "vi", "Thứ Năm 31/12"],
-    ["2027-01-01T00:00:00", "en", "Fri 1 Jan"],
-  ] as const)("formatDay(%j, %s) is %j", (text, language, expected) => {
-    expect(formatDay(text, language)).toBe(expected);
-  });
-
-  it.each([
-    ["2026-10-09", "vi", "09/10"],
-    ["2026-10-09", "en", "9 Oct"],
-    ["2026-10-16T06:00:07.177", "vi", "16/10"],
-  ] as const)("formatShortDate(%j, %s) is %j", (text, language, expected) => {
-    expect(formatShortDate(text, language)).toBe(expected);
+    ["2027-01-01T00:00:00", "en", "Friday 1 Jan"],
+  ] as const)("writes %j long in %s as %j", (text, language, expected) => {
+    expect(formatDate(text, language)).toBe(expected);
+    expect(formatDate(text, language, "long")).toBe(expected);
   });
 
   it.each([
@@ -84,15 +75,17 @@ describe("dates", () => {
     ["2026-10-18", "vi", "CN 18/10"],
     ["2026-10-19T06:00", "vi", "T2 19/10"],
     ["2026-10-24", "vi", "T7 24/10"],
+    ["2026-10-16T06:00:07.177", "vi", "T6 16/10"],
     ["2026-10-14", "en", "Wed 14 Oct"],
-  ] as const)("formatShortDay(%j, %s) is %j", (text, language, expected) => {
-    expect(formatShortDay(text, language)).toBe(expected);
+    ["2026-10-09", "en", "Fri 9 Oct"],
+  ] as const)("writes %j short in %s as %j", (text, language, expected) => {
+    expect(formatDate(text, language, "short")).toBe(expected);
   });
 
   it("shows a text it cannot read as it is", () => {
-    expect(formatDay("soon", "vi")).toBe("soon");
-    expect(formatShortDay("soon", "vi")).toBe("soon");
-    expect(formatShortDate("", "en")).toBe("");
+    expect(formatDate("soon", "vi")).toBe("soon");
+    expect(formatDate("soon", "vi", "short")).toBe("soon");
+    expect(formatDate("", "en", "short")).toBe("");
   });
 });
 

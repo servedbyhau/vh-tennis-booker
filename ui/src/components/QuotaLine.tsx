@@ -37,7 +37,7 @@ export function QuotaLine({ quota, month }: QuotaLineProps) {
           limit: reading.month_limit,
           month: monthText(reading.month),
           time: f.time(reading.read_at),
-          day: f.shortDate(reading.read_at),
+          day: f.date(reading.read_at, "short"),
         });
         return (
           <span

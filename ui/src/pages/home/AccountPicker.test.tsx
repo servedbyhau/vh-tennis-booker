@@ -211,7 +211,7 @@ describe("AccountPicker", () => {
     fireEvent.click(button);
     fireEvent.click(machine.getByRole("button", { name: /0900000022/ }));
     expect(await machine.findByRole("alert")).toHaveTextContent(
-      "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.",
+      "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
     );
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button).toHaveTextContent("0900000011"); // as it is

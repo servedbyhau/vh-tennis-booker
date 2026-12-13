@@ -24,7 +24,7 @@ describe("QuotaLine", () => {
       />,
     );
 
-    const tennis = screen.getByTitle("đã dùng 7/8 của tháng 11/2026, đọc lúc 05:46 24/11");
+    const tennis = screen.getByTitle("đã dùng 7/8 của tháng 11/2026, đọc lúc 05:46 T3 24/11");
     expect(tennis).toHaveTextContent(/^Tennis còn 1\/8 \(đã dùng 7\/8/);
     expect(tennis.className).not.toMatch(/none/);
     expect(screen.getByText(/^Pickleball còn 6\/8/)).toBeInTheDocument();

@@ -216,10 +216,10 @@ describe("HomePage live run", () => {
       name: "Đang đặt cho Thứ Bảy 17/10 · sân Tennis S6",
     });
     expect(within(live).getByText("15:00–16:00")).toBeInTheDocument();
-    expect(within(live).getByText("LƯỢT 1/2")).toBeInTheDocument();
+    expect(within(live).getByText("Khung 1/2")).toBeInTheDocument();
     const newest = within(live).getByRole("listitem", { current: "step" });
-    expect(newest).toHaveTextContent("Lượt 1/2: 15:00–16:00đang chạy");
-    expect(within(live).getByText("16:00–17:00 · chờ tới lượt")).toBeInTheDocument();
+    expect(newest).toHaveTextContent("Khung 1/2: 15:00–16:00đang chạy");
+    expect(within(live).getByText("16:00–17:00 · đang chờ")).toBeInTheDocument();
     expect(within(live).getByText("0/2").parentElement).toHaveTextContent("0/2 khung đã đặt xong");
     expect(
       within(live).getByText(/Sân, khung giờ và chạy thử mở lại khi lần này xong/),
@@ -323,8 +323,8 @@ describe("HomePage live run", () => {
     const second = await screen.findByRole("region", {
       name: "MuMu 1 · Đang đặt cho Thứ Bảy 17/10 · sân Tennis S6",
     });
-    expect(within(first).getByText("LƯỢT 1/2")).toBeInTheDocument();
-    expect(within(second).getByText("LƯỢT 1/2")).toBeInTheDocument();
+    expect(within(first).getByText("Khung 1/2")).toBeInTheDocument();
+    expect(within(second).getByText("Khung 1/2")).toBeInTheDocument();
     // The note that the choices wait comes once, under the last ticket.
     expect(screen.getAllByText(/mở lại khi lần này xong/)).toHaveLength(1);
     expect(within(second).getByText(/mở lại khi lần này xong/)).toBeInTheDocument();

@@ -70,7 +70,7 @@ function Used({ reading }: { reading: QuotaReading | undefined }) {
       className={styles.chip}
       title={t("pages.quota.readAt", {
         time: f.time(reading.read_at),
-        day: f.shortDate(reading.read_at),
+        day: f.date(reading.read_at, "short"),
       })}
     >
       {leftOf(reading) === 0

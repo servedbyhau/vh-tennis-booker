@@ -111,11 +111,13 @@ describe("BookingTicket choices", () => {
       "true",
     );
     const slots = screen.getByRole("group", { name: /^Khung giờ/ });
-    expect(within(slots).getByRole("button", { name: "16:00–17:00, lượt 1" })).toHaveAttribute(
+    expect(within(slots).getByRole("button", { name: "16:00–17:00, thứ tự 1" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    expect(within(slots).getByRole("button", { name: "15:00–16:00, lượt 2" })).toBeInTheDocument();
+    expect(
+      within(slots).getByRole("button", { name: "15:00–16:00, thứ tự 2" }),
+    ).toBeInTheDocument();
     expect(within(slots).getByRole("button", { name: "18:00–19:00" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -336,7 +338,9 @@ describe("BookingTicket choices", () => {
       "true",
     );
     const slots = screen.getByRole("group", { name: /^Khung giờ/ });
-    expect(within(slots).getByRole("button", { name: "20:00–21:00, lượt 1" })).toBeInTheDocument();
+    expect(
+      within(slots).getByRole("button", { name: "20:00–21:00, thứ tự 1" }),
+    ).toBeInTheDocument();
     expect(shown(await ticket())).toEqual(["CN 18/10", "Tennis S9", "20:00–21:00"]);
     const moved = { ...other, court: "S10 - Sân tennis" };
     replies["PUT /api/settings"] = reply({ ...saved, instances: [moved] });
@@ -427,7 +431,7 @@ describe("BookingTicket choices", () => {
     const { fetch } = renderTicket({ saved: settings({ slots: ["18:00 - 19:00"] }) });
     const slots = await screen.findByRole("group", { name: /^Khung giờ/ });
 
-    fireEvent.click(within(slots).getByRole("button", { name: "18:00–19:00, lượt 1" }));
+    fireEvent.click(within(slots).getByRole("button", { name: "18:00–19:00, thứ tự 1" }));
 
     expect(within(slots).getByText("Cần ít nhất một khung giờ")).toBeInTheDocument();
     expect(requestsTo(fetch, "PUT /api/settings")).toBe(0);
@@ -437,9 +441,11 @@ describe("BookingTicket choices", () => {
     const saved = settings({ slots: ["15:00 - 16:00", "16:00 - 17:00", "18:00 - 19:00"] });
     const { fetch } = renderTicket({ saved });
     const slots = await screen.findByRole("group", { name: /^Khung giờ/ });
-    expect(within(slots).getByRole("button", { name: "18:00–19:00, lượt 3" })).toBeInTheDocument();
+    expect(
+      within(slots).getByRole("button", { name: "18:00–19:00, thứ tự 3" }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(within(slots).getByRole("button", { name: "15:00–16:00, lượt 1" }));
+    fireEvent.click(within(slots).getByRole("button", { name: "15:00–16:00, thứ tự 1" }));
 
     await waitFor(async () =>
       expect(await bodies(fetch, "PUT /api/settings")).toEqual([

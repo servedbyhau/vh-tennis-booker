@@ -19,7 +19,7 @@
   min-height: 64px;
   padding: 0 var(--space-5);
   border-bottom: var(--border-hairline) solid var(--color-hairline);
-  font-size: var(--text-heading-xs);
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
 

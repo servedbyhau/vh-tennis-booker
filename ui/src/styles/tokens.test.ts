@@ -5,39 +5,79 @@ import tokensCss from "./tokens.css?raw";
 const TEXT_MINIMUM = 4.5;
 const NON_TEXT_MINIMUM = 3;
 
+const STATUSES = ["success", "warning", "danger", "info", "neutral"] as const;
+
+/** The surfaces a status badge, stamp or alert may sit on. */
+const SURFACES = ["ground", "paper"] as const;
+
 /** Text color on background color, as token names without `--color-`. */
 const TEXT_PAIRS: [string, string][] = [
   ["ink", "ground"],
   ["ink", "paper"],
   ["ink", "field"],
+  ["ink", "tint"],
   ["ink", "highlight"],
+  ["ink", "highlight-soft"],
   ["muted", "ground"],
   ["muted", "paper"],
+  ["muted", "tint"],
   ["stamp", "ground"],
   ["stamp", "paper"],
   ["stamp-strong", "ground"],
   ["stamp-strong", "paper"],
-  ["failed", "ground"],
-  ["failed", "paper"],
   ["on-ink", "ink"],
   ["on-ink-muted", "ink"],
   ["code", "ink"],
+  // A status's words and icon on its own background and on the surfaces around it.
+  ...STATUSES.flatMap((status): [string, string][] => [
+    [`${status}-text`, `${status}-bg`],
+    ...SURFACES.map((surface): [string, string] => [`${status}-text`, surface]),
+  ]),
+  // The danger button turns red when pointed at, with paper words.
+  ["on-ink", "danger-text"],
 ];
 
-/** Focus ring and step markers on the surfaces they sit on. */
+/** Focus ring, step markers and status edges on the surfaces they sit on. */
 const NON_TEXT_PAIRS: [string, string][] = [
   ["stamp", "ground"],
   ["stamp", "paper"],
   ["faint", "paper"],
+  ["field-border", "field"],
+  ["field-border", "paper"],
+  ...STATUSES.map((status): [string, string] => [`${status}-border`, "paper"]),
 ];
 
-/** Read every `--color-<name>: #rrggbb` declared in the tokens. */
-function readColors(css: string): Map<string, string> {
-  const colors = new Map<string, string>();
-  for (const [, name = "", hex = ""] of css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})\b/gi)) {
-    colors.set(name, hex);
+/** Read every custom property of the tokens with its raw value. */
+function readTokens(css: string): Map<string, string> {
+  const tokens = new Map<string, string>();
+  for (const [, name = "", value = ""] of css.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/gi)) {
+    tokens.set(name, value.trim());
   }
-  return colors;
+  return tokens;
+}
+
+const tokens = readTokens(tokensCss);
+
+/** Return the tier-1 hex value a token comes to through its `var()` chain. */
+function resolve(name: string, seen: string[] = []): string {
+  const value = tokens.get(name);
+  if (value === undefined) {
+    throw new Error(`tokens.css has no ${name}`);
+  }
+  if (seen.includes(name)) {
+    throw new Error(`tokens.css has a loop: ${[...seen, name].join(" → ")}`);
+  }
+  const link = /^var\((--[a-z0-9-]+)\)$/i.exec(value);
+  return link?.[1] === undefined ? value : resolve(link[1], [...seen, name]);
+}
+
+/** Return the hex value of a color token, failing the test when it is missing or not a hex. */
+function color(name: string): string {
+  const hex = resolve(`--color-${name}`);
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) {
+    throw new Error(`--color-${name} is ${hex}, not a #rrggbb color`);
+  }
+  return hex;
 }
 
 /** Return the WCAG relative luminance of a `#rrggbb` color. */
@@ -55,15 +95,10 @@ function contrast(first: string, second: string): number {
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
 }
 
-const colors = readColors(tokensCss);
-
-/** Return the hex value of a color token, failing the test when it is missing. */
-function color(name: string): string {
-  const hex = colors.get(name);
-  if (hex === undefined) {
-    throw new Error(`tokens.css has no --color-${name}`);
-  }
-  return hex;
+/** Return the declarations of one tier, from its banner to the next one. */
+function tier(number: 1 | 2 | 3): string {
+  const parts = tokensCss.split(/\/\* -+ Tier \d: /);
+  return parts[number] ?? "";
 }
 
 describe("contrast", () => {
@@ -80,5 +115,41 @@ describe("design tokens", () => {
 
   it.each(NON_TEXT_PAIRS)("keeps %s marks visible on %s", (mark, background) => {
     expect(contrast(color(mark), color(background))).toBeGreaterThanOrEqual(NON_TEXT_MINIMUM);
+  });
+
+  it.each(STATUSES)("gives %s a text, a background and an edge of its own", (status) => {
+    const [text, background, border] = ["text", "bg", "border"].map((part) =>
+      color(`${status}-${part}`),
+    );
+    expect(new Set([text, background, border]).size).toBe(3);
+  });
+});
+
+describe("tiers", () => {
+  it("keeps every hex color in the palette", () => {
+    expect(tier(1)).toMatch(/#[0-9a-f]{6}/i);
+    expect(tier(2)).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(tier(3)).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
+
+  it("sets every color of meaning from the palette", () => {
+    for (const [, name = "", value = ""] of tier(2).matchAll(/(--color-[a-z-]+):\s*([^;]+);/g)) {
+      if (value.startsWith("rgb(")) {
+        continue; // the backdrop and the dialog's shadow are see-through ink
+      }
+      expect(value, name).toMatch(/^var\(--(palette|color)-[a-z0-9-]+\)$/);
+    }
+  });
+
+  it("builds components from meanings, never from the palette", () => {
+    expect(tier(3)).not.toMatch(/var\(--palette-/);
+  });
+
+  it("allows seven sizes of type", () => {
+    const sizes = [...tier(1).matchAll(/--size-\d+:\s*(\d+)px/g)].map(([, size]) => size);
+    expect(sizes).toHaveLength(7);
+    for (const [, value = ""] of tier(2).matchAll(/--text-[a-z0-9]+:\s*([^;]+);/g)) {
+      expect(value).toMatch(/^var\(--size-\d+\)$/);
+    }
   });
 });

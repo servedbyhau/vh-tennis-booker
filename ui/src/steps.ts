@@ -186,7 +186,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       month: `${monthNumber}/${year}`,
       used,
       monthLimit,
-      day: f.shortDate(day),
+      day: f.date(day, "short"),
       dayUsed,
       dayLimit,
       left,
@@ -217,7 +217,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       text:
         date === undefined || court === undefined
           ? t("steps.booking_started.plain")
-          : t("steps.booking_started.full", { day: f.day(date), court: f.court(court) }),
+          : t("steps.booking_started.full", { day: f.date(date), court: f.court(court) }),
       tone: "moment",
     };
   },
@@ -249,7 +249,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       text:
         date === undefined
           ? t("steps.date_selected.plain")
-          : t("steps.date_selected.full", { day: f.day(date) }),
+          : t("steps.date_selected.full", { day: f.date(date) }),
       tone: "plain",
     };
   },
@@ -387,7 +387,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       text:
         code === undefined || day === undefined || slot === undefined
           ? t("steps.ticket_cancelled.plain")
-          : t("steps.ticket_cancelled.full", { code, slot: f.slot(slot), day: f.day(day) }),
+          : t("steps.ticket_cancelled.full", { code, slot: f.slot(slot), day: f.date(day) }),
       tone: "booked",
     };
   },

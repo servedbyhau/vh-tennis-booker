@@ -50,7 +50,7 @@
   color: var(--color-on-ink);
   text-align: center;
   font-family: var(--font-mono);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
 }
 
 /* Whole, and as wide as that makes it; about this shape until it is loaded. */
@@ -80,7 +80,7 @@
 }
 
 .noPhoto svg {
-  font-size: 32px;
+  font-size: var(--text-2xl);
 }
 
 .round {
@@ -92,7 +92,7 @@
   border-radius: var(--radius-pill);
   background: rgb(248 247 243 / 16%);
   color: var(--color-on-ink);
-  font-size: 20px;
+  font-size: var(--text-lg);
   cursor: pointer;
 }
 
@@ -132,7 +132,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-ink);
   color: var(--color-on-ink);
-  font-size: var(--text-data);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
@@ -152,7 +152,7 @@
   border-radius: var(--radius-card);
   background: var(--color-paper);
   color: var(--color-ink);
-  font-size: var(--text-data);
+  font-size: var(--text-sm);
 }
 
 .cancel p {

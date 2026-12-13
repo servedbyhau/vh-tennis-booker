@@ -32,7 +32,7 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
         <p>
           {t("pages.tickets.cancel.question", {
             name,
-            day: f.day(ticket.play_date),
+            day: f.date(ticket.play_date),
             machine: machineName(t, machines, ticket.machine),
           })}
         </p>

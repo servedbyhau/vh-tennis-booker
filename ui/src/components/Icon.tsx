@@ -8,16 +8,19 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  CircleX,
   CircleDashed,
   Clock,
   Copy,
   Download,
   HardDriveDownload,
+  Info,
   Image,
   KeyRound,
   LifeBuoy,
   ListChecks,
   Lock,
+  Minus,
   RotateCw,
   Search,
   Send,
@@ -44,6 +47,12 @@ const DRAWINGS = {
   clock: Clock,
   /** Something the booking lacks. */
   warn: CircleAlert,
+  /** Something that failed, or blocks the 06:00 run. */
+  failed: CircleX,
+  /** Something to know, nothing to do. */
+  info: Info,
+  /** Over, nothing more to do: a ticket cancelled or used. */
+  minus: Minus,
   /** Something not known yet. */
   unknown: CircleDashed,
   /** Someone: a customer, who speaks for them, or a run started by hand. */

@@ -44,7 +44,7 @@ function Live({ steps, instance, locked = true }: LiveProps) {
   const title =
     progress.date !== undefined && progress.court !== undefined
       ? t(progress.dryRun ? "pages.ticket.live.dryRun" : "pages.ticket.live.booking", {
-          day: f.day(progress.date),
+          day: f.date(progress.date),
           court: f.court(progress.court),
         })
       : t("pages.ticket.live.preparing");

@@ -84,7 +84,7 @@ function StartedAt({ run }: { run: RunSummary }) {
     <span className={styles.when} title={origin}>
       {icon !== undefined && <Icon name={icon} />}
       <span className="visually-hidden">{origin} </span>
-      {f.shortDate(run.started_at)}
+      {f.date(run.started_at, "short")}
       {/* A run on schedule starts at the wake time, the same every day. */}
       {run.trigger === "scheduled" ? "" : ` ${f.time(run.started_at)}`}
       {holder !== "" && (

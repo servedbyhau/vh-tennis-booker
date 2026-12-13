@@ -35,7 +35,10 @@ describe("failureReason", () => {
       "Ngày chưa mở đặt",
     ],
     ["Tapped 'Tiếp tục' but the next screen did not appear", "App không chuyển màn hình"],
-    ["Another run is in progress: dry_run run (pid 17156) since 11:12:48", "Đang có lần chạy khác"],
+    [
+      "Another run is in progress: dry_run run (pid 17156) since 11:12:48",
+      "Đang có lượt chạy khác",
+    ],
     [
       "The app did not show 'Trang chủ' or 'Sân Tennis' in 60 s; check that it is logged in",
       "App Vinhomes chưa mở được",

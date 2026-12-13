@@ -63,7 +63,7 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
       tickets,
       (ticket) =>
         t("pages.tickets.select.line", {
-          day: f.day(ticket.play_date),
+          day: f.date(ticket.play_date),
           slot: f.slot(ticket.slot),
           court: f.court(ticket.court),
           code: ticket.code,

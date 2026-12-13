@@ -134,8 +134,8 @@ describe("History list", () => {
 
     expect(await rows()).toEqual([
       // The hidden words after the mark and a failed slot are for screen readers.
-      "T7 17/10 · Tennis S61/2ĐẶT ĐƯỢC 1/2✓ 15:00✕ 16:00 Hết chỗtheo hẹn giờ 15/10",
-      "T2 12/10✕KHÔNG ĐẶT ĐƯỢC✕ Đang có lần chạy khácchạy tay 12/10 08:32",
+      "T7 17/10 · Tennis S61/2Đặt được 1/2✓ 15:00✕ 16:00 Hết chỗtheo hẹn giờ T5 15/10",
+      "T2 12/10✕Không đặt được✕ Đang có lượt chạy khácchạy tay T2 12/10 08:32",
     ]);
     const query = new URL(fetch.mock.calls.find(([r]) => r.url.includes("/api/runs"))![0].url);
     expect(Object.fromEntries(query.searchParams)).toEqual({ days: "10", limit: "500" });
@@ -149,7 +149,7 @@ describe("History list", () => {
 
     const shown = await rows();
     expect(shown).toHaveLength(3);
-    expect(shown[1]).toBe("T7 17/10 · Tennis S6THỬCHẠY THỬ ĐẠT○ 18:00chạy thử 14/10 19:43");
+    expect(shown[1]).toBe("T7 17/10 · Tennis S6ThửChạy thử đạt○ 18:00chạy thử T4 14/10 19:43");
     expect(requestsTo(fetch, "GET /api/runs")).toBe(1);
   });
 
@@ -174,7 +174,7 @@ describe("History list", () => {
     fireEvent.click(within(history).getByRole("button", { name: "Xem thêm 10 ngày trước" }));
 
     await waitFor(async () => expect(await rows()).toHaveLength(12));
-    expect((await rows()).at(-1)).toMatch(/theo hẹn giờ 02\/10$/);
+    expect((await rows()).at(-1)).toMatch(/theo hẹn giờ T6 02\/10$/);
     const query = new URL(fetch.mock.calls.at(-1)![0].url).searchParams;
     expect(Object.fromEntries(query)).toEqual({ days: "10", limit: "500", before: "111" });
     expect(within(history).queryByRole("button")).not.toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("History list", () => {
   it("says when there is no run yet", async () => {
     renderApp(paths.history, { "GET /api/runs": reply([]) });
 
-    expect(await within(await panel()).findByText("Chưa có lần chạy nào.")).toBeInTheDocument();
+    expect(await within(await panel()).findByText("Chưa có lượt chạy nào.")).toBeInTheDocument();
   });
 
   it("names the MuMu instance of a run that booked beside the first one", async () => {
@@ -192,8 +192,8 @@ describe("History list", () => {
     renderApp(paths.history, { "GET /api/runs": reply([other, { ...PARTIAL, device: 0 }]) });
 
     const [first, second] = await rows();
-    expect(first).toMatch(/theo hẹn giờ 15\/10 · MuMu 1$/);
-    expect(second).toMatch(/theo hẹn giờ 15\/10$/); // the first instance
+    expect(first).toMatch(/theo hẹn giờ T5 15\/10 · MuMu 1$/);
+    expect(second).toMatch(/theo hẹn giờ T5 15\/10$/); // the first instance
   });
 
   it("names whose account a run booked with, the account on hover and in the run", async () => {
@@ -205,7 +205,7 @@ describe("History list", () => {
     });
 
     const [first] = await rows();
-    expect(first).toMatch(/theo hẹn giờ 15\/10 · Anh An$/);
+    expect(first).toMatch(/theo hẹn giờ T5 15\/10 · Anh An$/);
     expect(screen.getByTitle("Anh An · Căn A")).toBeVisible();
     expect(await screen.findByText(/theo hẹn giờ · Anh An · Căn A$/)).toBeVisible();
   });
@@ -224,7 +224,7 @@ describe("History list", () => {
     const history = await screen.findByRole("region", { name: "History" });
     const list = await within(history).findByRole("list");
     expect(within(list).getAllByRole("link")[0]).toHaveTextContent(
-      "Sat 17 Oct · Tennis S61/2BOOKED 1/2✓ 15:00✕ 16:00 Fully bookedon schedule 15 Oct",
+      "Sat 17 Oct · Tennis S61/2Booked 1/2✓ 15:00✕ 16:00 Fully bookedon schedule Thu 15 Oct",
     );
   });
 });
@@ -233,7 +233,7 @@ describe("History run", () => {
   it("asks to choose one first", async () => {
     renderApp(paths.history, REPLIES);
     expect(
-      await screen.findByText("Chọn một lượt ở bên trái để xem chi tiết."),
+      await screen.findByText("Chọn một lượt chạy ở bên trái để xem chi tiết."),
     ).toBeInTheDocument();
   });
 
@@ -242,19 +242,19 @@ describe("History run", () => {
     await rows();
     fireEvent.click(screen.getByRole("checkbox", { name: "Gồm cả chạy thử" }));
 
-    fireEvent.click(screen.getByRole("link", { name: /^T7 17\/10 · Tennis S6\s*ĐẶT ĐƯỢC 1\/2/ }));
+    fireEvent.click(screen.getByRole("link", { name: /^T7 17\/10 · Tennis S6\s*Đặt được 1\/2/ }));
 
     const run = await screen.findByRole("article", { name: "Chơi Thứ Bảy 17/10 · Tennis S6" });
     expect(router.state.location.search).toBe("?run=26");
-    expect(within(run).getByText("ĐẶT ĐƯỢC 1/2")).toBeInTheDocument();
-    expect(within(run).getByText("đặt sáng nay 15/10 · theo hẹn giờ")).toBeInTheDocument();
+    expect(within(run).getByText("Đặt được 1/2")).toBeInTheDocument();
+    expect(within(run).getByText("đặt sáng nay T5 15/10 · theo hẹn giờ")).toBeInTheDocument();
     const [booked, failed] = within(run).getAllByRole("list")[0]!.querySelectorAll("li");
-    expect(booked).toHaveTextContent("15:00–16:00ĐÃ ĐẶTXong lúc 06:00:06 · mất 6,0 giây");
-    expect(failed).toHaveTextContent("16:00–17:00KHÔNG ĐẶT ĐƯỢCHết chỗ");
+    expect(booked).toHaveTextContent("15:00–16:00Đã đặtXong lúc 06:00:06 · mất 6,0 giây");
+    expect(failed).toHaveTextContent("16:00–17:00Không đặt đượcHết chỗ");
 
     expect(await rows()).toHaveLength(3);
     expect(
-      screen.getByRole("link", { name: /^T7 17\/10 · Tennis S6\s*ĐẶT ĐƯỢC 1\/2/ }),
+      screen.getByRole("link", { name: /^T7 17\/10 · Tennis S6\s*Đặt được 1\/2/ }),
     ).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("checkbox", { name: "Gồm cả chạy thử" })).toBeChecked();
   });
@@ -291,10 +291,10 @@ describe("History run", () => {
     });
 
     const run = await screen.findByRole("article", { name: "Chơi Thứ Bảy 17/10 · Tennis S6" });
-    expect(within(run).getByText("CHẠY THỬ ĐẠT")).toBeInTheDocument();
-    expect(within(run).getByText("chạy thử tối hôm qua 14/10")).toBeInTheDocument();
+    expect(within(run).getByText("Chạy thử đạt")).toBeInTheDocument();
+    expect(within(run).getByText("chạy thử tối hôm qua T4 14/10")).toBeInTheDocument();
     expect(within(run).getAllByRole("listitem")[0]).toHaveTextContent(
-      '18:00–19:00TỚI XÁC NHẬNDừng trước nút "Xác nhận", không đặt thật',
+      '18:00–19:00Tới xác nhậnDừng trước nút "Xác nhận", không đặt thật',
     );
   });
 
@@ -303,8 +303,8 @@ describe("History run", () => {
       "GET /api/runs/24": reply({ ...STOPPED, steps: [], log_lines: [] }),
     });
 
-    const run = await screen.findByRole("article", { name: "Lần chạy Thứ Hai 12/10" });
-    expect(within(run).getByText("Đang có lần chạy khác")).toBeInTheDocument();
+    const run = await screen.findByRole("article", { name: "Lượt chạy Thứ Hai 12/10" });
+    expect(within(run).getByText("Đang có lượt chạy khác")).toBeInTheDocument();
   });
 
   it("adds the steps of a running run as the live feed brings them", async () => {

@@ -124,7 +124,7 @@ describe("Management customers", () => {
   it("goes back to the one shown when adding is given up", async () => {
     await openPage([AN]);
     press("Thêm khách");
-    press("Hủy");
+    press("Không lưu");
     expect(card("Anh An").getByRole("heading", { name: "Anh An" })).toBeVisible();
   });
 
@@ -200,7 +200,7 @@ describe("Management customers", () => {
     press("Xóa");
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Xóa" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.",
+      "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
     );
   });
 

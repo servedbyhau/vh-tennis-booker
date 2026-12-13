@@ -46,7 +46,7 @@ export function TicketWeek({ tickets, onOpen }: TicketWeekProps) {
           </th>
           {days.map((day) => (
             <th key={day} scope="col">
-              {f.shortDay(day)}
+              {f.date(day, "short")}
             </th>
           ))}
         </tr>

@@ -5,7 +5,7 @@
 @import "@fontsource/ibm-plex-mono/600.css";
 
 :root {
-  /* Bricolage carries headings and text; IBM Plex Mono carries times, dates and labels. */
+  /* Bricolage carries headings and text; IBM Plex Mono carries times, codes and numbers only. */
   --font-sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }

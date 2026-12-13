@@ -7,14 +7,14 @@ import { QueryView } from "./QueryView";
 
 const LOCK_HELD = new ApiError(409, { error: "lock_held", detail: "A run holds the lock" });
 
-/** Show the runs a read gives, with "Chưa có lần chạy nào" for none. */
+/** Show the runs a read gives, with "Chưa có lượt chạy nào" for none. */
 function Runs({ read }: { read: () => Promise<string[]> }) {
   const query = useQuery({ queryKey: ["runs"], queryFn: read });
   return (
     <>
       {/* Shows when the component has seen the query's latest state. */}
       <span data-testid="status">{query.status}</span>
-      <QueryView query={query} isEmpty={(runs) => runs.length === 0} empty="Chưa có lần chạy nào">
+      <QueryView query={query} isEmpty={(runs) => runs.length === 0} empty="Chưa có lượt chạy nào">
         {(runs) => <p>{runs.join(", ")}</p>}
       </QueryView>
     </>
@@ -47,7 +47,7 @@ describe("QueryView", () => {
   it("says when there is nothing to show", async () => {
     renderRuns(() => Promise.resolve([]));
 
-    expect(await screen.findByText("Chưa có lần chạy nào")).toBeInTheDocument();
+    expect(await screen.findByText("Chưa có lượt chạy nào")).toBeInTheDocument();
   });
 
   it("explains an error and tries again on request", async () => {
@@ -56,7 +56,7 @@ describe("QueryView", () => {
     renderRuns(read);
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.");
+    expect(alert).toHaveTextContent("Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.");
     fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
 
     expect(await screen.findByText("12/10")).toBeInTheDocument();

@@ -9,7 +9,7 @@
 
 .brand {
   font-weight: var(--weight-heavy);
-  font-size: var(--text-heading-sm);
+  font-size: var(--text-xl);
   letter-spacing: var(--tracking-heading);
   line-height: var(--leading-solid);
 }
@@ -23,7 +23,7 @@
   margin-left: var(--space-2);
   font-family: var(--font-mono);
   font-weight: normal;
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   letter-spacing: normal;
   color: var(--color-muted);
 }
@@ -45,7 +45,7 @@
   padding: 0 var(--space-5);
   border-radius: var(--radius-pill);
   color: var(--color-ink);
-  font-size: var(--text-control);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   text-decoration: none;
   white-space: nowrap;
@@ -74,7 +74,7 @@
   background: var(--color-failed);
   color: var(--color-on-ink);
   font-family: var(--font-mono);
-  font-size: var(--text-label);
+  font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
 }
 

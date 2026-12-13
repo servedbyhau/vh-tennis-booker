@@ -21,7 +21,7 @@
 }
 
 .label {
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
 
@@ -30,7 +30,7 @@
   border: var(--border-hairline) solid var(--color-rule);
   border-radius: var(--radius-stamp);
   background: var(--color-field);
-  font-size: var(--text-control);
+  font-size: var(--text-md);
 }
 
 .actions {
@@ -42,5 +42,5 @@
 
 .error {
   color: var(--color-failed);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
 }
