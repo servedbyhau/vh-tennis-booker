@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { errorMessage } from "../../api/errors";
 import { useImportCustomers } from "../../api/mutations";
 import type { ImportResult } from "../../api/types";
+import { Checkbox } from "../../components/Checkbox";
 import { Button } from "../../components/Button";
 import buttonStyles from "../../components/Button.module.css";
 import { Icon } from "../../components/Icon";
@@ -98,14 +99,9 @@ export function CustomerFile({ onClose }: { onClose: () => void }) {
           {t("pages.customers.file.exportTitle")}
         </h3>
         <p className={styles.muted}>{t("pages.customers.file.exportHint")}</p>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={passwords}
-            onChange={(event) => setPasswords(event.target.checked)}
-          />
+        <Checkbox isSelected={passwords} onChange={setPasswords}>
           {t("pages.customers.file.withPasswords")}
-        </label>
+        </Checkbox>
         {passwords && <p className={styles.warn}>{t("pages.customers.file.passwordsWarning")}</p>}
         <div className={styles.actions}>
           <a href={passwords ? `${FILE}?passwords=true` : FILE} download className={LINK}>

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { QuotaReading } from "../../api/types";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
+import { expectNoAxeViolations } from "../../test/axe";
 import { type Reply, reply, requestsTo } from "../../test/backend";
 import { account, customer } from "../../test/customers";
 import { overview } from "../../test/overview";
@@ -250,5 +251,12 @@ describe("Checking several accounts", () => {
     expect((await bodies(batch.fetch, "POST /api/machines/quota"))[1]).toEqual({
       account_ids: ["b3"],
     });
+  });
+});
+
+describe("Quota accessibility", () => {
+  it("breaks no rule", async () => {
+    await open();
+    await expectNoAxeViolations();
   });
 });

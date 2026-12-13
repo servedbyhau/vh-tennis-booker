@@ -4,9 +4,13 @@ import { errorMessage } from "../../api/errors";
 import { useHideTicket } from "../../api/mutations";
 import { useTickets } from "../../api/queries";
 import type { Ticket } from "../../api/types";
+import { Checkbox } from "../../components/Checkbox";
+import { ChipGroup } from "../../components/ChipGroup";
+import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
+import { SegmentedControl } from "../../components/SegmentedControl";
 import { localToday, relativeDay } from "../../format";
 import { useMachines } from "../../machines";
 import { sportName } from "../../quota";
@@ -26,7 +30,6 @@ import { TicketDialog } from "./TicketDialog";
 import { TicketStamp } from "./TicketStamp";
 import { TicketWeek } from "./TicketWeek";
 import styles from "./TicketsTab.module.css";
-import { Chip } from "../../components/Chip";
 import { useManagement } from "./state";
 import { type TicketSelection, useTicketSelection } from "./selection";
 import { TicketActions } from "./TicketActions";
@@ -41,25 +44,27 @@ interface CustomerFilterProps {
   onCustomer: (customer: string | null) => void;
 }
 
+/** The chip of every customer or every sport: no filter. */
+const ALL = "\u0000all";
+
 /** Whose tickets to list. */
 function CustomerFilter({ customers, customer, onCustomer }: CustomerFilterProps) {
   const { t } = useTranslation();
+  const items = [
+    { id: ALL, label: t("pages.tickets.all") },
+    ...customers.map((choice) => ({
+      id: choice,
+      label: choice === UNKNOWN ? t("pages.tickets.unknown") : choice,
+    })),
+  ];
   return (
-    <div role="group" aria-label={t("pages.tickets.customer")} className={styles.group}>
-      {[null, ...customers].map((choice) => (
-        <Chip
-          key={choice ?? "all"}
-          pressed={customer === choice}
-          onClick={() => onCustomer(choice)}
-        >
-          {choice === null
-            ? t("pages.tickets.all")
-            : choice === UNKNOWN
-              ? t("pages.tickets.unknown")
-              : choice}
-        </Chip>
-      ))}
-    </div>
+    <ChipGroup
+      label={t("pages.tickets.customer")}
+      hideLabel
+      items={items}
+      selected={[customer ?? ALL]}
+      onChange={([id = ALL]) => onCustomer(id === ALL ? null : id)}
+    />
   );
 }
 
@@ -257,28 +262,36 @@ function ViewBar(props: ViewBarProps) {
   return (
     <>
       {sports.length > 1 && (
-        <div role="group" aria-label={t("pages.tickets.sport")} className={styles.group}>
-          {[null, ...sports].map((choice) => (
-            <Chip key={choice ?? "all"} pressed={sport === choice} onClick={() => onSport(choice)}>
-              {choice === null ? t("pages.tickets.allSports") : sportName(t, choice, choice)}
-            </Chip>
-          ))}
-        </div>
+        <ChipGroup
+          label={t("pages.tickets.sport")}
+          hideLabel
+          items={[
+            { id: ALL, label: t("pages.tickets.allSports") },
+            ...sports.map((choice) => ({ id: choice, label: sportName(t, choice, choice) })),
+          ]}
+          selected={[sport ?? ALL]}
+          onChange={([id = ALL]) => onSport(id === ALL ? null : id)}
+        />
       )}
-      <Chip pressed={unsentOnly} onClick={() => onUnsentOnly(!unsentOnly)}>
-        {t("pages.tickets.unsentOnly")}
-      </Chip>
-      <div
-        role="group"
-        aria-label={t("pages.tickets.view.label")}
-        className={`${styles.group} ${styles.views}`}
-      >
-        {[false, true].map((choice) => (
-          <Chip key={String(choice)} pressed={week === choice} onClick={() => onWeek(choice)}>
-            {t(choice ? "pages.tickets.view.week" : "pages.tickets.view.list")}
-          </Chip>
-        ))}
-      </div>
+      <ChipGroup
+        label={t("pages.tickets.unsentOnly")}
+        hideLabel
+        selectionMode="multiple"
+        items={[{ id: "unsent", label: t("pages.tickets.unsentOnly") }]}
+        selected={unsentOnly ? ["unsent"] : []}
+        onChange={(chosen) => onUnsentOnly(chosen.length > 0)}
+      />
+      <span className={styles.views}>
+        <SegmentedControl
+          label={t("pages.tickets.view.label")}
+          segments={[
+            { id: "list", label: t("pages.tickets.view.list") },
+            { id: "week", label: t("pages.tickets.view.week") },
+          ]}
+          value={week ? "week" : "list"}
+          onChange={(view) => onWeek(view === "week")}
+        />
+      </span>
     </>
   );
 }
@@ -344,19 +357,20 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
           onUnsentOnly={setUnsentOnly}
         />
         {!week && shown.length > 0 && (
-          <Chip
-            pressed={allPicked}
-            onClick={() =>
-              allPicked
-                ? selection.clear()
-                : selection.set(
+          <Checkbox
+            isSelected={allPicked}
+            isIndeterminate={!allPicked && selection.selected.length > 0}
+            onChange={(all) =>
+              all
+                ? selection.set(
                     shown.map((ticket) => ticket.code),
                     true,
                   )
+                : selection.clear()
             }
           >
             {t("pages.tickets.select.all")}
-          </Chip>
+          </Checkbox>
         )}
       </div>
       {hide.isError && (
@@ -387,9 +401,7 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
                 </div>
               </section>
             ))}
-            {days.length === 0 && (
-              <span className={styles.none}>{t("pages.tickets.noneKept")}</span>
-            )}
+            {days.length === 0 && <EmptyState title={t("pages.tickets.noneKept")} />}
           </>
         )}
       </div>
@@ -443,7 +455,13 @@ export function TicketsTab() {
       <QueryView
         query={tickets}
         isEmpty={(list) => ticketsToUse(list, today).length === 0}
-        empty={<span className={styles.none}>{t("pages.tickets.empty")}</span>}
+        empty={
+          <EmptyState
+            icon="ticket"
+            title={t("pages.tickets.empty")}
+            description={t("pages.tickets.emptyHint")}
+          />
+        }
       >
         {(list) => (
           <TicketList

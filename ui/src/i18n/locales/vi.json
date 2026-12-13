@@ -196,7 +196,7 @@
       "count": "{{count}} vé",
       "row": "{{slot}} · {{court}}",
       "noPhoto": "chưa có ảnh",
-      "empty": "Chưa có vé nào. Vé đặt được hiện ở đây đến hết ngày chơi.",
+      "empty": "Chưa có vé nào.",
       "status": {
         "registered": "Đã đăng ký",
         "processing": "Đang xử lý",
@@ -294,7 +294,8 @@
           "failed": "Chưa hủy được",
           "stopped": "Đã dừng"
         }
-      }
+      },
+      "emptyHint": "Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức, đến hết ngày chơi."
     },
     "quota": {
       "title": "Hạn mức",

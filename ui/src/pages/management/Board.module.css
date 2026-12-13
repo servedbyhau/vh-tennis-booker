@@ -122,13 +122,13 @@
 }
 
 .good {
-  background: var(--color-tint);
-  color: var(--color-stamp-strong);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
 }
 
 .bad {
-  background: color-mix(in srgb, var(--color-failed) 14%, transparent);
-  color: var(--color-failed);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
 }
 
 .warn {

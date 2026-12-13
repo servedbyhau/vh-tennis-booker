@@ -109,8 +109,8 @@ Rules:
   its edge reaches 3:1 on the paper.
 - `TONE_ICONS` (`components/toneIcons.ts`) gives each meaning its icon; `StatusTone`
   (`components/tone.ts`) names them in code.
-- `--color-failed` is deprecated: one colour stood for six meanings. Pages move to the five
-  meanings as they are reworked.
+- No colour stands for more than one meaning: a failed slot is danger, an account running low
+  is warning, a booked slot is success.
 
 ## Dates and times
 

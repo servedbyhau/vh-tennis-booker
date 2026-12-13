@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
+import { expectNoAxeViolations } from "../../test/axe";
 import { reply, requestsTo } from "../../test/backend";
 import { step } from "../../test/liveSocket";
 import { runSummary } from "../../test/runs";
@@ -334,5 +335,19 @@ describe("History run", () => {
     expect(await within(history).findByRole("alert")).toHaveTextContent(
       "Không tìm thấy dữ liệu này.",
     );
+  });
+});
+
+describe("History accessibility", () => {
+  it("breaks no rule, a run open beside the list", async () => {
+    renderApp(paths.history, REPLIES);
+    await rows();
+    await expectNoAxeViolations();
+  });
+
+  it("breaks no rule on the statistics", async () => {
+    renderApp(paths.stats, REPLIES);
+    await screen.findByRole("heading", { level: 1, name: "Lịch sử" });
+    await expectNoAxeViolations();
   });
 });

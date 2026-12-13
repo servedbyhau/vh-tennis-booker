@@ -32,6 +32,7 @@ import {
   Plus,
   Power,
   StickyNote,
+  Ticket,
   Trash2,
   Upload,
   UserRound,
@@ -92,6 +93,8 @@ const DRAWINGS = {
   remove: Trash2,
   /** A ticket to cancel. */
   cancel: CalendarX,
+  /** A ticket of the app, none of which there is yet. */
+  ticket: Ticket,
   /** Read again in the app. */
   refresh: RotateCw,
   /** Start a machine's MuMu, or bring its window to the front. */

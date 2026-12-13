@@ -4,6 +4,7 @@ import type { Customer } from "../../api/types";
 import i18n from "../../i18n";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
+import { expectNoAxeViolations } from "../../test/axe";
 import { type Reply, reply, requestsTo } from "../../test/backend";
 import { account, customer } from "../../test/customers";
 import { pressBeside } from "../../test/dialog";
@@ -455,5 +456,12 @@ describe("The customers' file", () => {
       .filter((request) => request.method === "POST")
       .at(-1);
     expect(second?.url).toMatch(/apply=true$/);
+  });
+});
+
+describe("Customers accessibility", () => {
+  it("breaks no rule", async () => {
+    await openPage();
+    await expectNoAxeViolations();
   });
 });

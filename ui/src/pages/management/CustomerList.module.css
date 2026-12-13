@@ -162,5 +162,5 @@
 .mark {
   flex: none;
   display: grid;
-  color: var(--color-failed);
+  color: var(--color-warning-text);
 }

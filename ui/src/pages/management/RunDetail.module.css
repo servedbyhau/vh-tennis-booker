@@ -63,10 +63,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  font-family: var(--font-mono);
 }
 
+/* Mono for the time alone; the tag beside it is words. */
 .slotTime {
+  font-family: var(--font-mono);
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
@@ -119,11 +120,11 @@
 }
 
 .booked {
-  color: var(--color-stamp);
+  color: var(--color-success-text);
 }
 
 .failed {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }
 
 /* In a step only the mark takes the colour; the words stay ink. */
@@ -133,11 +134,11 @@
 }
 
 .booked .mark {
-  color: var(--color-stamp);
+  color: var(--color-success-text);
 }
 
 .failed .mark {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
 }
 
 .extra {

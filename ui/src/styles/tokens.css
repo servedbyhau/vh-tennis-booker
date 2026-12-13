@@ -118,9 +118,6 @@
   --color-neutral-bg: var(--palette-paper-100);
   --color-neutral-border: var(--palette-paper-700);
 
-  /* Deprecated: one colour for six meanings. Pages move to the status colours above. */
-  --color-failed: var(--color-danger-text);
-
   /* Type: --font-sans and --font-mono come from fonts.css. Mono is for times, codes and
      numbers only, never for a sentence. */
   --text-xs: var(--size-12); /* labels above values, captions */

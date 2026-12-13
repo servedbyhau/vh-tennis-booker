@@ -13,6 +13,6 @@
 
 /* None left: the run would get the app's quota notice. */
 .none {
-  color: var(--color-failed);
+  color: var(--color-danger-text);
   font-weight: var(--weight-semibold);
 }
