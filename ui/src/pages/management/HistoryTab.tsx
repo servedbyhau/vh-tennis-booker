@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { useRunDays } from "../../api/queries";
 import type { RunSummary } from "../../api/types";
+import { Checkbox } from "../../components/Checkbox";
 import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
 import { PageTitle } from "../../components/PageTitle";
@@ -147,14 +148,9 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
   return (
     <>
       <div className={styles.toolbar}>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={withDry}
-            onChange={(event) => onWithDry(event.target.checked)}
-          />
+        <Checkbox isSelected={withDry} onChange={onWithDry}>
           {t("pages.history.withDry")}
-        </label>
+        </Checkbox>
         {runs.hasNextPage && (
           <span className={styles.days}>{t("pages.history.days", { count: days })}</span>
         )}

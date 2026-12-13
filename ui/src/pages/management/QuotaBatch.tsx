@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Customer, CustomerAccount, TaskItem } from "../../api/types";
+import { Checkbox } from "../../components/Checkbox";
 import { Button } from "../../components/Button";
-import { Chip } from "../../components/Chip";
 import { useMachines } from "../../machines";
 import { leftOf, sportName } from "../../quota";
 import { machineName } from "../home/ticketText";
@@ -27,11 +27,6 @@ function entriesOf(customers: readonly Customer[], month: string): Entry[] {
       return { customer, account, full };
     }),
   );
-}
-
-/** Return whether `chosen` holds `ids` and nothing else. */
-function same(chosen: ReadonlySet<string>, ids: readonly string[]): boolean {
-  return chosen.size === ids.length && ids.every((id) => chosen.has(id));
 }
 
 const STATE_CLASS: Record<TaskItem["state"], string | undefined> = {
@@ -92,17 +87,18 @@ export function QuotaBatch({ customers, month, onClose }: QuotaBatchProps) {
       <p className={styles.muted}>{t("pages.quota.batch.how")}</p>
       <span role="group" aria-label={t("pages.quota.batch.pick")} className={styles.chips}>
         {picks.map((pick) => (
-          <Chip
+          <Button
             key={pick.key}
-            pressed={pick.ids.length > 0 && same(chosen, pick.ids)}
-            onClick={() => setChosen(new Set(pick.ids))}
+            size="small"
+            isDisabled={pick.ids.length === 0}
+            onPress={() => setChosen(new Set(pick.ids))}
           >
             {t(`pages.quota.batch.picks.${pick.key}`, { count: pick.ids.length })}
-          </Chip>
+          </Button>
         ))}
-        <Chip pressed={false} onClick={() => setChosen(new Set())}>
+        <Button size="small" variant="quiet" onPress={() => setChosen(new Set())}>
           {t("pages.quota.batch.picks.none")}
-        </Chip>
+        </Button>
       </span>
       <table className={styles.table}>
         <thead>
@@ -124,12 +120,10 @@ export function QuotaBatch({ customers, month, onClose }: QuotaBatchProps) {
             return (
               <tr key={account.id}>
                 <td>
-                  <input
-                    type="checkbox"
-                    className={own.check}
+                  <Checkbox
                     aria-label={name}
-                    checked={chosen.has(account.id)}
-                    disabled={account.phone === null || run.running}
+                    isSelected={chosen.has(account.id)}
+                    isDisabled={account.phone === null || run.running}
                     onChange={() => toggle(account.id)}
                   />
                 </td>

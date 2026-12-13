@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MachineSetup, SetupReport } from "../api/types";
 import i18n from "../i18n";
 import { renderApp } from "../test/app";
+import { expectNoAxeViolations } from "../test/axe";
 import { type Reply, reply, requestsTo } from "../test/backend";
 import { account, customer } from "../test/customers";
 import { overview } from "../test/overview";
@@ -409,5 +410,12 @@ describe("SetupPage from the Today page", () => {
     document.dispatchEvent(new Event("visibilitychange"));
 
     expect(requestsTo(fetch, "GET /api/setup")).toBe(1);
+  });
+});
+
+describe("SetupPage accessibility", () => {
+  it("breaks no rule", async () => {
+    await openPage("/settings/setup?step=mumu");
+    await expectNoAxeViolations();
   });
 });

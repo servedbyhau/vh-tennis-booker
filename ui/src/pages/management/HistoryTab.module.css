@@ -48,22 +48,6 @@
   border-bottom: var(--border-hairline) solid var(--color-hairline);
 }
 
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch-target);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.check input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--color-ink);
-}
-
 .days {
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;

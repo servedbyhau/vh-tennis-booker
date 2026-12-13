@@ -18,7 +18,7 @@ import { customerFound } from "./customerSearch";
 import { QuotaBatch } from "./QuotaBatch";
 import { useQuotaProgress, useQuotaRun } from "./quotaRefresh";
 import own from "./QuotaTab.module.css";
-import { Chip } from "../../components/Chip";
+import { ChipGroup } from "../../components/ChipGroup";
 import { useManagement } from "./state";
 
 /** A sport's column: its key, the sport when known, else the app's words of its utility. */
@@ -156,13 +156,16 @@ function Table({ customer, month, months, onMonth, onBatch }: TableProps) {
           {t("pages.quota.month", { month: `${month.slice(5)}/${month.slice(0, 4)}` })}
         </h2>
         {months.length > 1 && (
-          <span role="group" aria-label={t("pages.quota.months")} className={styles.chips}>
-            {months.map((item) => (
-              <Chip key={item} pressed={item === month} onClick={() => onMonth(item)}>
-                {`${item.slice(5)}/${item.slice(0, 4)}`}
-              </Chip>
-            ))}
-          </span>
+          <ChipGroup
+            label={t("pages.quota.months")}
+            hideLabel
+            items={months.map((item) => ({
+              id: item,
+              label: `${item.slice(5)}/${item.slice(0, 4)}`,
+            }))}
+            selected={[month]}
+            onChange={([item]) => item !== undefined && onMonth(item)}
+          />
         )}
         <Link to={paths.tickets} className={own.tickets} onClick={() => onCustomer(customer.name)}>
           {t("pages.quota.tickets")}

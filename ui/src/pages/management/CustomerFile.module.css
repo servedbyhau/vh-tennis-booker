@@ -53,14 +53,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-md);
-  cursor: pointer;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
