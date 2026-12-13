@@ -196,7 +196,7 @@
       "count": "Tickets: {{count}}",
       "row": "{{slot}} · {{court}}",
       "noPhoto": "no picture",
-      "empty": "No tickets yet. A booked ticket shows here until its day of play is over.",
+      "empty": "No tickets yet.",
       "status": {
         "registered": "Registered",
         "processing": "Processing",
@@ -294,7 +294,8 @@
           "failed": "Not cancelled",
           "stopped": "Stopped"
         }
-      }
+      },
+      "emptyHint": "Tickets show here after each booking and each quota read, until their day is over."
     },
     "quota": {
       "title": "Quota",

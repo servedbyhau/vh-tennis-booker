@@ -1,8 +1,7 @@
-import { type KeyboardEvent, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TaskItem, Ticket } from "../../api/types";
 import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
 import { useMachines } from "../../machines";
 import { ticketCustomer } from "../../tickets";
 import { useFormat } from "../../useFormat";
@@ -34,14 +33,13 @@ interface TicketCancelsProps {
  * The cancel of several tickets over the page: first the question, each ticket named, what the
  * machine will do and that it cannot be taken back; then how each ticket goes, with a stop that
  * waits for the ticket being cancelled; once over, how many went and a cancel again of those that
- * failed. It stays open while the cancel runs.
+ * failed. It stays open while the cancel runs: Escape closes it only before or after.
  */
 export function TicketCancels(props: TicketCancelsProps) {
   const { tickets, asked, asking, run, onStart, onClose } = props;
   const { t } = useTranslation();
   const f = useFormat();
   const machines = useMachines();
-  const dialog = useRef<HTMLDivElement>(null);
   const started = !asking;
   const rows =
     started && run.items.length > 0
@@ -56,77 +54,23 @@ export function TicketCancels(props: TicketCancelsProps) {
   const places = new Set(asked.map((ticket) => ticket.machine));
   const machine = asked[0]?.machine;
 
-  useEffect(() => {
-    const before = document.activeElement;
-    dialog.current?.focus();
-    return () => {
-      if (before instanceof HTMLElement) {
-        before.focus();
-      }
-    };
-  }, []);
-
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && !run.running) {
-      event.stopPropagation();
-      onClose();
-    }
-  }
-
   const title = t("pages.tickets.cancels.title", { count: rows.length });
-  return createPortal(
-    <div className={styles.backdrop}>
-      <div
-        ref={dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-        className={styles.cancels}
-        onKeyDown={onKeyDown}
-      >
-        <h2 className={styles.cancelsTitle}>{title}</h2>
-        {!started && machine !== undefined && (
-          <p>
-            {places.size > 1
-              ? t("pages.tickets.cancels.many")
-              : t("pages.tickets.cancels.question", {
-                  machine: machineName(t, machines, machine),
-                })}
-          </p>
-        )}
-        {!started && <p className={own.failed}>{t("pages.tickets.cancels.warning")}</p>}
-        <ul className={styles.cancelsList}>
-          {rows.map(({ code, ticket, item }) => (
-            <li key={code}>
-              <span>
-                {ticket === undefined
-                  ? code
-                  : t("pages.tickets.select.line", {
-                      day: f.date(ticket.play_date),
-                      slot: f.slot(ticket.slot),
-                      court: f.court(ticket.court),
-                      code,
-                    })}
-                {ticket !== undefined && (
-                  <span className={styles.cancelsWho}>
-                    {" · "}
-                    {ticketCustomer(ticket) || t("pages.tickets.unknown")}
-                  </span>
-                )}
-              </span>
-              {item !== undefined && (
-                <span className={STATE_CLASS[item.state]} title={item.reason ?? undefined}>
-                  {run.textOf(item)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-        <div className={styles.cancelsFoot}>
+  return (
+    <Dialog
+      role="alertdialog"
+      title={title}
+      onClose={() => {
+        if (!run.running) {
+          onClose();
+        }
+      }}
+      footer={
+        <>
           {!started ? (
             <>
-              <Button onPress={onClose}>{t("pages.tickets.cancels.no")}</Button>
+              <Button autoFocus onPress={onClose}>
+                {t("pages.tickets.cancels.no")}
+              </Button>
               <Button
                 variant="danger"
                 isDisabled={places.size > 1}
@@ -137,7 +81,7 @@ export function TicketCancels(props: TicketCancelsProps) {
             </>
           ) : run.running ? (
             <>
-              <span role="status">
+              <span role="status" className={styles.cancelsStatus}>
                 {t("pages.tickets.cancels.progress", {
                   done: over.length,
                   count: run.items.length,
@@ -151,7 +95,7 @@ export function TicketCancels(props: TicketCancelsProps) {
             </>
           ) : (
             <>
-              <span role="status">
+              <span role="status" className={styles.cancelsStatus}>
                 {t("pages.tickets.cancels.ended", {
                   done: run.items.length - failed.length,
                   failed: failed.length,
@@ -167,14 +111,51 @@ export function TicketCancels(props: TicketCancelsProps) {
               </Button>
             </>
           )}
-        </div>
-        {run.error !== null && (
-          <p role="alert" className={own.failed}>
-            {run.error}
-          </p>
-        )}
-      </div>
-    </div>,
-    document.body,
+        </>
+      }
+    >
+      {!started && machine !== undefined && (
+        <p>
+          {places.size > 1
+            ? t("pages.tickets.cancels.many")
+            : t("pages.tickets.cancels.question", {
+                machine: machineName(t, machines, machine),
+              })}
+        </p>
+      )}
+      {!started && <p className={own.failed}>{t("pages.tickets.cancels.warning")}</p>}
+      <ul className={styles.cancelsList}>
+        {rows.map(({ code, ticket, item }) => (
+          <li key={code}>
+            <span>
+              {ticket === undefined
+                ? code
+                : t("pages.tickets.select.line", {
+                    day: f.date(ticket.play_date),
+                    slot: f.slot(ticket.slot),
+                    court: f.court(ticket.court),
+                    code,
+                  })}
+              {ticket !== undefined && (
+                <span className={styles.cancelsWho}>
+                  {" · "}
+                  {ticketCustomer(ticket) || t("pages.tickets.unknown")}
+                </span>
+              )}
+            </span>
+            {item !== undefined && (
+              <span className={STATE_CLASS[item.state]} title={item.reason ?? undefined}>
+                {run.textOf(item)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {run.error !== null && (
+        <p role="alert" className={own.failed}>
+          {run.error}
+        </p>
+      )}
+    </Dialog>
   );
 }

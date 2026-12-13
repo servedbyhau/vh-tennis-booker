@@ -2,8 +2,10 @@ import { useTranslation } from "react-i18next";
 import type { Ticket } from "../../api/types";
 import { localToday } from "../../format";
 import { holdsSlot, ticketCustomer, toSend } from "../../tickets";
+import { EmptyState } from "../../components/EmptyState";
 import { useFormat } from "../../useFormat";
 import { addDays } from "./board";
+import { TicketStamp } from "./TicketStamp";
 import styles from "./TicketsTab.module.css";
 
 /** The days a week shows: today and the six after it. */
@@ -26,7 +28,9 @@ function cellOf(ticket: Ticket) {
 
 /**
  * The tickets of this week in a grid: a column a day, a row a slot, each ticket a button that
- * opens its picture; a ticket not yet sent to its customer is marked, a cancelled one faded.
+ * opens its picture, with its court, its account and customer, and its status as the app shows
+ * it (processing apart from registered); a ticket not yet sent to its customer is marked, a
+ * cancelled one faded.
  */
 export function TicketWeek({ tickets, onOpen }: TicketWeekProps) {
   const { t } = useTranslation();
@@ -35,7 +39,7 @@ export function TicketWeek({ tickets, onOpen }: TicketWeekProps) {
   const days = Array.from({ length: WEEK_DAYS }, (_, index) => addDays(today, index));
   const slots = [...new Set(tickets.map((ticket) => ticket.slot))].sort();
   if (slots.length === 0) {
-    return <span className={styles.none}>{t("pages.tickets.noneKept")}</span>;
+    return <EmptyState title={t("pages.tickets.noneKept")} />;
   }
   return (
     <table className={styles.week}>
@@ -73,8 +77,11 @@ export function TicketWeek({ tickets, onOpen }: TicketWeekProps) {
                       >
                         <span className={styles.cellCourt}>{f.court(ticket.court)}</span>
                         <span className={styles.cellWho}>
-                          {ticketCustomer(ticket) || t("pages.tickets.unknown")}
+                          {[ticket.account, ticketCustomer(ticket) || t("pages.tickets.unknown")]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
+                        <TicketStamp ticket={ticket} />
                       </button>
                     );
                   })}

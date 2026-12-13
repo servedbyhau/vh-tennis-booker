@@ -23,13 +23,6 @@
   border-bottom: var(--border-hairline) solid var(--color-hairline);
 }
 
-/* The choices of one kind side by side. */
-.group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
 .views {
   margin-left: auto;
 }
@@ -38,7 +31,7 @@
   flex: none;
   margin: 0;
   padding: var(--space-2) var(--space-5);
-  color: var(--color-failed);
+  color: var(--color-danger-text);
   font-size: var(--text-sm);
 }
 
@@ -259,8 +252,8 @@
 }
 
 .remove:hover:not(:disabled) {
-  border-color: var(--color-failed);
-  color: var(--color-failed);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-text);
 }
 
 .remove:disabled {
@@ -288,7 +281,7 @@
   position: static;
   background: transparent;
   color: var(--color-muted);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-weight: var(--weight-regular);
   white-space: nowrap;
 }
@@ -307,6 +300,7 @@
   width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 2px;
   margin-bottom: var(--space-1);
   padding: var(--space-1) var(--space-2);
@@ -337,6 +331,7 @@
 }
 
 .cellWho {
+  max-width: 100%;
   overflow: hidden;
   color: var(--color-muted);
   text-overflow: ellipsis;
@@ -406,43 +401,7 @@
   display: none;
 }
 
-/* The cancel of several tickets, over the whole window, the page dimmed behind it. */
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: grid;
-  place-items: start center;
-  padding: var(--space-8) var(--space-6);
-  background: rgb(28 27 25 / 60%);
-}
-
-.cancels {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: min(640px, 100%);
-  max-height: calc(100vh - 2 * var(--space-8));
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-card);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
-}
-
-.cancels:focus {
-  outline: none;
-}
-
-.cancels p {
-  margin: 0;
-}
-
-.cancelsTitle {
-  margin: 0;
-  font-size: var(--text-lg);
-  letter-spacing: var(--tracking-heading);
-}
-
+/* The cancel of several tickets: each named, then how it went. */
 .cancelsList {
   min-height: 0;
   overflow-y: auto;
@@ -464,13 +423,7 @@
   color: var(--color-muted);
 }
 
-.cancelsFoot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-.cancelsFoot [role="status"] {
+/* How the cancel goes, at the start of the dialog's foot. */
+.cancelsStatus {
   margin-right: auto;
 }
