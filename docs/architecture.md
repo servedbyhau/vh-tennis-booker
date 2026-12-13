@@ -210,6 +210,11 @@ Details live in the docstrings; this page says where things are and what must st
   daily task from booking for another day of play: `cli.main` returns before the run
   for an instance off that day, and the first machine off that day still starts the others and
   waits for them; `launch_after` leaves out the machines off that day.
+- A machine with no account chosen does the same in the daily task (`cli.idle_machines`,
+  `customers.without_account`): it would book with whichever account its app has logged in,
+  and the check machine logs customers' accounts in each evening. Only once some account has a
+  saved login (none at all: the config alone books, as from the command line), and not when
+  the accounts cannot be read (the run books as before). Runs started by hand are not held.
 - `opening.py`: the log of the opening of a timed run, to learn what the app's 06:00 is checked
   against before changing when the first tap comes. Android's clock is read through adb
   (`Adb.device_time`, `date +%s.%N`; the best of 3 reads) during the warm-up and again once the

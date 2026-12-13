@@ -321,6 +321,30 @@ def attached(path: Path, store: CredentialStore) -> dict[str, int]:
     }
 
 
+def without_account(path: Path, store: CredentialStore, devices: list[int]) -> list[int]:
+    """Return the MuMu instances of ``devices`` no account with a saved login is attached to.
+
+    Such a machine would book with whichever account its app has logged in, and the check
+    machine logs customers' accounts in each evening. None when no account has a saved login
+    at all: the config alone books, as from the command line. ``path`` is the database.
+    """
+    connection = connect(path)
+    try:
+        customers = CustomerBook(connection, store).customers()
+    finally:
+        connection.close()
+    accounts = [
+        account
+        for customer in customers
+        for account in customer.accounts
+        if account.phone is not None
+    ]
+    if not accounts:
+        return []
+    chosen = {account.device for account in accounts}
+    return [device for device in devices if device not in chosen]
+
+
 def _holder(path: Path, store: CredentialStore, wanted: Callable[[Account], bool]) -> Holder | None:
     """Return the holder of the first account with a saved login that ``wanted`` takes."""
     connection = connect(path)

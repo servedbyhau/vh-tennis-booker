@@ -528,6 +528,103 @@ def test_a_machine_off_that_day_is_not_waited_for(monkeypatch, tmp_path, data_ho
     assert [supervisor.launch_after for supervisor in supervisors] == [[]]
 
 
+def choose_account(data_home, store, device, phone="0900000011"):
+    """Save an account's login and attach it to MuMu instance ``device`` (``None``: to none)."""
+    db = connect(data_home / "booker.db")
+    book = CustomerBook(db, store)
+    account = book.add_account(book.add_customer(f"Khách {phone}").id, Login(phone, "x"))
+    if device is not None:
+        book.attach(account.id, device)
+    db.close()
+
+
+def test_a_machine_without_an_account_neither_books_nor_boots(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins, windows_notifications
+):
+    choose_account(data_home, saved_logins, 0)
+    choose_account(data_home, saved_logins, None, "0900000022")
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    run = fake_run([("20:00 - 21:00", True)])
+    monkeypatch.setattr(cli, "run_booking", run)
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert supervisors == []
+    assert not hasattr(run, "config")
+    assert windows_notifications == []
+    log = next((tmp_path / "logs").glob("court-booker-*-mumu1.log")).read_text(encoding="utf-8")
+    assert "MuMu 1 has no account chosen: it does not book" in log
+    with sqlite3.connect(data_home / "booker.db") as db:
+        assert db.execute("SELECT COUNT(*) FROM runs").fetchone() == (0,)
+
+
+def test_the_first_machine_without_an_account_still_starts_the_others(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins, windows_notifications
+):
+    choose_account(data_home, saved_logins, 1)
+    path = days_config(tmp_path)
+    monkeypatch.setattr(cli, "MuMu", lambda *args, **kwargs: None)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("18:00 - 19:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--scheduled"]) == cli.EXIT_OK
+
+    command = spawned[0].command
+    assert command[command.index("--instance") + 1] == "1"
+    assert spawned[0].waited
+    assert supervisors == []
+
+
+def test_a_machine_without_an_account_is_not_waited_for(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins
+):
+    choose_account(data_home, saved_logins, 1)
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert [supervisor.launch_after for supervisor in supervisors] == [[]]
+
+
+def test_without_any_saved_login_every_machine_books(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins
+):
+    path = days_config(tmp_path)  # from the command line: the config alone
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert [supervisor.launch_after for supervisor in supervisors] == [[0]]
+
+
+def test_accounts_that_cannot_be_read_leave_every_machine_booking(
+    monkeypatch, tmp_path, data_home, spawned
+):
+    def unreadable(*args):
+        raise sqlite3.OperationalError("locked")
+
+    monkeypatch.setattr(cli, "without_account", unreadable)
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert len(supervisors) == 1
+    assert "The machines' accounts could not be read: locked" in next(
+        (tmp_path / "logs").glob("court-booker-*-mumu1.log")
+    ).read_text(encoding="utf-8")
+
+
 def test_a_machine_on_that_day_books(monkeypatch, tmp_path, data_home, spawned):
     path = days_config(tmp_path, instance_days="days = [5]")
     run = fake_run([("20:00 - 21:00", True)])
