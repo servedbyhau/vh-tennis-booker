@@ -74,8 +74,8 @@ function useOpenButton(running: boolean) {
       <IconButton
         icon="start"
         label={t("pages.setup.open", { index })}
-        disabled={running || open.isPending}
-        onClick={() => open.mutate(index)}
+        isDisabled={running || open.isPending}
+        onPress={() => open.mutate(index)}
       />
     ),
   };

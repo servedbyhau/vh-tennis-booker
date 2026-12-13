@@ -1,0 +1,54 @@
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.label {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Smaller than the booking's choices: a list is picked here, nothing is saved. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--choice-height);
+  padding: 0 var(--space-3);
+  border: var(--border-hairline) solid var(--choice-border);
+  border-radius: var(--radius-pill);
+  background: var(--choice-bg);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip[data-hovered] {
+  border-color: var(--choice-border-hover);
+}
+
+.chip[data-selected] {
+  border-color: var(--choice-selected-border);
+  background: var(--choice-selected-bg);
+}
+
+.chip[data-selected]::before {
+  content: "✓" / "";
+  font-weight: var(--weight-bold);
+}
+
+.chip[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}

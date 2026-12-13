@@ -131,20 +131,20 @@ function AccountRow({ customerId, account, found, open, onOpen }: AccountRowProp
           </span>
         )}
         {account.phone !== null && (
-          <IconButton icon="copy" label={t("pages.customers.copyPhone")} onClick={copy} />
+          <IconButton icon="copy" label={t("pages.customers.copyPhone")} onPress={copy} />
         )}
         <IconButton
           icon="edit"
           label={t("pages.customers.edit")}
           aria-expanded={edited}
-          onClick={() => onOpen(edited ? null : { form: "account", id: account.id })}
+          onPress={() => onOpen(edited ? null : { form: "account", id: account.id })}
         />
         <IconButton
           icon="remove"
           variant="danger"
           label={t("pages.customers.remove")}
           aria-expanded={removed}
-          onClick={() => onOpen(removed ? null : { form: "removeAccount", id: account.id })}
+          onPress={() => onOpen(removed ? null : { form: "removeAccount", id: account.id })}
         />
       </div>
       {edited && <AccountForm customerId={customerId} account={account} onClose={close} />}
@@ -174,14 +174,14 @@ export function CustomerDetail({ customer, query }: { customer: Customer; query:
             <IconButton
               icon="edit"
               label={t("pages.customers.editCustomer")}
-              onClick={() => setOpen({ form: "customer" })}
+              onPress={() => setOpen({ form: "customer" })}
             />
             <IconButton
               icon="remove"
               variant="danger"
               label={t("pages.customers.removeCustomer")}
               aria-expanded={removing}
-              onClick={() => setOpen(removing ? null : { form: "removeCustomer" })}
+              onPress={() => setOpen(removing ? null : { form: "removeCustomer" })}
             />
           </div>
           {removing && <RemoveCustomer customer={customer} onClose={close} />}
@@ -194,7 +194,7 @@ export function CustomerDetail({ customer, query }: { customer: Customer; query:
           icon="add"
           label={t("pages.customers.addAccount")}
           aria-expanded={adding}
-          onClick={() => setOpen(adding ? null : { form: "account", id: null })}
+          onPress={() => setOpen(adding ? null : { form: "account", id: null })}
         />
       </div>
       {adding && <AccountForm customerId={customer.id} account={null} onClose={close} />}

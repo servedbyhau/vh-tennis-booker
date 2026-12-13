@@ -3,48 +3,58 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--touch-target);
+  min-height: var(--button-height);
   padding: 0 var(--space-5);
-  border-radius: var(--radius-button);
+  border-radius: var(--button-radius);
   font-family: var(--font-sans);
   font-size: var(--text-md);
+  line-height: var(--leading-tight);
+  text-align: center;
   cursor: pointer;
 }
 
 .primary {
   border: 0;
-  background: var(--color-ink);
-  color: var(--color-on-ink);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-text);
   font-weight: var(--weight-bold);
 }
 
 .secondary {
-  border: var(--border-hairline) solid var(--color-faint);
+  border: var(--border-hairline) solid var(--button-secondary-border);
   background: transparent;
   color: var(--color-ink);
   font-weight: var(--weight-semibold);
 }
 
-.secondary:hover:not(:disabled) {
-  background: var(--color-tint);
+.secondary[data-hovered]:not([data-disabled]),
+.quiet[data-hovered]:not([data-disabled]) {
+  background: var(--button-secondary-hover);
 }
 
 /* What cannot be taken back. */
 .danger {
-  border: var(--border-hairline) solid var(--color-failed);
+  border: var(--border-hairline) solid var(--button-danger-border);
   background: transparent;
-  color: var(--color-failed);
+  color: var(--button-danger-text);
   font-weight: var(--weight-semibold);
 }
 
-.danger:hover:not(:disabled) {
-  background: var(--color-failed);
+.danger[data-hovered]:not([data-disabled]) {
+  background: var(--button-danger-hover-bg);
   color: var(--color-on-ink);
+}
+
+.quiet {
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: var(--weight-semibold);
 }
 
 /* Inside a row, beside its words. */
 .small {
-  min-height: var(--control-compact);
+  min-height: var(--button-height-small);
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
   white-space: nowrap;
@@ -53,24 +63,24 @@
 .large {
   min-height: 48px;
   padding: 0 var(--space-6);
-  font-size: var(--text-md);
   font-weight: var(--weight-bold);
 }
 
-.button:disabled {
+.button[data-pressed]:not([data-disabled]) {
+  transform: translateY(1px);
+}
+
+.button[data-disabled] {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* A ButtonLink keeps the button's colours instead of the blue of links. */
-a.button {
-  text-decoration: none;
+.button[data-pending] {
+  cursor: progress;
 }
 
-a.primary:hover {
-  color: var(--color-on-ink);
-}
-
-a.secondary:hover {
-  color: var(--color-ink);
+@media (prefers-reduced-motion: reduce) {
+  .button[data-pressed] {
+    transform: none;
+  }
 }

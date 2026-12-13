@@ -147,7 +147,7 @@ describe("SetupPanel switches", () => {
     const { panel, fetch, replies } = await openSetup({ status: schedule({ enabled: false }) });
     const toggle = panel.getByRole("switch", { name: "Tự đặt" });
     expect(toggle).not.toBeChecked();
-    expect(toggle.parentElement?.className).toMatch(/remind/);
+    expect(toggle.closest("[class*=remind]")).not.toBeNull();
     replies["PUT /api/schedule"] = reply(overview().schedule);
 
     fireEvent.click(toggle);
@@ -215,7 +215,7 @@ describe("SetupPanel dry run", () => {
     expect(await panel.findByText("Mất khoảng một phút, không đặt thật")).toBeVisible();
     const button = panel.getByRole("button", { name: "Chạy thử" });
     expect(button).toBeEnabled();
-    expect(button).not.toHaveAttribute("title");
+    expect(button.parentElement).not.toHaveAttribute("title");
   });
 
   it("offers none while the app is closed, and says when it may", async () => {
@@ -224,7 +224,7 @@ describe("SetupPanel dry run", () => {
 
     const button = panel.getByRole("button", { name: "Chạy thử" });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute(
+    expect(button.parentElement).toHaveAttribute(
       "title",
       "Chạy thử được từ 06:05 đến 21:00, khi app Vinhomes nhận đặt sân.",
     );
@@ -323,7 +323,7 @@ describe("SetupPanel book now", () => {
 
     const button = panel.getByRole("button", { name: "Đặt ngay" });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringMatching(/đến 21:00/));
+    expect(button.parentElement).toHaveAttribute("title", expect.stringMatching(/đến 21:00/));
   });
 });
 

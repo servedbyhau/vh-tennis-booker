@@ -46,9 +46,9 @@ export function DailyRow({ schedule, running }: DailyProps) {
       remind={!schedule.enabled}
     >
       <Switch
-        label={title}
-        checked={schedule.enabled}
-        disabled={running || toggle.isPending}
+        aria-label={title}
+        isSelected={schedule.enabled}
+        isDisabled={running || toggle.isPending}
         onChange={(enabled) => toggle.mutate(enabled)}
       />
     </SetupRow>
@@ -69,9 +69,9 @@ export function NotifyRow() {
   return (
     <SetupRow icon="bell" title={title} problem={save.isError ? errorMessage(t, save.error) : null}>
       <Switch
-        label={title}
-        checked={notifications.data.enabled}
-        disabled={save.isPending}
+        aria-label={title}
+        isSelected={notifications.data.enabled}
+        isDisabled={save.isPending}
         onChange={(enabled) => save.mutate({ enabled, language })}
       />
     </SetupRow>
@@ -97,9 +97,9 @@ export function ZaloNotifyRow() {
       problem={toggle.isError ? errorMessage(t, toggle.error) : null}
     >
       <Switch
-        label={title}
-        checked={zalo.data.linked && zalo.data.enabled}
-        disabled={!zalo.data.linked || toggle.isPending}
+        aria-label={title}
+        isSelected={zalo.data.linked && zalo.data.enabled}
+        isDisabled={!zalo.data.linked || toggle.isPending}
         onChange={(on) => toggle.mutate(on)}
       />
     </SetupRow>
@@ -125,9 +125,9 @@ export function DiscordNotifyRow() {
       problem={toggle.isError ? errorMessage(t, toggle.error) : null}
     >
       <Switch
-        label={title}
-        checked={discord.data.linked && discord.data.enabled}
-        disabled={!discord.data.linked || toggle.isPending}
+        aria-label={title}
+        isSelected={discord.data.linked && discord.data.enabled}
+        isDisabled={!discord.data.linked || toggle.isPending}
         onChange={(on) => toggle.mutate(on)}
       />
     </SetupRow>
@@ -159,9 +159,9 @@ export function KeepOnRow() {
       problem={toggle.isError ? errorMessage(t, toggle.error) : null}
     >
       <Switch
-        label={title}
-        checked={state.on}
-        disabled={toggle.isPending}
+        aria-label={title}
+        isSelected={state.on}
+        isDisabled={toggle.isPending}
         onChange={(on) => toggle.mutate(on)}
       />
     </SetupRow>
@@ -196,9 +196,9 @@ export function TimeSyncRow() {
       problem={toggle.isError ? errorMessage(t, toggle.error) : null}
     >
       <Switch
-        label={title}
-        checked={state.on}
-        disabled={toggle.isPending}
+        aria-label={title}
+        isSelected={state.on}
+        isDisabled={toggle.isPending}
         onChange={(on) => toggle.mutate(on)}
       />
     </SetupRow>
@@ -235,15 +235,15 @@ export function MachineRow({ machine, running }: { machine: Machine; running: bo
         <IconButton
           icon="start"
           label={t("pages.setup.open", { index: mumuIndex })}
-          disabled={running || open.isPending}
-          onClick={() => open.mutate(mumuIndex)}
+          isDisabled={running || open.isPending}
+          onPress={() => open.mutate(mumuIndex)}
         />
       )}
       {machine.place > 0 && (
         <Switch
-          label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}
-          checked={machine.enabled}
-          disabled={mumuIndex === null || running || use.isPending}
+          aria-label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}
+          isSelected={machine.enabled}
+          isDisabled={mumuIndex === null || running || use.isPending}
           onChange={(enabled) => {
             if (enabled && missing) {
               void navigate(`${paths.setup}?step=mumu`);

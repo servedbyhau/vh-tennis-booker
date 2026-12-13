@@ -56,14 +56,14 @@ export function CustomerList({
         </h2>
         <span className={styles.buttons}>
           {onFile !== undefined && (
-            <IconButton icon="save" label={t("pages.customers.file.title")} onClick={onFile} />
+            <IconButton icon="save" label={t("pages.customers.file.title")} onPress={onFile} />
           )}
           {onAdd !== undefined && (
             <IconButton
               icon="add"
               variant="solid"
               label={t("pages.customers.add")}
-              onClick={onAdd}
+              onPress={onAdd}
             />
           )}
         </span>

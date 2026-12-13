@@ -1,4 +1,5 @@
 dist
+storybook-static
 package-lock.json
 openapi.json
 src/api/schema.d.ts

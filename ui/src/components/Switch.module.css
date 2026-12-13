@@ -1,22 +1,37 @@
-/* The track; the place of the knob tells the state, not its colour alone. */
 .switch {
-  flex: none;
-  position: relative;
-  width: 46px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--touch-target);
   cursor: pointer;
-  transition: background-color 120ms;
 }
 
-/* As easy to press as any other control, around the small track. */
-.switch::after {
-  content: "";
-  position: absolute;
-  inset: -9px;
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.description {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* The place of the knob tells the state, not its colour alone. */
+.track {
+  flex: none;
+  position: relative;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  border-radius: var(--radius-pill);
+  background: var(--switch-off);
+  transition: background-color 120ms;
 }
 
 .knob {
@@ -26,25 +41,30 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--color-field);
+  background: var(--switch-knob);
   transition: transform 120ms;
 }
 
-.switch[aria-checked="true"] {
-  background: var(--color-stamp);
+.switch[data-selected] .track {
+  background: var(--switch-on);
 }
 
-.switch[aria-checked="true"] .knob {
+.switch[data-selected] .knob {
   transform: translateX(20px);
 }
 
-.switch:disabled {
+.switch[data-focus-visible] .track {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.switch[data-disabled] {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .switch,
+  .track,
   .knob {
     transition: none;
   }

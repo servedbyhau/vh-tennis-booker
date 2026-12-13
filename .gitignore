@@ -11,6 +11,7 @@ dist/
 
 # UI (Node.js)
 node_modules/
+storybook-static/
 *.tsbuildinfo
 
 # Desktop shell (Rust)

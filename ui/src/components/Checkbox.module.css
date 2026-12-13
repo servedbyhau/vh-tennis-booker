@@ -1,0 +1,58 @@
+/* At least 24 px to press even with no words beside the box. */
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--target-minimum);
+  min-height: var(--target-minimum);
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  border: var(--border) solid var(--checkbox-border);
+  border-radius: var(--radius-control);
+  background: var(--choice-bg);
+}
+
+.mark {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-on-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+
+.checkbox[data-selected] .box,
+.checkbox[data-indeterminate] .box {
+  border-color: var(--choice-selected-border);
+  background: var(--choice-selected-border);
+}
+
+.checkbox[data-selected] .mark,
+.checkbox[data-indeterminate] .mark {
+  visibility: visible;
+}
+
+.checkbox[data-focus-visible] .box {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.checkbox[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.text {
+  line-height: var(--leading-body);
+}

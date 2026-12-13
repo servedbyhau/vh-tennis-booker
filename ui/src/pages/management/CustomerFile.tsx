@@ -90,7 +90,7 @@ export function CustomerFile({ onClose }: { onClose: () => void }) {
     <div className={styles.body}>
       <div className={styles.head}>
         <h2 className={styles.title}>{t("pages.customers.file.title")}</h2>
-        <Button onClick={onClose}>{t("pages.customers.file.close")}</Button>
+        <Button onPress={onClose}>{t("pages.customers.file.close")}</Button>
       </div>
 
       <section aria-labelledby="file-export" className={styles.part}>
@@ -154,7 +154,7 @@ export function CustomerFile({ onClose }: { onClose: () => void }) {
           <div className={styles.actions}>
             <Button
               variant="primary"
-              disabled={
+              isDisabled={
                 read.isPending ||
                 result.new_customers.length +
                   result.changed_customers.length +
@@ -162,11 +162,11 @@ export function CustomerFile({ onClose }: { onClose: () => void }) {
                   result.changed_accounts.length ===
                   0
               }
-              onClick={() => read.mutate({ file, apply: true })}
+              onPress={() => read.mutate({ file, apply: true })}
             >
               {t("pages.customers.file.apply")}
             </Button>
-            <Button onClick={() => choose(null)}>{t("pages.customers.file.cancel")}</Button>
+            <Button onPress={() => choose(null)}>{t("pages.customers.file.cancel")}</Button>
           </div>
         )}
       </section>

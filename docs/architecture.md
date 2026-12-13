@@ -518,10 +518,13 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   default, English; same keys, checked by a test). `styles/` holds the tokens in three tiers (rules in
   [design.md](design.md); tiers and contrast checked by `tokens.test.ts`); components use CSS
   Modules on them. Every icon is one of Lucide's,
-  named in `components/Icon.tsx`; a button of an icon alone is an `IconButton`, whose label is its
-  tooltip too. Every other button is a `Button` (`small` inside a row), a choice that filters a
-  list is a `Chip`, and the label over a value or a section is the `Overline`'s (other
-  modules `composes` it); pages draw none of their own.
+  named in `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Tabs`,
+  `SegmentedControl`, `ChipGroup`, `Checkbox`, `Switch`, `Dialog`) are built on React Aria
+  Components, and with `StatusBadge`, `Stamp`, `Alert`, `EmptyState` and `PageHeader` make the
+  set [design.md](design.md#components) says when to use; the label over a value or a section is
+  the `Overline`'s (other modules `composes` it); pages draw none of their own. Each has stories
+  for Storybook (`.storybook/`, `npm run storybook`; CI builds it) and tests that run axe on it
+  (`test/axe.ts`, the WCAG 2.2 A and AA rules but contrast, which `tokens.test.ts` checks).
 - `src/api/`: types generated from `openapi.json` (`schema.d.ts`), a typed client, React Query
   hooks (`queries.ts`, `mutations.ts`) and the live feed (`live.ts`, one WebSocket, reconnects
   with `?after=`). Data is refreshed only at run boundaries (`staleKeysFor`): a run's own steps
@@ -560,7 +563,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   a yellow edge while still to send (`toSend` in `tickets.ts`: not sent, its slot still to
   play), and for a cancelled one, faded, past a perforation a button that
   takes it off the list (`useHideTicket`); those whose holder is not known name the machine, picked in `tickets.ts` without a request; a press opens
-  `TicketDialog` with the picture, which a plain download link saves under `photoFileName`; read
+  `TicketDialog` (a `Dialog`: the ticket and its place in the list on top, the picture between
+  the arrows to the ones before and after, and at the foot, in words, a plain download link that
+  saves it under `photoFileName`, a copy, the sent mark and the cancel); read
   again after `tickets_saved`. A ticket whose slot is still to come has a cancel button there:
   a question over the picture first (`TicketCancel`, naming the machine that logs the account in),
   then how it goes, read every 2 s (`cancelling.ts`), and how it ended; the customers' quotas are

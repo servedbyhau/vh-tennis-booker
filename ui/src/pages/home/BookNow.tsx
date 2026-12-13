@@ -28,14 +28,14 @@ export function BookNow({ schedule, running }: { schedule: ScheduleState; runnin
         <span className={styles.answers}>
           <Button
             variant="primary"
-            onClick={() => {
+            onPress={() => {
               setAsked(false);
               book.mutate();
             }}
           >
             {t("pages.setup.bookNow.yes")}
           </Button>
-          <Button onClick={() => setAsked(false)}>{t("pages.setup.bookNow.no")}</Button>
+          <Button onPress={() => setAsked(false)}>{t("pages.setup.bookNow.no")}</Button>
         </span>
       </div>
     );
@@ -47,15 +47,17 @@ export function BookNow({ schedule, running }: { schedule: ScheduleState; runnin
           {errorMessage(t, book.error)}
         </p>
       )}
-      <Button
-        className={styles.button}
-        title={open ? undefined : hours}
-        disabled={running || book.isPending || !open}
-        onClick={() => setAsked(true)}
-      >
-        <Icon name="go" />
-        {t(book.isPending ? "pages.setup.dryRun.starting" : "pages.setup.bookNow.button")}
-      </Button>
+      {/* A disabled button takes no pointer, so the words of why are on what holds it. */}
+      <span className={styles.button} title={open ? undefined : hours}>
+        <Button
+          className={styles.fill}
+          isDisabled={running || book.isPending || !open}
+          onPress={() => setAsked(true)}
+        >
+          <Icon name="go" />
+          {t(book.isPending ? "pages.setup.dryRun.starting" : "pages.setup.bookNow.button")}
+        </Button>
+      </span>
     </>
   );
 }

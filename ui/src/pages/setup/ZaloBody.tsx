@@ -52,14 +52,14 @@ function ZaloLinked({ name }: { name: string }) {
           <Button
             variant="danger"
             size="small"
-            onClick={() => {
+            onPress={() => {
               setAsked(false);
               unlink.mutate();
             }}
           >
             {t("pages.setupPage.zalo.yes")}
           </Button>
-          <Button size="small" onClick={() => setAsked(false)}>
+          <Button size="small" onPress={() => setAsked(false)}>
             {t("pages.setupPage.zalo.no")}
           </Button>
         </span>
@@ -68,14 +68,14 @@ function ZaloLinked({ name }: { name: string }) {
           <IconButton
             icon="send"
             label={t("pages.setupPage.zalo.test")}
-            disabled={test.isPending}
-            onClick={() => test.mutate()}
+            isDisabled={test.isPending}
+            onPress={() => test.mutate()}
           />
           <IconButton
             icon="remove"
             label={t("pages.setupPage.zalo.unlink")}
-            disabled={unlink.isPending}
-            onClick={() => setAsked(true)}
+            isDisabled={unlink.isPending}
+            onPress={() => setAsked(true)}
           />
         </>
       )}
@@ -121,7 +121,7 @@ function ZaloLink() {
         </span>
       )}
       <span className={rowStyles.buttons}>
-        <Button type="submit" variant="primary" size="small" disabled={!ready}>
+        <Button type="submit" variant="primary" size="small" isDisabled={!ready}>
           {t(link.isPending ? "pages.setupPage.zalo.linking" : "pages.setupPage.zalo.link")}
         </Button>
       </span>

@@ -1,0 +1,43 @@
+/* One frame with the choices inside, so it never reads as a row of filter chips. */
+.group {
+  display: inline-flex;
+  padding: 3px;
+  border: var(--border-hairline) solid var(--choice-border);
+  border-radius: var(--radius-button);
+  background: var(--choice-bg);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: calc(var(--choice-height) - 8px);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-stamp);
+  background: transparent;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segment[data-hovered]:not([data-selected]) {
+  color: var(--color-ink);
+}
+
+.segment[data-selected] {
+  background: var(--button-primary-bg);
+  color: var(--button-primary-text);
+}
+
+.segment[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.segment[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

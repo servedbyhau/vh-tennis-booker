@@ -36,22 +36,22 @@ export function NewMachineRow({ machine, running }: { machine: Machine; running:
           <Button
             variant="primary"
             size="small"
-            onClick={() => {
+            onPress={() => {
               setAsked(false);
               made.make();
             }}
           >
             {t("pages.setup.machine.yes")}
           </Button>
-          <Button size="small" onClick={() => setAsked(false)}>
+          <Button size="small" onPress={() => setAsked(false)}>
             {t("pages.setup.machine.no")}
           </Button>
         </span>
       ) : (
         <Button
           size="small"
-          disabled={running || made.running || full}
-          onClick={() => setAsked(true)}
+          isDisabled={running || made.running || full}
+          onPress={() => setAsked(true)}
         >
           {t("pages.setup.machine.create")}
         </Button>

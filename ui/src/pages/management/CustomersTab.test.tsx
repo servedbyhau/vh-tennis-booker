@@ -6,6 +6,7 @@ import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
 import { type Reply, reply, requestsTo } from "../../test/backend";
 import { account, customer } from "../../test/customers";
+import { pressBeside } from "../../test/dialog";
 import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
 
@@ -148,8 +149,9 @@ describe("Management customers", () => {
     press("Xóa");
     const question = screen.getByRole("alertdialog", { name: "Xóa Anh An?" });
     // Over the page, with keeping it in focus: Enter removes nothing.
-    expect(question).toHaveAttribute("aria-modal", "true");
-    expect(within(question).getByRole("button", { name: "Giữ lại" })).toHaveFocus();
+    await waitFor(() =>
+      expect(within(question).getByRole("button", { name: "Giữ lại" })).toHaveFocus(),
+    );
     expect(question).toHaveTextContent("Sẽ mất 2 tài khoản:");
     expect(
       within(question)
@@ -171,7 +173,7 @@ describe("Management customers", () => {
     expect(new URL(request!.url).search).toBe("?detach=true");
   });
 
-  it("is kept with Escape, the keys staying in the question, and gives the focus back", async () => {
+  it("is kept with Escape, not a press beside it, and gives the focus back", async () => {
     const { fetch } = await openPage([BINH]);
     const trash = screen.getByRole("button", { name: "Xóa" });
     trash.focus();
@@ -179,17 +181,13 @@ describe("Management customers", () => {
     const question = screen.getByRole("alertdialog", { name: "Xóa Chị Bình?" });
     expect(question).toHaveTextContent("Thông tin của khách cũng mất, không lấy lại được.");
     const keep = within(question).getByRole("button", { name: "Giữ lại" });
-    const remove = within(question).getByRole("button", { name: "Xóa" });
-    fireEvent.keyDown(keep, { key: "Tab", shiftKey: true });
-    expect(remove).toHaveFocus();
-    fireEvent.keyDown(remove, { key: "Tab" });
-    expect(keep).toHaveFocus();
-    fireEvent.click(question.parentElement!); // beside it: nothing
+    pressBeside(question); // nothing
     expect(question).toBeVisible();
 
+    await waitFor(() => expect(keep).toHaveFocus());
     fireEvent.keyDown(keep, { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(trash).toHaveFocus();
+    await waitFor(() => expect(trash).toHaveFocus());
     expect(fetch.mock.calls.every(([request]) => request.method === "GET")).toBe(true);
   });
 

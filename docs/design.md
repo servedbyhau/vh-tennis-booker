@@ -163,3 +163,32 @@ its language.
 | Hủy vé     | Cancel ticket | Cancel a ticket in the Vinhomes app, which gives its quota back.                                                                               |
 | Xóa        | Remove        | Take something off this app's lists; nothing changes in the Vinhomes app.                                                                      |
 | Thiết lập  | Setup         | The one-time steps that get this PC ready: MuMu Player, the machines, the Vinhomes app, the notifications.                                     |
+
+## Components
+
+Every control is built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/),
+which gives each the keyboard, focus and screen reader behaviour of its kind; no page writes its
+own focus trap, ARIA roles or key handling for these. They live in `ui/src/components/`, each
+with its stories (`npm run storybook`, every state) and its tests, which run axe on it
+(`src/test/axe.ts`).
+
+| Need | Component | Not for |
+|---|---|---|
+| Do something | `Button`: `primary` for the one main action of a screen, `secondary` by default, `danger` for what cannot be undone, `quiet` beside the words it acts on; `small` inside a row | Going to another page (a link) |
+| Do something, the icon says what | `IconButton`, its label in a tooltip that the keyboard opens too | An action a newcomer must find: give it words |
+| Show one part of a screen at a time | `Tabs`, `TabList`, `Tab`, `TabPanel` | Pages (the navigation); filters |
+| Choose one way to show the same thing | `SegmentedControl`: "Danh sách / Tuần", the language | Filtering a list |
+| Filter a list | `ChipGroup`, one or several chips | Saving a setting |
+| Tick something in a form or a row | `Checkbox` (`isIndeterminate` for some of a group) | A setting that applies at once |
+| Turn a setting on or off at once | `Switch`, its words beside it | A choice saved with a form's button |
+| Show or edit something over the page | `Dialog`: head with title and close, body, foot with the actions | Something the page can show in place |
+| Ask before what cannot be undone | `Dialog` with `role="alertdialog"`: no close button, a press beside it does nothing, the safe answer has `autoFocus` | Telling something (an `Alert`) |
+| The state of a thing | `StatusBadge` | A result of a run or a ticket |
+| The result of a run or a ticket | `Stamp`, the paper ticket's badge | The state of a machine |
+| Something to act on | `Alert`: what happened, why, and the one button that fixes it | A result shown on arrival with no action |
+| Nothing to show yet | `EmptyState`: icon, title, one sentence, the button that makes some | A loading list (`Loading`) or an error (`ErrorNotice`) |
+| The top of a page | `PageHeader`: its h1 (the window's title too), a line, its actions | A card's title |
+
+A choice of the booking (subdivision, sport, court, slot) is a button with `aria-pressed`,
+larger than a chip because it is saved on press. `Chip` (one toggle alone) gives way to
+`ChipGroup` as pages move to it.
