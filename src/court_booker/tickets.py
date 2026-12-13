@@ -571,20 +571,40 @@ class TicketReader:
         return min(wait, left)
 
 
+def kept_since(today: date) -> date:
+    """Return the first day of play whose tickets are kept: the first of the month before.
+
+    A month's tickets tell what its quota came to and what became of each (played, unused,
+    cancelled for rain the morning after); they stay through the next month to be looked back
+    on.
+    """
+    return (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
 def forget_expired(data: DataFolder, today: date) -> None:
-    """Delete the tickets played before ``today`` and their pictures; a failure only logs.
+    """Delete the tickets played before :func:`kept_since`, and the pictures of those played
+    before ``today``; a failure only logs.
 
     A picture is taken on the day of the booking, :data:`~court_booker.config.DAYS_AHEAD`
     days before the day of play, so its own date tells when it expires, also one the database
-    does not know of (a run that ended before it recorded its tickets).
+    does not know of (a run that ended before it recorded its tickets). A ticket kept past its
+    day of play names no picture any more.
     """
     try:
         if data.database.exists():
             connection = connect(data.database)
             try:
                 with connection:
+                    oldest = (kept_since(today).isoformat(),)
                     connection.execute(
-                        "DELETE FROM tickets WHERE play_date < ?", (today.isoformat(),)
+                        "DELETE FROM ticket_changes WHERE code IN"
+                        " (SELECT code FROM tickets WHERE play_date < ?)",
+                        oldest,
+                    )
+                    connection.execute("DELETE FROM tickets WHERE play_date < ?", oldest)
+                    connection.execute(
+                        "UPDATE tickets SET photo = NULL WHERE play_date < ?",
+                        (today.isoformat(),),
                     )
             finally:
                 connection.close()

@@ -99,6 +99,9 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- The tickets stay through the month after their day of play (their pictures still go once
+  it is over), and each status a read sees a ticket take is kept with when (a new
+  `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.
 - An account a machine books with is taken off it when a quota read (after the run's tickets,
   in the evening, or asked) finds every booking of the machine's sport used in the month of
   its next run, for now or for good; a Windows notification says so, and the machine books

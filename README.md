@@ -54,7 +54,8 @@ sent to their customer yet](docs/img/today.png)
 - **Books with the right account.** Before the start a run reads the phone number logged in, and
   logs out and in again if it is not the chosen account's; one that cannot be sure books nothing.
 - **Tickets at hand.** After the rounds the app's own list of tickets is read and each new ticket
-  pictured with its QR code, kept by customer until its day of play is over.
+  pictured with its QR code, kept by customer until its day of play is over. The tickets
+  themselves, with each status they took and when, stay through the month after.
 - **The quota in sight.** After the tickets, a run counts on the app's history page what the
   account used of the month's 8 bookings and the day's 2; the quota section and each machine's
   card show what is left. Every evening at 21:05, once the app takes no more bookings that day,
@@ -297,7 +298,8 @@ On the **Tickets and customers** page, three sections:
   cancelled ones off the list, or cancels those still to play in one go, after a question that
   names each, showing how each goes, with a stop and a cancel again of those that failed. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
   once every machine has booked, and stay on this PC, the pictures in
-  `%LOCALAPPDATA%\CourtBooker\tickets`, until the day of play is over.
+  `%LOCALAPPDATA%\CourtBooker\tickets`, until the day of play is over; the tickets, with each
+  status they took and when, stay through the month after.
 - **Hạn mức / Quota**: the customers on the left (with the same search as the customers' page),
   one marked when an account has one booking or none left of a sport; beside them the chosen
   customer's accounts in rows and their sports in columns, what each booked in the month booked

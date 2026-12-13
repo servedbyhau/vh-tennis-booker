@@ -188,6 +188,23 @@ MIGRATIONS = (
     """
     ALTER TABLE tickets ADD COLUMN hidden_at TEXT;
     """,
+    # 13: the tickets are kept the month after their day of play, each status a read saw them
+    # take with when (``status_from`` NULL the first time): booked, played, cancelled by hand
+    # or for rain (court_booker.history.History.save_tickets).
+    """
+    CREATE TABLE ticket_changes (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL,
+        status_from TEXT,
+        status_to TEXT NOT NULL,
+        status_text TEXT NOT NULL,
+        seen_at TEXT NOT NULL
+    );
+    CREATE INDEX ticket_changes_by_code ON ticket_changes (code);
+    CREATE INDEX tickets_by_account ON tickets (account_id, play_date);
+    INSERT INTO ticket_changes (code, status_from, status_to, status_text, seen_at)
+        SELECT code, NULL, status, status_text, seen_at FROM tickets;
+    """,
 )
 """Schema changes in order; ``PRAGMA user_version`` counts the ones applied."""
 
@@ -413,7 +430,8 @@ class History:
 
         A ticket recorded before takes its new status; one without a new picture in
         ``photos`` (booking code to file name) keeps the one it has, and its account's holder
-        while this run knows of none.
+        while this run knows of none. A ticket first seen, or seen with another status, adds a
+        line to ``ticket_changes``: the ledger of what became of each ticket, and when.
         """
         holder = self.holder
         names = (
@@ -438,8 +456,23 @@ class History:
             )
             for ticket in tickets
         ]
-        self._write(
-            lambda db: db.executemany(
+        stamp = _stamp(seen_at)
+
+        def write(db: sqlite3.Connection) -> None:
+            changes = []
+            for ticket in tickets:
+                row = db.execute(
+                    "SELECT status FROM tickets WHERE code = ?", (ticket.code,)
+                ).fetchone()
+                before = None if row is None else row[0]
+                if before != ticket.status:
+                    changes.append((ticket.code, before, ticket.status, ticket.status_text, stamp))
+            db.executemany(
+                "INSERT INTO ticket_changes (code, status_from, status_to, status_text, seen_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                changes,
+            )
+            db.executemany(
                 "INSERT INTO tickets (code, device, utility, court, play_date, slot, status,"
                 " status_text, created_at, seen_at, photo, account_id, customer, account)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -454,7 +487,8 @@ class History:
                 " account = COALESCE(excluded.account, tickets.account)",
                 rows,
             )
-        )
+
+        self._write(write)
 
     def seen_on(self, device: int) -> Callable[[Sequence[Ticket]], None]:
         """Return what records the cards a read of MuMu instance ``device``'s history page saw.

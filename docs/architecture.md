@@ -132,9 +132,13 @@ Details live in the docstrings; this page says where things are and what must st
   running, 30 s later all the same (a killed run stays recorded so), and limits it to 90 s;
   the lock is held and MuMu stays open meanwhile. Nothing in it changes the run's result or
   exit code. A ticket that does not open costs no other ticket's picture, and what could not be
-  read is tried once more. `forget_expired` deletes the tickets whose day of play is over, whatever their
-  status, and their pictures: at the end of a real run, once every machine's has ended, and
-  when the backend starts. The runs in the history stay.
+  read is tried once more. `forget_expired` deletes the pictures of the tickets whose day of
+  play is over, and the tickets themselves once the month after their day of play is over
+  (`kept_since`), with their ledger: at the end of a real run, once every machine's has ended,
+  and when the backend starts. The runs in the history stay. The ledger (`ticket_changes`,
+  `History.save_tickets`) has a line for each ticket first seen and each status a read saw it
+  take, with when: what a month's quota came to and what became of each ticket (played,
+  unused, cancelled by hand or for rain the morning after).
   It taps two things only, the history icon (on a list that two reads show alike, as a
   ticket's cancel button is in the same place) and a card by its whole label; pages are
   recognised by their shape, not by captions, so in either language. A picture counts only if
