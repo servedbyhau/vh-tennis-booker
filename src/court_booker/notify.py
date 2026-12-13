@@ -93,7 +93,7 @@ REASONS = {
         "unknown": "Không rõ đã đặt được chưa, xem app Vinhomes",
         "notOpen": "Ngày chưa mở đặt",
         "stuck": "App không chuyển màn hình",
-        "busy": "Đang có lần chạy khác",
+        "busy": "Đang có lượt chạy khác",
         "loggedOut": "App Vinhomes bị đăng xuất, chưa lưu tài khoản để tự đăng nhập",
         "loginRefused": "App từ chối tài khoản đã lưu: {message}",
         "loginFailed": "Chưa tự đăng nhập lại được",
