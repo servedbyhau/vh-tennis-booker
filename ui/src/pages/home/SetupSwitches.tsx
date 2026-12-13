@@ -1,30 +1,17 @@
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { errorMessage } from "../../api/errors";
 import {
-  useOpenMachine,
   useSwitchDiscord,
   useSaveNotifications,
-  useSwitchInstance,
   useSwitchKeepOn,
   useSwitchSchedule,
   useSwitchTimeSync,
   useSwitchZalo,
 } from "../../api/mutations";
-import {
-  useDiscord,
-  useKeepOn,
-  useMumuInstances,
-  useNotifications,
-  useTimeSync,
-  useZalo,
-} from "../../api/queries";
+import { useDiscord, useKeepOn, useNotifications, useTimeSync, useZalo } from "../../api/queries";
 import type { ScheduleState } from "../../api/types";
-import { IconButton } from "../../components/IconButton";
 import { Switch } from "../../components/Switch";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "../../i18n";
-import type { Machine } from "../../machines";
-import { paths } from "../../paths";
 import { SetupRow } from "./SetupRow";
 
 interface DailyProps {
@@ -201,58 +188,6 @@ export function TimeSyncRow() {
         isDisabled={toggle.isPending}
         onChange={(on) => toggle.mutate(on)}
       />
-    </SetupRow>
-  );
-}
-
-/**
- * The machine shown by its name and, beside any but the first (which always books), its switch:
- * on, the runs book with it too (it gets its `[[instances]]` table, taking the first machine's
- * choices until changed); off, they leave its MuMu alone and its choices are hidden. A machine
- * whose MuMu instance is not on the PC yet says so, and switching it on leads to the Setup
- * page's machines, where it is made. One whose instance is there has a button that opens it,
- * to see its screen.
- */
-export function MachineRow({ machine, running }: { machine: Machine; running: boolean }) {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  const instances = useMumuInstances().data ?? [];
-  const use = useSwitchInstance();
-  const open = useOpenMachine();
-  const { mumuIndex } = machine;
-  // A machine whose instance MuMu does not list yet; none while MuMu is not read.
-  const missing = mumuIndex !== null && instances.length > 0 && !instances.includes(mumuIndex);
-  return (
-    <SetupRow
-      icon="machine"
-      title={t("pages.ticket.instanceName", { number: machine.place + 1 })}
-      hint={missing ? t("pages.setup.machine.missing") : undefined}
-      problem={
-        use.isError ? errorMessage(t, use.error) : open.isError ? errorMessage(t, open.error) : null
-      }
-    >
-      {mumuIndex !== null && !missing && (
-        <IconButton
-          icon="start"
-          label={t("pages.setup.open", { index: mumuIndex })}
-          isDisabled={running || open.isPending}
-          onPress={() => open.mutate(mumuIndex)}
-        />
-      )}
-      {machine.place > 0 && (
-        <Switch
-          aria-label={t("pages.setup.useLabel", { number: machine.place + 1, index: mumuIndex })}
-          isSelected={machine.enabled}
-          isDisabled={mumuIndex === null || running || use.isPending}
-          onChange={(enabled) => {
-            if (enabled && missing) {
-              void navigate(`${paths.setup}?step=mumu`);
-            } else if (mumuIndex !== null) {
-              use.mutate({ mumuIndex, enabled });
-            }
-          }}
-        />
-      )}
     </SetupRow>
   );
 }

@@ -47,17 +47,6 @@
   background: var(--color-tint);
 }
 
-/* Set off as the daily switch is: the machine books with no account chosen. */
-.remind,
-.remind:hover {
-  background: var(--color-highlight);
-}
-
-.remind .hint,
-.remind .chevron {
-  color: var(--color-ink);
-}
-
 /* At the edge of the card, which clips: the ring is drawn inside. */
 .current:focus-visible {
   outline-offset: -3px;
@@ -241,11 +230,6 @@
   margin: 0 0 var(--space-3);
   color: var(--color-danger-text);
   font-size: var(--text-sm);
-}
-
-/* On the marked button, whose ground is the same yellow. */
-.remind .short {
-  background: var(--color-paper);
 }
 
 /* The dialog: the customers on the left, the chosen one's accounts on the right. */

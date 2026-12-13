@@ -73,12 +73,14 @@ afterEach(() => {
 describe("SchedulePage machines", () => {
   it("shows the first machine at first, its account on its card, then what it books", async () => {
     const { page } = await openSchedule();
-    const machine = within(await page.findByRole("region", { name: "Máy 1" }));
+    const machines = await cards();
     // Only the first books here: the others have no account line.
-    expect(await (await cards()).findAllByRole("button", { name: /^Tài khoản/ })).toHaveLength(1);
-    expect(machine.queryByRole("button", { name: /^Tài khoản/ })).not.toBeInTheDocument();
-    // The first always books, so it has no switch.
-    expect(machine.queryByRole("switch")).not.toBeInTheDocument();
+    expect(await machines.findAllByRole("button", { name: /^Tài khoản/ })).toHaveLength(1);
+    // The first always books, so it has no switch; the others have theirs on their cards.
+    expect(machines.getAllByRole("switch").map((item) => item.getAttribute("aria-label"))).toEqual([
+      "Đặt sân bằng máy 2 (MuMu 1)",
+      "Đặt sân bằng máy 3 (MuMu 2)",
+    ]);
     expect(page.getByRole("region", { name: "Lần đặt tiếp theo" })).toBeInTheDocument();
     expect((await cards()).getByRole("button", { name: /^Máy 1/ })).toHaveAttribute(
       "aria-pressed",
@@ -89,18 +91,28 @@ describe("SchedulePage machines", () => {
   it("shows the machine pressed and keeps it in the address", async () => {
     const { page, router } = await openSchedule();
 
-    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 3/ }));
+    const machines = await cards();
+    fireEvent.click(machines.getByRole("button", { name: /^Máy 3/ }));
 
-    const third = within(page.getByRole("region", { name: "Máy 3" }));
-    expect(third.getByRole("switch", { name: "Đặt sân bằng máy 3 (MuMu 2)" })).not.toBeChecked();
-    expect(page.queryByRole("region", { name: "Máy 1" })).not.toBeInTheDocument();
+    expect(machines.getByRole("button", { name: /^Máy 3/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(machines.getByRole("button", { name: /^Máy 1/ })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(page.getByRole("switch", { name: "Đặt sân bằng máy 3 (MuMu 2)" })).not.toBeChecked();
     expect(router.state.location.search).toBe("?machine=3");
   });
 
   it("opens the machine the address names", async () => {
-    const { page } = await openSchedule({ path: `${paths.schedule}?machine=2` });
+    await openSchedule({ path: `${paths.schedule}?machine=2` });
 
-    expect(await page.findByRole("region", { name: "Máy 2" })).toBeInTheDocument();
+    expect((await cards()).getByRole("button", { name: /^Máy 2/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("names each machine's state on its card, a machine switched off as such", async () => {
@@ -151,8 +163,8 @@ describe("SchedulePage machines", () => {
   });
 
   it("has no accessibility violations", async () => {
-    const { page } = await openSchedule();
-    await page.findByRole("region", { name: "Máy 1" });
+    await openSchedule();
+    await (await cards()).findByRole("button", { name: /^Tài khoản/ });
     await expectNoAxeViolations();
   });
 });
@@ -211,17 +223,19 @@ describe("SchedulePage open button", () => {
     const { page } = await openSchedule({
       extra: { "GET /api/mumu-instances": reply({ indexes: [0] }) },
     });
-    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 2/ }));
-    expect(await page.findByText("Chưa có máy ảo MuMu")).toBeVisible();
-    expect(page.queryByRole("button", { name: /^Mở MuMu/ })).not.toBeInTheDocument();
+    expect(await page.findAllByText("Chưa có máy ảo MuMu")).toHaveLength(2);
+    expect(
+      page
+        .getAllByRole("button", { name: /^Mở MuMu/ })
+        .map((item) => item.getAttribute("aria-label")),
+    ).toEqual(["Mở MuMu 0 để xem màn hình"]);
   });
 
   it("leads a machine without its MuMu instance to the setup when switched on", async () => {
     const { page, router, fetch } = await openSchedule({
       extra: { "GET /api/mumu-instances": reply({ indexes: [0] }) },
     });
-    fireEvent.click((await cards()).getByRole("button", { name: /^Máy 2/ }));
-    await page.findByText("Chưa có máy ảo MuMu");
+    await page.findAllByText("Chưa có máy ảo MuMu");
 
     fireEvent.click(page.getByRole("switch", { name: /^Đặt sân bằng máy 2/ }));
 

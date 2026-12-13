@@ -5,7 +5,7 @@
   gap: var(--space-3);
 }
 
-/* A card: the machine as a button on top, the account it books with under it. */
+/* A card: the machine on top (its button, then its MuMu button and switch), its account under. */
 .card {
   display: flex;
   flex-direction: column;
@@ -24,15 +24,24 @@
   border-color: var(--color-ink);
 }
 
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-3);
+}
+
+/* Its name over its state, the whole as wide as the room the controls leave. */
 .select {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: flex-start;
   gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
   border: 0;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  border-radius: var(--radius-card) 0 0 0;
   background: transparent;
   color: var(--color-ink);
   font: inherit;
@@ -40,17 +49,11 @@
   cursor: pointer;
 }
 
-/* The card's last part: all of it rounded. */
-.select:last-child {
-  border-radius: var(--radius-card);
-}
-
-.head {
+.controls {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-1);
 }
 
 .name {
@@ -58,17 +61,22 @@
   font-weight: var(--weight-bold);
 }
 
-.line {
+.note,
+.problem {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-3);
   font-size: var(--text-sm);
 }
 
-.slots {
+.note {
   color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
 }
 
-/* A machine switched off: its words fade, its card stays a target. */
-.off .name,
-.off .line {
+.problem {
+  color: var(--color-danger-text);
+}
+
+/* A machine switched off: its name fades, its card stays a target. */
+.off .name {
   color: var(--color-muted);
 }

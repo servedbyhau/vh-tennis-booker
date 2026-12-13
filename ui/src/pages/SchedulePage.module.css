@@ -41,11 +41,3 @@
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
-
-/* The machine's own line over the ticket: its switch and its MuMu. */
-.settings {
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
-}
