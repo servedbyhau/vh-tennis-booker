@@ -95,6 +95,10 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- In the daily run, a machine with no account chosen no longer books, machine 1 too: it booked
+  with whichever account its app had logged in, which on machine 1 may be a customer's that the
+  evening read logged in. As the Today page already said, it books nothing; the machines after
+  it do not wait for it. Without any saved account the config alone books, as before.
 - The UI has five pages, one per task: **Today** (is the next 06:00 run ready, each thing that
   stops it with a button that sets it right, this morning's results, tickets not sent; on a new
   PC, the setup steps left), **Schedule** (a card per machine; the one chosen with its account,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -17,7 +18,7 @@ from court_booker import __version__, credentials, device_setup, discord, histor
 from court_booker.adb import AUTO
 from court_booker.clock import NtpClock, ntp_offset, resolve_start, wait_until
 from court_booker.config import DAYS_AHEAD, Config, books_on, instance_config, load_config
-from court_booker.customers import holder_on
+from court_booker.customers import holder_on, without_account
 from court_booker.device_setup import Check, Status, Tools, find_tools, run_checks
 from court_booker.emulator import CALL_ATTEMPTS, MuMu
 from court_booker.engine import engine_command
@@ -208,6 +209,19 @@ def note_holder(history: History, device: int) -> None:
         return
     if holder is not None:
         history.set_holder(holder)
+
+
+def idle_machines(devices: list[int]) -> list[int]:
+    """Return the machines of ``devices`` that book with no account chosen, so do not book.
+
+    Without a saved login at all, none (:func:`court_booker.customers.without_account`). When
+    the accounts cannot be read, none either: the run books as it did.
+    """
+    try:
+        return without_account(data_folder().database, credentials.default_store(), devices)
+    except (sqlite3.Error, CourtBookerError, OSError) as exc:
+        logger.warning("The machines' accounts could not be read: %s", exc)
+        return []
 
 
 def wait_for_instances(processes: list[tuple[int, subprocess.Popen[bytes]]]) -> None:
@@ -663,6 +677,7 @@ def main(argv: list[str] | None = None) -> int:
     bookers: list[Booker] = []
     clock: NtpClock | None = None
     off_day = False
+    idle = False
     full: Config | None = None
     order: list[int] = []
     # Before any run of this one is recorded: the runs of its machines start at this or later.
@@ -695,9 +710,16 @@ def main(argv: list[str] | None = None) -> int:
         start = resolve_start(start_text, now) if start_text else None
         play_day = (start or now).date() + timedelta(days=DAYS_AHEAD)
         if args.scheduled:
-            # A machine off that day neither books nor boots: the ones after it need not wait.
-            launch_after = [i for i in launch_after if books_on(machine_of(full, i), play_day)]
+            # A machine off that day, or with no account chosen, neither books nor boots: the
+            # ones after it need not wait.
+            no_account = idle_machines([i for i in order if isinstance(i, int)])
+            launch_after = [
+                i
+                for i in launch_after
+                if books_on(machine_of(full, i), play_day) and i not in no_account
+            ]
             off_day = not books_on(config, play_day)
+            idle = off_day or config.mumu_index in no_account
         if off_day:
             logger.info(
                 "MuMu %d books for %s only, not for %s",
@@ -705,11 +727,13 @@ def main(argv: list[str] | None = None) -> int:
                 ", ".join(WEEKDAYS[day] for day in sorted(config.days)),
                 play_day.isoformat(),
             )
-        if off_day and args.instance is not None:
+        elif idle:
+            logger.warning("MuMu %d has no account chosen: it does not book", config.mumu_index)
+        if idle and args.instance is not None:
             if history is not None:
                 close_history(history)
             return EXIT_OK
-        if not off_day:
+        if not idle:
             report(
                 EventKind.RUN_STARTED,
                 trigger=trigger,
@@ -719,7 +743,7 @@ def main(argv: list[str] | None = None) -> int:
                 version=__version__,
                 device=config.mumu_index,
             )
-        started = not off_day
+        started = not idle
         folder = data_folder()
         lock = RunLock(
             folder.lock if args.instance is None else folder.instance_lock(args.instance), report
@@ -735,12 +759,12 @@ def main(argv: list[str] | None = None) -> int:
                     history.interrupt_stale_runs()
                 # Only now: the cleanup above would take the instances' runs for stale ones.
                 instances = start_instances(args, config)
-            if off_day:
+            if idle:
                 wait_for_instances(instances)
                 instances = []
             elif history is not None:
                 note_holder(history, config.mumu_index)
-            if not off_day:
+            if not idle:
                 clock = NtpClock(config.ntp_server, ntp_offset)
                 if start is not None:
                     clock.measure()
@@ -802,9 +826,7 @@ def main(argv: list[str] | None = None) -> int:
     # Each instance of a run with several reports on its own, under its number.
     shown = config or Config()  # also after a config that did not load: the defaults
     instance = shown.mumu_index if args.instance is not None or instances else None
-    if off_day:
-        pass  # nothing was booked or tried: nothing to tell
-    if not off_day:
+    if not idle:  # else nothing was booked or tried: nothing to tell
         notify_outcome(
             shown,
             results,
