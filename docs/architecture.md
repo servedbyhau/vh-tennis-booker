@@ -233,8 +233,14 @@ Details live in the docstrings; this page says where things are and what must st
   (`scroll_page`) down to its first card booked before the month could be (the 1st minus 2
   days; `read_since` goes back further at the start of a month, to the bookings of the tickets
   still to play), or to its end (a swipe that brought no card, then one more); neither within
-  25 swipes and 60 s, and it tells nothing, as cards left unread would show more left than there
-  is. `cli.read_tickets` reads it after the tickets, and the evening task the accounts at 21:05
+  80 swipes and 150 s (a month may hold some 70 cards, most cancelled), and it tells nothing, as
+  cards left unread would show more left than there is. A read tells only when it is whole
+  (`checked`): no court's card on the page it could not read (`tickets.unreadable_cards`: a
+  card of a sport's tile with a booking code that `parse_card` does not take, as when the app
+  changes how it writes one), each ticket known of the account booked within the read seen again
+  (`History.known_codes`: tickets stay on the page, cancelled or not), and the cards recorded
+  (`History.seen_on` raises once the database failed); else it is a `quota_not_read` and the
+  last whole read stands. A status not known here is logged. `cli.read_tickets` reads it after the tickets, and the evening task the accounts at 21:05
   (`quota_command.evening`), the day's cancels in: from 21:00 to 06:00 nothing can be booked,
   so that is what the app checks at the next opening. Nothing is read before the rounds: the
   app's own quota notice stops them (`QuotaFullError`). Each read is a `quota_read` event

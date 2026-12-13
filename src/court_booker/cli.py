@@ -335,8 +335,14 @@ def read_tickets(
             report(EventKind.TICKETS_SAVED, tickets=len(found.tickets), photos=len(found.photos))
         send_ticket_pictures(booker.config, found.tickets, found.photos, folder)
     try:
+        holder = history.holder
         quota = read_quota(
-            booker, play_date, AFTER, report, seen=history.seen_on(booker.config.mumu_index)
+            booker,
+            play_date,
+            AFTER,
+            report,
+            seen=history.seen_on(booker.config.mumu_index),
+            expected=None if holder is None else history.known_codes(holder.account_id),
         )
     except DeviceNotRespondingError:
         raise
@@ -345,7 +351,6 @@ def read_tickets(
         return
     if quota is None:
         return
-    holder = history.holder
     if holder is not None:
         from court_booker.quota_command import release_locked  # it imports this module
 

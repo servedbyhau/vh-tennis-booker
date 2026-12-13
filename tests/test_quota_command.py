@@ -55,7 +55,7 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(machine_task, "_mumu_off", lambda config: False)
     reads = []
 
-    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None, expected=None):
         reads.append((play_date, moment, account_id))
         return run.found
 
@@ -269,7 +269,7 @@ def test_a_page_not_read_far_enough_fails_the_command(command, data_home):
     assert command() == cli.EXIT_ROUND_FAILED
 
     (failed,) = [data for kind, data in events(data_home) if kind == "quota_not_read"]
-    assert "not read back far enough" in failed["reason"]
+    assert "not read whole" in failed["reason"]
 
 
 def test_no_quota_read_in_the_quiet_time(command, data_home, monkeypatch):
@@ -408,7 +408,7 @@ def test_an_account_not_read_is_told_and_the_next_one_read(
     _, guest = accounts
     read = []
 
-    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None, expected=None):
         read.append(account_id)
         return None if account_id == guest else command.found
 
@@ -448,7 +448,7 @@ def test_a_task_stopped_by_the_user_reads_no_more_and_logs_its_own_in(
     _, guest = accounts
     read = []
 
-    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None, expected=None):
         read.append(account_id)
         data_folder().task_stop.write_text("", encoding="utf-8")  # pressed during the read
         return command.found
@@ -504,7 +504,7 @@ def test_a_job_the_device_failed_is_done_again_once_mumu_is_back(
     _, guest = accounts
     failures = [guest]
 
-    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None, expected=None):
         command.reads.append((play_date, moment, account_id))
         if account_id in failures:
             failures.remove(account_id)
@@ -526,7 +526,7 @@ def test_a_device_that_keeps_failing_is_brought_back_before_each_login(
 ):
     _, guest = accounts
 
-    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None, expected=None):
         command.reads.append((play_date, moment, account_id))
         raise DeviceConnectionError("adb -s failed: timed out")
 
@@ -548,7 +548,7 @@ def test_a_task_ends_when_mumu_cannot_be_brought_back(
 ):
     _, guest = accounts
 
-    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None):
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None, expected=None):
         raise DeviceConnectionError("adb -s failed: timed out")
 
     def repair(self, booker, deadline):

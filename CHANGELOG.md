@@ -192,6 +192,10 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the app no longer asks for one.
 
 ### Fixed
+- A quota read counts only when it is whole: a court's card it cannot read, a known ticket of
+  the account it does not see again, or cards the history database could not record make it
+  a read that failed, so it is done again and the last whole read stands, rather than a short
+  count taken as the truth. A read may take 80 swipes and 150 s, for a month of some 70 cards.
 - The evening read no longer skips an account whose month is full while a ticket of it may
   still be cancelled (one still to play, or played and not yet past the morning after, when
   the management cancels for rain), so a slot given back shows the next evening. Each quota
