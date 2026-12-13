@@ -13,7 +13,7 @@
 .tickets {
   margin-left: auto;
   color: var(--color-stamp);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
 
@@ -33,7 +33,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2) var(--space-3);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
 }
 
 .foot > [role="status"] {

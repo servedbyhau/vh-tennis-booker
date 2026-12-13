@@ -10,7 +10,7 @@
 
 .line {
   color: var(--color-muted);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   text-align: center;
 }
 
@@ -46,7 +46,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   text-align: center;
 }
 
@@ -69,6 +69,6 @@
   order: -1;
   margin: 0;
   color: var(--color-failed);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   text-align: center;
 }

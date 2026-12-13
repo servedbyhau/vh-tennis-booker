@@ -227,11 +227,11 @@ function DayHead({ day, tickets, selection }: DayHeadProps) {
       <input
         type="checkbox"
         className={styles.dayPick}
-        aria-label={t("pages.tickets.select.day", { day: f.day(day) })}
+        aria-label={t("pages.tickets.select.day", { day: f.date(day) })}
         checked={all}
         onChange={() => selection.set(codes, !all)}
       />
-      <span className={styles.dayName}>{f.day(day)}</span>
+      <span className={styles.dayName}>{f.date(day)}</span>
       {(near === "today" || near === "tomorrow") && (
         <span className={styles.near}>{t(`pages.tickets.near.${near}`)}</span>
       )}
@@ -370,7 +370,7 @@ function TicketList({ tickets, customer, onCustomer }: TicketListProps) {
         ) : (
           <>
             {days.map(({ day, tickets: list, groups }) => (
-              <section key={day} aria-label={f.day(day)}>
+              <section key={day} aria-label={f.date(day)}>
                 <DayHead day={day} tickets={list} selection={selection} />
                 <div className={styles.cards}>
                   {groups.map((group) => (

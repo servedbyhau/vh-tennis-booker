@@ -20,7 +20,7 @@
 
 .field dd {
   margin: 0;
-  font-size: var(--text-summary);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -51,7 +51,7 @@
   gap: var(--space-2);
   margin-top: var(--space-1);
   color: var(--color-muted);
-  font-size: var(--text-control);
+  font-size: var(--text-md);
 }
 
 .plan strong {
@@ -71,7 +71,7 @@
 /* In place of the choices of a machine that is off. */
 .off {
   color: var(--color-muted);
-  font-size: var(--text-control);
+  font-size: var(--text-md);
 }
 
 .choices {
@@ -124,7 +124,7 @@
   min-width: 60px;
   justify-content: center;
   padding: 0 var(--space-4);
-  font-size: var(--text-control);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -134,7 +134,7 @@
 
 .sport {
   padding: 0 var(--space-4);
-  font-size: var(--text-control);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -147,7 +147,7 @@
 
 .note,
 .warning {
-  font-size: var(--text-label);
+  font-size: var(--text-xs);
 }
 
 .note {
@@ -169,7 +169,7 @@
   min-height: var(--touch-target);
   padding: 0 var(--space-1);
   border-radius: var(--radius-button);
-  font-size: var(--text-data);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -194,7 +194,7 @@
   background: var(--color-highlight);
   box-shadow: 0 0 0 var(--border) var(--color-paper);
   color: var(--color-ink);
-  font-size: var(--text-label);
+  font-size: var(--text-xs);
 }
 
 .choices[aria-busy="true"] button {

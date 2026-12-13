@@ -1,51 +1,52 @@
 /** How a run is shown in the History: its stamp and how it started. */
 import type { TFunction } from "i18next";
 import type { RunSummary } from "./api/types";
+import type { StatusTone } from "./components/tone";
 
 type RunCounts = Pick<RunSummary, "dry_run" | "status" | "booked" | "total">;
 
 export interface RunMark {
   text: string;
-  tone: "booked" | "failed" | "muted";
+  tone: StatusTone;
 }
 
 /**
- * Return a run's stamp: "ĐÃ ĐẶT 2/2" in stamp blue when every slot was booked, "ĐẶT ĐƯỢC
- * 1/2" in orange-red when only some were, "KHÔNG ĐƯỢC 0/2" when none was. A dry run that
- * went through says "CHẠY THỬ ĐẠT" in grey: it booked nothing.
+ * Return a run's stamp: "Đã đặt 2/2" as a success when every slot was booked, "Đặt được 1/2"
+ * as a warning when only some were, "Không được 0/2" as a danger when none was. A dry run that
+ * went through says "Chạy thử đạt", neutral: it booked nothing. A run going on is info.
  */
 export function runStamp(t: TFunction, run: RunCounts): RunMark {
   if (run.status === "running") {
-    return { text: t("runs.stamp.running"), tone: "booked" };
+    return { text: t("runs.stamp.running"), tone: "info" };
   }
   if (run.status === "interrupted") {
-    return { text: t("runs.stamp.interrupted"), tone: "failed" };
+    return { text: t("runs.stamp.interrupted"), tone: "warning" };
   }
   const counts = { booked: run.booked, total: run.total };
   if (run.dry_run) {
     if (run.booked === 0) {
-      return { text: t("runs.stamp.dryFailed"), tone: "failed" };
+      return { text: t("runs.stamp.dryFailed"), tone: "danger" };
     }
     return run.booked === run.total
-      ? { text: t("runs.stamp.dry"), tone: "muted" }
-      : { text: t("runs.stamp.dryPartial", counts), tone: "failed" };
+      ? { text: t("runs.stamp.dry"), tone: "neutral" }
+      : { text: t("runs.stamp.dryPartial", counts), tone: "warning" };
   }
   if (run.booked === 0) {
     // A run that stopped before any slot has no count to show.
     return {
       text: t(run.total === 0 ? "runs.stamp.failed" : "runs.stamp.none", counts),
-      tone: "failed",
+      tone: "danger",
     };
   }
   return run.booked === run.total
-    ? { text: t("runs.stamp.booked", counts), tone: "booked" }
-    : { text: t("runs.stamp.partial", counts), tone: "failed" };
+    ? { text: t("runs.stamp.booked", counts), tone: "success" }
+    : { text: t("runs.stamp.partial", counts), tone: "warning" };
 }
 
 /**
- * Return a run's mark for a row of a list, in as few characters as its stamp allows: "2/2"
- * in stamp blue, "1/2" or "0/2" in orange-red, "✕" for a run that stopped before any slot;
- * a dry run reads "THỬ", "THỬ 1/2" or "THỬ ✕". The tone is the stamp's.
+ * Return a run's mark for a row of a list, in as few characters as its stamp allows: "2/2",
+ * "1/2" or "0/2", "✕" for a run that stopped before any slot;
+ * a dry run reads "Thử", "Thử 1/2" or "Thử ✕". The tone is the stamp's.
  */
 export function runMark(t: TFunction, run: RunCounts): RunMark {
   const { tone } = runStamp(t, run);

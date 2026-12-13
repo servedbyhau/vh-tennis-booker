@@ -87,7 +87,7 @@ function NextBooking({ schedule, booking }: NextBookingProps) {
       <dl className={schedule.enabled ? styles.summary : `${styles.summary} ${styles.pale}`}>
         <div className={styles.field}>
           <Overline as="dt">{t("pages.ticket.day")}</Overline>
-          <dd>{f.shortDay(schedule.next_play_date)}</dd>
+          <dd>{f.date(schedule.next_play_date, "short")}</dd>
         </div>
         <div className={styles.field}>
           <Overline as="dt">{t("pages.ticket.court")}</Overline>

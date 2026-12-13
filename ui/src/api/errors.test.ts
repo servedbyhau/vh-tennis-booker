@@ -14,7 +14,7 @@ function apiError(code: string): ApiError {
 describe("errorMessage", () => {
   it("translates a backend code into the current language", () => {
     expect(errorMessage(vietnamese, apiError("lock_held"))).toBe(
-      "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.",
+      "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
     );
     expect(errorMessage(english, apiError("lock_held"))).toBe(
       "Another run is in progress. Try again when it has finished.",

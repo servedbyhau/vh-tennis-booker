@@ -68,7 +68,7 @@ describe("Quota board", () => {
   it("marks the customers running out, and shows the one pressed", async () => {
     await open();
     expect(listed()).toEqual([
-      "[Anh AnCó tài khoản sắp hết lượt22 tài khoản]",
+      "[Anh AnCó tài khoản sắp hết hạn mức22 tài khoản]",
       "Chị Bình11 tài khoản",
     ]);
 
@@ -87,7 +87,7 @@ describe("Quota board", () => {
 
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "0900 0000 11" } });
 
-    expect(listed()).toEqual(["[Anh AnCó tài khoản sắp hết lượt22 tài khoản]"]);
+    expect(listed()).toEqual(["[Anh AnCó tài khoản sắp hết hạn mức22 tài khoản]"]);
   });
 });
 
@@ -140,7 +140,7 @@ describe("Reading a quota again", () => {
     fireEvent.click(board.getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
 
     expect(
-      await board.findByText("Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại."),
+      await board.findByText("Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại."),
     ).toBeVisible();
   });
 });

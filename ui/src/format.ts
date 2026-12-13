@@ -58,9 +58,17 @@ function utcDay(time: LocalTime): Date {
   return new Date(Date.UTC(time.year, time.month - 1, time.day));
 }
 
-function weekday(time: LocalTime, language: Language): string {
-  // "Thứ Tư" in Vietnamese; "Wed" in English, where the date follows as "14 Oct".
-  const width = language === "vi" ? "long" : "short";
+/** How long a date is written: short in a list or a row, long in a heading or a sentence. */
+export type DateStyle = "short" | "long";
+
+function weekday(time: LocalTime, language: Language, style: DateStyle): string {
+  if (language === "vi" && style === "short") {
+    // Vietnamese writes Monday to Saturday as T2 to T7 and Sunday as CN.
+    const index = utcDay(time).getUTCDay();
+    return index === 0 ? "CN" : `T${index + 1}`;
+  }
+  // "Thứ Tư" in Vietnamese; "Wed" or "Wednesday" in English.
+  const width = language === "vi" || style === "long" ? "long" : "short";
   return new Intl.DateTimeFormat(language, { weekday: width, timeZone: "UTC" }).format(
     utcDay(time),
   );
@@ -78,30 +86,13 @@ function dayMonth(time: LocalTime, language: Language): string {
   return `${time.day} ${month}`;
 }
 
-/** Format a date as day and month: "14/10", "14 Oct". */
-export function formatShortDate(text: string, language: Language): string {
+/**
+ * Format a date, the one way every screen writes one: short in a list or a row ("T4 14/10",
+ * "Wed 14 Oct"), long in a heading or a sentence ("Thứ Tư 14/10", "Wednesday 14 Oct").
+ */
+export function formatDate(text: string, language: Language, style: DateStyle = "long"): string {
   const time = parseLocal(text);
-  return time === null ? text : dayMonth(time, language);
-}
-
-/** Format a date with its weekday: "Thứ Tư 14/10", "Wed 14 Oct". */
-export function formatDay(text: string, language: Language): string {
-  const time = parseLocal(text);
-  return time === null ? text : `${weekday(time, language)} ${dayMonth(time, language)}`;
-}
-
-/** Format a date with a short weekday, for tight places: "T4 14/10", "CN 18/10", "Wed 14 Oct". */
-export function formatShortDay(text: string, language: Language): string {
-  const time = parseLocal(text);
-  if (time === null) {
-    return text;
-  }
-  if (language === "en") {
-    return formatDay(text, language);
-  }
-  // Vietnamese writes Monday to Saturday as T2 to T7 and Sunday as CN.
-  const index = utcDay(time).getUTCDay();
-  return `${index === 0 ? "CN" : `T${index + 1}`} ${dayMonth(time, language)}`;
+  return time === null ? text : `${weekday(time, language, style)} ${dayMonth(time, language)}`;
 }
 
 /** Format the time of a date-time to the second: "06:00:06". */

@@ -40,13 +40,13 @@
 }
 
 .title {
-  font-size: var(--text-control);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
 .hint,
 .problem {
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 

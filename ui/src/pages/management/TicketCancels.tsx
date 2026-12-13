@@ -103,7 +103,7 @@ export function TicketCancels(props: TicketCancelsProps) {
                 {ticket === undefined
                   ? code
                   : t("pages.tickets.select.line", {
-                      day: f.day(ticket.play_date),
+                      day: f.date(ticket.play_date),
                       slot: f.slot(ticket.slot),
                       court: f.court(ticket.court),
                       code,

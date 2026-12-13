@@ -75,7 +75,7 @@
       "sport": "Sport",
       "court": "Court",
       "slots": "Slots · booked in the order pressed, {{max}} at most",
-      "slot": "{{slot}}, turn {{order}}",
+      "slot": "{{slot}}, order {{order}}",
       "pressToSave": "Saved on each press",
       "saving": "Saving…",
       "saved": "✓ Saved",
@@ -87,7 +87,7 @@
         "dryRun": "Dry run for {{day}} · court {{court}}",
         "preparing": "Getting ready",
         "instance": "MuMu {{index}} · {{text}}",
-        "round": "ROUND {{round}}/{{rounds}}",
+        "round": "Slot {{round}}/{{rounds}}",
         "booked": "slots booked",
         "through": "slots through",
         "running": "running",
@@ -109,10 +109,10 @@
       "booked": "booked {{when}} · {{by}}",
       "dry": "dry run {{when}}",
       "slot": {
-        "booked": "BOOKED",
-        "failed": "NOT BOOKED",
-        "through": "REACHED CONFIRM",
-        "notThrough": "DID NOT PASS"
+        "booked": "Booked",
+        "failed": "Not booked",
+        "through": "Reached confirm",
+        "notThrough": "Did not pass"
       },
       "done": "Done at {{time}} · took {{seconds}}",
       "through": "Stopped before \"Confirm\", nothing booked",
@@ -130,11 +130,11 @@
       "noPhoto": "no picture",
       "empty": "No tickets yet. A booked ticket shows here until its day of play is over.",
       "status": {
-        "registered": "REGISTERED",
-        "processing": "PROCESSING",
-        "cancelled": "CANCELLED",
-        "used": "USED",
-        "unused": "NOT USED"
+        "registered": "Registered",
+        "processing": "Processing",
+        "cancelled": "Cancelled",
+        "used": "Used",
+        "unused": "Not used"
       },
       "photo": "Picture of ticket {{name}}",
       "photoNone": "No picture of this ticket. Only a ticket just booked by a run is pictured.",
@@ -328,7 +328,7 @@
       "password": "Password",
       "noLogin": "password lost, edit to type it again",
       "save": "Save",
-      "cancel": "Cancel",
+      "cancel": "Discard",
       "remove": "Remove",
       "keep": "Keep",
       "inUse": "{{machines}} would have no account to book with.",
@@ -370,7 +370,7 @@
           "no_password": "the new account {{phone}} has no password"
         },
         "apply": "Import",
-        "cancel": "Cancel",
+        "cancel": "Not now",
         "applied": "Imported."
       }
     },
@@ -443,7 +443,7 @@
         "button": "Book now",
         "ask": "Book for real now? Before {{start}} it gets ready and books at {{start}}.",
         "yes": "Book",
-        "no": "Cancel",
+        "no": "Not now",
         "hours": "Book now works from {{from}} to {{to}}, while the Vinhomes app takes bookings."
       },
       "machine": {
@@ -455,7 +455,7 @@
         "create": "Make it",
         "ask": "A copy of Machine 1's MuMu instance, with the Vinhomes app, in about 2 minutes. Machine 1's instance is shut while it is copied.",
         "yes": "Make",
-        "no": "Cancel",
+        "no": "Not now",
         "running": "Making the MuMu instance, about 2 minutes…",
         "done": "The MuMu instance is made. Switch this machine on, then choose its account.",
         "failed": {
@@ -670,8 +670,8 @@
       "plain": "Booking started"
     },
     "slot_started": {
-      "full": "Round {{round}} of {{rounds}}: {{slot}}",
-      "plain": "Round started"
+      "full": "Slot {{round}} of {{rounds}}: {{slot}}",
+      "plain": "Booking a slot"
     },
     "calendar_opened": {
       "first": "Opened the calendar",
@@ -742,24 +742,24 @@
   },
   "runs": {
     "stamp": {
-      "booked": "BOOKED {{booked}}/{{total}}",
-      "partial": "BOOKED {{booked}}/{{total}}",
-      "none": "NOT BOOKED {{booked}}/{{total}}",
-      "failed": "NOT BOOKED",
-      "dry": "DRY RUN PASSED",
-      "dryPartial": "DRY RUN {{booked}}/{{total}}",
-      "dryFailed": "DRY RUN FAILED",
-      "interrupted": "STOPPED",
-      "running": "RUNNING"
+      "booked": "Booked {{booked}}/{{total}}",
+      "partial": "Booked {{booked}}/{{total}}",
+      "none": "Not booked {{booked}}/{{total}}",
+      "failed": "Not booked",
+      "dry": "Dry run passed",
+      "dryPartial": "Dry run {{booked}}/{{total}}",
+      "dryFailed": "Dry run failed",
+      "interrupted": "Stopped",
+      "running": "Running"
     },
     "mark": {
       "count": "{{booked}}/{{total}}",
       "failed": "✕",
-      "dry": "DRY",
-      "dryCount": "DRY {{booked}}/{{total}}",
-      "dryFailed": "DRY ✕",
-      "interrupted": "STOPPED",
-      "running": "RUNNING"
+      "dry": "Dry",
+      "dryCount": "Dry {{booked}}/{{total}}",
+      "dryFailed": "Dry ✕",
+      "interrupted": "Stopped",
+      "running": "Running"
     },
     "by": {
       "scheduled": "on schedule",

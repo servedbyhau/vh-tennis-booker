@@ -4,12 +4,11 @@ import { useTranslation } from "react-i18next";
 import { type Court, findCourt, isCourtKind } from "./booking";
 import {
   courtName,
+  type DateStyle,
   dayPeriod,
   formatClock,
-  formatDay,
+  formatDate,
   formatDecimal,
-  formatShortDate,
-  formatShortDay,
   formatSlot,
   formatTime,
   relativeDay,
@@ -38,12 +37,8 @@ export function useFormat() {
   return useMemo(
     () => ({
       language,
-      /** "Thứ Tư 14/10", "Wed 14 Oct". */
-      day: (text: string) => formatDay(text, language),
-      /** "T4 14/10", "Wed 14 Oct". */
-      shortDay: (text: string) => formatShortDay(text, language),
-      /** "14/10", "14 Oct". */
-      shortDate: (text: string) => formatShortDate(text, language),
+      /** "Thứ Tư 14/10", "Wednesday 14 Oct"; short: "T4 14/10", "Wed 14 Oct". */
+      date: (text: string, style?: DateStyle) => formatDate(text, language, style),
       /** "06:00:06". */
       clock: formatClock,
       /** "06:00". */
@@ -62,7 +57,7 @@ export function useFormat() {
         const words = t(`format.period.${period}`);
         const near = relativeDay(text, today);
         return near === null
-          ? t("format.when.other", { period: words, day: formatDay(text, language) })
+          ? t("format.when.other", { period: words, day: formatDate(text, language) })
           : t(`format.when.${near}`, { period: words });
       },
       /** "18:00–19:00". */

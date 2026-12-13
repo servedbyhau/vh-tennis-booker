@@ -49,7 +49,7 @@ function Machines({ facts }: { facts: MachineFacts[] }) {
         </h2>
         {latest !== undefined && (
           <span className={styles.muted}>
-            {t("pages.board.latestRun", { day: f.shortDay(latest.slice(0, 10)) })}
+            {t("pages.board.latestRun", { day: f.date(latest.slice(0, 10), "short") })}
           </span>
         )}
       </div>

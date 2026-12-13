@@ -6,29 +6,29 @@ describe("Stamp", () => {
   it("shows its words as plain text", () => {
     render(
       <p>
-        18:00–19:00 <Stamp>ĐÃ ĐẶT</Stamp>
+        18:00–19:00 <Stamp>Đã đặt</Stamp>
       </p>,
     );
 
-    expect(screen.getByText("ĐÃ ĐẶT")).toBeInTheDocument();
-    expect(screen.getByText("ĐÃ ĐẶT").closest("p")).toHaveTextContent("18:00–19:00 ĐÃ ĐẶT");
+    expect(screen.getByText("Đã đặt")).toBeInTheDocument();
+    expect(screen.getByText("Đã đặt").closest("p")).toHaveTextContent("18:00–19:00 Đã đặt");
   });
 
   it("marks a failure with its own tone", () => {
-    render(<Stamp tone="failed">KHÔNG ĐẶT ĐƯỢC</Stamp>);
+    render(<Stamp tone="danger">Không đặt được</Stamp>);
 
-    expect(screen.getByText("KHÔNG ĐẶT ĐƯỢC").className).toMatch(/failed/);
+    expect(screen.getByText("Không đặt được").className).toMatch(/danger/);
   });
 
   it("comes in a small size for the rows of a list", () => {
     render(
       <>
-        <Stamp size="small">ĐÃ ĐẶT 2/2</Stamp>
-        <Stamp>ĐÃ ĐẶT 1/1</Stamp>
+        <Stamp size="small">Đã đặt 2/2</Stamp>
+        <Stamp>Đã đặt 1/1</Stamp>
       </>,
     );
 
-    expect(screen.getByText("ĐÃ ĐẶT 2/2").className).toMatch(/small/);
-    expect(screen.getByText("ĐÃ ĐẶT 1/1").className).not.toMatch(/small|undefined/);
+    expect(screen.getByText("Đã đặt 2/2").className).toMatch(/small/);
+    expect(screen.getByText("Đã đặt 1/1").className).not.toMatch(/small|undefined/);
   });
 });

@@ -8,7 +8,7 @@ import { account, customer } from "../test/customers";
 import { overview } from "../test/overview";
 import { settings } from "../test/settings";
 
-const BUSY = "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.";
+const BUSY = "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.";
 
 function machine(index: number, fields: Partial<MachineSetup> = {}): MachineSetup {
   return { mumu_index: index, screen: "ok", performance: "ok", app: "ok", ...fields };

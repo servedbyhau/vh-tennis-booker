@@ -1,29 +1,40 @@
+/* Sentence case in the sans: capitals spaced apart hid Vietnamese accents. */
 .stamp {
-  display: inline-block;
-  padding: 6px var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px var(--space-3);
   border: var(--border-stamp) solid currentcolor;
   border-radius: var(--radius-stamp);
-  font-family: var(--font-mono);
-  font-size: var(--text-data);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-stamp);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
   white-space: nowrap;
 }
 
 .small {
-  padding: 2px 7px;
+  padding: 1px 7px;
   border-width: var(--border);
-  font-size: var(--text-label);
+  font-size: var(--text-xs);
 }
 
-.booked {
-  color: var(--color-stamp);
+.success {
+  color: var(--color-success-text);
 }
 
-.failed {
-  color: var(--color-failed);
+.warning {
+  color: var(--color-warning-text);
 }
 
-.muted {
-  color: var(--color-muted);
+.danger {
+  color: var(--color-danger-text);
+}
+
+.info {
+  color: var(--color-info-text);
+}
+
+.neutral {
+  color: var(--color-neutral-text);
 }

@@ -9,7 +9,7 @@ import { overview } from "../../test/overview";
 import { runSummary } from "../../test/runs";
 import { settings } from "../../test/settings";
 
-const BUSY = "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.";
+const BUSY = "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.";
 
 /** A dry run of 15/10 at 09:12, as GET /api/runs?dry_run=true gives it. */
 function dryRun(fields: Partial<RunSummary> = {}): RunSummary {
