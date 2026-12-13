@@ -13,6 +13,7 @@ import { DAYS_SHOWN, runDay } from "../../days";
 import { failureReason } from "../../reasons";
 import { runMark, runOrigin, runStamp } from "../../runs";
 import { useFormat } from "../../useFormat";
+import { useMachines } from "../../machines";
 import styles from "./HistoryTab.module.css";
 import { useManagement } from "./state";
 import { RunDetail } from "./RunDetail";
@@ -80,7 +81,8 @@ function StartedAt({ run }: { run: RunSummary }) {
   const f = useFormat();
   const origin = runOrigin(t, run.trigger);
   const icon = ORIGIN_ICONS[run.trigger];
-  const holder = runHolder(t, run);
+  const machines = useMachines();
+  const holder = runHolder(t, run, machines);
   return (
     <span className={styles.when} title={origin}>
       {icon !== undefined && <Icon name={icon} />}

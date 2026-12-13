@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { booking, useCustomers, useOverview, useRuns, useTickets } from "../api/queries";
+import { booking, useOverview, useRuns, useTickets } from "../api/queries";
 import type { Overview } from "../api/types";
 import {
   type Blocker,
@@ -209,11 +209,7 @@ function Unsent() {
   const { t } = useTranslation();
   const f = useFormat();
   const tickets = useTickets();
-  const customers = useCustomers();
   const unsent = unsentSoon(tickets.data ?? [], localToday());
-  const name = (id: string | null) =>
-    customers.data?.find((customer) => customer.id === id)?.name ??
-    t("pages.today.unsent.noCustomer");
   return (
     <section aria-labelledby="unsent-title" className={styles.card}>
       <div className={styles.cardHead}>
@@ -234,7 +230,9 @@ function Unsent() {
         <ul className={styles.rows}>
           {unsent.map((ticket) => (
             <li key={ticket.code} className={styles.row}>
-              <span className={styles.rowName}>{name(ticket.customer)}</span>
+              <span className={styles.rowName}>
+                {ticket.customer ?? ticket.account ?? t("pages.today.unsent.noCustomer")}
+              </span>
               <span className={styles.rowFill}>
                 {f.court(ticket.court)} · {f.slot(ticket.slot)} ·{" "}
                 {f.date(ticket.play_date, "short")}

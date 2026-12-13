@@ -190,15 +190,16 @@ describe("TodayPage results and tickets", () => {
   it("lists the tickets of today and tomorrow not sent to their customer", async () => {
     renderToday(overview(), {
       "GET /api/tickets": reply([
-        ticket("T1", { customer: "a1" }),
+        ticket("T1", { customer: "Anh An" }),
         ticket("T2", { sent_at: "2026-10-15T00:10" }),
+        ticket("T3", { customer: null, account: null }),
       ]),
-      "GET /api/customers": reply([customer("a1")]),
     });
 
     const unsent = within(await screen.findByRole("region", { name: "Vé chưa gửi khách" }));
     expect(await unsent.findByText("Anh An")).toBeInTheDocument();
-    expect(unsent.getAllByRole("listitem")).toHaveLength(1);
+    expect(unsent.getByText("Chưa gán khách")).toBeInTheDocument();
+    expect(unsent.getAllByRole("listitem")).toHaveLength(2);
     expect(unsent.getByRole("link", { name: "Mở vé" })).toHaveAttribute("href", "/tickets");
   });
 });
