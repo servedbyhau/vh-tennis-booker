@@ -817,14 +817,16 @@ def main(argv: list[str] | None = None) -> int:
     if history is not None:  # the rounds are over: what they held is written now
         history.release()
 
-    # The driver stays for the tickets, read once all the rest is done and reported.
+    # The driver stays for the tickets, read once all the rest is done and reported. A round
+    # the app refused for the quota reads them too: what the account holds is not what was
+    # known, and the quota read after them tells it at once (a locked account comes off).
     tickets = (
         bool(bookers)
         and clock is not None
         and history is not None
         and error is None
         and not args.dry_run
-        and any(result.ok for result in results)
+        and any(result.ok or result.quota_full for result in results)
     )
     if device is not None and not frozen and not tickets:
         close_device(device)

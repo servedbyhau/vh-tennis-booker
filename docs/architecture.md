@@ -251,7 +251,9 @@ Details live in the docstrings; this page says where things are and what must st
   last whole read stands. A status not known here is logged. `cli.read_tickets` reads it after the tickets, and the evening task the accounts at 21:05
   (`quota_command.evening`), the day's cancels in: from 21:00 to 06:00 nothing can be booked,
   so that is what the app checks at the next opening. Nothing is read before the rounds: the
-  app's own quota notice stops them (`QuotaFullError`). Each read is a `quota_read` event
+  app's own quota notice stops them (`QuotaFullError`, `RoundResult.quota_full`), and a run
+  with such a round reads the tickets and the quota after it as one that booked does, as the
+  account then holds more than was known. Each read is a `quota_read` event
   (`moment` after, evening, cancel or asked; the run's `sport`, what is used, what is left, and
   `pending`: the month's tickets counted that may still be cancelled, all but those played and
   read from `SETTLED_FROM`, 18:00, the day after, as rain's cancels come that morning,
