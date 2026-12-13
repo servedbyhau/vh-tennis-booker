@@ -12,6 +12,11 @@ cancels included, is what the app checks at the next opening. Reading only repor
 changes what a run books (the app's own quota notice stops the rounds), and a failure only
 logs. The cards it reads go to the history too (``seen``), so a ticket cancelled in the app
 shows cancelled in the tickets list.
+
+A month used up is not used up for good while a ticket of it may still be cancelled: one not
+played yet, or played but not read since the management's cancels for rain the morning after
+(:func:`settled`). Each read counts those as ``pending``; a month with all its bookings used and
+none pending is used up for good.
 """
 
 from __future__ import annotations
@@ -20,7 +25,8 @@ import logging
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from datetime import time as day_time
 from pathlib import Path
 from typing import Any, Callable
 
@@ -29,7 +35,7 @@ from court_booker.config import DAYS_AHEAD, SPORTS
 from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker
 from court_booker.screen import Screen
-from court_booker.tickets import CANCELLED, Ticket, TicketReader, cards
+from court_booker.tickets import CANCELLED, UNUSED, USED, Ticket, TicketReader, cards
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +55,10 @@ ASKED = "asked"
 """Read when the user asked for it (:mod:`court_booker.quota_command`)."""
 EVENING = "evening"
 """Read by the evening task, once the app takes no more bookings that day."""
+SETTLED_FROM = day_time(18, 0)
+"""A ticket played on a day is settled when read from this time of the next day on: the
+management cancels a rainy day's tickets the morning after, at 08:52 and 10:51 on the two days
+seen (``docs/field-notes.md``), and the evening task reads at 21:05."""
 
 _PAGES = 25
 """Swipes at most: a month holds 18 cards at most, about three to a swipe."""
@@ -75,6 +85,8 @@ class Quota:
     """ISO date of the day the run books for."""
     day_used: int
     """Tickets of that day, all but cancelled ones."""
+    pending: int
+    """Tickets of the month counted in ``used`` that may still be cancelled (:func:`settled`)."""
 
     @property
     def left(self) -> int:
@@ -93,6 +105,7 @@ class Quota:
             "day_used": self.day_used,
             "day_limit": DAY_LIMIT,
             "left": self.left,
+            "pending": self.pending,
         }
 
 
@@ -110,17 +123,31 @@ def counted(ticket: Ticket, utility: str) -> bool:
     return ticket.status != CANCELLED and ticket.utility.casefold() == utility.casefold()
 
 
-def count(tickets: Sequence[Ticket], utility: str, play_date: date) -> Quota:
-    """Return what ``tickets`` use of ``utility``'s quota for ``play_date``."""
+def settled(ticket: Ticket, now: datetime) -> bool:
+    """Return whether ``ticket``, read at ``now``, can no longer be cancelled.
+
+    It is played (used or unused) and read from :data:`SETTLED_FROM` of the day after its day
+    of play on. Any other status, one not known here too, may still change.
+    """
+    if ticket.status not in (USED, UNUSED):
+        return False
+    played = date.fromisoformat(ticket.play_date)
+    return now >= datetime.combine(played + timedelta(days=1), SETTLED_FROM)
+
+
+def count(tickets: Sequence[Ticket], utility: str, play_date: date, now: datetime) -> Quota:
+    """Return what ``tickets``, read at ``now``, use of ``utility``'s quota for ``play_date``."""
     month = play_date.isoformat()[:7]
     day = play_date.isoformat()
     mine = [ticket for ticket in tickets if counted(ticket, utility)]
+    of_month = [ticket for ticket in mine if ticket.play_date[:7] == month]
     return Quota(
         utility=utility,
         month=month,
-        used=sum(ticket.play_date[:7] == month for ticket in mine),
+        used=len(of_month),
         play_date=day,
         day_used=sum(ticket.play_date == day for ticket in mine),
+        pending=sum(not settled(ticket, now) for ticket in of_month),
     )
 
 
@@ -241,6 +268,7 @@ def read_quotas(
     if tickets is None:
         return None
     record(seen, tickets)
+    now = datetime.now()
     month = play_date.isoformat()[:7]
     utilities = [booker.labels.utility]
     for ticket in tickets:
@@ -249,7 +277,7 @@ def read_quotas(
             utilities.append(ticket.utility)
     found = []
     for utility in utilities:
-        quota = count(tickets, utility, play_date)
+        quota = count(tickets, utility, play_date, now)
         logger.info("%s", describe(quota))
         data = quota.event_data(moment)
         if account_id is not None:
@@ -264,8 +292,9 @@ def read_quotas(
 def describe(quota: Quota) -> str:
     """Return a log line that tells the quota read."""
     return (
-        f"Quota of {quota.utility}: {quota.used}/{MONTH_LIMIT} used in {quota.month},"
-        f" {quota.day_used}/{DAY_LIMIT} on {quota.play_date}, {quota.left} slot(s) left"
+        f"Quota of {quota.utility}: {quota.used}/{MONTH_LIMIT} used in {quota.month}"
+        f" ({quota.pending} may still be cancelled), {quota.day_used}/{DAY_LIMIT} on"
+        f" {quota.play_date}, {quota.left} slot(s) left"
     )
 
 
@@ -293,7 +322,7 @@ def read_quota(
     if tickets is None:
         return None
     record(seen, tickets)
-    quota = count(tickets, utility or booker.labels.utility, play_date)
+    quota = count(tickets, utility or booker.labels.utility, play_date, datetime.now())
     logger.info("%s", describe(quota))
     data = quota.event_data(moment)
     if account_id is not None:

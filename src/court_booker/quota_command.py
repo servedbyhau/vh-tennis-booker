@@ -9,7 +9,7 @@ a run uses the machine.
 
 ``court-booker evening`` is the evening task's (:mod:`court_booker.schedule`, 21:05): on the
 check machine alone, the config's first, it logs in and reads in turn each booking machine's
-account, then each other customer's account not known to have used its month up
+account, then each other customer's account not known to have used its month up for good
 (:func:`evening_accounts`), with ``--evening``, which also warns when a machine's next run books
 more slots than its account has left. No other MuMu is started; the app logs those accounts out
 on their own machines, whose next run logs them in again. The app takes no booking from 21:00
@@ -141,17 +141,26 @@ def machines(config: Config) -> list[int]:
     return found
 
 
-def full(readings: Sequence[dict[str, Any]], month: str) -> bool:
-    """Return whether every utility read of ``month`` has no booking left; unread, not full."""
+def used_up(readings: Sequence[dict[str, Any]], month: str) -> bool:
+    """Return whether every utility read of ``month`` has no booking left for good.
+
+    That is all of its bookings used and none of them pending, as one may still be cancelled
+    (:func:`court_booker.quota.settled`): the evening reads the account until then. Unread, or
+    read before ``pending`` was recorded, it is not used up.
+    """
     of_month = [reading for reading in readings if reading["month"] == month]
-    return bool(of_month) and all(reading["used"] >= reading["month_limit"] for reading in of_month)
+    return bool(of_month) and all(
+        reading["used"] >= reading["month_limit"] and reading.get("pending") == 0
+        for reading in of_month
+    )
 
 
 def evening_accounts(
     config: Config, database: Path, store: CredentialStore, month: str
 ) -> list[str]:
     """Return the accounts the evening reads, in turn: each booking machine's, in the machines'
-    order, then each other one with a saved login not known to have used ``month`` up."""
+    order, then each other one with a saved login not known to have used ``month`` up for good
+    (:func:`used_up`)."""
     db = connect(database)
     try:
         customers = CustomerBook(db, store).customers()
@@ -176,7 +185,7 @@ def evening_accounts(
     others = [
         account
         for account in accounts
-        if account.device not in booking and not full(readings.get(account.id, []), month)
+        if account.device not in booking and not used_up(readings.get(account.id, []), month)
     ]
     return [account.id for account in [*ours, *others]]
 
@@ -187,7 +196,7 @@ def evening(argv: list[str], run: Run = subprocess.run, engine: Sequence[str] | 
     parser = argparse.ArgumentParser(
         prog="court-booker evening",
         description="Read the quota of every machine's account and of the customers' accounts"
-        " not full, one after another on the first machine.",
+        " not used up for good, one after another on the first machine.",
     )
     parser.add_argument(
         "--config", default="config.toml", help="config file (default: %(default)s)"

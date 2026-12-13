@@ -202,8 +202,9 @@ Details live in the docstrings; this page says where things are and what must st
   alone, the config's first, with an `--account` for each account to read
   (`evening_accounts`): each booking machine's (`machines`) in their order, a machine with
   none only logged, then each other customer's account with a saved login not known to have
-  used the month of the next run up (`full`: every utility read that month has none left; an
-  account unread that month is read). It is given 9 min plus 5 min an account, and ends 1
+  used the month of the next run up for good (`used_up`: every utility read that month has
+  none left and none `pending`; an account unread that month, or read before `pending` was
+  recorded, is read). It is given 9 min plus 5 min an account, and ends 1
   when one was not read; without accounts it reads the check machine as it is logged in.
 - A machine's `days` (config only, `[[instances]]` each its own, `books_on`; no UI) keep the
   daily task from booking for another day of play: `cli.main` returns before the run
@@ -228,8 +229,10 @@ Details live in the docstrings; this page says where things are and what must st
   (`quota_command.evening`), the day's cancels in: from 21:00 to 06:00 nothing can be booked,
   so that is what the app checks at the next opening. Nothing is read before the rounds: the
   app's own quota notice stops them (`QuotaFullError`). Each read is a `quota_read` event
-  (`moment` after, evening, cancel or asked; the run's `sport`, what is used, what is left) and a
-  log line; events of older runs may also hold `moment` before and the slots wanted, from a read
+  (`moment` after, evening, cancel or asked; the run's `sport`, what is used, what is left, and
+  `pending`: the month's tickets counted that may still be cancelled, all but those played and
+  read from `SETTLED_FROM`, 18:00, the day after, as rain's cancels come that morning,
+  `quota.settled`) and a log line; events of older runs may also hold `moment` before and the slots wanted, from a read
   at 05:46 dropped since. The cards each read swipes past go to the history (`seen`,
   `History.seen_on`): a ticket cancelled in the app by hand, or by the management after rain,
   shows cancelled in the tickets list from the next read on. It only reports: a failure logs.

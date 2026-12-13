@@ -1,6 +1,6 @@
 """Quota tests: what the history page's tickets leave of the quota; no device required."""
 
-from datetime import date
+from datetime import date, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -22,6 +22,8 @@ from court_booker.screen import Node, Screen
 from court_booker.tickets import Ticket
 
 TENNIS = "Sân Tennis"
+READ_AT = datetime(2026, 11, 24, 21, 5)
+"""The evening read of 24/11."""
 
 
 def ticket(code, play_date, status="Đã đăng ký", utility=TENNIS, created=None):
@@ -64,7 +66,7 @@ def test_every_ticket_counts_but_a_cancelled_one():
         ticket("7", "2026-11-15", "Sân đã được đặt"),  # words not known here count
     ]
 
-    found = count(tickets, TENNIS, date(2026, 11, 26))
+    found = count(tickets, TENNIS, date(2026, 11, 26), READ_AT)
 
     assert (found.used, found.day_used) == (5, 1)
 
@@ -77,9 +79,40 @@ def test_only_the_utility_and_month_of_play_count():
         ticket("4", "2026-11-02", utility="sân tennis"),
     ]
 
-    found = count(tickets, TENNIS, date(2026, 11, 26))
+    found = count(tickets, TENNIS, date(2026, 11, 26), READ_AT)
 
-    assert found == Quota(TENNIS, "2026-11", 1, "2026-11-26", 0)
+    assert found == Quota(TENNIS, "2026-11", 1, "2026-11-26", 0, 1)
+
+
+@pytest.mark.parametrize(
+    ("status", "read_at", "settled"),
+    [
+        ("Đã sử dụng", datetime(2026, 11, 23, 17, 59), False),  # before the rain's cancels
+        ("Đã sử dụng", datetime(2026, 11, 23, 18, 0), True),
+        ("Không sử dụng", datetime(2026, 11, 23, 21, 5), True),
+        ("Không sử dụng", datetime(2026, 11, 22, 21, 5), False),  # the evening of the day
+        ("Đã đăng ký", datetime(2026, 11, 30, 21, 5), False),  # not played: may be cancelled
+        ("Đang xử lý", datetime(2026, 11, 30, 21, 5), False),
+        ("Sân đã được đặt", datetime(2026, 11, 30, 21, 5), False),  # words not known here
+    ],
+)
+def test_a_played_ticket_is_settled_from_the_evening_after(status, read_at, settled):
+    assert quota.settled(ticket("1", "2026-11-22", status), read_at) is settled
+
+
+def test_the_tickets_that_may_still_be_cancelled_are_pending():
+    tickets = [
+        ticket("1", "2026-11-26"),  # to play
+        ticket("2", "2026-11-24", "Đã sử dụng"),  # played today
+        ticket("3", "2026-11-23", "Đã sử dụng"),  # played yesterday: the rain's cancels came
+        ticket("4", "2026-11-20", "Không sử dụng"),
+        ticket("5", "2026-11-23", "Đã huỷ"),  # not counted at all
+        ticket("6", "2026-12-01"),  # of December
+    ]
+
+    found = count(tickets, TENNIS, date(2026, 11, 26), READ_AT)
+
+    assert (found.used, found.pending) == (4, 2)
 
 
 @pytest.mark.parametrize(
@@ -87,7 +120,7 @@ def test_only_the_utility_and_month_of_play_count():
     [(0, 0, 2), (7, 0, 1), (8, 0, 0), (3, 1, 1), (3, 2, 0), (9, 0, 0)],
 )
 def test_what_is_left_is_the_smaller_of_the_month_and_the_day(used, day_used, left):
-    assert Quota(TENNIS, "2026-11", used, "2026-11-26", day_used).left == left
+    assert Quota(TENNIS, "2026-11", used, "2026-11-26", day_used, 0).left == left
 
 
 def test_a_month_begins_two_days_before_its_first():
@@ -102,7 +135,7 @@ def test_a_read_goes_back_to_the_tickets_still_to_play():
 
 
 def test_the_event_tells_what_is_left():
-    found = Quota(TENNIS, "2026-11", 7, "2026-11-26", 0)
+    found = Quota(TENNIS, "2026-11", 7, "2026-11-26", 0, 3)
 
     assert found.event_data(EVENING) == {
         "moment": "evening",
@@ -114,9 +147,11 @@ def test_the_event_tells_what_is_left():
         "day_used": 0,
         "day_limit": 2,
         "left": 1,
+        "pending": 3,
     }
     assert quota.describe(found) == (
-        "Quota of Sân Tennis: 7/8 used in 2026-11, 0/2 on 2026-11-26, 1 slot(s) left"
+        "Quota of Sân Tennis: 7/8 used in 2026-11 (3 may still be cancelled), 0/2 on"
+        " 2026-11-26, 1 slot(s) left"
     )
 
 
@@ -235,7 +270,7 @@ def test_cards_read_while_the_list_still_moves_count():
     found = read(history, since=date(2026, 11, 29))
 
     assert [t.code.lstrip("0") for t in found] == ["9", "8", "7", "6", "5", "4", "3", "2", "1"]
-    assert quota.count(found, TENNIS, date(2026, 12, 5)).used == 6
+    assert quota.count(found, TENNIS, date(2026, 12, 5), READ_AT).used == 6
 
 
 def test_a_page_is_settled_once_two_reads_place_its_cards_alike():
@@ -270,7 +305,7 @@ def test_the_quota_read_is_reported(monkeypatch):
 
     found = quota.read_quota(history, date(2026, 11, 26), AFTER, Reporter(sink))
 
-    assert found == Quota(TENNIS, "2026-11", 1, "2026-11-26", 1)
+    assert found == Quota(TENNIS, "2026-11", 1, "2026-11-26", 1, 1)
     (event,) = sink.events
     assert event.kind is EventKind.QUOTA_READ
     assert (event.data["moment"], event.data["left"]) == ("after", 1)
@@ -386,4 +421,4 @@ def test_a_page_swipe_is_one_command():
     ],
 )
 def test_the_next_run_is_short_only_in_the_same_month(used, play_date, slots, short):
-    assert next_short(Quota(TENNIS, "2026-11", used, play_date, 2), slots) == short
+    assert next_short(Quota(TENNIS, "2026-11", used, play_date, 2, 0), slots) == short
