@@ -4,6 +4,7 @@ import type { Customer, QuotaReading, Settings } from "../../api/types";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
 import { type Reply, reply, requestsTo } from "../../test/backend";
+import { expectNoAxeViolations } from "../../test/axe";
 import { account, customer } from "../../test/customers";
 import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
@@ -38,7 +39,7 @@ const FREE = customer("a3", {
   accounts: [account("b5", { label: "", phone: "0900000055" })],
 });
 
-/** The first machine's part of the Setup, its account read. */
+/** The first machine's card, its account read: the button that opens the choice. */
 async function openMachine(
   customers: Customer[],
   extra: Record<string, Reply> = {},
@@ -51,14 +52,29 @@ async function openMachine(
     "GET /api/customers": reply(customers),
     ...extra,
   });
-  const machine = within(await screen.findByRole("region", { name: "Máy 1" }));
-  const button = await machine.findByRole("button", { name: /^Tài khoản/ });
-  return { ...app, machine, button };
+  const button = await screen.findByRole("button", { name: /^Tài khoản/ });
+  return { ...app, button };
 }
 
-/** The lines to choose, as their tooltips name them; the one in use in brackets. */
-function listed(list: HTMLElement) {
-  return within(list)
+/** Open the choice of machine 1's account. */
+function openDialog(button: HTMLElement) {
+  fireEvent.click(button);
+  return within(screen.getByRole("dialog", { name: "Chọn tài khoản cho Máy 1" }));
+}
+
+/** The customers to choose from, the one shown in brackets. */
+function customersIn() {
+  return within(within(screen.getByRole("dialog")).getByRole("list", { name: "Khách" }))
+    .getAllByRole("button")
+    .map((item) => {
+      const text = item.textContent ?? "";
+      return item.getAttribute("aria-pressed") === "true" ? `[${text}]` : text;
+    });
+}
+
+/** The accounts shown, as their tooltips name them; the one in use in brackets. */
+function accountsIn() {
+  return within(within(screen.getByRole("dialog")).getByRole("region"))
     .getAllByRole<HTMLButtonElement>("button")
     .map((item) => {
       const text = `${item.title}${item.disabled ? " (off)" : ""}`;
@@ -66,68 +82,74 @@ function listed(list: HTMLElement) {
     });
 }
 
-/** What each account line says it has left, in order. */
-function lefts(list: HTMLElement) {
-  return within(list)
+/** What each account shown says it has left, in order. */
+function lefts() {
+  return within(within(screen.getByRole("dialog")).getByRole("region"))
     .getAllByRole<HTMLButtonElement>("button")
     .map((item) => item.querySelector("[class*='left']")?.firstChild?.textContent ?? "");
 }
 
 describe("AccountPicker", () => {
-  it("shows the account in use with what it has left of the machine's sport", async () => {
-    const { machine, button } = await openMachine([AN, BINH, customer("a4", { name: "Chưa có" })]);
-    expect(button).toHaveTextContent("Tài khoản0900000011 · Căn Acòn 6/8");
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(machine.queryByRole("group", { name: "Tài khoản" })).not.toBeInTheDocument();
+  it("shows the account in use on the machine's card, with what it has left", async () => {
+    const { button } = await openMachine([AN, BINH, customer("a4", { name: "Chưa có" })]);
+    expect(button).toHaveTextContent("Tài khoản: Căn A0900000011còn 6/8");
+    expect(button).toHaveAttribute("aria-haspopup", "dialog");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("lists every account at once under its customer, each with what it has left", async () => {
-    const { machine, button } = await openMachine([AN, BINH, customer("a4", { name: "Chưa có" })]);
-    fireEvent.click(button);
+  it("opens over the page: the customers on the left, the one in use's accounts beside", async () => {
+    const { button } = await openMachine([AN, BINH, customer("a4", { name: "Chưa có" })]);
+    const dialog = openDialog(button);
 
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    const list = machine.getByRole("group", { name: "Tài khoản" });
-    expect(within(list).getByText("Tennis · tháng 10/2026")).toBeVisible();
-    expect(
-      within(list)
-        .getAllByRole("heading")
-        .map((head) => head.textContent),
-    ).toEqual(["Anh An", "Chị Bình"]);
-    expect(listed(list)).toEqual([
-      "[0900000011 · Căn A]",
-      "0900000022 · Căn B",
-      "0900000033",
-      "mất mật khẩu, bấm sửa để nhập lại (off)",
-      "Không chọn · Dùng tài khoản đang đăng nhập trong MuMu",
-    ]);
+    expect(dialog.getByText("Số còn lại: Tennis tháng 10/2026")).toBeVisible();
+    // A customer without accounts is none of them.
+    expect(customersIn()).toEqual(["[Anh Anđang dùng]", "Chị Bình1 tài khoản"]);
+    expect(dialog.getByRole("heading", { name: "Tài khoản của Anh An" })).toBeVisible();
+    expect(accountsIn()).toEqual(["[0900000011 · Căn A]", "0900000022 · Căn B", "0900000033"]);
     // 2 slots booked: one left is too few, none is none.
-    expect(lefts(list)).toEqual(["còn 6", "còn 1", "còn 0", "", ""]);
-    expect(within(list).getByText("đang ở Máy 2")).toBeVisible();
-    expect(within(list).getByText("còn 6")).toHaveAttribute(
+    expect(lefts()).toEqual(["còn 6", "còn 1", "còn 0"]);
+    expect(dialog.getByText("đang ở Máy 2")).toBeVisible();
+    expect(dialog.getByText("còn 6")).toHaveAttribute(
       "title",
       expect.stringContaining("Tennis: đã dùng 2/8 của tháng 10/2026"),
     );
-    // A customer without accounts is none of them.
-    expect(within(list).queryByText("Chưa có")).not.toBeInTheDocument();
-    expect(within(list).getByRole("link", { name: "Quản lý khách hàng" })).toHaveAttribute(
+    expect(dialog.getByRole("link", { name: "Quản lý khách hàng" })).toHaveAttribute(
       "href",
       paths.customers,
     );
+
+    fireEvent.click(dialog.getByRole("button", { name: /^Chị Bình/ }));
+    expect(customersIn()).toEqual(["Anh Anđang dùng", "[Chị Bình1 tài khoản]"]);
+    expect(accountsIn()).toEqual(["mất mật khẩu, bấm sửa để nhập lại (off)"]);
+    await expectNoAxeViolations(document.body);
+  });
+
+  it("finds a customer by an account's phone number", async () => {
+    const { button } = await openMachine([AN, FREE]);
+    const dialog = openDialog(button);
+    fireEvent.change(dialog.getByRole("searchbox", { name: "Tìm khách hoặc SĐT" }), {
+      target: { value: "0900000055" },
+    });
+    expect(customersIn()).toEqual(["[Anh Cường1 tài khoản]"]);
+    expect(accountsIn()).toEqual(["0900000055"]);
+
+    fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "không ai" } });
+    expect(dialog.getByText("Không có khách nào khớp.")).toBeVisible();
+    expect(dialog.queryByRole("region")).not.toBeInTheDocument();
   });
 
   it("marks a quota not read for the month", async () => {
-    const { machine, button } = await openMachine([FREE]);
-    fireEvent.click(button);
-    const list = machine.getByRole("group", { name: "Tài khoản" });
-    expect(lefts(list)).toEqual(["?", ""]);
-    expect(within(list).getByTitle("Chưa đọc hạn mức Tennis tháng 10/2026")).toBeVisible();
+    const { button } = await openMachine([FREE]);
+    const dialog = openDialog(button);
+    expect(lefts()).toEqual(["?"]);
+    expect(dialog.getByTitle("Chưa đọc hạn mức Tennis tháng 10/2026")).toBeVisible();
   });
 
   it("counts the sport the machine books, not another", async () => {
-    const { machine, button } = await openMachine([AN], {}, { sport: "pickleball" });
-    expect(button).toHaveTextContent("Căn A?");
-    fireEvent.click(button);
-    expect(machine.getByText("Pickleball · tháng 10/2026")).toBeVisible();
+    const { button } = await openMachine([AN], {}, { sport: "pickleball" });
+    expect(button).toHaveTextContent("Căn A0900000011?");
+    const dialog = openDialog(button);
+    expect(dialog.getByText("Số còn lại: Pickleball tháng 10/2026")).toBeVisible();
   });
 
   it("says why the account in use is marked", async () => {
@@ -141,83 +163,87 @@ describe("AccountPicker", () => {
     expect(button).toHaveTextContent("còn 1/8");
   });
 
-  it("books with the account pressed, with one press, and shuts", async () => {
-    const { machine, button, fetch } = await openMachine([AN, FREE], {
+  it("books with the account pressed, with one press, and closes", async () => {
+    const { button, fetch } = await openMachine([AN, FREE], {
       "PUT /api/machines/0/account": reply(FREE),
     });
     const read = requestsTo(fetch, "GET /api/customers");
-    fireEvent.click(button);
-    fireEvent.click(machine.getByRole("button", { name: /0900000055/ }));
+    const dialog = openDialog(button);
+    fireEvent.click(dialog.getByRole("button", { name: /^Anh Cường/ }));
+    fireEvent.click(dialog.getByRole("button", { name: /0900000055/ }));
 
-    await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "false"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(requestsTo(fetch, "PUT /api/machines/0/account")).toBe(1);
     expect(requestsTo(fetch, "GET /api/customers")).toBe(read + 1);
-    expect(button).toHaveFocus();
   });
 
   it("asks before it takes the account of another machine", async () => {
-    const { machine, button, fetch } = await openMachine([AN], {
+    const { button, fetch } = await openMachine([AN], {
       "PUT /api/machines/0/account": reply(AN),
     });
-    fireEvent.click(button);
-    fireEvent.click(machine.getByRole("button", { name: /0900000033/ }));
-    expect(machine.getByText("Chuyển từ Máy 2 sang Máy 1?")).toBeVisible();
+    const dialog = openDialog(button);
+    fireEvent.click(dialog.getByRole("button", { name: /0900000033/ }));
+    expect(dialog.getByText("Chuyển từ Máy 2 sang Máy 1?")).toBeVisible();
     expect(requestsTo(fetch, "PUT /api/machines/0/account")).toBe(0);
 
-    fireEvent.click(machine.getByRole("button", { name: "Thôi" }));
-    expect(machine.queryByText(/sang Máy 1/)).not.toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("button", { name: "Thôi" }));
+    expect(dialog.queryByText(/sang Máy 1/)).not.toBeInTheDocument();
 
-    fireEvent.click(machine.getByRole("button", { name: /0900000033/ }));
-    fireEvent.click(machine.getByRole("button", { name: "Chuyển" }));
+    fireEvent.click(dialog.getByRole("button", { name: /0900000033/ }));
+    fireEvent.click(dialog.getByRole("button", { name: "Chuyển" }));
     await waitFor(() => expect(requestsTo(fetch, "PUT /api/machines/0/account")).toBe(1));
   });
 
   it("books with none", async () => {
-    const { machine, button, fetch } = await openMachine([AN], {
+    const { button, fetch } = await openMachine([AN], {
       "DELETE /api/machines/0/account": reply(null, 204),
     });
-    fireEvent.click(button);
-    fireEvent.click(machine.getByRole("button", { name: /^Không chọn/ }));
+    const dialog = openDialog(button);
+    fireEvent.click(dialog.getByRole("button", { name: "Không chọn tài khoản" }));
     await waitFor(() => expect(requestsTo(fetch, "DELETE /api/machines/0/account")).toBe(1));
   });
 
   it("sends nothing for the choice there is", async () => {
-    const { machine, button, fetch } = await openMachine([AN]);
-    fireEvent.click(button);
-    fireEvent.click(machine.getByRole("button", { name: /^0900000011/ }));
-    expect(button).toHaveAttribute("aria-expanded", "false");
+    const { button, fetch } = await openMachine([AN]);
+    const dialog = openDialog(button);
+    fireEvent.click(dialog.getByRole("button", { name: /^0900000011/ }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(fetch.mock.calls.every(([request]) => request.method === "GET")).toBe(true);
   });
 
-  it("shuts on Escape", async () => {
-    const { machine, button } = await openMachine([AN]);
-    fireEvent.click(button);
-    fireEvent.keyDown(machine.getByRole("button", { name: /0900000022/ }), { key: "Escape" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(button).toHaveFocus();
+  it("closes on Escape and gives the focus back", async () => {
+    const { button } = await openMachine([AN]);
+    button.focus();
+    openDialog(button);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(button).toHaveFocus());
   });
 
   it("says what a machine without an account books with", async () => {
     const { button } = await openMachine([FREE]);
-    expect(button).toHaveTextContent("Tài khoảnĐang theo tài khoản có sẵn trong MuMu");
+    expect(button).toHaveTextContent(
+      "Tài khoản: Chưa chọn tài khoảnĐang theo tài khoản có sẵn trong MuMu",
+    );
   });
 
-  it("says why an account was not taken, and keeps the list open", async () => {
-    const { machine, button } = await openMachine([AN], {
+  it("says why an account was not taken, and stays open", async () => {
+    const { button } = await openMachine([AN], {
       "PUT /api/machines/0/account": reply({ error: "lock_held", detail: "running" }, 409),
     });
-    fireEvent.click(button);
-    fireEvent.click(machine.getByRole("button", { name: /0900000022/ }));
-    expect(await machine.findByRole("alert")).toHaveTextContent(
+    const dialog = openDialog(button);
+    fireEvent.click(dialog.getByRole("button", { name: /0900000022/ }));
+    expect(await dialog.findByRole("alert")).toHaveTextContent(
       "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
     );
-    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(button).toHaveTextContent("0900000011"); // as it is
   });
 
   it("leads to the customers while there are none", async () => {
-    const { machine, button } = await openMachine([]);
-    fireEvent.click(button);
-    expect(machine.getByRole("link", { name: "Quản lý khách hàng" })).toBeVisible();
+    const { button } = await openMachine([]);
+    const dialog = openDialog(button);
+    expect(dialog.getByText(/Chưa có khách nào có tài khoản/)).toBeVisible();
+    expect(dialog.getByRole("link", { name: "Quản lý khách hàng" })).toBeVisible();
   });
 });

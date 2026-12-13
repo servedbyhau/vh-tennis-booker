@@ -5,29 +5,44 @@
   gap: var(--space-3);
 }
 
+/* A card: the machine as a button on top, the account it books with under it. */
 .card {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-4);
   border: var(--border) solid transparent;
   border-radius: var(--radius-card);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);
-  color: var(--color-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
 .card:hover {
   border-color: var(--color-line);
 }
 
-.card[aria-pressed="true"] {
+.shown,
+.shown:hover {
   border-color: var(--color-ink);
+}
+
+.select {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The card's last part: all of it rounded. */
+.select:last-child {
+  border-radius: var(--radius-card);
 }
 
 .head {

@@ -560,26 +560,28 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   `LiveTicket` shows it on top: one ticket per run of `running.runs`, named "MuMu N" when
   several instances book side by side. A new PC with setup steps left and no run yet is led to
   the steps first.
-- `pages/SchedulePage.tsx`: every machine as a card (`schedule/MachineCards.tsx`, "Máy 1",
+- `pages/SchedulePage.tsx` (no title in view, an `h1` for screen readers): every machine as a card (`schedule/MachineCards.tsx`, "Máy 1",
   "Máy 2", "Máy 3": one per MuMu instance, by its index, always three at least: those the
   `[[instances]]` lack are the lowest MuMu instances free, switched off, so each keeps its name
-  whichever of the others is on; each card names its state in words, its court and slots and
-  its account), the one pressed (`?machine=N`) edited beside them: `MachineRow` (its name, and
+  whichever of the others is on; each card is a button that names its state in words, its court and
+  slots, and under it, for a machine that books, `AccountPicker`), the one pressed (`?machine=N`) edited beside them: `MachineRow` (its name, and
   beside any but the first, which always books, its switch, `PUT /api/instances/{mumu_index}`;
   switched on while its MuMu instance is not on the PC, it leads to
   `/settings/setup?step=mumu` instead; and, while its instance is there, a button that opens it,
-  `POST /api/machines/{mumu_index}/open`; locked while a run goes on), `AccountPicker`, then the
+  `POST /api/machines/{mumu_index}/open`; locked while a run goes on), then the
   ticket (`BookingTicket`: on top what is set, the play day and court side by side and the
   slots on a row of their own; under the perforation its subdivision, sport, court and up to
   two slots, saved on each press; a slot another machine books on the same court is marked on
   the slot) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
   the booking now (`BookNow`: after a question, from the wake time to 21:00 by `useNow`'s
-  clock), which use every machine switched on. `AccountPicker` shows the account in use under
-  its title, with what it has left of the sport the machine books in the month of the next
-  booking ("còn 1/8", from its last quota read, marked when fewer than the machine's slots,
-  with why) and, once pressed, every account at once under its customer's name, each with what
-  it has left ("còn 2", "?" when not read); a press saves one, and one that another machine
-  books with moves only after a question. `components/QuotaLine.tsx` shows what is left of
+  clock), which use every machine switched on. `AccountPicker` shows the account in use (its
+  name, then its phone number) with what it has left of the sport the machine books in the
+  month of the next booking ("còn 1/8", from its last quota read, marked when fewer than the
+  machine's slots, with why); a press opens a dialog named for the machine ("Chọn tài khoản
+  cho Máy 1"): the customers with accounts on the left, under a search by name or phone number
+  (`customerSearch.ts`), the chosen one's accounts on the right, each with what it has left
+  ("còn 2", "?" when not read); a press saves one and closes, one that another machine books
+  with moves only after a question, and "Không chọn tài khoản" books with the one logged in. `components/QuotaLine.tsx` shows what is left of
   each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
   `next_play_date`), as the last run read it ("Tennis còn 1/8"), none left marked, when it was
   read in the tooltip. `machines.ts` lists the machines from the settings and from the MuMu

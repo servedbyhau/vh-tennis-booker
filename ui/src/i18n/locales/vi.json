@@ -88,7 +88,6 @@
     },
     "schedule": {
       "title": "Lịch đặt",
-      "description": "Mỗi máy đặt một sân với một tài khoản. Chọn máy để sửa; mỗi lần bấm được lưu ngay.",
       "tryTitle": "Thử trước",
       "tryText": "Chạy thử và Đặt ngay dùng mọi máy đang bật, như lượt 06:00."
     },
@@ -469,7 +468,6 @@
       "account": {
         "title": "Tài khoản",
         "emptyHint": "Đang theo tài khoản có sẵn trong MuMu",
-        "none": "Không chọn",
         "onMachine": "đang ở {{machine}}",
         "move": "Chuyển từ {{from}} sang {{to}}?",
         "moveYes": "Chuyển",
@@ -477,11 +475,19 @@
         "manage": "Quản lý khách hàng",
         "left": "còn {{count}}",
         "leftOf": "còn {{left}}/{{limit}}",
-        "leftHead": "Còn lại",
-        "quotaHead": "{{sport}} · tháng {{month}}",
         "unread": "Chưa đọc hạn mức {{sport}} tháng {{month}}",
         "short": "Cần {{count}} ca, chỉ còn {{left}}: chọn tài khoản khác",
-        "noneHint": "Dùng tài khoản đang đăng nhập trong MuMu"
+        "dialogTitle": "Chọn tài khoản cho {{machine}}",
+        "noneButton": "Không chọn tài khoản",
+        "noCustomers": "Chưa có khách nào có tài khoản. Thêm ở trang Khách hàng.",
+        "customers": "Khách",
+        "inUse": "đang dùng",
+        "count_one": "{{count}} tài khoản",
+        "count_other": "{{count}} tài khoản",
+        "accountsOf": "Tài khoản của {{name}}",
+        "emptyName": "Chưa chọn tài khoản",
+        "quotaMeta": "Số còn lại: {{sport}} tháng {{month}}",
+        "search": "Tìm khách hoặc SĐT"
       },
       "dryRun": {
         "button": "Chạy thử",

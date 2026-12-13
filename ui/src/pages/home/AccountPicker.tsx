@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { errorMessage } from "../../api/errors";
@@ -6,6 +6,7 @@ import { useAttachAccount, useDetachAccount } from "../../api/mutations";
 import { useCustomers, useSettings } from "../../api/queries";
 import type { Customer, CustomerAccount, QuotaReading } from "../../api/types";
 import { Button } from "../../components/Button";
+import { Dialog } from "../../components/Dialog";
 import { Icon, type IconName } from "../../components/Icon";
 import { QueryView } from "../../components/QueryView";
 import { accountOn, useMachines } from "../../machines";
@@ -13,6 +14,7 @@ import { paths } from "../../paths";
 import { leftOf, sportName, useBookingMonth } from "../../quota";
 import { useReadiness } from "../../readiness";
 import { useFormat } from "../../useFormat";
+import { customerFound } from "../management/customerSearch";
 import styles from "./AccountPicker.module.css";
 import { machineName } from "./ticketText";
 
@@ -134,80 +136,132 @@ function Choice(props: ChoiceProps) {
   );
 }
 
-/** An account in a line: its phone number, then its name if it has one. */
-function AccountLine({ phone, label }: { phone: string; label?: string }) {
-  return (
-    <span className={styles.hint}>
-      <span className={styles.phone}>{phone}</span>
-      {label !== undefined && label !== "" && ` · ${label}`}
-    </span>
-  );
-}
-
 interface PickerProps {
   customers: readonly Customer[];
   mumuIndex: number;
 }
 
 /**
- * The account in use as a button, with what it has left of the sport the machine books; under
- * it, once pressed, every account at once under its customer's name, each with what it has
- * left, so the one to book with is chosen with one press.
+ * The account a machine books with, as a line of its card: the account in use and what it has
+ * left of the sport the machine books. A press opens the choice over the page.
  */
 function Picker({ customers, mumuIndex }: PickerProps) {
   const { t } = useTranslation();
-  const id = useId();
   const machines = useMachines();
   const need = useNeed(mumuIndex);
   const { accountless, short } = useReadiness();
+  const [open, setOpen] = useState(false);
+  const attached = accountOn(customers, mumuIndex);
+  const shortHere = short.find(({ place }) => machines[place]?.mumuIndex === mumuIndex);
+  /** It books tomorrow with nobody chosen, or with too few left: the one thing to do here. */
+  const remind =
+    accountless.some((machine) => machine.mumuIndex === mumuIndex) || shortHere !== undefined;
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className={remind ? `${styles.current} ${styles.remind}` : styles.current}
+        onClick={() => setOpen(true)}
+      >
+        <span className={styles.text}>
+          <span className="visually-hidden">{t("pages.setup.account.title")}: </span>
+          {attached === null ? (
+            <>
+              <span className={styles.name}>{t("pages.setup.account.emptyName")}</span>
+              <span className={`${styles.hint} ${styles.wrap}`}>
+                {t("pages.setup.account.emptyHint")}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={styles.name} title={attached.customer.name}>
+                {attached.account.label || attached.customer.name}
+              </span>
+              <span className={`${styles.hint} ${styles.phone}`}>
+                {attached.account.phone ?? ""}
+              </span>
+            </>
+          )}
+        </span>
+        {attached !== null && need !== undefined && (
+          <Left account={attached.account} need={need} full />
+        )}
+        <span className={styles.chevron}>
+          <Icon name="go" />
+        </span>
+        {shortHere !== undefined && (
+          <span className={styles.why}>
+            {t("pages.setup.account.short", {
+              count: shortHere.slots,
+              left: shortHere.left,
+            })}
+          </span>
+        )}
+      </button>
+      {open && (
+        <AccountDialog
+          customers={customers}
+          mumuIndex={mumuIndex}
+          need={need}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+interface AccountDialogProps extends PickerProps {
+  need: Need | undefined;
+  onClose: () => void;
+}
+
+/**
+ * The choice of a machine's account, over the page: its title names the machine, the customers
+ * on the left (with a search), the chosen customer's accounts on the right, each with what it
+ * has left of the machine's sport. One press on an account books with it and closes; one on
+ * another machine's account asks first.
+ */
+function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogProps) {
+  const { t } = useTranslation();
+  const machines = useMachines();
   const attach = useAttachAccount();
   const detach = useDetachAccount();
-  const button = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const attached = accountOn(customers, mumuIndex);
+  // A customer without accounts has none to choose.
+  const choices = customers.filter((customer) => customer.accounts.length > 0);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<string | undefined>(attached?.customer.id);
   /** The account of another machine asked about, before it moves here. */
   const [asked, setAsked] = useState<CustomerAccount | null>(null);
-  const attached = accountOn(customers, mumuIndex);
+  const found = choices.filter((customer) => customerFound(customer, query));
+  const shown = found.find((customer) => customer.id === picked) ?? found[0];
   const pending = attach.isPending || detach.isPending;
   const error = attach.error ?? detach.error;
+  const here = machineName(t, machines, mumuIndex);
 
-  // The list may open below the edge of the panel.
-  useEffect(() => {
-    if (open) {
-      list.current?.scrollIntoView?.({ block: "nearest" });
-    }
-  }, [open, asked]);
-
-  function close() {
-    setOpen(false);
+  function choose(customer: Customer) {
     setAsked(null);
-    button.current?.focus();
-  }
-
-  function toggle() {
-    attach.reset();
-    detach.reset();
-    setAsked(null);
-    setOpen(!open);
+    setPicked(customer.id);
   }
 
   function pickNone() {
     attach.reset();
     if (attached === null) {
-      close();
+      onClose();
     } else {
-      detach.mutate(mumuIndex, { onSuccess: close });
+      detach.mutate(mumuIndex, { onSuccess: onClose });
     }
   }
 
   function move(account: CustomerAccount) {
     detach.reset();
-    attach.mutate({ mumuIndex, accountId: account.id }, { onSuccess: close });
+    attach.mutate({ mumuIndex, accountId: account.id }, { onSuccess: onClose });
   }
 
   function pick(account: CustomerAccount) {
     if (account.device === mumuIndex) {
-      close();
+      onClose();
     } else if (account.device === null) {
       move(account);
     } else {
@@ -216,83 +270,79 @@ function Picker({ customers, mumuIndex }: PickerProps) {
     }
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape" && open) {
-      close();
-    }
-  }
-
-  const shortHere = short.find(({ place }) => machines[place]?.mumuIndex === mumuIndex);
-  /** It books tomorrow with nobody chosen, or with too few left: the one thing to do here. */
-  const remind =
-    accountless.some((machine) => machine.mumuIndex === mumuIndex) || shortHere !== undefined;
-  // A customer without accounts has none to choose.
-  const choices = customers.filter((customer) => customer.accounts.length > 0);
   return (
-    <div onKeyDown={onKeyDown}>
-      <button
-        ref={button}
-        type="button"
-        aria-expanded={open}
-        aria-controls={`${id}-list`}
-        className={remind ? `${styles.current} ${styles.remind}` : styles.current}
-        onClick={toggle}
-      >
-        <span className={attached === null ? `${styles.avatar} ${styles.empty}` : styles.avatar}>
-          <Icon name="person" />
-        </span>
-        <span className={styles.text}>
-          <span className={styles.name}>{t("pages.setup.account.title")}</span>
-          {attached === null ? (
-            <span className={styles.hint}>{t("pages.setup.account.emptyHint")}</span>
-          ) : (
-            <AccountLine phone={attached.account.phone ?? ""} label={attached.account.label} />
-          )}
-          {shortHere !== undefined && (
-            <span className={styles.why}>
-              {t("pages.setup.account.short", {
-                count: shortHere.slots,
-                left: shortHere.left,
-              })}
-            </span>
-          )}
-        </span>
-        {attached !== null && need !== undefined && (
-          <Left account={attached.account} need={need} full />
-        )}
-        <span className={styles.chevron}>
-          <Icon name="choose" />
-        </span>
-      </button>
+    <Dialog
+      title={t("pages.setup.account.dialogTitle", { machine: here })}
+      meta={
+        need === undefined
+          ? undefined
+          : t("pages.setup.account.quotaMeta", {
+              sport: sportName(t, need.sport, need.sport),
+              month: monthText(need.month),
+            })
+      }
+      size="wide"
+      onClose={onClose}
+      footer={
+        <>
+          <Link to={paths.customers} className={styles.manage}>
+            {t("pages.setup.account.manage")}
+            <Icon name="go" />
+          </Link>
+          <Button variant="quiet" isDisabled={pending || attached === null} onPress={pickNone}>
+            {t("pages.setup.account.noneButton")}
+          </Button>
+        </>
+      }
+    >
       {error !== null && (
         <p role="alert" className={styles.error}>
           {errorMessage(t, error)}
         </p>
       )}
-      <div
-        ref={list}
-        id={`${id}-list`}
-        role="group"
-        aria-label={t("pages.setup.account.title")}
-        hidden={!open}
-        className={styles.list}
-      >
-        {open && need !== undefined && choices.length > 0 && (
-          <p className={styles.head}>
-            <span>
-              {t("pages.setup.account.quotaHead", {
-                sport: sportName(t, need.sport, need.sport),
-                month: monthText(need.month),
-              })}
-            </span>
-            <span>{t("pages.setup.account.leftHead")}</span>
-          </p>
-        )}
-        {open &&
-          choices.map((customer) => (
-            <section key={customer.id} aria-label={customer.name} className={styles.customer}>
-              <h3 className={styles.customerName}>{customer.name}</h3>
-              {customer.accounts.map((account) => (
+      {choices.length === 0 ? (
+        <p className={styles.noMatch}>{t("pages.setup.account.noCustomers")}</p>
+      ) : (
+        <div className={styles.columns}>
+          <div className={styles.customers}>
+            <label className={styles.search}>
+              <Icon name="search" />
+              <input
+                type="search"
+                autoFocus
+                aria-label={t("pages.setup.account.search")}
+                placeholder={t("pages.setup.account.search")}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            {found.length === 0 && <p className={styles.noMatch}>{t("pages.customers.noMatch")}</p>}
+            <ul aria-label={t("pages.setup.account.customers")} className={styles.customerList}>
+              {found.map((customer) => (
+                <li key={customer.id}>
+                  <button
+                    type="button"
+                    aria-pressed={customer.id === shown?.id}
+                    className={styles.customerButton}
+                    onClick={() => choose(customer)}
+                  >
+                    <span className={styles.customerName}>{customer.name}</span>
+                    <span className={styles.count}>
+                      {customer.id === attached?.customer.id
+                        ? t("pages.setup.account.inUse")
+                        : t("pages.setup.account.count", { count: customer.accounts.length })}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {shown !== undefined && (
+            <section aria-labelledby="accounts-title" className={styles.accounts}>
+              <h3 id="accounts-title" className={styles.accountsTitle}>
+                {t("pages.setup.account.accountsOf", { name: shown.name })}
+              </h3>
+              {shown.accounts.map((account) => (
                 <div
                   key={account.id}
                   className={
@@ -325,7 +375,7 @@ function Picker({ customers, mumuIndex }: PickerProps) {
                       <p>
                         {t("pages.setup.account.move", {
                           from: machineName(t, machines, account.device),
-                          to: machineName(t, machines, mumuIndex),
+                          to: here,
                         })}
                       </p>
                       <div className={styles.moveButtons}>
@@ -346,27 +396,10 @@ function Picker({ customers, mumuIndex }: PickerProps) {
                 </div>
               ))}
             </section>
-          ))}
-        {open && choices.length > 0 && (
-          <div className={`${styles.item} ${styles.noneItem}`}>
-            <Choice
-              icon="none"
-              title={t("pages.setup.account.none")}
-              hint={t("pages.setup.account.noneHint")}
-              chosen={attached === null}
-              disabled={pending}
-              onPick={pickNone}
-            />
-          </div>
-        )}
-        {open && (
-          <Link to={paths.customers} className={styles.manage}>
-            {t("pages.setup.account.manage")}
-            <Icon name="go" />
-          </Link>
-        )}
-      </div>
-    </div>
+          )}
+        </div>
+      )}
+    </Dialog>
   );
 }
 

@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { booking, useOverview } from "../api/queries";
-import { PageHeader } from "../components/PageHeader";
+import { PageTitle } from "../components/PageTitle";
 import { QueryView } from "../components/QueryView";
 import { machineAt, useMachines } from "../machines";
-import { AccountPicker } from "./home/AccountPicker";
 import { BookingTicket } from "./home/BookingTicket";
 import { DryRun } from "./home/DryRun";
 import { LiveTicket } from "./home/LiveTicket";
@@ -19,10 +18,11 @@ function askedMachine(asked: string | null, count: number): number {
 }
 
 /**
- * What each machine books at 06:00: the machines as cards on the left, the one pressed edited
- * on the right (switched on or off, the account it books with, then its court and slots on the
- * ticket), and under the cards the dry run and the booking now, which use every machine
- * switched on. The machine shown is in the address, so a link can open it.
+ * What each machine books at 06:00: the machines as cards on the left, each with the account
+ * it books with; the one pressed edited on the right (switched on or off, then its court and
+ * slots on the ticket); under the cards the dry run and the booking now, which use every
+ * machine switched on. The machine shown is in the address, so a link can open it. The page
+ * has no title in view: the header names it.
  */
 export function SchedulePage() {
   const { t } = useTranslation();
@@ -38,7 +38,8 @@ export function SchedulePage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader title={t("pages.schedule.title")} description={t("pages.schedule.description")} />
+      <PageTitle>{t("pages.schedule.title")}</PageTitle>
+      <h1 className="visually-hidden">{t("pages.schedule.title")}</h1>
       <QueryView query={overview}>
         {(data) => {
           const running = data.running !== null;
@@ -63,7 +64,6 @@ export function SchedulePage() {
                     className={styles.settings}
                   >
                     <MachineRow machine={shown} running={running} />
-                    <AccountPicker mumuIndex={shown.mumuIndex} />
                   </section>
                 )}
                 {data.running !== null && booking(data.running.trigger) ? (

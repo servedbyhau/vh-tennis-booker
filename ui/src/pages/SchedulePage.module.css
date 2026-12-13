@@ -7,7 +7,7 @@
 /* The machines on the left, the one pressed edited on the right. */
 .columns {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(0, 3fr);
+  grid-template-columns: minmax(272px, 1fr) minmax(0, 3fr);
   gap: var(--space-5);
   align-items: start;
 }
@@ -42,15 +42,10 @@
   font-size: var(--text-sm);
 }
 
-/* The machine's switch and account: lines parted by hairlines that start under their words. */
+/* The machine's own line over the ticket: its switch and its MuMu. */
 .settings {
   overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);
-}
-
-.settings > * + * {
-  background: linear-gradient(var(--color-hairline), var(--color-hairline)) no-repeat right top /
-    calc(100% - 60px) var(--border-hairline);
 }
