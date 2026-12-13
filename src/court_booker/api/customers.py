@@ -10,7 +10,7 @@ recorded in the history.
 import threading
 from collections.abc import Iterator, Mapping
 from datetime import date, datetime
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any, NamedTuple, Optional
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
@@ -22,7 +22,7 @@ from court_booker.credentials import Login
 from court_booker.customers import Account, Customer, CustomerBook
 from court_booker.errors import LockHeldError, RequestError
 from court_booker.history import connect
-from court_booker.history_read import quota_readings
+from court_booker.history_read import account_reads, quota_readings
 from court_booker.lock import RunLock
 from court_booker.machine_task import machine_config
 from court_booker.quota import sport_lock
@@ -81,6 +81,13 @@ class CustomerAccount(BaseModel):
     quota: list[QuotaReading]
     """The last read of each utility's quota in this month and the next, if read; the app shows
     the one of the month of the next booking."""
+    read_at: Optional[str] = None
+    """When its history page was last read whole, local time; ``None`` if never."""
+    not_read_at: Optional[str] = None
+    """When a read of it failed after that one, so ``quota`` and its tickets may be out of
+    date; ``None`` if none did."""
+    not_read_reason: Optional[str] = None
+    """Why that read failed, in the engine's words."""
 
 
 class CustomerRecord(BaseModel):
@@ -194,17 +201,30 @@ def readings(book: CustomerBook) -> Readings:
     return quota_readings(book.db, date.today().isoformat()[:7])
 
 
-def shown_account(account: Account, read: Readings) -> CustomerAccount:
+class Known(NamedTuple):
+    """What the history knows of the accounts: their quota reads and how fresh those are."""
+
+    quota: Readings
+    reads: Mapping[str, Mapping[str, Optional[str]]]
+
+
+def known(book: CustomerBook) -> Known:
+    """Return each account's quota reads (:func:`readings`) and when its page was last read."""
+    return Known(readings(book), account_reads(book.db))
+
+
+def shown_account(account: Account, read: Known) -> CustomerAccount:
     return CustomerAccount(
         id=account.id,
         label=account.label,
         phone=account.phone,
         device=account.device,
-        quota=[QuotaReading(**reading) for reading in read.get(account.id, [])],
+        quota=[QuotaReading(**reading) for reading in read.quota.get(account.id, [])],
+        **read.reads.get(account.id, {}),
     )
 
 
-def shown(customer: Customer, read: Readings) -> CustomerRecord:
+def shown(customer: Customer, read: Known) -> CustomerRecord:
     return CustomerRecord(
         id=customer.id,
         name=customer.name,
@@ -218,7 +238,7 @@ def shown(customer: Customer, read: Readings) -> CustomerRecord:
 @router.get("/customers", response_model=list[CustomerRecord])
 def list_customers(book: Book) -> list[CustomerRecord]:
     """List the customers in the order they were added, each with their accounts."""
-    read = readings(book)
+    read = known(book)
     return [shown(customer, read) for customer in book.customers()]
 
 
@@ -226,14 +246,14 @@ def list_customers(book: Book) -> list[CustomerRecord]:
 def add_customer(book: Book, fields: CustomerFields) -> CustomerRecord:
     """Add a customer without accounts."""
     with _changing:
-        return shown(book.add_customer(**fields.model_dump()), readings(book))
+        return shown(book.add_customer(**fields.model_dump()), known(book))
 
 
 @router.put("/customers/{customer_id}", response_model=CustomerRecord)
 def change_customer(book: Book, customer_id: RecordId, fields: CustomerFields) -> CustomerRecord:
     """Change who a customer is; every fact not given is emptied."""
     with _changing:
-        return shown(book.change_customer(customer_id, **fields.model_dump()), readings(book))
+        return shown(book.change_customer(customer_id, **fields.model_dump()), known(book))
 
 
 @router.delete("/customers/{customer_id}", status_code=204, response_class=Response)
@@ -263,7 +283,7 @@ def add_account(book: Book, customer_id: RecordId, account: NewAccount) -> Custo
     login = Login(account.phone, account.password.get_secret_value())
     with _changing:
         book.add_account(customer_id, login, account.label)
-        return shown(book.customer(customer_id), readings(book))
+        return shown(book.customer(customer_id), known(book))
 
 
 def xlsx(data: bytes, name: str) -> Response:
@@ -370,7 +390,7 @@ def change_account(
         if password is not None or change.phone is not None:
             check_no_run(context)
         book.change_account(account_id, change.label, password, change.phone)
-        return shown(book.owner(account_id), readings(book))
+        return shown(book.owner(account_id), known(book))
 
 
 @router.delete("/customer-accounts/{account_id}", status_code=204, response_class=Response)
@@ -404,7 +424,7 @@ def attach_account(
         check_no_run(context)
         check_not_locked(context, book, mumu_index, attached.account_id)
         book.attach(attached.account_id, mumu_index)
-        return shown(book.owner(attached.account_id), readings(book))
+        return shown(book.owner(attached.account_id), known(book))
 
 
 def check_not_locked(

@@ -413,3 +413,61 @@ def _event(row: sqlite3.Row) -> dict[str, Any]:
     event = dict(row)
     event["data"] = json.loads(event["data"])
     return event
+
+
+def account_reads(db: sqlite3.Connection) -> dict[str, dict[str, str | None]]:
+    """Return when each account's quota was last read whole, and the read that failed after it.
+
+    ``read_at`` from the newest ``quota_read`` naming it (a run's by the account it booked
+    with), ``not_read_at`` and ``not_read_reason`` from a ``quota_not_read`` newer than that,
+    else ``None``: a read that failed, so the counts shown are older than they look.
+    """
+    found: dict[str, dict[str, str | None]] = {}
+    rows = db.execute(
+        "SELECT events.kind, runs.account_id, events.time, events.data FROM events"
+        " LEFT JOIN runs ON runs.id = events.run_id"
+        " WHERE events.kind IN (?, ?) ORDER BY events.id",
+        (EventKind.QUOTA_READ.value, EventKind.QUOTA_NOT_READ.value),
+    )
+    for kind, run_account, time, data in rows:
+        try:
+            fields = json.loads(data)
+        except ValueError:
+            continue
+        account_id = run_account or fields.get("account_id")
+        if not isinstance(account_id, str):
+            continue
+        state = found.setdefault(
+            account_id, {"read_at": None, "not_read_at": None, "not_read_reason": None}
+        )
+        if kind == EventKind.QUOTA_READ.value:
+            state.update(read_at=time, not_read_at=None, not_read_reason=None)
+        else:
+            reason = fields.get("reason")
+            state.update(
+                not_read_at=time, not_read_reason=reason if isinstance(reason, str) else None
+            )
+    return found
+
+
+def month_tickets(db: sqlite3.Connection, account_id: str, month: str) -> list[dict[str, Any]]:
+    """Return ``account_id``'s tickets played in ``month`` (``YYYY-MM``), by day and slot, each
+    with the statuses its reads saw it take (``changes``, the first one first)."""
+    rows = db.execute(
+        "SELECT code, utility, court, play_date, slot, status, status_text, created_at, seen_at"
+        " FROM tickets WHERE account_id = ? AND play_date >= ? AND play_date < ?"
+        " ORDER BY play_date, slot, code",
+        (account_id, f"{month}-01", f"{month}-32"),
+    )
+    columns = [column[0] for column in rows.description]
+    tickets = [dict(zip(columns, row)) for row in rows.fetchall()]
+    for ticket in tickets:
+        ticket["changes"] = [
+            {"status_from": before, "status": after, "status_text": text, "seen_at": seen}
+            for before, after, text, seen in db.execute(
+                "SELECT status_from, status_to, status_text, seen_at FROM ticket_changes"
+                " WHERE code = ? ORDER BY id",
+                (ticket["code"],),
+            )
+        ]
+    return tickets

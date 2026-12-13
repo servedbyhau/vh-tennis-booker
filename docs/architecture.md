@@ -527,6 +527,7 @@ values 422 `invalid_request`.
 | `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`, without those taken off the list), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
 | `DELETE /api/tickets/{code}` | Take the ticket off the list for good (`hidden_at`, schema 12; a later read keeps it off); it stays as it is in the app |
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
+| `GET /api/customer-accounts/{id}/tickets` | The account's tickets played in `month` (`YYYY-MM`, this one if left out), by day and slot, each with the statuses its reads saw it take from `ticket_changes` (`history_read.month_tickets`), hidden ones too: what its quota of the month is counted from; 404 for an unknown account |
 | `GET /api/tickets/photos` | The pictures of the tickets `code` (repeated) in one zip, stored, each named as the UI saves one (`photo_name`); those without a picture left out, 404 when none has one |
 | `POST /api/tickets/{code}/cancel`, `POST /api/tickets/cancel`, `GET /api/tickets/cancel`, `POST /api/tickets/cancel/stop` | Start `court-booker cancel` for one ticket, or for `codes` (1 to 20), on their `machine` (`start_cancels`: the engine finds each ticket's account in the history; refused for a ticket cancelled already, 409 `ticket_cancelled`, of a removed account, 404 `not_found`, for tickets of different machines, 409 `many_machines`, and as a quota read below is); how the one started last goes (`code` for one ticket's, `account_id`, each ticket an item in the order the task goes, the machine's own account's first, from the `ticket_cancelled` and `ticket_not_cancelled` events, `running`, its `exit_code`); and ask it to stop after the ticket it cancels (`task.stop`, `ask_stop`) |
 | `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused as a task is (no process of its own), 503 `device` without MuMuManager |
@@ -534,7 +535,7 @@ values 422 `invalid_request`.
 | `GET /api/machines/room` | Whether one more MuMu instance would fit (`check_room`), and why not (`ram`, `disk`); room is assumed where MuMu cannot be asked |
 | `POST /api/machines/new`, `GET /api/machines/new` | Start `court-booker new-machine` (409 `no_room` without the RAM or disk, 503 `device` without MuMuManager), and how the one started last goes; a task as below |
 | `POST /api/machines/quota`, `GET /api/machines/quota`, `POST /api/machines/quota/stop` | Start `court-booker quota` with an `--account` for each of `account_ids` (1 to 50) on the check machine, the config's first, whichever machine each is on or none, its own first (refused for an account without a saved login, 409 `no_login`; a check machine without an account of its own stays logged in with the last one); how the one started last goes, each account an item (`waiting`, `running`, `done`, `failed` with its reason) from the `quota_read` and `quota_not_read` events since it started (`history_read.task_outcomes`); and ask it to stop after the account it reads (`task.stop`). Both are tasks (`api/tasks.py`): each in its own process like the dry run, one at a time, refused in the quiet time and while a run, a dry run or another task goes on (409 `lock_held`); `/api/status` shows one running (its kind as the trigger), and no dry run starts meanwhile |
-| `GET`, `POST /api/customers`, `PUT`, `DELETE /api/customers/{id}` | The customers with their accounts (phone numbers whole, never a password; logs and events still mask them), each with the last quota read of every utility and month from this one on (`quota`, from the `quota_read` events of the runs that knew the account, `history_read.quota_readings`; the app shows the month of the next booking); one with an attached account is not removed (409 `account_attached`) unless `detach` is asked for |
+| `GET`, `POST /api/customers`, `PUT`, `DELETE /api/customers/{id}` | The customers with their accounts (phone numbers whole, never a password; logs and events still mask them), each with the last quota read of every utility and month from this one on (`quota`, from the `quota_read` events of the runs that knew the account, `history_read.quota_readings`; the app shows the month of the next booking), when its history page was last read whole (`read_at`) and a read that failed after it (`not_read_at`, `not_read_reason`, from `quota_not_read`; `history_read.account_reads`); one with an attached account is not removed (409 `account_attached`) unless `detach` is asked for |
 | `POST /api/customers/{id}/accounts`, `PUT`, `DELETE /api/customer-accounts/{id}` | A customer's accounts; one phone number, one account (409 `phone_taken`); a new phone number or password is its machine's too, refused while a run goes on (409 `lock_held`) |
 | `GET /api/customer-accounts/{id}/login` | The saved phone number and password, whole, for the account's form; `no-store`, and only this PC reaches it (`local_only.py`). With the file below, the only routes that answer a password |
 | `GET /api/customers/file`, `GET /api/customers/file/template`, `POST /api/customers/file` | The customers as an .xlsx file (`customer_file.py`), the passwords with `passwords` (`no-store`); the columns alone; a file read back: what it changes (`apply` makes it), 400 for a file that is not a workbook of the columns, 409 `lock_held` to apply while a run goes on |
@@ -585,8 +586,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   `useSetupSteps(true)`, never on focus, as they ask MuMu), and from `readiness.ts` a machine
   that books without an account (while a customer has one to choose), two machines that would
   book the same court and slot, and an account with fewer bookings left that month for the
-  machine's sport than its slots (`shortOfQuota`). The danger ones stop a booking, the warnings
-  cost a slot.
+  machine's sport than its slots (`shortOfQuota`), or whose last read failed or was read whole
+  more than 26 hours ago (`staleReads`: the evening reads every account each day, so what is
+  left may be old). The danger ones stop a booking, the warnings cost a slot.
 - `pages/TodayPage.tsx` answers whether the next 06:00 run will book: when it starts (a countdown
   by `useNow`) and for which day, the blockers of the whole PC as `Alert`s with their fix, then
   each machine that books (what it books, its account, ready or not, its own blockers with the
@@ -670,7 +672,10 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   accounts lost and the machines left without one) and `QuotaTab` (`CustomerList`, a customer
   marked when an account has one booking or none left of a sport; beside it the one in the
   address, else the first found: a row an account, a column a sport it was read for, what was
-  booked of the limit, "Full" at it, for the month chosen with a `ChipGroup`; a read again on
+  booked of the limit, at it locked "Full for now" or "Used up" (`lockOf`), for the month
+  chosen with a `ChipGroup`; under each account when its page was read whole, or that a read
+  failed since (with its reason); a button that opens the account's tickets of the month
+  under its row, each with the statuses it took (`useMonthTickets`); a read again on
   machine 1 for each account with a saved login (`quotaRefresh.ts`), a button that opens
   `QuotaBatch` (every customer's accounts ticked by hand or by a quick choice: all, not full,
   on no machine; how each goes, a stop, the failed ones again; open by itself while a read of

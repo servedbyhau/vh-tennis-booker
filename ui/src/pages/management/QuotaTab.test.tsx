@@ -57,14 +57,14 @@ function listed() {
 }
 
 describe("Quota board", () => {
-  it("shows the first customer's accounts with what each booked of a sport, Full at the limit", async () => {
+  it("shows the first customer's accounts with what each booked of a sport, locked at the limit", async () => {
     const board = await open();
 
     const rows = board.getAllByRole("row").map((row) => row.textContent);
     expect(rows).toEqual([
       "Tài khoảnTennisPickleballĐọc lại hạn mức",
       "Căn A09000000112/87/8",
-      "Căn BFull–",
+      "Căn BTạm hết (Đã dùng 8/8, nhưng còn vé có thể được hủy hoặc hoàn do mưa: khi đó tự mở lại. Đọc lúc 06:03 T5 15/10)–",
     ]);
     // No machine column; read again on machine 1, for each account with a saved password.
     expect(board.queryByText("Máy")).not.toBeInTheDocument();
@@ -97,6 +97,87 @@ describe("Quota board", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "0900 0000 11" } });
 
     expect(listed()).toEqual(["[Anh AnCó tài khoản sắp hết hạn mức22 tài khoản]"]);
+  });
+});
+
+describe("How fresh the reads are", () => {
+  it("says when each account was read in full, or that a read failed since", async () => {
+    const accounts = [
+      account("b1", { quota: [read("tennis", 2)], read_at: "2026-10-15T06:03:10.000" }),
+      account("b2", {
+        label: "Căn B",
+        quota: [{ ...read("tennis", 8), pending: 0 }],
+        read_at: "2026-10-14T21:06:00.000",
+        not_read_at: "2026-10-15T21:07:00.000",
+        not_read_reason: "MuMu 0 did not answer",
+      }),
+    ];
+    const board = await open({
+      "GET /api/customers": reply([customer("a1", { accounts })]),
+    });
+
+    expect(board.getByText("Đọc đủ lúc 06:03 T5 15/10")).toBeInTheDocument();
+    const failed = board.getByText("Chưa đọc được từ 21:07 T5 15/10");
+    expect(failed.closest("span")).toHaveAttribute("title", "MuMu 0 did not answer");
+    // Every booking used and none to be cancelled: used up for good.
+    expect(board.getByTitle(/^Đã dùng hết 8 lượt/)).toHaveTextContent(/^Hết hẳn/);
+  });
+});
+
+describe("The tickets of the month", () => {
+  it("lists an account's tickets of the month with each status they took", async () => {
+    const tickets = [
+      {
+        code: "1001",
+        utility: "Sân Tennis",
+        court: "S6 - Sân tennis",
+        play_date: "2026-10-16",
+        slot: "18:00 - 19:00",
+        status: "cancelled",
+        status_text: "Đã hủy",
+        created_at: "2026-10-14T06:00",
+        seen_at: "2026-10-15T21:05:00.000",
+        changes: [
+          {
+            status_from: null,
+            status: "registered",
+            status_text: "Đã đăng ký",
+            seen_at: "2026-10-14T06:01:00.000",
+          },
+          {
+            status_from: "registered",
+            status: "cancelled",
+            status_text: "Đã hủy",
+            seen_at: "2026-10-15T21:05:00.000",
+          },
+        ],
+      },
+    ];
+    const board = await open({
+      "GET /api/customer-accounts/b1/tickets": reply(tickets),
+    });
+    const [first] = board.getAllByRole("button", { name: "Vé trong tháng" });
+
+    fireEvent.click(first!);
+
+    const list = await board.findByRole("list", { name: "Vé trong tháng" });
+    const changes = within(list).getByRole("list", { name: "Trạng thái của vé 1001" });
+    expect(
+      within(changes)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Đã đăng ký 06:01 T4 14/10", "Đã hủy 21:05 T5 15/10"]);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    const asked = board.fetch.mock.calls.map(([request]) => new URL(request.url));
+    expect(asked.find((url) => url.pathname.endsWith("/tickets"))?.search).toBe("?month=2026-10");
+  });
+
+  it("says when the month has none", async () => {
+    const board = await open({ "GET /api/customer-accounts/b1/tickets": reply([]) });
+
+    fireEvent.click(board.getAllByRole("button", { name: "Vé trong tháng" })[0]!);
+
+    expect(await board.findByText("Tài khoản chưa có vé nào trong tháng này.")).toBeInTheDocument();
   });
 });
 

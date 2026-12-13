@@ -31,6 +31,11 @@ export type LogLine = Schemas["LogLine"];
 /** One ticket of an account, as a run last read it in the app (`GET /api/tickets`). */
 export type Ticket = Schemas["Ticket"];
 
+/** A ticket of an account in a month of play, with each status its reads saw it take
+ * (`GET /api/customer-accounts/{account_id}/tickets`). */
+export type MonthTicket = Schemas["MonthTicket"];
+export type TicketChange = Schemas["TicketChange"];
+
 /** The subdivision a MuMu instance's account last told (`GET /api/accounts`). */
 export type AccountSubdivision = Schemas["AccountSubdivision"];
 

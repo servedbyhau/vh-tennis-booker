@@ -124,6 +124,31 @@ describe("TodayPage readiness", () => {
     );
   });
 
+  it("warns of an account whose quota could not be read again lately", async () => {
+    const an = customer("a1", {
+      accounts: [
+        account("b1", {
+          device: 0,
+          read_at: "2026-10-14T06:03:00.000",
+          not_read_at: "2026-10-14T21:07:00.000",
+        }),
+      ],
+    });
+    renderToday(overview(), { "GET /api/customers": reply([an]) });
+
+    const row = await machineRow(1);
+    expect(
+      await row.findByText(
+        "Hạn mức của tài khoản chưa đọc lại được từ 06:03 T4 14/10: số còn lại có thể đã cũ.",
+      ),
+    ).toBeInTheDocument();
+    expect(row.getByText("Cần xem")).toBeInTheDocument();
+    expect(row.getByRole("link", { name: "Xem hạn mức" })).toHaveAttribute(
+      "href",
+      "/quota?customer=a1",
+    );
+  });
+
   it("warns of two machines that would book the same court and slot", async () => {
     const same = {
       mumu_index: 1,

@@ -10,6 +10,7 @@ import type {
   Health,
   NewAccount,
   KeepOnState,
+  MonthTicket,
   TimeSyncState,
   Room,
   NotificationSettings,
@@ -216,6 +217,15 @@ export function getAccounts(): Promise<AccountSubdivision[]> {
 /** Read the customers, each with their accounts. */
 export function listCustomers(): Promise<Customer[]> {
   return call(client.GET("/api/customers"));
+}
+
+/** Read an account's tickets played in `month` ("2026-12"), each with the statuses it took. */
+export function listMonthTickets(accountId: string, month: string): Promise<MonthTicket[]> {
+  return call(
+    client.GET("/api/customer-accounts/{account_id}/tickets", {
+      params: { path: { account_id: accountId }, query: { month } },
+    }),
+  );
 }
 
 /** Add a customer without accounts. */

@@ -457,3 +457,33 @@ def test_launch_starts_the_task_command(monkeypatch, tmp_path):
     assert started == [
         [*engine_command(), "cancel", "1234567", "--instance", "2", "--config", path],
     ]
+
+
+def test_an_account_month_comes_with_each_status_its_tickets_took(client, context, save):
+    account_id = attach_account(client, None)
+    holder = history.Holder(account_id, "An", "Căn A")
+    save(1, ticket("1", "2026-10-03"), ticket("2", "2026-10-04"), holder=holder)
+    store = history.History(history.connect(context.data.database))
+    store.set_holder(holder)
+    store.save_tickets(1, [ticket("1", "2026-10-03", status="Đã huỷ")], {}, datetime(2026, 10, 2))
+    store.close()
+    save(1, ticket("3", "2026-11-01"), holder=holder)  # another month
+    save(1, ticket("4", "2026-10-05"))  # no account known
+
+    month = client.get(f"/api/customer-accounts/{account_id}/tickets?month=2026-10").json()
+
+    assert [(t["code"], t["status"]) for t in month] == [("1", "cancelled"), ("2", "registered")]
+    assert [(c["status_from"], c["status"], c["seen_at"]) for c in month[0]["changes"]] == [
+        (None, "registered", "2026-10-01T06:01:12.000"),
+        ("registered", "cancelled", "2026-10-02T00:00:00.000"),
+    ]
+    assert month[0]["utility"] == "Sân Tennis"
+
+
+def test_the_month_of_an_unknown_account_or_month_is_refused(client):
+    account_id = attach_account(client, None)
+    unknown = client.get(f"/api/customer-accounts/{'0' * 32}/tickets")
+    wrong = client.get(f"/api/customer-accounts/{account_id}/tickets?month=2026-13")
+
+    assert (unknown.status_code, wrong.status_code) == (404, 422)
+    assert client.get(f"/api/customer-accounts/{account_id}/tickets").json() == []

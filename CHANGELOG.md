@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- The quota page shows when each account's history page was last read in full, or that a read
+  failed since and why; locks a sport at the limit "Full for now" or "Used up" as the account
+  window does; and opens an account's tickets of the month with each status they took
+  (`GET /api/customer-accounts/{id}/tickets`). The Today page warns of a machine whose account
+  could not be read again in the last 26 hours.
 - The account window locks an account with the month's bookings of the machine's sport all
   used, so no machine is given it: "Full for now" while a ticket may still be cancelled or
   refunded for rain (it opens again then), "Used up" once none can. Each account shows when
