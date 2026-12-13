@@ -197,14 +197,14 @@ Settings**. A number in red on **Today** counts what would stop the next 06:00 r
   06:00 run's) slot by slot, and the tickets of today and tomorrow not sent to their customer
   yet.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the
-  PC, three at least, with whether it books, its court and slots, and under them the account it
-  books with (its name and phone number, and how many slots it has left this month). A press on
-  the account opens a window named for the machine: the customers on the left, with a search
-  by name or phone number, the chosen customer's accounts on the right, each with what it has
+  PC, three at least: its name and state, a button that opens its MuMu to see its screen, its
+  switch (whether it books; the first always does; switching on one whose MuMu instance is not
+  on the PC yet leads to the setup, where it is made), and under them the account it books with
+  (its name and phone number, and how many slots it has left this month). A press on the
+  account opens a window named for the machine: the customers on the left, with a search by
+  name or phone number, the chosen customer's accounts on the right, each with what it has
   left; one press books with it (an account another machine uses moves after a question). A
-  press on the machine opens it on the right: whether it books (the first always does;
-  switching on one whose MuMu instance is not on the PC yet leads to the setup, where it is
-  made), a button that opens its MuMu to see its screen, and **the ticket**, a card drawn like a ticket: on top
+  press on the machine shows its **ticket** on the right, a card drawn like a ticket: on top
   what is set, the play day, court and slots; below, the subdivision, the sport, the court and
   up to two slots to choose, each press saved at once. A slot another machine also books is
   marked. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
@@ -311,9 +311,8 @@ On the **History** page, two sections:
 
 <p>
   <img src="docs/img/schedule.png" width="49%" alt="The Schedule page: a card per machine on
-  the left, each with its court, slots and account; machine 1 open on the right with the
-  ticket: the play day, the court and two slots, and the subdivision, sport and court to
-  choose">
+  the left, each with its state, switch and account; machine 1's ticket on the right: the
+  play day, the court and two slots, and the subdivision, sport and court to choose">
   <img src="docs/img/tickets.png" width="49%" alt="The Tickets and customers page: filters by
   customer and not sent, then the tickets by day of play, each with its slot, court, account,
   customer and status">

@@ -149,19 +149,16 @@ function Picker({ customers, mumuIndex }: PickerProps) {
   const { t } = useTranslation();
   const machines = useMachines();
   const need = useNeed(mumuIndex);
-  const { accountless, short } = useReadiness();
+  const { short } = useReadiness();
   const [open, setOpen] = useState(false);
   const attached = accountOn(customers, mumuIndex);
   const shortHere = short.find(({ place }) => machines[place]?.mumuIndex === mumuIndex);
-  /** It books tomorrow with nobody chosen, or with too few left: the one thing to do here. */
-  const remind =
-    accountless.some((machine) => machine.mumuIndex === mumuIndex) || shortHere !== undefined;
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
-        className={remind ? `${styles.current} ${styles.remind}` : styles.current}
+        className={styles.current}
         onClick={() => setOpen(true)}
       >
         <span className={styles.text}>
