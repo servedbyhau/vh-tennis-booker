@@ -82,13 +82,11 @@ def test_an_account_on_no_machine_is_read_too(client, launched):
     assert launched == [["quota", "--account", loose]]
 
 
-def test_without_an_account_of_its_own_the_check_machine_reads_nothing(client, launched):
+def test_without_an_account_of_its_own_the_check_machine_reads_all_the_same(client, launched):
     loose = add_account(client)
 
-    answer = client.post("/api/machines/quota", json={"account_ids": [loose]})
-
-    assert (answer.status_code, answer.json()["error"]) == (409, "no_machine")
-    assert launched == []
+    assert client.post("/api/machines/quota", json={"account_ids": [loose]}).status_code == 202
+    assert launched == [["quota", "--account", loose]]
 
 
 def test_an_unknown_account_is_not_read(client, launched):

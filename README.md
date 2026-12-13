@@ -59,8 +59,9 @@ sent to their customer yet](docs/img/today.png)
 - **The quota in sight.** After the tickets, a run counts on the app's history page what the
   account used of the month's 8 bookings and the day's 2; the quota section and each machine's
   card show what is left. Every evening at 21:05, once the app takes no more bookings that day,
-  machine 1 alone reads it again, logging in each machine's account in turn and then each
-  customer's account that has not used its month up for good, so a ticket cancelled during
+  machine 1 reads it again, logging in each machine's account in turn and then each
+  customer's account that has not used its month up for good (an account not read is read
+  again, then on machine 2; a PC that was off at 21:05 reads once it is on, until 04:00), so a ticket cancelled during
   the day (by hand on a phone, or by the management after rain) is counted and shows
   cancelled. A full month is up for good only once none of its tickets can still be cancelled:
   each is played, and was read from 18:00 the day after (rain cancels come that morning). The other

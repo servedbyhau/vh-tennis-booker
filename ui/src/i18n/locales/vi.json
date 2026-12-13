@@ -862,7 +862,6 @@
     "credentials": "Windows chưa lưu được mật khẩu. Hãy thử lại.",
     "phone_taken": "Số này đã có ở một khách.",
     "account_attached": "Đang được một máy dùng để đặt. Bỏ chọn ở màn Đặt sân rồi mới xóa được.",
-    "no_machine": "Máy 1 chưa được chọn tài khoản, nên không đăng nhập lại được sau khi đọc hạn mức hay hủy vé. Hãy chọn tài khoản cho Máy 1.",
     "no_login": "Tài khoản này chưa lưu mật khẩu, nên máy không đăng nhập được.",
     "account_locked": "Tài khoản này đã dùng hết lượt của tháng đó cho môn máy đặt. Hãy chọn tài khoản khác.",
     "ticket_cancelled": "Vé này đã hủy rồi.",

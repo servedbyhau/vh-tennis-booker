@@ -181,7 +181,7 @@ def on_machine(
     reported failed, :data:`STOPPED`. A failure the device
     can go on after is the job's alone; any other stops the task, the jobs left in ``pending``.
     The machine's own account is logged in again once a customer's was, done or not
-    (:func:`log_in_own`).
+    (:func:`log_in_own`); a machine without one stays logged in with the last.
     """
     from court_booker import cli
 
@@ -272,7 +272,14 @@ def on_machine(
             and _usable(device)
             and not lost
         ):
-            log_in_own(booker, config, store, supervisor if broken else None)
+            if store.read(config.mumu_index) is None:
+                # It books nothing without an account of its own (cli.idle_machines).
+                logger.info(
+                    "MuMu %d has no account of its own: the last one stays logged in",
+                    config.mumu_index,
+                )
+            else:
+                log_in_own(booker, config, store, supervisor if broken else None)
         hung = device is not None and device.hung
         if device is not None and _usable(device):
             cli.close_device(device)
@@ -288,9 +295,9 @@ def plan(jobs: Sequence[Job], config: Config, store: CredentialStore) -> list[_S
 
     The machine's own account's first, as the app is most likely logged in with it, then each
     other account's in the order first named, its jobs together. Raises
-    :class:`RequestError` for more than :data:`MAX_ACCOUNTS` accounts, for an account without a
-    saved login, and when another one is named on a machine without a login of its own: it
-    would stay logged in with a customer's account, and its next run would book with it.
+    :class:`RequestError` for more than :data:`MAX_ACCOUNTS` accounts and for an account
+    without a saved login. A machine without a login of its own reads and cancels for the
+    customers all the same: it stays logged in with the last one, and books nothing.
     """
     database = data_folder().database
     named = list(dict.fromkeys(job.account for job in jobs if job.account is not None))
@@ -311,10 +318,6 @@ def plan(jobs: Sequence[Job], config: Config, store: CredentialStore) -> list[_S
     own_id = None if own is None else own.account_id
     ours = [job for job in jobs if job.account is None or job.account == own_id]
     theirs = [job for job in jobs if job.account is not None and job.account != own_id]
-    if theirs and store.read(config.mumu_index) is None:
-        raise RequestError(
-            f"MuMu {config.mumu_index} has no saved login of its own to log in again after"
-        )
     steps = [_Step(job, own, config.mumu_index) for job in ours]
     for account in named:
         holder = holders[account]

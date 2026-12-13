@@ -16,7 +16,6 @@ export const ERROR_CODES = [
   "credentials",
   "phone_taken",
   "account_attached",
-  "no_machine",
   "no_login",
   "account_locked",
   "no_room",

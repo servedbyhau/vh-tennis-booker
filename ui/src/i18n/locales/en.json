@@ -862,7 +862,6 @@
     "credentials": "Windows could not keep the password. Try again.",
     "phone_taken": "A customer already has this number.",
     "account_attached": "A machine books with it. Choose another one on the Booking page to remove it.",
-    "no_machine": "Machine 1 has no account chosen, so it cannot log in again after reading a quota or cancelling a ticket. Choose an account for Machine 1.",
     "no_login": "This account has no saved password, so no machine can log it in.",
     "account_locked": "This account has used that month's bookings of the machine's sport. Choose another one.",
     "ticket_cancelled": "This ticket is cancelled already.",

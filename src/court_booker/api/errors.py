@@ -33,10 +33,6 @@ class NotificationError(CourtBookerError):
     """Windows did not show the notification (PowerShell failed, or not on Windows)."""
 
 
-class NoMachineError(CourtBookerError):
-    """The check machine has no account of its own to log in again after a task."""
-
-
 class NoLoginError(CourtBookerError):
     """The account has no saved login, so the check machine cannot log it in."""
 
@@ -86,7 +82,6 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (LockHeldError, 409, "lock_held"),
     (PhoneTakenError, 409, "phone_taken"),
     (AccountAttachedError, 409, "account_attached"),
-    (NoMachineError, 409, "no_machine"),
     (NoLoginError, 409, "no_login"),
     (AccountLockedError, 409, "account_locked"),
     (TicketCancelledError, 409, "ticket_cancelled"),
