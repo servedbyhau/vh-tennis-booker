@@ -175,13 +175,13 @@
   --color-backdrop: rgb(28 27 25 / 0.45);
 
   /* Layout and interaction */
-  --page-width: 1080px;
+  --page-width: 1080px; /* a page of reading: the Setup steps, the not-found page */
   --header-height: 64px;
-  /* The home screen fills the window: at most this wide, centred; scrolls below the minimum. */
-  --home-width: 1360px;
-  --home-min-width: 1240px;
-  --home-min-height: 640px;
-  --panel-width: 384px; /* the Setup beside the ticket */
+  /* Every page: at most this wide, centred; a narrower window scrolls sideways below the minimum. */
+  --app-width: 1360px;
+  --app-min-width: 1024px;
+  --app-min-height: 640px; /* the pages that fill the window, their lists scrolling inside */
+  --panel-width: 384px; /* a side column: the machines, a list beside its detail */
   --circle: 36px; /* an icon or an initial in a round tint, at the head of a row */
   --circle-compact: 32px; /* the same in a list of choices, or a step's number */
   --touch-target: 44px; /* height of anything clickable on its own */

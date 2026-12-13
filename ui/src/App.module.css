@@ -1,8 +1,9 @@
 /* One centred column: the header, then the current screen. */
 .page {
-  max-width: var(--page-width);
+  max-width: calc(var(--app-width) + 2 * var(--space-8));
+  min-width: var(--app-min-width);
   margin: 0 auto;
-  padding: 0 var(--space-8) var(--space-14);
+  padding: 0 var(--space-8) var(--space-9);
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
@@ -15,14 +16,12 @@
 }
 
 /*
- * The home screen fills the window, its panels scrolling inside; a window lower or
- * narrower than the minimum scrolls the page instead.
+ * A page of a list beside its detail fills the window, each scrolling inside; a window lower
+ * than the minimum scrolls the page instead.
  */
 .fill {
-  max-width: calc(var(--home-width) + 2 * var(--space-8));
-  min-width: var(--home-min-width);
   height: 100vh;
-  min-height: var(--home-min-height);
+  min-height: var(--app-min-height);
   padding-bottom: var(--space-6);
   gap: 0;
 }
@@ -31,14 +30,6 @@
   flex: 1 1 auto;
   min-height: 0;
   gap: 0;
-}
-
-/* A narrow window keeps the text clear of its edges without wasting width. */
-@media (max-width: 600px) {
-  .page {
-    padding: var(--space-5) var(--space-4) var(--space-9);
-    gap: var(--space-6);
-  }
 }
 
 /* Out of sight until the first Tab, then the first thing keyboard users can follow. */

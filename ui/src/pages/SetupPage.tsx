@@ -124,7 +124,7 @@ export function SetupPage() {
                   <Icon name="forward" />
                 </Button>
               ) : (
-                <Link to={paths.overview} className={styles.finish}>
+                <Link to={paths.today} className={styles.finish}>
                   {t("pages.setupPage.finish")}
                   <Icon name="go" />
                 </Link>

@@ -1,0 +1,11 @@
+.fix {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.problem {
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}

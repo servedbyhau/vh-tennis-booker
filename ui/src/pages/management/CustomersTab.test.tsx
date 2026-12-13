@@ -25,8 +25,6 @@ async function openPage(customers: Customer[] = [AN, BINH], extra: Record<string
     "GET /api/customers": reply(customers),
     ...extra,
   });
-  // The line at the top reads the customers too.
-  await within(screen.getByRole("banner")).findByText(/●/);
   await screen.findByRole("button", { name: "Thêm khách" });
   return app;
 }
@@ -338,13 +336,16 @@ describe("the pages", () => {
   it("are a press apart in the header", async () => {
     await openPage();
     const pages = within(screen.getByRole("navigation", { name: "Trang" }));
-    expect(pages.getByRole("link", { name: "Quản lý" })).toHaveAttribute("aria-current", "page");
+    expect(pages.getByRole("link", { name: "Vé và khách" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
 
-    fireEvent.click(pages.getByRole("link", { name: "Đặt sân" }));
+    fireEvent.click(pages.getByRole("link", { name: "Lịch đặt" }));
 
     expect(await screen.findByRole("region", { name: "Lần đặt tiếp theo" })).toBeInTheDocument();
-    expect(pages.getByRole("link", { name: "Đặt sân" })).toHaveAttribute("aria-current", "page");
-    expect(pages.getByRole("link", { name: "Quản lý" })).not.toHaveAttribute("aria-current");
+    expect(pages.getByRole("link", { name: "Lịch đặt" })).toHaveAttribute("aria-current", "page");
+    expect(pages.getByRole("link", { name: "Vé và khách" })).not.toHaveAttribute("aria-current");
   });
 });
 

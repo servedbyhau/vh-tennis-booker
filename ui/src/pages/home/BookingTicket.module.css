@@ -58,14 +58,10 @@
   color: var(--color-ink);
 }
 
-/* The choices scroll inside the ticket in a low window, their bar near the ticket's edge. */
-.scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  position: relative; /* holds its hidden screen reader text, which would grow the page */
-  margin: calc(-1 * var(--space-5)) calc(6px - var(--space-7)) 0 0;
-  padding: var(--space-5) calc(var(--space-7) - 6px) var(--space-4) 0;
+/* The choices, as tall as they are: the page scrolls, not the ticket. */
+.body {
+  position: relative; /* holds its hidden screen reader text */
+  padding-bottom: var(--space-6);
 }
 
 /* In place of the choices of a machine that is off. */
@@ -155,7 +151,7 @@
 }
 
 .warning {
-  color: var(--color-failed);
+  color: var(--color-warning-text);
 }
 
 .grid {
@@ -179,6 +175,26 @@
   background: transparent;
   color: var(--color-faint);
   cursor: not-allowed;
+}
+
+/* A slot another machine books on the same court: a warning edge and its icon on it. */
+.clash {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+}
+
+.clash[aria-pressed="true"] {
+  border-color: var(--color-warning-text);
+  background: var(--color-warning-bg);
+}
+
+.clashIcon {
+  position: absolute;
+  bottom: 1px;
+  left: 4px;
+  display: flex;
+  font-size: var(--text-xs);
+  color: var(--color-warning-text);
 }
 
 /* The booking order, a sand-yellow badge on the corner. */

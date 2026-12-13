@@ -44,15 +44,13 @@ async function openMachine(
   extra: Record<string, Reply> = {},
   booking: Partial<Settings> = {},
 ) {
-  const app = renderApp(paths.overview, {
+  const app = renderApp(paths.schedule, {
     "GET /api/status": reply(overview()),
     "GET /api/settings": reply(settings(booking)),
     "GET /api/runs": reply([]),
     "GET /api/customers": reply(customers),
     ...extra,
   });
-  // The line at the top reads the customers too.
-  await within(screen.getByRole("banner")).findByText(/●/);
   const machine = within(await screen.findByRole("region", { name: "Máy 1" }));
   const button = await machine.findByRole("button", { name: /^Tài khoản/ });
   return { ...app, machine, button };

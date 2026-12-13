@@ -24,24 +24,89 @@
   },
   "nav": {
     "label": "Pages",
-    "booking": "Booking",
-    "setup": "Setup",
-    "setupLeft": ", {{count}} steps left",
-    "management": "Management"
+    "today": "Today",
+    "schedule": "Schedule",
+    "tickets": "Tickets and customers",
+    "history": "History",
+    "settings": "Settings",
+    "blocking_one": ", {{count}} thing stops the 06:00 run",
+    "blocking_other": ", {{count}} things stop the 06:00 run"
+  },
+  "blockers": {
+    "scheduleOff": "Auto-book is off: nothing is booked tomorrow morning.",
+    "wakeBlocked": "Windows does not let the PC wake at {{wake}}: turn Auto-book off and on.",
+    "noMumu": "MuMu Player is not installed on the PC.",
+    "noMachine": "This machine has no MuMu instance yet.",
+    "noApp": "Its MuMu instance has no Vinhomes app.",
+    "noAccount": "No account chosen: this machine books nothing.",
+    "clash": "Machines {{machines}} book {{court}} at {{start}}: one gets it at most.",
+    "short": "Its account has {{left}} bookings left, fewer than its {{slots}} slots.",
+    "fix": {
+      "switchOn": "Turn Auto-book on",
+      "settings": "Open Settings",
+      "installMumu": "Install MuMu",
+      "makeMachine": "Make the instance",
+      "installApp": "Install the app",
+      "chooseAccount": "Choose an account",
+      "changeSlots": "Change the slots",
+      "quota": "See the quota"
+    }
   },
   "pages": {
-    "overview": {
-      "title": "Overview",
-      "status": {
-        "scheduleOff": "Auto-book is off · turn it on",
-        "wakeBlocked": "Windows does not let the PC wake at {{wake}} · turn Auto-book off and on",
-        "noMumu": "MuMu Player is not installed",
-        "noMachine": "Machine {{machines}}: no MuMu instance",
-        "noApp": "Machine {{machines}}: no Vinhomes app",
-        "noAccount": "Machine {{machines}}: no account chosen",
-        "clash": "Machine {{machines}}: same {{court}} at {{start}}",
-        "ready": "Ready for {{time}} {{when}}"
+    "today": {
+      "title": "Today",
+      "readyTitle": "Next {{time}} run",
+      "startsIn": "{{time}} {{when}}, in {{left}} · books for {{day}}",
+      "notStarting": "No run until Auto-book is on.",
+      "leftHours": "{{hours}} h {{minutes}} min",
+      "leftMinutes": "{{minutes}} min",
+      "state": {
+        "ready": "Ready",
+        "check": "To check",
+        "blocked": "Not ready"
       },
+      "noAccount": "No account chosen",
+      "editSchedule": "Edit the schedule",
+      "live": "Run in progress",
+      "results": {
+        "title": "This morning's results",
+        "latest": "Last 06:00 run, {{day}}",
+        "none": "No 06:00 run yet.",
+        "details": "Details"
+      },
+      "unsent": {
+        "title": "Tickets not sent",
+        "none": "Every ticket for today and tomorrow is sent.",
+        "open": "Open tickets",
+        "noCustomer": "No customer"
+      },
+      "first": {
+        "title": "Getting started: {{count}} setup steps left",
+        "text": "Take them one by one. Then the app books at 06:00 every morning, without being open.",
+        "action": "Continue the setup"
+      }
+    },
+    "schedule": {
+      "title": "Schedule",
+      "description": "Each machine books one court with one account. Pick a machine to edit it; each press is saved at once.",
+      "tryTitle": "Try it first",
+      "tryText": "Dry run and Book now use every machine switched on, like the 06:00 run."
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "What holds for the whole PC, seldom changed.",
+      "dailyTitle": "Booking every morning",
+      "dailyHint": "The PC wakes at {{wake}} and books at {{start}}.",
+      "notifyTitle": "Notifications",
+      "notifyHint": "The result after each run.",
+      "setupTitle": "PC setup",
+      "setupHint": "Done once on a new PC. Press a step to open it.",
+      "done": "Done",
+      "notDone": "Not done",
+      "versionTitle": "Version",
+      "installed": "Installed: {{version}}"
+    },
+    "overview": {
       "live": {
         "banner": {
           "scheduled": "Booking on schedule at {{start}}",
@@ -63,7 +128,7 @@
       "chosenSlots": "Slots",
       "offTitle": "Off",
       "offLine": "No booking {{when}}.",
-      "instance": "Instance",
+      "instance": "Machines",
       "instanceName": "Machine {{number}}",
       "mumuName": "MuMu {{index}}",
       "instanceClash": "same court and slot as another machine",
@@ -94,7 +159,8 @@
         "running": "running",
         "waiting": "{{slot}} · waiting for its turn",
         "locked": "Court, slots and dry run open again when this ends. You can close this window."
-      }
+      },
+      "slotClash": "{{slot}}, order {{order}}, same as machine {{machines}}"
     },
     "history": {
       "title": "History",
@@ -119,7 +185,8 @@
       "through": "Stopped before \"Confirm\", nothing booked",
       "steps": "Every step",
       "technical": "Technical details",
-      "choose": "Choose a run on the left to see it."
+      "choose": "Choose a run on the left to see it.",
+      "runsTitle": "Runs"
     },
     "tickets": {
       "title": "Tickets",
@@ -287,22 +354,10 @@
       "sections": "Management sections"
     },
     "board": {
-      "title": "Overview",
-      "alertsTitle": "To look at",
-      "machinesTitle": "Machines",
       "machine": "Machine",
+      "machinesTitle": "Machines",
       "books": "Books",
-      "last": "Last 06:00 run",
-      "alerts": {
-        "scheduleOff": "The daily booking is off: nothing is booked tomorrow.",
-        "noAccount": "{{machine}} has no account chosen, so it books nothing.",
-        "clash": "Machines {{machines}} book the same court and slot: one gets it at most.",
-        "short": "{{machine}}: its account has {{left}} left, fewer than its {{slots}} slots.",
-        "failed": "{{machine}}: its last booking failed. See the History.",
-        "unsent": "{{count}} tickets of today and tomorrow not sent to their customer yet."
-      },
-      "account": "Account",
-      "latestRun": "Last 06:00 run: {{day}}"
+      "account": "Account"
     },
     "machines": {
       "off": "Off",
@@ -374,9 +429,6 @@
         "cancel": "Not now",
         "applied": "Imported."
       }
-    },
-    "panel": {
-      "setup": "Settings"
     },
     "setup": {
       "daily": {
@@ -479,7 +531,7 @@
       "todo": "To do",
       "previous": "Back",
       "next": "Next step",
-      "finish": "Done, to Booking",
+      "finish": "Done, to Today",
       "power": {
         "title": "Windows",
         "why": "The PC wakes at 05:45 on standard time and runs until the booking is done."
@@ -541,7 +593,7 @@
     },
     "notFound": {
       "title": "Page not found",
-      "back": "Back to the overview"
+      "back": "Back to Today"
     },
     "error": {
       "title": "Something went wrong",
@@ -618,12 +670,12 @@
       "done": "Quota read again.",
       "stopped": "Stopped, not read",
       "failed": {
-        "account": "This account's quota was not read. See the activity log.",
         "1": "The quota was not read in the app. See the activity log.",
         "2": "No quota read during the morning booking.",
         "3": "This machine's MuMu did not open.",
         "4": "The Vinhomes app on this machine is not ready; it may be logged out.",
         "5": "This machine is busy with another run. Try again later.",
+        "account": "This account's quota was not read. See the activity log.",
         "other": "Something went wrong reading the quota. See the activity log."
       }
     }

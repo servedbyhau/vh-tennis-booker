@@ -186,3 +186,13 @@ export function courtName(court: string): string {
   const [name = ""] = court.split(" - ", 1);
   return name.trim() === "" ? court : name.trim();
 }
+
+/** Return the minutes from `now` to the local time `at`, none once it is past. */
+export function minutesUntil(now: Date, at: string): number {
+  const time = parseLocal(at);
+  if (time === null) {
+    return 0;
+  }
+  const then = new Date(time.year, time.month - 1, time.day, time.hour, time.minute, time.second);
+  return Math.max(0, Math.ceil((then.getTime() - now.getTime()) / 60_000));
+}

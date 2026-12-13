@@ -169,7 +169,7 @@ describe("Tickets list", () => {
     await openTab();
     await days();
     fireEvent.click(within(panel()).getByRole("button", { name: "Chị Bình" }));
-    fireEvent.click(screen.getByRole("link", { name: "Lịch sử" }));
+    fireEvent.click(screen.getByRole("link", { name: "Khách hàng" }));
 
     fireEvent.click(screen.getByRole("link", { name: "Vé" }));
 
