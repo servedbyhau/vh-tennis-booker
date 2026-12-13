@@ -572,7 +572,9 @@ export interface paths {
          * @description Let a machine book with an account from its next run on; answers the customer.
          *
          *     The run logs the machine's Vinhomes app in with it. An account on another machine moves.
-         *     Refused while a run goes on (409 ``lock_held``).
+         *     Refused while a run goes on (409 ``lock_held``), and for an account that has used the
+         *     month's bookings of the machine's sport, for now or for good (409 ``account_locked``), the
+         *     month of the next run's day of play.
          */
         put: operations["attach_account_api_machines__mumu_index__account_put"];
         post?: never;
@@ -1555,6 +1557,8 @@ export interface components {
             used: number;
             /** Month Limit */
             month_limit: number;
+            /** Pending */
+            pending: number | null;
             /** Read At */
             read_at: string;
         };

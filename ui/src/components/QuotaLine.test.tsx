@@ -10,6 +10,7 @@ function reading(fields: Partial<QuotaReading> = {}): QuotaReading {
     month: "2026-11",
     used: 7,
     month_limit: 8,
+    pending: null,
     read_at: "2026-11-24T05:46:12.000",
     ...fields,
   };

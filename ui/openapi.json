@@ -1723,7 +1723,7 @@
           "customers"
         ],
         "summary": "Attach Account",
-        "description": "Let a machine book with an account from its next run on; answers the customer.\n\nThe run logs the machine's Vinhomes app in with it. An account on another machine moves.\nRefused while a run goes on (409 ``lock_held``).",
+        "description": "Let a machine book with an account from its next run on; answers the customer.\n\nThe run logs the machine's Vinhomes app in with it. An account on another machine moves.\nRefused while a run goes on (409 ``lock_held``), and for an account that has used the\nmonth's bookings of the machine's sport, for now or for good (409 ``account_locked``), the\nmonth of the next run's day of play.",
         "operationId": "attach_account_api_machines__mumu_index__account_put",
         "parameters": [
           {
@@ -4226,6 +4226,17 @@
             "type": "integer",
             "title": "Month Limit"
           },
+          "pending": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending"
+          },
           "read_at": {
             "type": "string",
             "title": "Read At"
@@ -4238,6 +4249,7 @@
           "month",
           "used",
           "month_limit",
+          "pending",
           "read_at"
         ],
         "title": "QuotaReading",

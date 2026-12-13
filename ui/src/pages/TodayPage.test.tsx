@@ -102,7 +102,13 @@ describe("TodayPage readiness", () => {
   });
 
   it("warns of an account with too few bookings left, with its quota a press away", async () => {
-    const read = { utility: "Sân Tennis", sport: "tennis", month_limit: 8, read_at: "" };
+    const read = {
+      utility: "Sân Tennis",
+      sport: "tennis",
+      month_limit: 8,
+      pending: null,
+      read_at: "",
+    };
     const quota = [{ ...read, month: "2026-10", used: 7 }];
     const an = customer("a1", { accounts: [account("b1", { device: 0, quota })] });
     renderToday(overview(), { "GET /api/customers": reply([an]) });

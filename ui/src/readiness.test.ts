@@ -81,7 +81,13 @@ describe("clashes", () => {
 
 describe("shortOfQuota", () => {
   const machines = machinesOf(TWO);
-  const read = { utility: "Sân Tennis", month: "2026-11", month_limit: 8, read_at: "" };
+  const read = {
+    utility: "Sân Tennis",
+    month: "2026-11",
+    month_limit: 8,
+    pending: null,
+    read_at: "",
+  };
 
   function reading(used: number, fields: Partial<QuotaReading> = {}): QuotaReading {
     return { ...read, sport: "tennis", used, ...fields };

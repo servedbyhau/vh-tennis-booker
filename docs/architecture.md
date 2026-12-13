@@ -509,7 +509,7 @@ values 422 `invalid_request`.
 | `POST /api/customers/{id}/accounts`, `PUT`, `DELETE /api/customer-accounts/{id}` | A customer's accounts; one phone number, one account (409 `phone_taken`); a new phone number or password is its machine's too, refused while a run goes on (409 `lock_held`) |
 | `GET /api/customer-accounts/{id}/login` | The saved phone number and password, whole, for the account's form; `no-store`, and only this PC reaches it (`local_only.py`). With the file below, the only routes that answer a password |
 | `GET /api/customers/file`, `GET /api/customers/file/template`, `POST /api/customers/file` | The customers as an .xlsx file (`customer_file.py`), the passwords with `passwords` (`no-store`); the columns alone; a file read back: what it changes (`apply` makes it), 400 for a file that is not a workbook of the columns, 409 `lock_held` to apply while a run goes on |
-| `PUT`, `DELETE /api/machines/{mumu_index}/account` | Attach an account to a machine (it moves from another one), or none; refused while a run goes on (409 `lock_held`) |
+| `PUT`, `DELETE /api/machines/{mumu_index}/account` | Attach an account to a machine (it moves from another one), or none; refused while a run goes on (409 `lock_held`), and for an account whose last read has every booking of the machine's sport used in the month of the next run's day of play, for now or for good (409 `account_locked`, `quota.sport_lock`) |
 | `GET /api/accounts` | The subdivision each MuMu instance's account told last (`history_read.account_subdivisions`); one the catalog no longer lists is left out |
 | `WS /api/live` | Pushes each new step |
 
@@ -587,8 +587,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   month of the next booking ("còn 1/8", from its last quota read, marked when fewer than the
   machine's slots, with why); a press opens a dialog named for the machine ("Chọn tài khoản
   cho Máy 1"): the customers with accounts on the left, under a search by name or phone number
-  (`customerSearch.ts`), the chosen one's accounts on the right, each with what it has left
-  ("còn 2", "?" when not read); a press saves one and closes, one that another machine books
+  (`customerSearch.ts`), the chosen one's accounts on the right, each with when it was read and
+  what it has left ("còn 2", "?" when not read), or locked with every booking used
+  (`quota.ts` `lockOf`, as `quota.lock_of`): "Tạm hết" in amber while a ticket may still be
+  cancelled, "Hết hẳn" in red for good, each with why in its tooltip, and not to be chosen
+  (the one in use stays pressed); a press saves one and closes, one that another machine books
   with moves only after a question, and "Không chọn tài khoản" books with the one logged in. `components/QuotaLine.tsx` shows what is left of
   each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
   `next_play_date`), as the last run read it ("Tennis còn 1/8"), none left marked, when it was

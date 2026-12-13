@@ -208,13 +208,16 @@ def test_a_vault_that_refuses_answers_credentials(client, customer, saved_logins
     assert (reply.status_code, reply.json()["error"]) == (503, "credentials")
 
 
-def read_quota(context, account_id, month, used, sport="tennis", read_at="06:03"):
-    """Record a run with ``account_id`` that read the quota, as runs do (court_booker.quota)."""
+def read_quota(context, account_id, month, used, sport="tennis", read_at="06:03", pending=None):
+    """Record a run with ``account_id`` that read the quota, as runs do (court_booker.quota);
+    ``pending`` only when given, as reads before 2026-12-14 do not have it."""
     utility = {"tennis": "Sân Tennis", "pickleball": "Sân Pickleball", None: "Sân Tennis"}[sport]
     data = {"moment": "after", "utility": utility, "month": month, "used": used}
     data.update(month_limit=8, play_date=f"{month}-26", day_used=1, day_limit=2, left=1)
     if sport is not None:  # reads before 2026-11-24 do not have it
         data["sport"] = sport
+    if pending is not None:
+        data["pending"] = pending
     with contextlib.closing(connect(context.data.database)) as db, db:
         run = db.execute(
             "INSERT INTO runs (trigger, dry_run, version, started_at, status, account_id)"
@@ -235,6 +238,7 @@ def reading(utility, sport, month, used):
         "month": month,
         "used": used,
         "month_limit": 8,
+        "pending": None,
         "read_at": f"{month}-24T06:03:10.000",
     }
 
@@ -256,6 +260,58 @@ def test_an_account_shows_its_last_quota_read_of_each_sport_and_month(client, co
         reading("Sân Pickleball", "pickleball", this, 2),
         reading("Sân Tennis", "tennis", following, 1),
     ]
+
+
+@pytest.fixture
+def next_play_month(monkeypatch):
+    """Let the next run book for a day of a month, ``YYYY-MM``, this one: the lock's month."""
+    import court_booker.api.customers as customers_api
+
+    month = date.today().isoformat()[:7]
+    day = date.fromisoformat(f"{month}-15")
+    monkeypatch.setattr(customers_api, "next_play_date", lambda now, config: day)
+    return month
+
+
+@pytest.mark.parametrize(
+    ("used", "pending", "lock"),
+    [(8, 2, "held"), (8, None, "held"), (8, 0, "used_up")],
+)
+def test_an_account_with_no_booking_left_is_not_chosen(
+    client, context, account, next_play_month, used, pending, lock
+):
+    read_quota(context, account["id"], next_play_month, used, pending=pending)
+
+    reply = attach(client, account, 1)
+
+    assert (reply.status_code, reply.json()["error"]) == (409, "account_locked")
+    assert f"({lock})" in reply.json()["detail"]
+    assert client.get("/api/customers").json()[0]["accounts"][0]["device"] is None
+
+
+@pytest.mark.parametrize(
+    ("month_shift", "sport", "used"),
+    [(0, "tennis", 7), (0, "pickleball", 8), (1, "tennis", 8)],
+)
+def test_an_account_with_bookings_left_for_the_machine_is_chosen(
+    client, context, account, next_play_month, month_shift, sport, used
+):
+    """Left that month, used up in another sport, or in another month: chosen."""
+    month = next_play_month
+    if month_shift:
+        month = (date.fromisoformat(f"{month}-28") + timedelta(days=7)).isoformat()[:7]
+    read_quota(context, account["id"], month, used, sport=sport, pending=0)
+
+    assert attach(client, account, 1).status_code == 200
+
+
+def test_a_read_shows_what_may_still_be_cancelled(client, context, account):
+    month = date.today().isoformat()[:7]
+    read_quota(context, account["id"], month, 8, pending=2)
+
+    (shown,) = client.get("/api/customers").json()[0]["accounts"]
+
+    assert shown["quota"][0]["pending"] == 2
 
 
 def test_a_quota_read_after_a_cancel_counts_for_the_account_it_names(client, context, account):

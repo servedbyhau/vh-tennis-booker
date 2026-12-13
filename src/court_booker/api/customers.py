@@ -9,7 +9,7 @@ recorded in the history.
 # time.
 import threading
 from collections.abc import Iterator, Mapping
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any, Optional
 
 from fastapi import APIRouter, Body, Depends, Path, Query, Response
@@ -17,12 +17,16 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 
 from court_booker import credentials, customer_file
 from court_booker.api.context import Context
+from court_booker.api.errors import AccountLockedError
 from court_booker.credentials import Login
 from court_booker.customers import Account, Customer, CustomerBook
 from court_booker.errors import LockHeldError, RequestError
 from court_booker.history import connect
 from court_booker.history_read import quota_readings
 from court_booker.lock import RunLock
+from court_booker.machine_task import machine_config
+from court_booker.quota import sport_lock
+from court_booker.quota_command import next_play_date
 
 router = APIRouter(prefix="/api", tags=["customers"])
 
@@ -58,6 +62,9 @@ class QuotaReading(BaseModel):
     """``YYYY-MM``, the month of play."""
     used: int
     month_limit: int
+    pending: Optional[int]
+    """Of ``used``, the tickets that may still be cancelled (``quota.settled``); ``None`` in a
+    read before it was recorded. All used with none pending is used up for good."""
     read_at: str
     """When it was read, local time."""
 
@@ -389,12 +396,28 @@ def attach_account(
     """Let a machine book with an account from its next run on; answers the customer.
 
     The run logs the machine's Vinhomes app in with it. An account on another machine moves.
-    Refused while a run goes on (409 ``lock_held``).
+    Refused while a run goes on (409 ``lock_held``), and for an account that has used the
+    month's bookings of the machine's sport, for now or for good (409 ``account_locked``), the
+    month of the next run's day of play.
     """
     with _changing:
         check_no_run(context)
+        check_not_locked(context, book, mumu_index, attached.account_id)
         book.attach(attached.account_id, mumu_index)
         return shown(book.owner(attached.account_id), readings(book))
+
+
+def check_not_locked(
+    context: Context, book: CustomerBook, mumu_index: int, account_id: str
+) -> None:
+    """Raise :class:`AccountLockedError` when ``account_id`` has no booking left of the sport
+    machine ``mumu_index`` books in the month of the next run (``quota.sport_lock``)."""
+    config = context.config()
+    month = next_play_date(datetime.now(), config).isoformat()[:7]
+    sport = machine_config(config, mumu_index).sport
+    lock = sport_lock(readings(book).get(account_id, []), month, sport)
+    if lock is not None:
+        raise AccountLockedError(f"The account has no {sport} booking left in {month} ({lock})")
 
 
 @router.delete("/machines/{mumu_index}/account", status_code=204, response_class=Response)

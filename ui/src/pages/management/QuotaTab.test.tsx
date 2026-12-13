@@ -11,7 +11,15 @@ import { settings } from "../../test/settings";
 
 function read(sport: string, used: number, month = "2026-10"): QuotaReading {
   const utility = { tennis: "Sân Tennis", pickleball: "Sân Pickleball" }[sport] ?? sport;
-  return { utility, sport, month, used, month_limit: 8, read_at: "2026-10-15T06:03:10.000" };
+  return {
+    utility,
+    sport,
+    month,
+    used,
+    month_limit: 8,
+    pending: null,
+    read_at: "2026-10-15T06:03:10.000",
+  };
 }
 
 const CUSTOMERS = [

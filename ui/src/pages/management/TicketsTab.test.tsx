@@ -575,6 +575,7 @@ describe("Tickets from the quota", () => {
     month: "2026-10",
     used,
     month_limit: 8,
+    pending: null,
     read_at: "2026-10-15T06:03:10.000",
   });
   const CUSTOMERS = [

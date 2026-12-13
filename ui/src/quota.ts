@@ -36,6 +36,21 @@ export function leftOf(reading: QuotaReading): number {
   return Math.max(0, reading.month_limit - reading.used);
 }
 
+/**
+ * How a month with every booking used is locked (quota.py, `lock_of`): "held" while one of its
+ * tickets may still be cancelled (or that is not known), and it opens again if one is; "usedUp"
+ * for good once none can. Either way no machine is given the account for that month.
+ */
+export type QuotaLock = "held" | "usedUp";
+
+/** Return how a read locks its month; `null` while bookings are left. */
+export function lockOf(reading: QuotaReading): QuotaLock | null {
+  if (reading.used < reading.month_limit) {
+    return null;
+  }
+  return reading.pending === 0 ? "usedUp" : "held";
+}
+
 /** Read the month the next booking is for, once the overview has loaded. */
 export function useBookingMonth(): string | undefined {
   const day = useOverview().data?.schedule.next_play_date;
