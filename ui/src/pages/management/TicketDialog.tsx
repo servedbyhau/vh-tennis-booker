@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { ToggleButton } from "react-aria-components";
 import type { Ticket } from "../../api/types";
 import { useMarkSent } from "../../api/mutations";
+import { cn } from "../../cn";
 import { Button } from "../../components/Button";
-import buttonStyles from "../../components/Button.module.css";
+import { buttonVariants } from "../../components/buttonVariants";
 import { Dialog } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
@@ -104,7 +105,7 @@ export function TicketDialog({ tickets, place, onPlace, onClose }: TicketDialogP
             <a
               href={photoUrl(ticket)}
               download={photoFileName(ticket, court)}
-              className={`${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.normal}`}
+              className={buttonVariants({ variant: "secondary" })}
             >
               <Icon name="save" />
               {t("pages.tickets.save")}
@@ -120,9 +121,11 @@ export function TicketDialog({ tickets, place, onPlace, onClose }: TicketDialogP
             isSelected={sent}
             isDisabled={mark.isPending}
             onChange={(on) => mark.mutate({ code: ticket.code, sent: on })}
-            className={`${buttonStyles.button} ${buttonStyles.normal} ${
-              sent ? styles.sent : buttonStyles.secondary
-            }`}
+            className={cn(
+              buttonVariants({ variant: "secondary" }),
+              sent &&
+                "border-success-border bg-success-bg font-semibold text-success-text hover:bg-success-bg",
+            )}
           >
             <Icon name="check" />
             {t("pages.tickets.sent")}

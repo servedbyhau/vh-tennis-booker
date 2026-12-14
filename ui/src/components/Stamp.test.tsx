@@ -17,7 +17,7 @@ describe("Stamp", () => {
   it("marks a failure with its own tone", () => {
     render(<Stamp tone="danger">Không đặt được</Stamp>);
 
-    expect(screen.getByText("Không đặt được").className).toMatch(/danger/);
+    expect(screen.getByText("Không đặt được")).toHaveAttribute("data-tone", "danger");
   });
 
   it("comes in a small size for the rows of a list", () => {
@@ -28,7 +28,7 @@ describe("Stamp", () => {
       </>,
     );
 
-    expect(screen.getByText("Đã đặt 2/2").className).toMatch(/small/);
-    expect(screen.getByText("Đã đặt 1/1").className).not.toMatch(/small|undefined/);
+    expect(screen.getByText("Đã đặt 2/2")).toHaveAttribute("data-size", "small");
+    expect(screen.getByText("Đã đặt 1/1")).not.toHaveAttribute("data-size", "small");
   });
 });

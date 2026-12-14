@@ -44,14 +44,6 @@
   font-size: var(--text-2xl);
 }
 
-/* Marked as sent: the one state of the foot's buttons that is on. */
-.sent {
-  border: var(--border-hairline) solid var(--color-success-border);
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-  font-weight: var(--weight-semibold);
-}
-
 /* How a copy went, over the foot of the picture for a moment. */
 .notice {
   position: absolute;

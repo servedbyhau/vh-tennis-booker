@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import styles from "./PageHeader.module.css";
 import { PageTitle } from "./PageTitle";
 
 interface PageHeaderProps {
@@ -14,13 +13,13 @@ interface PageHeaderProps {
 /** The top of a page: its name, what it is for, and its actions. */
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <div className={styles.header}>
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <PageTitle>{title}</PageTitle>
-      <div className={styles.text}>
-        <h1 className={styles.title}>{title}</h1>
-        {description !== undefined && <p className={styles.description}>{description}</p>}
+      <div className="flex min-w-0 flex-col gap-1">
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight">{title}</h1>
+        {description !== undefined && <p className="text-sm text-muted">{description}</p>}
       </div>
-      {actions !== undefined && <div className={styles.actions}>{actions}</div>}
+      {actions !== undefined && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
 }

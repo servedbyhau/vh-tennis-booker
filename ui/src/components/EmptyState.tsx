@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
-import styles from "./EmptyState.module.css";
 
 interface EmptyStateProps {
   /** What there is none of: "Chưa có vé nào". */
@@ -15,13 +14,15 @@ interface EmptyStateProps {
 /** Say there is nothing to show yet, the same way on every screen, with what to do about it. */
 export function EmptyState({ title, description, icon = "info", action }: EmptyStateProps) {
   return (
-    <div className={styles.empty}>
-      <span className={styles.icon}>
+    <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+      <span className="mb-1 grid size-10 place-items-center rounded-pill bg-tint text-lg text-muted">
         <Icon name={icon} />
       </span>
-      <p className={styles.title}>{title}</p>
-      {description !== undefined && <p className={styles.description}>{description}</p>}
-      {action !== undefined && <div className={styles.action}>{action}</div>}
+      <p className="text-md font-semibold">{title}</p>
+      {description !== undefined && (
+        <p className="max-w-[44ch] text-sm text-muted">{description}</p>
+      )}
+      {action !== undefined && <div className="mt-2">{action}</div>}
     </div>
   );
 }

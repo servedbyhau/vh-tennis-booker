@@ -10,7 +10,7 @@ describe("StatusBadge", () => {
       render(<StatusBadge tone={tone}>Sẵn sàng</StatusBadge>);
 
       const badge = screen.getByText("Sẵn sàng");
-      expect(badge.className).toMatch(tone);
+      expect(badge).toHaveAttribute("data-tone", tone);
       expect(badge.querySelector("svg")).not.toBeNull();
     },
   );

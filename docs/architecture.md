@@ -563,12 +563,14 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   default, English; same keys, checked by a test). `styles/` holds the tokens in three tiers, tiers 1 and 2 as
   Tailwind CSS's theme (`index.css` loads Tailwind's theme and utilities, without its preflight,
   then the tokens, Inter and `base.css`; rules in [design.md](design.md); tiers and contrast
-  checked by `tokens.test.ts`); components use Tailwind classes or CSS Modules on them. Every icon is one of Lucide's,
-  named in `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Tabs`,
+  checked by `tokens.test.ts`); the shell and the components use Tailwind classes, the pages
+  not yet moved CSS Modules on the same tokens. Every icon is one of Lucide's, named in
+  `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Tabs`,
   `SegmentedControl`, `ChipGroup`, `Checkbox`, `Switch`, `Dialog`) are built on React Aria
   Components, and with `StatusBadge`, `Stamp`, `Alert`, `EmptyState` and `PageHeader` make the
   set [design.md](design.md#components) says when to use; the label over a value or a section is
-  the `Overline`'s (other modules `composes` it); pages draw none of their own. Each has stories
+  the `Overline`'s (`OVERLINE` for a module-free label); the look of a button, also for a link,
+  is `buttonVariants`; pages draw none of their own. Each has stories
   for Storybook (`.storybook/`, `npm run storybook`; CI builds it) and tests that run axe on it
   (`test/axe.ts`, the WCAG 2.2 A and AA rules but contrast, which `tokens.test.ts` checks).
 - `src/mocks/`: a made-up backend (MSW): `data.ts` builds three machines, four customers, three
@@ -585,15 +587,16 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `steps.ts` words each event kind (a new kind fails the type check); `reasons.ts` turns the
   engine's English reasons into a few words (`notify.REASONS` holds the same words; a test
   compares them).
-- Five pages by task, named in the header in the order of a day (`components/SiteHeader.tsx`,
+- Five pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
   `paths.ts`; the addresses of the pages there were before redirect, keeping the query,
   `OLD_PATHS`): Hôm nay `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`,
   `/quota`), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
   `/settings/setup`). The pages of a list beside its detail fill the window, each part
   scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
-  wide (`--app-min-width`) and is at most 1360 wide. The header counts on "Hôm nay" what stops
-  the next 06:00 run and shows the run going on (`RunningStatus`); the language and the version
-  are in the Settings.
+  wide (`--app-min-width`) and is at most 1360 wide beside the side bar, which keeps only its
+  icons below 1280 (the words stay the links' names). The side bar counts on "Hôm nay" what
+  stops the next 06:00 run and shows at its foot the run going on (`RunningStatus`) and the
+  update button; the language and the version are in the Settings.
 - `blockers.ts` (`useBlockers`) lists what stops the next 06:00 run or costs it a slot, each with
   its fix beside it: the daily switch off (switched on in place), Windows keeping the PC from
   waking, what the setup lacks for a machine that books (`setupProblem`: MuMu Player, its MuMu

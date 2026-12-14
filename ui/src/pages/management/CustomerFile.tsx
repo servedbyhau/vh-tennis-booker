@@ -5,14 +5,14 @@ import { useImportCustomers } from "../../api/mutations";
 import type { ImportResult } from "../../api/types";
 import { Checkbox } from "../../components/Checkbox";
 import { Button } from "../../components/Button";
-import buttonStyles from "../../components/Button.module.css";
+import { buttonVariants } from "../../components/buttonVariants";
 import { Icon } from "../../components/Icon";
 import styles from "./CustomerFile.module.css";
 
 /** The customers' file and its template, as the backend writes them. */
 const FILE = "/api/customers/file";
 const TEMPLATE = "/api/customers/file/template";
-const LINK = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.normal}`;
+const LINK = buttonVariants({ variant: "secondary" });
 
 /** Why the backend leaves a row out, each worded in the language files. */
 const PROBLEMS = ["no_name", "bad_phone", "twice", "taken", "no_password"] as const;

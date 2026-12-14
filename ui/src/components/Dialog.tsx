@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog as AriaDialog, Heading, Modal, ModalOverlay } from "react-aria-components";
-import styles from "./Dialog.module.css";
+import { cn } from "../cn";
 import { IconButton } from "./IconButton";
 
 interface DialogProps {
@@ -49,19 +49,28 @@ export function Dialog({
         }
       }}
       isDismissable={!alert}
-      className={styles.overlay}
+      className="fixed inset-0 z-10 grid place-items-center bg-backdrop p-6"
     >
-      <Modal className={[styles.modal, size === "wide" && styles.wide].filter(Boolean).join(" ")}>
-        <AriaDialog role={role} className={styles.dialog}>
-          <header className={styles.head}>
-            <Heading slot="title" className={styles.title}>
+      <Modal
+        className={cn(
+          "flex max-h-[calc(100vh-3rem)] w-full rounded-card bg-paper shadow-dialog",
+          size === "wide" ? "max-w-[720px]" : "max-w-[480px]",
+        )}
+      >
+        <AriaDialog role={role} className="flex min-h-0 w-full flex-col outline-none">
+          <header className="flex items-center gap-3 border-b border-hairline py-3 pr-3 pl-6">
+            <Heading slot="title" className="m-0 flex-auto text-lg leading-tight font-semibold">
               {title}
             </Heading>
-            {meta !== undefined && <span className={styles.meta}>{meta}</span>}
+            {meta !== undefined && <span className="text-sm text-muted">{meta}</span>}
             {!alert && <IconButton icon="close" label={t("common.close")} onPress={onClose} />}
           </header>
-          <div className={styles.body}>{children}</div>
-          {footer !== undefined && <footer className={styles.foot}>{footer}</footer>}
+          <div className="min-h-0 flex-auto overflow-y-auto px-6 py-5">{children}</div>
+          {footer !== undefined && (
+            <footer className="flex flex-wrap justify-end gap-2 border-t border-hairline bg-ground px-6 py-3">
+              {footer}
+            </footer>
+          )}
         </AriaDialog>
       </Modal>
     </ModalOverlay>

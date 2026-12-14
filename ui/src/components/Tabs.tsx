@@ -8,7 +8,6 @@ import {
   type TabProps,
   type TabsProps,
 } from "react-aria-components";
-import styles from "./Tabs.module.css";
 
 /**
  * Parts of one screen shown one at a time, such as "Danh sách" and "Tuần" of the tickets:
@@ -16,20 +15,30 @@ import styles from "./Tabs.module.css";
  * for a choice that changes what a list shows, a SegmentedControl.
  */
 export function Tabs(props: Omit<TabsProps, "className">) {
-  return <AriaTabs {...props} className={styles.tabs} />;
+  return <AriaTabs {...props} className="flex flex-col gap-4" />;
 }
 
 /** The row of tabs; name it with `aria-label`. */
 export function TabList<T extends object>(props: Omit<TabListProps<T>, "className">) {
-  return <AriaTabList {...props} className={styles.list} />;
+  return <AriaTabList {...props} className="flex gap-5 border-b border-hairline" />;
 }
 
-/** One tab, the ink line under it while chosen. */
+/** One tab, the blue line under it while chosen. */
 export function Tab(props: Omit<TabProps, "className">) {
-  return <AriaTab {...props} className={styles.tab} />;
+  return (
+    <AriaTab
+      {...props}
+      className="-mb-px inline-flex min-h-11 cursor-pointer items-center gap-2 border-b-2 border-transparent text-sm font-medium text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 selected:border-stamp selected:text-ink"
+    />
+  );
 }
 
 /** What one tab shows. */
 export function TabPanel(props: Omit<TabPanelProps, "className">) {
-  return <AriaTabPanel {...props} className={styles.panel} />;
+  return (
+    <AriaTabPanel
+      {...props}
+      className="outline-none focus-visible:outline-2 focus-visible:outline-stamp"
+    />
+  );
 }

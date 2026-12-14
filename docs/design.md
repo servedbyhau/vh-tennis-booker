@@ -61,7 +61,8 @@ Tiers 1 and 2 are [Tailwind CSS](https://tailwindcss.com/)'s theme (`@theme`, in
 `styles/index.css` with Tailwind's utilities; its own colours are dropped), so a class can only
 name a meaning: `text-muted`, `bg-danger-bg`, `border-hairline`, `rounded-card`, `text-sm`. A
 component takes its classes from `class-variance-authority` variants and joins them with
-`cn()` (`clsx` + `tailwind-merge`); the CSS Modules of the pages not yet moved read the same
+`cn()` (`clsx` + `tailwind-merge`), and a component states its variant as `data-variant`,
+`data-size` or `data-tone`, which tests read; the CSS Modules of the pages not yet moved read the same
 tokens as `var(--color-ink)`. A raw colour or size in a class or a module is a bug.
 
 ## Type
@@ -195,6 +196,7 @@ with its stories (`npm run storybook`, every state) and its tests, which run axe
 | Something to act on | `Alert`: what happened, why, and the one button that fixes it | A result shown on arrival with no action |
 | Nothing to show yet | `EmptyState`: icon, title, one sentence, the button that makes some | A loading list (`Loading`) or an error (`ErrorNotice`) |
 | The top of a page | `PageHeader`: its h1 (the window's title too), a line, its actions | A card's title |
+| Go to another page | `Sidebar`, the one bar on the left: an icon and a word per page, the page shown in blue | Moving within a page (`Tabs`) |
 
 A choice of the booking (subdivision, sport, court, slot) is a button with `aria-pressed`,
 larger than a chip because it is saved on press. `Chip` (one toggle alone) gives way to

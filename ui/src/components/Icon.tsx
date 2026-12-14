@@ -15,6 +15,8 @@ import {
   Copy,
   Download,
   HardDriveDownload,
+  History,
+  House,
   Hourglass,
   Info,
   Image,
@@ -27,6 +29,7 @@ import {
   RotateCw,
   Search,
   Send,
+  Settings,
   MonitorSmartphone,
   Pencil,
   Phone,
@@ -44,10 +47,13 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import styles from "./Icon.module.css";
 
 /** The drawings the app uses, all of one set (Lucide), by what they stand for here. */
 const DRAWINGS = {
+  /** The pages: Today, the runs that went, the settings. */
+  today: House,
+  history: History,
+  settings: Settings,
   /** A time set ahead, such as the wake time or a run on schedule. */
   clock: Clock,
   /** Something the booking lacks. */
@@ -140,5 +146,11 @@ export type IconName = keyof typeof DRAWINGS;
  */
 export function Icon({ name }: { name: IconName }) {
   const Drawing = DRAWINGS[name];
-  return <Drawing className={styles.icon} aria-hidden="true" focusable="false" />;
+  return (
+    <Drawing
+      className="size-[1.15em] flex-none stroke-[1.75]"
+      aria-hidden="true"
+      focusable="false"
+    />
+  );
 }
