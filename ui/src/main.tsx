@@ -7,9 +7,7 @@ import { LiveProvider } from "./api/LiveProvider";
 import { createQueryClient } from "./api/queryClient";
 import "./i18n";
 import { routes } from "./routes";
-import "./styles/fonts.css";
-import "./styles/tokens.css";
-import "./styles/base.css";
+import "./styles/index.css";
 
 const root = document.getElementById("root");
 if (!root) {

@@ -560,9 +560,10 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   (jsdom). Version holds that need Node 22.22 (jsdom 30, React Router 8) are skipped by Dependabot.
 - `src/paths.ts` names the three pages and the old addresses that lead to them, keeping
   `?run=`; `routes.tsx` maps them to `pages/`. `i18n/` (Vietnamese
-  default, English; same keys, checked by a test). `styles/` holds the tokens in three tiers (rules in
-  [design.md](design.md); tiers and contrast checked by `tokens.test.ts`); components use CSS
-  Modules on them. Every icon is one of Lucide's,
+  default, English; same keys, checked by a test). `styles/` holds the tokens in three tiers, tiers 1 and 2 as
+  Tailwind CSS's theme (`index.css` loads Tailwind's theme and utilities, without its preflight,
+  then the tokens, Inter and `base.css`; rules in [design.md](design.md); tiers and contrast
+  checked by `tokens.test.ts`); components use Tailwind classes or CSS Modules on them. Every icon is one of Lucide's,
   named in `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Tabs`,
   `SegmentedControl`, `ChipGroup`, `Checkbox`, `Switch`, `Dialog`) are built on React Aria
   Components, and with `StatusBadge`, `Stamp`, `Alert`, `EmptyState` and `PageHeader` make the
