@@ -267,7 +267,10 @@ Details live in the docstrings; this page says where things are and what must st
   or asked) finds the account a machine books with has every booking of the machine's sport
   used in the month of its next run's day of play, for now or for good (`quota.lock_of`),
   `quota_command.release_locked` detaches it (that month only: at the month's end the next run
-  books in the next one), logs it and tells it in a Windows notification
+  books in the next one) with why (`CustomerBook.release`: a row of `releases` per machine,
+  whose account, the utility, month and lock, and when; gone once the machine is given an
+  account or let go of by hand, so the Today page says why a machine has none), logs it and
+  tells it in a Windows notification
   (`notify.format_account_released`) in place of the warning; the machine then does not book
   (`cli.idle_machines`) until the user chooses another. It is not put back when the month
   opens again.
@@ -505,7 +508,7 @@ values 422 `invalid_request`.
 | Route | Does |
 |---|---|
 | `GET /api/health` | Version; no device access |
-| `GET /api/status` | The Today page in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on); never calls MuMu |
+| `GET /api/status` | The Today page in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on), `released` (each machine a quota read left without an account, whose it was and why, `history_read.releases`); never calls MuMu |
 | `GET /api/runs`, `/api/runs/{id}`, `/api/runs/months` | Runs newest first (filters, paging by id or by days) with whose account each booked with, one run with steps and log lines, months of real bookings |
 | `GET /api/events` | Activity steps newest first |
 | `GET`/`PUT /api/settings` | Booking settings without the hidden keys (`HIDDEN`: the notification), with each `[[instances]]` entry in full; `PUT` validates, refuses added or removed instances, saves only on a change |
@@ -580,7 +583,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   waking, what the setup lacks for a machine that books (`setupProblem`: MuMu Player, its MuMu
   instance, the Vinhomes app; the setup checks read when the app opens and every 15 minutes,
   `useSetupSteps(true)`, never on focus, as they ask MuMu), and from `readiness.ts` a machine
-  that books without an account (while a customer has one to choose), two machines that would
+  that books without an account (while a customer has one to choose; why, when a quota read
+  took it off: `released` of `GET /api/status`), two machines that would
   book the same court and slot, and an account with fewer bookings left that month for the
   machine's sport than its slots (`shortOfQuota`), or whose last read failed or was read whole
   more than 26 hours ago (`staleReads`: the evening reads every account each day, so what is

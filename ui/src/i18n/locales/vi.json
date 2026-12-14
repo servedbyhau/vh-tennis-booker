@@ -39,6 +39,10 @@
     "noMachine": "Chưa có máy ảo MuMu cho máy này.",
     "noApp": "Máy ảo chưa có app Vinhomes.",
     "noAccount": "Chưa chọn tài khoản: máy này sẽ không đặt.",
+    "released": {
+      "held": "{{account}} tạm hết lượt tháng {{month}} (vé hủy được thì mở lại): đã gỡ khỏi máy lúc {{time}} {{day}}.",
+      "usedUp": "{{account}} đã hết hẳn lượt tháng {{month}}: đã gỡ khỏi máy lúc {{time}} {{day}}."
+    },
     "clash": "Máy {{machines}} cùng đặt {{court}} lúc {{start}}: chỉ một máy lấy được.",
     "short": "Tài khoản chỉ còn {{left}} vé, ít hơn {{slots}} khung giờ đặt.",
     "staleRead": "Hạn mức của tài khoản chưa đọc lại được từ {{time}} {{day}}: số còn lại có thể đã cũ.",
@@ -48,7 +52,11 @@
       "noAccount": "Chưa có tài khoản",
       "clash": "Trùng {{start}} với máy {{machines}}",
       "short": "Còn {{left}} vé, cần {{slots}}",
-      "staleRead": "Hạn mức chưa đọc lại"
+      "staleRead": "Hạn mức chưa đọc lại",
+      "released": {
+        "held": "Tạm hết lượt tháng {{month}}",
+        "usedUp": "Hết hẳn lượt tháng {{month}}"
+      }
     },
     "fix": {
       "switchOn": "Bật Tự đặt",

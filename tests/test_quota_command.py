@@ -632,6 +632,18 @@ def test_an_account_with_the_next_run_s_month_used_up_is_taken_off_its_machine(
         "MuMu 1 · Đã gỡ tài khoản khỏi máy",
     ]
     assert f"Tennis đã dùng hết 8 lượt tháng 11/2026 ({state})" in shown[0][1]
+    db = sqlite3.connect(data_home / "booker.db")
+    try:
+        kept = db.execute(
+            "SELECT device, account_id, utility, month, lock, released_at FROM releases"
+        ).fetchall()
+    finally:
+        db.close()
+    lock = "used_up" if pending == 0 else "held"
+    assert kept == [
+        (0, own, "Sân Tennis", "2026-11", lock, "2026-11-24T21:05:00"),
+        (1, theirs, "Sân Tennis", "2026-11", lock, "2026-11-24T21:05:00"),
+    ]
 
 
 @pytest.mark.parametrize(

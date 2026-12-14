@@ -202,7 +202,8 @@ Settings**. A number in red on **Today** counts what would stop the next 06:00 r
   stopped). What to set right first shows in a few words with a button that does it or leads
   where it is done (hover for the whole sentence): the daily booking off, what the setup lacks
   for a machine that books (MuMu Player, its MuMu instance or the Vinhomes app), a machine that
-  books with no account chosen, two machines that would book the same court and slot, an
+  books with no account chosen (or whose account was taken off for its month used up, with
+  whose it was and when), two machines that would book the same court and slot, an
   account short of quota, or one whose quota could not be read again lately. The tickets to
   send are on the Tickets and customers page.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the

@@ -103,6 +103,33 @@ describe("TodayPage readiness", () => {
     );
   });
 
+  it("says why a quota read took the machine's account off", async () => {
+    const an = customer("a1", { accounts: [account("b1"), account("b2")] });
+    const released = {
+      device: 0,
+      account_id: "b1",
+      customer: "Nhóm An",
+      account: "Căn A",
+      utility: "Sân Tennis",
+      month: "2026-10",
+      lock: "used_up",
+      released_at: "2026-10-15T06:03:00",
+    };
+    renderToday(overview({ released: [released] }), { "GET /api/customers": reply([an]) });
+
+    const row = await machineRow(1);
+    expect(await row.findByText("Hết hẳn lượt tháng 10/2026")).toBeInTheDocument();
+    expect(
+      row.getByTitle(
+        "Nhóm An · Căn A đã hết hẳn lượt tháng 10/2026: đã gỡ khỏi máy lúc 06:03 T5 15/10.",
+      ),
+    ).toBeInTheDocument();
+    expect(row.getByRole("link", { name: "Chọn tài khoản" })).toHaveAttribute(
+      "href",
+      "/schedule?machine=1",
+    );
+  });
+
   it("warns of an account with too few bookings left, with its quota a press away", async () => {
     const read = {
       utility: "Sân Tennis",

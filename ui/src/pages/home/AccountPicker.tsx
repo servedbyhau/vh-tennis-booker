@@ -11,18 +11,12 @@ import { Icon, type IconName } from "../../components/Icon";
 import { QueryView } from "../../components/QueryView";
 import { accountOn, useMachines } from "../../machines";
 import { paths } from "../../paths";
-import { leftOf, lockOf, sportName, useBookingMonth } from "../../quota";
+import { leftOf, lockOf, monthText, sportName, useBookingMonth } from "../../quota";
 import { useReadiness } from "../../readiness";
 import { useFormat } from "../../useFormat";
 import { customerFound } from "../management/customerSearch";
 import styles from "./AccountPicker.module.css";
 import { machineName } from "./ticketText";
-
-/** Return "12/2026" from "2026-12". */
-function monthText(month: string): string {
-  const [year, number] = month.split("-");
-  return `${number}/${year}`;
-}
 
 /** What the machine books, whose quota counts: its sport and how many slots it books. */
 interface Need {

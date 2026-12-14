@@ -7,6 +7,9 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- A machine a quota read took the account off says why on the Today page: whose account it
+  was, the month it used up ("Full for now" or "Used up") and when (a new `releases` table,
+  `released` in `GET /api/status`), until it is given another account.
 - The quota page shows when each account's history page was last read in full, or that a read
   failed since and why; locks a sport at the limit "Full for now" or "Used up" as the account
   window does; and opens an account's tickets of the month with each status they took

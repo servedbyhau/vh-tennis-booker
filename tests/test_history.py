@@ -80,6 +80,7 @@ TABLES = {
     "customers",
     "accounts",
     "ticket_changes",
+    "releases",
 }
 
 

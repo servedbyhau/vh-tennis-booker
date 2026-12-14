@@ -3262,7 +3262,7 @@
           "status"
         ],
         "summary": "Read Status",
-        "description": "Show what runs now, the schedule and next booking, the last run and the wake timers.",
+        "description": "Show what runs now, the schedule and next booking, the last run, the wake timers and\nthe machines a quota read left without an account.",
         "operationId": "read_status_api_status_get",
         "responses": {
           "200": {
@@ -4338,6 +4338,14 @@
           "wake_blocked": {
             "type": "boolean",
             "title": "Wake Blocked"
+          },
+          "released": {
+            "items": {
+              "$ref": "#/components/schemas/Released"
+            },
+            "type": "array",
+            "title": "Released",
+            "default": []
           }
         },
         "type": "object",
@@ -4461,6 +4469,55 @@
         ],
         "title": "QuotaRequest",
         "description": "The accounts whose quota to read again, in one go."
+      },
+      "Released": {
+        "properties": {
+          "device": {
+            "type": "integer",
+            "title": "Device"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "customer": {
+            "type": "string",
+            "title": "Customer"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "utility": {
+            "type": "string",
+            "title": "Utility"
+          },
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "lock": {
+            "type": "string",
+            "title": "Lock"
+          },
+          "released_at": {
+            "type": "string",
+            "title": "Released At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device",
+          "account_id",
+          "customer",
+          "account",
+          "utility",
+          "month",
+          "lock",
+          "released_at"
+        ],
+        "title": "Released",
+        "description": "An account a quota read took off machine ``device``, which has had none since."
       },
       "Room": {
         "properties": {

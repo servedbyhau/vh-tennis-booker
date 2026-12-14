@@ -97,6 +97,21 @@ def wake_blocked(enabled: bool, running: Optional[Running]) -> bool:
     return device_setup.check_wake_timers().status is Status.FIXABLE
 
 
+class Released(BaseModel):
+    """An account a quota read took off machine ``device``, which has had none since."""
+
+    device: int
+    account_id: str
+    customer: str
+    account: str
+    """The names the account had then."""
+    utility: str
+    month: str
+    lock: str
+    """``held`` while a ticket counted may still be cancelled, ``used_up`` once none can."""
+    released_at: str
+
+
 class Overview(BaseModel):
     """Everything the Overview shows, in one call."""
 
@@ -107,14 +122,18 @@ class Overview(BaseModel):
     wake_blocked: bool
     """The schedule is on, but Windows does not allow wake timers (switching it on allows
     them; the power plan may have changed since)."""
+    released: list[Released] = []
+    """The machines left without an account by a quota read, and why."""
 
 
 @router.get("/status", response_model=Overview)
 def read_status(context: Context, request: Request) -> Overview:
-    """Show what runs now, the schedule and next booking, the last run and the wake timers."""
+    """Show what runs now, the schedule and next booking, the last run, the wake timers and
+    the machines a quota read left without an account."""
     connection = history_read.open_read_only(context.data.database)
     try:
         recent = history_read.list_runs(connection, limit=RECENT_RUNS)
+        released = history_read.releases(connection)
     finally:
         connection.close()
     last = recent[:1]
@@ -132,4 +151,5 @@ def read_status(context: Context, request: Request) -> Overview:
         schedule=state,
         last_run=RunSummary(**last[0]) if last else None,
         wake_blocked=wake_blocked(state.enabled, now),
+        released=[Released(**item) for item in released],
     )
