@@ -390,7 +390,7 @@ interface BookingTicketProps {
 
 /**
  * The next booking as a ticket in two parts: on top what is set (the play day, court and
- * slots), under the perforation the sport, court and slots to choose, saved on each press. A
+ * slots), under a rule the sport, court and slots to choose, saved on each press. A
  * press shows on top at once, as the save goes out.
  */
 export function BookingTicket({ overview, machine }: BookingTicketProps) {

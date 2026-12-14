@@ -133,6 +133,8 @@ uses [Semantic Versioning](https://semver.org/).
 - The History opens on the newest run in place of an empty half.
 - The Setup page's title matches the other pages; the step shown is edged in blue, a step done
   is ticked in green, and the last step's button is the page's main one.
+- The design tokens are two tiers, palette and meaning: the components' own variables gave way
+  to their Tailwind variants, and a test keeps palette and raw colours out of every class.
 - The tickets stay through the month after their day of play (their pictures still go once
   it is over), and each status a read sees a ticket take is kept with when (a new
   `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.

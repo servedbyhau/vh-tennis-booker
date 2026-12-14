@@ -6,9 +6,9 @@
   padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
 }
 
-/* Sand yellow: a dry run passed and the daily switch is still off. */
+/* Amber, to look at: a dry run passed and the daily switch is still off. */
 .remind {
-  background: var(--color-highlight);
+  background: var(--color-warning-bg);
 }
 
 .icon {

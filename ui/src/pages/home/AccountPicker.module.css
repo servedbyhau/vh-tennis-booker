@@ -323,10 +323,10 @@
   background: var(--color-tint);
 }
 
-/* The customer whose accounts show: edged in ink, as a chosen machine is. */
+/* The customer whose accounts show: edged in blue, as a chosen machine is. */
 .customerButton[aria-pressed="true"] {
-  border-color: var(--color-ink);
-  background: var(--color-tint);
+  border-color: var(--color-stamp);
+  background: var(--color-highlight-soft);
 }
 
 .customerName {

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import tokensCss from "./tokens.css?raw";
 
+/** Every component and page, as text: their classes may name meanings only. */
+const SOURCES = import.meta.glob<string>(["../**/*.tsx", "../**/*.ts", "!../**/*.test.*"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
 // WCAG 2.2 AA: 4.5:1 for text (1.4.3), 3:1 for focus rings and state markers (1.4.11).
 const TEXT_MINIMUM = 4.5;
 const NON_TEXT_MINIMUM = 3;
@@ -26,7 +33,6 @@ const TEXT_PAIRS: [string, string][] = [
   ["stamp-strong", "ground"],
   ["stamp-strong", "paper"],
   ["on-ink", "ink"],
-  ["on-ink-muted", "ink"],
   ["code", "ink"],
   // A status's words and icon on its own background and on the surfaces around it.
   ...STATUSES.flatMap((status): [string, string][] => [
@@ -38,6 +44,9 @@ const TEXT_PAIRS: [string, string][] = [
   ]),
   // The danger button turns red when pointed at, with paper words.
   ["on-ink", "danger-text"],
+  // The main button, and a choice chosen.
+  ["on-ink", "stamp"],
+  ["info-text", "highlight-soft"],
 ];
 
 /** Focus ring, step markers and status edges on the surfaces they sit on. */
@@ -99,7 +108,7 @@ function contrast(first: string, second: string): number {
 }
 
 /** Return the declarations of one tier, from its banner to the next one. */
-function tier(number: 1 | 2 | 3): string {
+function tier(number: 1 | 2): string {
   const parts = tokensCss.split(/\/\* -+ Tier \d: /);
   return parts[number] ?? "";
 }
@@ -132,7 +141,6 @@ describe("tiers", () => {
   it("keeps every hex color in the palette", () => {
     expect(tier(1)).toMatch(/#[0-9a-f]{6}/i);
     expect(tier(2)).not.toMatch(/#[0-9a-f]{3,8}\b/i);
-    expect(tier(3)).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 
   it("sets every color of meaning from the palette", () => {
@@ -144,8 +152,13 @@ describe("tiers", () => {
     }
   });
 
-  it("builds components from meanings, never from the palette", () => {
-    expect(tier(3)).not.toMatch(/var\(--palette-/);
+  it("leaves the palette and raw colours out of the components' and pages' classes", () => {
+    expect(Object.keys(SOURCES).length).toBeGreaterThan(50);
+    for (const [file, source] of Object.entries(SOURCES)) {
+      expect(source, file).not.toMatch(
+        /\[#[0-9a-f]{3,8}\]|palette-|\b(?:zinc|blue|green|amber|red)-\d{2,3}\b/i,
+      );
+    }
   });
 
   it("allows seven sizes of type", () => {

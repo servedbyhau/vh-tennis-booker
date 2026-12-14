@@ -20,7 +20,7 @@ interface ChipGroupProps<T extends Key> {
 /**
  * Filters of a list, such as a month or a sport: nothing is saved, the list only shows less.
  * Arrow keys move between chips, Space or Enter picks one. The chosen ones look as every
- * chosen choice does: an ink edge, a tint and a tick.
+ * chosen choice does: a blue edge, a blue tint and a tick.
  */
 export function ChipGroup<T extends Key>({
   label,

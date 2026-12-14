@@ -55,7 +55,7 @@ interface LiveProps {
 
 /**
  * The run as it goes: the slot being booked large with its round and the progress on top,
- * every step so far under the perforation with the newest one marked, then the slots still
+ * every step so far under a rule with the newest one marked, then the slots still
  * to come. It is drawn from the steps the live feed brings: no request per step.
  */
 function Live({ steps, instance, locked = true }: LiveProps) {

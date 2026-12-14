@@ -1,5 +1,5 @@
 /*
- * Design tokens, in three tiers (docs/design.md):
+ * Design tokens, in two tiers (docs/design.md):
  *
  * 1. Palette and scales: raw values, named by what they are ("--palette-zinc-900"): the
  *    neutral greys, blue and the three status hues of Tailwind's palette. Only this tier holds
@@ -7,12 +7,14 @@
  * 2. Meaning: what a value is for ("--color-ink", "--color-danger-bg"), always set from
  *    tier 1. Pages and components use this tier, in CSS Modules as var(--color-ink) and in
  *    Tailwind classes as `text-ink`, `bg-danger-bg`, `rounded-card`, `text-sm`.
- * 3. Component: one component's own values ("--button-height"), set from tier 2. Only that
- *    component reads them.
+ *
+ * A component's own look is its variants of those classes (class-variance-authority), not a
+ * third tier of variables.
  *
  * Tiers 1 and 2 are Tailwind's theme (`@theme static`: every variable is written, as the CSS
  * Modules read them); Tailwind's own colours are dropped, so a class can only name a meaning.
- * tokens.test.ts checks the tiers and the contrast of every text and status pair.
+ * tokens.test.ts checks the tiers, the contrast of every text and status pair, and that no
+ * class names a palette colour or a raw one.
  */
 @theme static {
   --color-*: initial;
@@ -76,14 +78,11 @@
   /* Lines */
   --color-rule: var(--palette-zinc-300); /* scroll bars, rules between parts */
   --color-field-border: var(--palette-zinc-500); /* the edge of a field or a checkbox: 3:1 */
-  --color-perforation: var(--palette-zinc-300); /* a dashed rule */
   --color-line: var(--palette-zinc-300); /* the edge of a button or a choice not chosen */
   --color-hairline: var(--palette-zinc-200); /* rows of a list, a card's edge and head */
-  --color-shadow: var(--palette-zinc-200); /* edge under a card */
 
   /* On ink fills */
   --color-on-ink: var(--palette-zinc-0);
-  --color-on-ink-muted: var(--palette-zinc-300);
   --color-code: var(--palette-zinc-100);
 
   /* Brand: links, the focus ring, the main action, the chosen choice's mark */
@@ -132,12 +131,9 @@
   --weight-bold: 700;
   --weight-heavy: 700;
 
-  --leading-hero: 1;
-  --leading-solid: 1;
   --leading-tight: 1.25;
   --leading-body: 1.5;
 
-  --tracking-hero: -0.03em;
   --tracking-heading: -0.015em;
 
   /* Shapes */
@@ -165,71 +161,21 @@
   --space-6: 24px;
   --space-7: 28px;
   --space-8: 32px;
-  --space-9: 36px;
-  --space-14: 56px;
 
   --border-hairline: 1px;
   --border: 2px;
-  --border-stamp: 1.5px;
   --border-status: 4px; /* a ticket's left edge in its status colour */
 
   /* Layout and interaction */
   --page-width: 1080px; /* a page of reading: the Setup steps, the not-found page */
-  --header-height: 64px;
   /* Every page: at most this wide, centred; a narrower window scrolls sideways below the minimum. */
   --app-width: 1360px;
   --app-min-width: 1024px;
   --app-min-height: 640px; /* the pages that fill the window, their lists scrolling inside */
-  --panel-width: 384px; /* a side column: the machines, a list beside its detail */
   --circle: 36px; /* an icon or an initial in a round tint, at the head of a row */
   --circle-compact: 32px; /* the same in a list of choices, or a step's number */
   --touch-target: 44px; /* height of anything clickable on its own */
   --control-compact: 34px; /* a button or a filter chip inside a row or a bar */
-  --target-minimum: 24px; /* WCAG 2.2 2.5.8: nothing clickable is smaller */
   --focus-ring: 2px solid var(--color-stamp);
   --focus-offset: 2px;
-
-  /* ---- Tier 3: components ------------------------------------------------------------- */
-
-  /* Button and IconButton */
-  --button-height: 40px;
-  --button-height-small: var(--control-compact);
-  --button-radius: var(--radius-button);
-  --button-primary-bg: var(--color-stamp);
-  --button-primary-text: var(--color-on-ink);
-  --button-secondary-border: var(--color-line);
-  --button-secondary-hover: var(--color-tint);
-  --button-danger-text: var(--color-danger-text);
-  --button-danger-border: var(--color-danger-border);
-  --button-danger-hover-bg: var(--color-danger-text);
-  --icon-button-size: 36px;
-
-  /* Choices: chips, segments, tabs, checkboxes */
-  --choice-height: var(--control-compact);
-  --choice-border: var(--color-line);
-  --choice-border-hover: var(--color-faint);
-  --choice-selected-border: var(--color-stamp);
-  --choice-selected-bg: var(--color-highlight-soft);
-  --choice-bg: var(--color-field);
-  --checkbox-border: var(--color-field-border);
-  --tab-indicator: var(--color-stamp);
-  --checkbox-size: 18px;
-
-  /* Switch */
-  --switch-width: 40px;
-  --switch-height: 22px;
-  --switch-off: var(--color-faint);
-  --switch-on: var(--color-stamp);
-  --switch-knob: var(--color-field);
-
-  /* Dialog */
-  --dialog-bg: var(--color-paper);
-  --dialog-width: 480px;
-  --dialog-width-wide: 720px;
-  --dialog-radius: var(--radius-card);
-
-  /* Badge and alert */
-  --badge-height: 24px;
-  --badge-radius: var(--radius-pill);
-  --alert-radius: var(--radius-card);
 }
