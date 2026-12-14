@@ -122,6 +122,13 @@ const MESSAGES: Record<StepKind, Describe> = {
     };
   },
   // The file's path is the engine's own words: the technical details show it.
+  app_updated: ({ t }, data) => ({
+    text: t("steps.app_updated", {
+      from: text(data, "version_from") ?? "?",
+      to: text(data, "version_to") ?? "?",
+    }),
+    tone: "plain",
+  }),
   screen_saved: ({ t }, data) => ({
     text: t("steps.screen_saved"),
     detail: text(data, "path"),

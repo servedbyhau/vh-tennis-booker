@@ -86,6 +86,12 @@ const CASES: [Step["kind"], Step["data"], string, StepMessage["tone"]][] = [
   ],
   ["quota_read", {}, "Đã đọc hạn mức đặt sân", "plain"],
   [
+    "app_updated",
+    { version_from: "1.6.0 (184)", version_to: "1.6.2 (1989)", seconds: 70, device: 0 },
+    "Đã cập nhật app Vinhomes 1.6.0 (184) → 1.6.2 (1989)",
+    "plain",
+  ],
+  [
     "screen_saved",
     { path: "C:\\logs\\screens\\2026-11-19-060012-mumu0.png" },
     "Đã lưu ảnh màn hình lúc lỗi, trong thư mục logs\\screens",

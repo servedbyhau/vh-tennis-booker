@@ -736,6 +736,7 @@
       "restart_app": "Có lỗi khi chuẩn bị, đã tự mở lại app Vinhomes",
       "other": "Có lỗi khi chuẩn bị, đã tự sửa"
     },
+    "app_updated": "Đã cập nhật app Vinhomes {{from}} → {{to}}",
     "screen_saved": "Đã lưu ảnh màn hình lúc lỗi, trong thư mục logs\\screens",
     "opening_measured": {
       "full": "Giờ mở cửa: lịch mở sau {{seconds}} s, lần bấm {{attempt}}",

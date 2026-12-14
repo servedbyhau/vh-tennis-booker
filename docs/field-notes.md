@@ -264,6 +264,24 @@ unlabelled tick box `[331,1096][375,1140]`. The home screen's labels leave the d
   the utilities list 0.47 s later, without a Back.
 - The English caption is not seen yet; `app_language.py` guesses "Don't show again".
 
+### Google Play's update screen
+
+Seen first on 2026-12-14 at 21:06 (app 1.6.0, all three instances that evening): the app opens
+Google Play's screen "Vinhomes Resident needs an update" (download 126 MB, "To use this app,
+download the latest version") at its start or about 1 s after the home screen, and cannot be
+used until updated. It is Play's, in Android's language (English on MuMu), not the app's: the
+dump holds three elements, the X `Dismiss update dialog` `[485,55][518,88]`, the "Update"
+button without a label `[55,908][485,963]`, and `Google Play` at the foot `[0,1526][540,1567]`.
+A smaller form, "Update available" with "Learn more" and "Update" side by side, was seen in the
+MuMu window the same evening; its dump is not read yet.
+
+- After "Update" Play showed "Pending..." for 10 min; opening the app's page
+  (`market://details?id=com.vinhomes.resident`) started the download at once, and 1.6.2
+  (versionCode 1989) was installed within a minute. The app then opened on its home screen,
+  logged in, with the same labels.
+- The other two instances had 1.6.2 later that evening (installed 21:42 and 21:58), not by a
+  run.
+
 ### Notice of bills due over the home screen
 
 Seen first on 2026-12-06 (one account, bills due). Not a "Thông báo" dialog: its title

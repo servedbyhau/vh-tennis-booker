@@ -7,6 +7,10 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- When the Vinhomes app asks to be updated (Google Play's "needs an update" screen, first on
+  2026-12-14), getting the app ready updates it: taps "Update", waits until the installed
+  version changes (opening the app's page in Google Play once if the download stays pending),
+  then starts it again. The run's steps show "Updated the Vinhomes app 1.6.0 → 1.6.2".
 - A machine a quota read took the account off says why on the Today page: whose account it
   was, the month it used up ("Full for now" or "Used up") and when (a new `releases` table,
   `released` in `GET /api/status`), until it is given another account.

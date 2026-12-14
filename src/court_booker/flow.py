@@ -84,6 +84,21 @@ the run then restarts it (:mod:`court_booker.ready`)."""
 _START_NOTICES = 3
 """Notices closed while the app starts before the run gives up: the one seen is the logout
 notice over the login screen (2026-11-11)."""
+_UPDATE_DISMISS = Match(desc="Dismiss update dialog", clickable=True)
+"""The X of Google Play's screen that the app opens when it must be updated to be used
+(field notes, 2026-12-14); Play writes in Android's language, English on MuMu."""
+_UPDATE_PLAY = Match(desc="Google Play")
+"""Google Play's name at the foot of that screen, also while the update downloads."""
+_UPDATE_TIMEOUT = 600.0
+"""Seconds an update may take until the app's version changes: 126 MB in about 1 min once it
+started (2026-12-14)."""
+_UPDATE_NUDGE = 45.0
+"""Seconds after which an update that has not changed the version is pushed once by opening
+the app's page in Google Play: on 2026-12-14 the download stayed "Pending..." for 10 min, and
+started at once when the page was opened."""
+_UPDATE_POLL = 5.0
+"""Seconds between two reads of the app's version while it updates."""
+_VERSION = re.compile(r"versionName=(\S+)|versionCode=(\d+)")
 _FIELD_COUNT = re.compile(r"\d+/\d+")
 """The count of characters a field shows inside it, such as "10/10" in the phone field."""
 _LOGIN_SETTLE = 0.3
@@ -336,7 +351,9 @@ class Booker:
         The popup, or the notice of bills due, shows within a second after the home screen.
         """
         home = self.return_to_home(screen)
-        popup = self.wait_for(self._popup_over_home, _POPUP_WAIT, home)
+        popup = self.wait_for(self._popup_or_update, _POPUP_WAIT, home)
+        if popup is not None and popup[0] is _UPDATE:
+            self.update_app(popup[1])
         return home if popup is None else self.return_to_home(popup[1])
 
     def check_account(self, home: Screen) -> Screen:
@@ -474,7 +491,9 @@ class Booker:
         deadline = time.monotonic() + self.app_start_timeout
         notices = 0
         while True:
-            found = self.wait_for(self._find_language, max(0.0, deadline - time.monotonic()))
+            found = self.wait_for(self._language_or_update, max(0.0, deadline - time.monotonic()))
+            if found is not None and found[0] is _UPDATE:
+                self.update_app(found[1])
             if found is None:
                 *labels, last = [
                     repr(label)
@@ -487,8 +506,9 @@ class Booker:
                     f"{self.app_start_timeout:.0f} s; check the app on MuMu "
                     f"{self.config.mumu_index}"
                 )
-            self._use(found[0])
-            screen = found[1]
+            language, screen = found
+            assert isinstance(language, AppLanguage)
+            self._use(language)
             message = self.notice_text(screen)
             if message is None:
                 return screen
@@ -1252,6 +1272,76 @@ class Booker:
         logger.info("Booking confirmed")
         return outcome[1]
 
+    # App update -------------------------------------------------------------
+
+    def update_app(self, screen: Screen) -> None:
+        """Update the app from Google Play's update ``screen``, then have it started again.
+
+        The app shows that screen when its version may no longer be used (2026-12-14): it
+        cannot book until updated. Its "Update" is tapped, unless the update already goes on,
+        and the app's version read until it changes, the update pushed once after
+        :data:`_UPDATE_NUDGE` by opening the app's page in Google Play. Raises
+        :class:`AppNotReadyError` either way: updated, so that the app is started again
+        (:mod:`court_booker.ready`); or not within :data:`_UPDATE_TIMEOUT`.
+        """
+        package = self.config.package
+        before = self.app_version()
+        logger.warning("The app asks to be updated (version %s): updating it", before or "unknown")
+        button = _update_button(screen)
+        if button is not None:
+            self.tap_point(*button.center, label=button.desc)
+        started = time.monotonic()
+        nudged = False
+        while True:
+            time.sleep(_UPDATE_POLL)
+            now = self.app_version()
+            seconds = time.monotonic() - started
+            if now is not None and now != before:
+                break
+            if seconds >= _UPDATE_TIMEOUT:
+                raise AppNotReadyError(
+                    f"The app was not updated in {_UPDATE_TIMEOUT:.0f} s; update it in Google "
+                    f"Play on MuMu {self.config.mumu_index}"
+                )
+            if not nudged and seconds >= _UPDATE_NUDGE:
+                nudged = True
+                logger.info("The update has not started: opening the app's page in Google Play")
+                self._shell(
+                    "am start -a android.intent.action.VIEW"
+                    f" -d market://details?id={package} -p com.android.vending"
+                )
+        logger.warning("App updated from %s to %s in %.0f s", before, now, seconds)
+        self.report(
+            EventKind.APP_UPDATED,
+            version_from=before,
+            version_to=now,
+            seconds=round(seconds),
+            device=self.config.mumu_index,
+        )
+        raise AppNotReadyError(f"The app was updated to {now}: starting it again")
+
+    def app_version(self) -> str | None:
+        """Return the app's installed version, ``1.6.2 (1989)``; ``None`` if it is not told."""
+        output = self._shell(f"dumpsys package {self.config.package}")
+        name = code = None
+        for match in _VERSION.finditer(output):
+            name = name or match.group(1)
+            code = code or match.group(2)
+        if code is None:
+            return None
+        return code if name is None else f"{name} ({code})"
+
+    def _shell(self, command: str) -> str:
+        """Run ``command`` on the device and return what it printed; a failure prints nothing."""
+        self.commands += 1
+        try:
+            output = self.device.shell(command)
+        except Exception:  # uiautomator2 raises several unrelated types
+            logger.warning("Shell command failed: %s", command, exc_info=True)
+            return ""
+        # uiautomator2 answers with a response holding the output, the driver with the text.
+        return str(getattr(output, "output", output) or "")
+
     # Dialogs ----------------------------------------------------------------
 
     def notice_text(self, screen: Screen) -> str | None:
@@ -1370,6 +1460,21 @@ class Booker:
         """Return the "Bỏ qua" button of a notice over the home screen, or ``None``."""
         skip = self.language.skip
         return screen.find(Match(desc=skip, clickable=True)) if skip else None
+
+    def _language_or_update(self, screen: Screen) -> AppLanguage | object | None:
+        """Return the language ``screen`` tells, :data:`_UPDATE` on Google Play's update
+        screen, or ``None``."""
+        return _UPDATE if self._update_screen(screen) else self._find_language(screen)
+
+    def _popup_or_update(self, screen: Screen) -> Node | object | None:
+        """Return what shows a popup over the home screen, :data:`_UPDATE` on Google Play's
+        update screen, or ``None``."""
+        return _UPDATE if self._update_screen(screen) else self._popup_over_home(screen)
+
+    @staticmethod
+    def _update_screen(screen: Screen) -> bool:
+        """Return whether ``screen`` is Google Play's, asking for the app's update or doing it."""
+        return screen.find(_UPDATE_DISMISS) is not None or screen.find(_UPDATE_PLAY) is not None
 
     def _popup_over_home(self, screen: Screen) -> Node | None:
         """Return the popup's caption or the notice's "Bỏ qua" on ``screen``, or ``None``."""
@@ -1609,6 +1714,23 @@ def _controls(screen: Screen) -> set[Node]:
 def _area(node: Node) -> int:
     left, top, right, bottom = node.box
     return (right - left) * (bottom - top)
+
+
+_UPDATE = object()
+"""What a screen finder returns for Google Play's update screen."""
+
+
+def _update_button(screen: Screen) -> Node | None:
+    """Return the "Update" button of Google Play's update screen, ``None`` if none shows.
+
+    The button has no label in the dump (2026-12-14): it is the clickable element without one
+    besides the X; of two, as "Learn more" beside "Update" in Play's smaller dialog, the one
+    on the right.
+    """
+    buttons = [
+        node for node in screen.nodes if node.clickable and not node.desc and node.height > 0
+    ]
+    return max(buttons, key=lambda node: (node.box[2], node.box[3]), default=None)
 
 
 def _dialog_message(screen: Screen, title_match: Match) -> str | None:

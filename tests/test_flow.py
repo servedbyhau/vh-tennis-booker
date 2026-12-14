@@ -1184,6 +1184,117 @@ def popup_app(screen="popup"):
     return app
 
 
+UPDATE_BUTTON = (55, 908, 485, 963)
+UPDATE_SCREEN = [  # Google Play's screen over the app, as a run read it on 2026-12-14
+    node("Dismiss update dialog", (485, 55, 518, 88)),
+    node("", UPDATE_BUTTON),  # "Update", without a label
+    node("Google Play", (0, 1526, 540, 1567), False),
+]
+UPDATING = [node("Google Play", (0, 1526, 540, 1567), False)]  # the download going on
+OLD = "    versionCode=184 minSdk=24 targetSdk=36\n    versionName=1.6.0\n"
+NEW = "    versionCode=1989 minSdk=24 targetSdk=36\n    versionName=1.6.2\n"
+MARKET = (
+    "am start -a android.intent.action.VIEW"
+    " -d market://details?id=com.vinhomes.resident -p com.android.vending"
+)
+
+
+def updating_app(versions, launches_to="update"):
+    """Return the booking app asking to be updated; ``versions`` are what each read of its
+    version gives, the last one again once they run out."""
+    app = booking_app(screen="loading")
+    app.screens["update"] = UPDATE_SCREEN
+    app.screens["updating"] = UPDATING
+    app.taps_to[("update", UPDATE_BUTTON)] = "updating"
+    app.launches_to = launches_to
+    told = list(versions)
+
+    def shell(command):
+        app.shells.append(command)
+        if command.startswith("dumpsys package"):
+            return told.pop(0) if len(told) > 1 else told[0]
+        return ""
+
+    app.shell = shell
+    return app
+
+
+def test_prepare_updates_the_app_google_play_asks_to_update(fake_time, caplog):
+    app = updating_app([OLD, OLD, NEW])
+    sink = MemorySink()
+
+    with pytest.raises(AppNotReadyError, match=r"updated to 1\.6\.2 \(1989\): starting it again"):
+        Booker(app, Config(), Reporter(sink)).prepare()
+
+    assert app.taps == [UPDATE_BUTTON]
+    assert MARKET not in app.shells  # it started by itself
+    assert "The app asks to be updated (version 1.6.0 (184)): updating it" in caplog.text
+    [event] = [event for event in sink.events if event.kind is EventKind.APP_UPDATED]
+    assert event.data == {
+        "version_from": "1.6.0 (184)",
+        "version_to": "1.6.2 (1989)",
+        "seconds": 10,
+        "device": 0,
+    }
+
+
+def test_an_update_that_does_not_start_is_pushed_once_by_opening_the_app_s_page(fake_time):
+    app = updating_app([OLD] * 20 + [NEW])
+
+    with pytest.raises(AppNotReadyError, match="updated to"):
+        Booker(app, Config()).prepare()
+
+    assert app.shells.count(MARKET) == 1
+    assert fake_time[0] >= flow._UPDATE_NUDGE
+
+
+def test_an_update_that_never_ends_gives_up_the_try(fake_time):
+    app = updating_app([OLD])
+
+    with pytest.raises(AppNotReadyError, match="not updated in 600 s; update it in Google Play"):
+        Booker(app, Config()).prepare()
+
+    assert app.shells.count(MARKET) == 1
+
+
+def test_an_update_going_on_is_waited_for_without_a_tap(fake_time):
+    app = updating_app([OLD, NEW], launches_to="updating")
+
+    with pytest.raises(AppNotReadyError, match="updated to"):
+        Booker(app, Config()).prepare()
+
+    assert app.taps == []
+
+
+def test_an_update_asked_after_the_home_screen_is_made_too(monkeypatch, fake_time):
+    monkeypatch.setattr(flow, "_POPUP_WAIT", 2.0)
+    app = updating_app([OLD, NEW], launches_to=["home", ("update", 2)])
+
+    with pytest.raises(AppNotReadyError, match="updated to"):
+        Booker(app, Config()).prepare()
+
+    assert app.taps == [UPDATE_BUTTON]
+
+
+def test_the_update_button_is_the_right_one_of_two_without_a_label():
+    screen = Screen(
+        [
+            Node("Dismiss update dialog", (590, 80, 630, 120), True),
+            Node("", (20, 310, 160, 350), True),  # "Learn more"
+            Node("", (170, 310, 310, 350), True),  # "Update"
+        ]
+    )
+
+    assert flow._update_button(screen).box == (170, 310, 310, 350)
+
+
+def test_a_version_not_told_is_none():
+    app = booking_app()
+    app.shell = lambda command: "Unable to find package: com.vinhomes.resident"
+
+    assert Booker(app, Config()).app_version() is None
+
+
 def test_a_popup_over_the_home_screen_is_closed_with_its_x(caplog):
     caplog.set_level(logging.INFO, logger="court_booker.flow")
     app = popup_app()

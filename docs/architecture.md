@@ -372,6 +372,14 @@ Details live in the docstrings; this page says where things are and what must st
   of bills due is closed the same way with its "Bỏ qua" (`AppLanguage.skip`).
   `prepare()` also tells the language by the popup's label, and watches the home screen 2 s
   for it (`_POPUP_WAIT`), so it is closed before a round taps "Tiện ích".
+- Google Play's update screen, which the app opens when its version may no longer be used
+  (`Dismiss update dialog` or `Google Play` in the dump, at the start or over the home screen):
+  `prepare()` updates the app (`update_app`): taps the unlabelled "Update" (none while the
+  download already goes on), reads the installed version (`dumpsys package`, `app_version`)
+  every 5 s until it changes, opens the app's page in Google Play once after 45 s (a download
+  left "Pending..."), reports `app_updated` and raises `AppNotReadyError`, so `ready.py`
+  starts the updated app again; not updated within 10 min, the try fails as well. So the
+  evening reads and the getting ready from 05:45 update it, well before 06:00.
 - `book()` returns `Booked`: date, slot and court read on the confirmation page (a difference is
   a warning only) and the ticket's status, from reads the round makes anyway.
 - Pure modules (testable without a device): `geometry.py`, `screen.py`, `app_language.py`,
