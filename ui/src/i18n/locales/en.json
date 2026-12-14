@@ -42,6 +42,14 @@
     "clash": "Machines {{machines}} book {{court}} at {{start}}: one gets it at most.",
     "short": "Its account has {{left}} bookings left, fewer than its {{slots}} slots.",
     "staleRead": "The account's quota has not been read again since {{time}} {{day}}: what is left may be out of date.",
+    "brief": {
+      "noMachine": "No instance",
+      "noApp": "No app",
+      "noAccount": "No account",
+      "clash": "{{start}} also on machine {{machines}}",
+      "short": "{{left}} left, {{slots}} needed",
+      "staleRead": "Quota not read again"
+    },
     "fix": {
       "switchOn": "Turn Auto-book on",
       "settings": "Open Settings",
@@ -56,9 +64,20 @@
   "pages": {
     "today": {
       "title": "Today",
-      "readyTitle": "Next {{time}} run",
-      "startsIn": "{{time}} {{when}}, in {{left}} · books for {{day}}",
-      "notStarting": "No run until Auto-book is on.",
+      "playDay": "Day of play",
+      "morning": {
+        "title": "This morning",
+        "before": "Morning of {{day}}",
+        "count": "{{booked}}/{{total}} slots",
+        "booked": "Booked",
+        "failed": "Not booked",
+        "none": "No 06:00 run yet."
+      },
+      "next": {
+        "title": "{{time}} {{when}}",
+        "left": "Time left",
+        "count": "{{ready}}/{{total}} machines"
+      },
       "leftHours": "{{hours}} h {{minutes}} min",
       "leftMinutes": "{{minutes}} min",
       "state": {
@@ -66,21 +85,8 @@
         "check": "To check",
         "blocked": "Not ready"
       },
-      "noAccount": "No account chosen",
       "editSchedule": "Edit the schedule",
       "live": "Run in progress",
-      "results": {
-        "title": "This morning's results",
-        "latest": "Last 06:00 run, {{day}}",
-        "none": "No 06:00 run yet.",
-        "details": "Details"
-      },
-      "unsent": {
-        "title": "Tickets not sent",
-        "none": "Every ticket for today and tomorrow is sent.",
-        "open": "Open tickets",
-        "noCustomer": "No customer"
-      },
       "first": {
         "title": "Getting started: {{count}} setup steps left",
         "text": "Take them one by one. Then the app books at 06:00 every morning, without being open.",

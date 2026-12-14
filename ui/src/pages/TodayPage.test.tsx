@@ -10,7 +10,6 @@ import { step } from "../test/liveSocket";
 import { overview } from "../test/overview";
 import { runSummary } from "../test/runs";
 import { settings } from "../test/settings";
-import { ticket } from "../test/tickets";
 
 // Only stand-in backends here: a real PUT /api/schedule rewrites the Windows task.
 function renderToday(status: Overview = overview(), extra: Record<string, Reply> = {}) {
@@ -24,12 +23,12 @@ function renderToday(status: Overview = overview(), extra: Record<string, Reply>
   });
 }
 
-/** The card that says whether the next 06:00 run will book. */
+/** The part that says whether the next 06:00 run will book. */
 async function readiness() {
-  return within(await screen.findByRole("region", { name: "Lượt 06:00 kế tiếp" }));
+  return within(await screen.findByRole("region", { name: "06:00 sáng mai" }));
 }
 
-/** Machine `number`'s row in the readiness card. */
+/** Machine `number`'s tile in the next run's part. */
 async function machineRow(number: number) {
   const list = await (await readiness()).findByRole("list", { name: "Các máy" });
   const link = await within(list).findByRole("link", { name: `Máy ${number}` });
@@ -51,12 +50,13 @@ describe("TodayPage readiness", () => {
     renderToday();
 
     const card = await readiness();
-    expect(
-      card.getByText("06:00 sáng mai, còn 29 giờ 30 phút · đặt sân ngày Chủ Nhật 18/10"),
-    ).toBeInTheDocument();
+    expect(card.getByTitle("Ngày chơi")).toHaveTextContent("CN 18/10");
+    expect(card.getByTitle("Còn lại")).toHaveTextContent("29 giờ 30 phút");
     const row = await machineRow(1);
-    expect(row.getByText("Sẵn sàng")).toBeInTheDocument();
-    expect(row.getByText("15:00–16:00, 16:00–17:00")).toBeInTheDocument();
+    expect(await card.findByText("1/1 máy")).toBeInTheDocument();
+    expect(row.getByRole("img", { name: "Sẵn sàng" })).toBeInTheDocument();
+    expect(row.getByText("15:00")).toBeInTheDocument();
+    expect(row.getByText("16:00")).toBeInTheDocument();
     expect(card.getByRole("link", { name: "Sửa lịch đặt" })).toHaveAttribute("href", "/schedule");
   });
 
@@ -69,7 +69,8 @@ describe("TodayPage readiness", () => {
 
     const card = await readiness();
     expect(card.getByText("Tự đặt đang tắt: sáng mai không đặt sân.")).toBeInTheDocument();
-    expect(card.getByText("Chưa sẵn sàng")).toBeInTheDocument();
+    expect(await card.findByText("0/1 máy")).toBeInTheDocument();
+    expect(card.queryByTitle("Còn lại")).not.toBeInTheDocument();
     const header = within(screen.getByRole("banner"));
     expect(header.getByRole("link", { name: "Hôm nay, 1 việc chặn lượt 06:00" })).toBeVisible();
 
@@ -93,8 +94,9 @@ describe("TodayPage readiness", () => {
     renderToday(overview(), { "GET /api/customers": reply([an]) });
 
     const row = await machineRow(1);
-    expect(await row.findByText("Chưa chọn tài khoản: máy này sẽ không đặt.")).toBeInTheDocument();
-    expect(row.getByText("Chưa sẵn sàng")).toBeInTheDocument();
+    expect(await row.findByText("Chưa có tài khoản")).toBeInTheDocument();
+    expect(row.getByTitle("Chưa chọn tài khoản: máy này sẽ không đặt.")).toBeInTheDocument();
+    expect(row.getByRole("img", { name: "Chưa sẵn sàng" })).toBeInTheDocument();
     expect(row.getByRole("link", { name: "Chọn tài khoản" })).toHaveAttribute(
       "href",
       "/schedule?machine=1",
@@ -114,10 +116,8 @@ describe("TodayPage readiness", () => {
     renderToday(overview(), { "GET /api/customers": reply([an]) });
 
     const row = await machineRow(1);
-    expect(
-      await row.findByText("Tài khoản chỉ còn 1 vé, ít hơn 2 khung giờ đặt."),
-    ).toBeInTheDocument();
-    expect(row.getByText("Cần xem")).toBeInTheDocument();
+    expect(await row.findByText("Còn 1 vé, cần 2")).toBeInTheDocument();
+    expect(row.getByRole("img", { name: "Cần xem" })).toBeInTheDocument();
     expect(row.getByRole("link", { name: "Xem hạn mức" })).toHaveAttribute(
       "href",
       "/quota?customer=a1",
@@ -137,12 +137,13 @@ describe("TodayPage readiness", () => {
     renderToday(overview(), { "GET /api/customers": reply([an]) });
 
     const row = await machineRow(1);
+    expect(await row.findByText("Hạn mức chưa đọc lại")).toBeInTheDocument();
     expect(
-      await row.findByText(
+      row.getByTitle(
         "Hạn mức của tài khoản chưa đọc lại được từ 06:03 T4 14/10: số còn lại có thể đã cũ.",
       ),
     ).toBeInTheDocument();
-    expect(row.getByText("Cần xem")).toBeInTheDocument();
+    expect(row.getByRole("img", { name: "Cần xem" })).toBeInTheDocument();
     expect(row.getByRole("link", { name: "Xem hạn mức" })).toHaveAttribute(
       "href",
       "/quota?customer=a1",
@@ -162,9 +163,7 @@ describe("TodayPage readiness", () => {
     renderToday(overview(), { "GET /api/settings": reply(settings({ instances: [same] })) });
 
     const row = await machineRow(2);
-    expect(
-      await row.findByText("Máy 1, 2 cùng đặt Tennis S6 lúc 16:00: chỉ một máy lấy được."),
-    ).toBeInTheDocument();
+    expect(await row.findByText("Trùng 16:00 với máy 1, 2")).toBeInTheDocument();
     expect(row.getByRole("link", { name: "Đổi khung giờ" })).toHaveAttribute(
       "href",
       "/schedule?machine=2",
@@ -197,46 +196,43 @@ describe("TodayPage readiness", () => {
   });
 });
 
-describe("TodayPage results and tickets", () => {
-  it("shows how this morning's 06:00 run went, a link to its details", async () => {
+describe("TodayPage this morning", () => {
+  it("shows how each machine's 06:00 run went, the machine leading to its details", async () => {
     renderToday(overview(), { "GET /api/runs": reply([runSummary(41, { device: 0 })]) });
 
-    const results = within(await screen.findByRole("region", { name: "Kết quả sáng nay" }));
-    expect(await results.findByText("Đã đặt 2/2")).toBeInTheDocument();
-    expect(results.getByRole("link", { name: "Xem chi tiết" })).toHaveAttribute(
-      "href",
-      "/history?run=41",
-    );
+    const morning = within(await screen.findByRole("region", { name: "Sáng nay" }));
+    expect(await morning.findByText("2/2 ca")).toBeInTheDocument();
+    expect(morning.getAllByRole("img", { name: "Đã đặt" })).toHaveLength(2);
+    expect(morning.getByRole("link", { name: "Máy 1" })).toHaveAttribute("href", "/history?run=41");
+  });
+
+  const SLOT = { finished_at: "2026-10-15T06:00:06.120", seconds: 6, commands: 54 };
+
+  it("says why a slot was not booked, in a few words", async () => {
+    const run = runSummary(41, {
+      device: 0,
+      status: "partial",
+      booked: 1,
+      total: 2,
+      slots: [
+        { ...SLOT, slot: "16:00 - 17:00", ok: false, reason: "Slot 16:00 - 17:00 is fully booked" },
+        { ...SLOT, slot: "15:00 - 16:00", ok: true, reason: null },
+      ],
+    });
+    renderToday(overview(), { "GET /api/runs": reply([run]) });
+
+    const morning = within(await screen.findByRole("region", { name: "Sáng nay" }));
+    expect(await morning.findByText("1/2 ca")).toBeInTheDocument();
+    const lines = morning.getAllByRole("listitem").slice(1);
+    expect(lines.map((line) => line.textContent)).toEqual(["15:00", "16:00Hết chỗ"]);
+    expect(morning.getByRole("img", { name: "Không đặt được" })).toBeInTheDocument();
   });
 
   it("names the day of the last run when none ran this morning", async () => {
     const before = runSummary(40, { started_at: "2026-10-13T05:50:00.000" });
     renderToday(overview(), { "GET /api/runs": reply([before]) });
 
-    expect(
-      await screen.findByRole("region", { name: "Lượt 06:00 gần nhất, T3 13/10" }),
-    ).toBeInTheDocument();
-  });
-
-  it("lists the tickets of today and tomorrow not sent to their customer, soonest first", async () => {
-    renderToday(overview(), {
-      "GET /api/tickets": reply([
-        ticket("T1", { customer: "Anh An" }),
-        ticket("T2", { sent_at: "2026-10-15T00:10" }),
-        ticket("T3", { customer: null, account: null }),
-        ticket("T4", { customer: "Chị Bình", play_date: "2026-10-15", slot: "19:00 - 20:00" }),
-        ticket("T5", { customer: "Anh Cường", play_date: "2026-10-17" }),
-      ]),
-    });
-
-    const unsent = within(await screen.findByRole("region", { name: "Vé chưa gửi khách" }));
-    await unsent.findByText("Anh An");
-    expect(unsent.getAllByRole("listitem").map((item) => item.firstChild?.textContent)).toEqual([
-      "Chị Bình",
-      "Anh An",
-      "Chưa gán khách",
-    ]);
-    expect(unsent.getByRole("link", { name: "Mở vé" })).toHaveAttribute("href", "/tickets");
+    expect(await screen.findByRole("region", { name: "Sáng T3 13/10" })).toBeInTheDocument();
   });
 });
 

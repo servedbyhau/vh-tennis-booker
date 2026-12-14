@@ -26,6 +26,8 @@ export interface Blocker {
   places: number[];
   /** What is wrong, in one short sentence. */
   text: string;
+  /** The same in a few words, under its machine on the Today page; `text` for the whole PC. */
+  brief: string;
   fix: BlockerFix;
 }
 
@@ -64,6 +66,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [],
       text: t("blockers.scheduleOff"),
+      brief: t("blockers.scheduleOff"),
       fix: { label: t("blockers.fix.switchOn"), switchOn: true },
     });
   } else if (data.wake_blocked) {
@@ -72,6 +75,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [],
       text: t("blockers.wakeBlocked", { wake: data.schedule.wake_at }),
+      brief: t("blockers.wakeBlocked", { wake: data.schedule.wake_at }),
       fix: { label: t("blockers.fix.settings"), to: paths.settings },
     });
   }
@@ -82,6 +86,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [],
       text: t("blockers.noMumu"),
+      brief: t("blockers.noMumu"),
       fix: { label: t("blockers.fix.installMumu"), to: `${paths.setup}?step=mumu` },
     });
   } else if (problem !== null) {
@@ -93,6 +98,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
               tone: "danger",
               places: [place],
               text: t("blockers.noMachine"),
+              brief: t("blockers.brief.noMachine"),
               fix: { label: t("blockers.fix.makeMachine"), to: `${paths.setup}?step=mumu` },
             }
           : {
@@ -100,6 +106,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
               tone: "danger",
               places: [place],
               text: t("blockers.noApp"),
+              brief: t("blockers.brief.noApp"),
               fix: { label: t("blockers.fix.installApp"), to: `${paths.setup}?step=app` },
             },
       );
@@ -111,6 +118,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [place],
       text: t("blockers.noAccount"),
+      brief: t("blockers.brief.noAccount"),
       fix: { label: t("blockers.fix.chooseAccount"), to: machinePath(place) },
     });
   }
@@ -125,6 +133,10 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
         court: f.court(clash.court),
         start: f.slotStart(clash.slot),
       }),
+      brief: t("blockers.brief.clash", {
+        machines: clash.places.map((place) => place + 1).join(", "),
+        start: f.slotStart(clash.slot),
+      }),
       fix: { label: t("blockers.fix.changeSlots"), to: machinePath(others.at(-1) ?? first) },
     });
   }
@@ -134,6 +146,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "warning",
       places: [item.place],
       text: t("blockers.short", { left: item.left, slots: item.slots }),
+      brief: t("blockers.brief.short", { left: item.left, slots: item.slots }),
       fix: { label: t("blockers.fix.quota"), to: `${paths.quota}?customer=${item.customer}` },
     });
   }
@@ -143,6 +156,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "warning",
       places: [item.place],
       text: t("blockers.staleRead", { time: f.time(item.since), day: f.date(item.since, "short") }),
+      brief: t("blockers.brief.staleRead"),
       fix: { label: t("blockers.fix.quota"), to: `${paths.quota}?customer=${item.customer}` },
     });
   }

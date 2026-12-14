@@ -2,6 +2,7 @@ import {
   AlarmClock,
   ArrowRight,
   Bell,
+  CalendarDays,
   CalendarX,
   Check,
   ChevronsUpDown,
@@ -14,10 +15,12 @@ import {
   Copy,
   Download,
   HardDriveDownload,
+  Hourglass,
   Info,
   Image,
   KeyRound,
   LifeBuoy,
+  MapPin,
   ListChecks,
   Lock,
   Minus,
@@ -32,6 +35,7 @@ import {
   Plus,
   Power,
   StickyNote,
+  Sun,
   Ticket,
   Trash2,
   Upload,
@@ -72,6 +76,14 @@ const DRAWINGS = {
   tasks: ListChecks,
   /** What happens by itself every morning. */
   alarm: AlarmClock,
+  /** This morning, the 06:00 run that went. */
+  morning: Sun,
+  /** The day of play. */
+  day: CalendarDays,
+  /** The time left until something starts. */
+  left: Hourglass,
+  /** A court. */
+  court: MapPin,
   /** The Windows notification. */
   bell: Bell,
   /** A message sent to Zalo or Discord. */

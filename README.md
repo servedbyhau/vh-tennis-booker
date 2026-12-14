@@ -193,17 +193,18 @@ The app has five pages, one per task, in the header: **Hôm nay / Today**, **L�
 Schedule**, **Vé và khách / Tickets and customers**, **Lịch sử / History** and **Cài đặt /
 Settings**. A number in red on **Today** counts what would stop the next 06:00 run.
 
-- **Hôm nay / Today**, shown first, answers "will tomorrow's booking go well?". On a new PC it
-  opens with how many setup steps are left and a button to the next one. Its main card is the
-  next 06:00 run: when it starts and for which day, Ready, To check or Not ready, and each
-  thing to set right first with a button that does it or leads where it is done: the daily
-  booking off, what the setup lacks for a machine that books (MuMu Player, its MuMu instance or
-  the Vinhomes app), a machine that books with no account chosen, two machines that would book
-  the same court and slot, an account short of quota, or one whose quota could not be read
-  again lately. Below are every machine in a line
-  (the court, the slots and the account it books with), this morning's results (or the last
-  06:00 run's) slot by slot, and the tickets of today and tomorrow not sent to their customer
-  yet.
+- **Hôm nay / Today**, shown first, answers two questions, each with a tile per machine, few
+  words and icons. On a new PC it opens with how many setup steps are left and a button to the
+  next one. **This morning** (or the last 06:00 run): for which day it booked, how many slots
+  of all, and on each machine every slot booked or not, with why in a few words; the machine's
+  name opens its run. **The next 06:00 run**: for which day, the time left, how many machines
+  will book, and on each machine its account, court and slots with a mark (ready, to check, or
+  stopped). What to set right first shows in a few words with a button that does it or leads
+  where it is done (hover for the whole sentence): the daily booking off, what the setup lacks
+  for a machine that books (MuMu Player, its MuMu instance or the Vinhomes app), a machine that
+  books with no account chosen, two machines that would book the same court and slot, an
+  account short of quota, or one whose quota could not be read again lately. The tickets to
+  send are on the Tickets and customers page.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the
   PC, three at least: its name and state, a button that opens its MuMu to see its screen, its
   switch (whether it books; the first always does; switching on one whose MuMu instance is not
