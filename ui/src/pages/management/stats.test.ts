@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runSummary } from "../../test/runs";
-import { averageOf, rateOf, statsOf } from "./stats";
+import { averageOf, byWords, rateOf, statsOf } from "./stats";
 
 const lost = (slot: string, reason: string) => ({
   slot,
@@ -46,5 +46,24 @@ describe("statsOf", () => {
 
     expect(rateOf(stats.all)).toBeNull();
     expect(averageOf(stats.all)).toBeNull();
+  });
+});
+
+describe("byWords", () => {
+  it("sums the reasons shown in the same words, most often first", () => {
+    const words = (reason: string | null) => (reason?.includes("fully booked") ? "Hết chỗ" : "?");
+    expect(
+      byWords(
+        [
+          { reason: "Slot 18:00 - 19:00 is fully booked", count: 2 },
+          { reason: null, count: 3 },
+          { reason: "Slot 19:00 - 20:00 is fully booked", count: 2 },
+        ],
+        words,
+      ),
+    ).toEqual([
+      { words: "Hết chỗ", count: 4 },
+      { words: "?", count: 3 },
+    ]);
   });
 });

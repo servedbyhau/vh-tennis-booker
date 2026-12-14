@@ -130,6 +130,7 @@ uses [Semantic Versioning](https://semver.org/).
   amber while still to send; "Check several accounts" is now "Read several accounts" ("Đọc
   nhiều tài khoản"). A ticket, a slot and a machine are named by the words they show, so voice
   control finds them (WCAG 2.5.3).
+- The History opens on the newest run in place of an empty half.
 - The tickets stay through the month after their day of play (their pictures still go once
   it is over), and each status a read sees a ticket take is kept with when (a new
   `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.
@@ -220,6 +221,8 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the app no longer asks for one.
 
 ### Fixed
+- The statistics list each reason a slot was lost once, its counts summed ("Hết chỗ" was
+  listed once per slot).
 - A run the app refused for the quota ("hết hạn mức") reads the account's tickets and quota
   after it, as one that booked does, so what the account holds is known at once rather than
   at 21:05.

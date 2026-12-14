@@ -204,13 +204,15 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
 
 /**
  * The History: the runs on the left, and on the right the one the address asks for (`?run=12`)
- * with every step.
+ * with every step, else the newest listed, so the page never opens on an empty half.
  */
 export function HistoryTab() {
   const { t } = useTranslation();
   const { withDry, onWithDry } = useManagement();
   const [params] = useSearchParams();
-  const runId = requestedRun(params);
+  const runs = useRunDays();
+  const newest = runs.data?.find((run) => withDry || !run.dry_run)?.id;
+  const runId = requestedRun(params) ?? newest;
   return (
     <div className={styles.columns}>
       <PageTitle>{t("pages.history.title")}</PageTitle>
@@ -218,11 +220,7 @@ export function HistoryTab() {
         <RunList withDry={withDry} onWithDry={onWithDry} shown={runId} />
       </section>
       <div className={styles.run}>
-        {runId === undefined ? (
-          <EmptyState title={t("pages.history.choose")} />
-        ) : (
-          <RunDetail key={runId} runId={runId} />
-        )}
+        {runId !== undefined && <RunDetail key={runId} runId={runId} />}
       </div>
     </div>
   );

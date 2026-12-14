@@ -236,11 +236,14 @@ describe("History list", () => {
 });
 
 describe("History run", () => {
-  it("asks to choose one first", async () => {
-    renderApp(paths.history, REPLIES);
+  it("opens the newest run listed when none is asked for", async () => {
+    const { router } = renderApp(paths.history, REPLIES);
+
     expect(
-      await screen.findByText("Chọn một lượt chạy ở bên trái để xem chi tiết."),
+      await screen.findByRole("article", { name: "Chơi Thứ Bảy 17/10 · Tennis S6" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { current: true })).toHaveAttribute("href", "/history?run=26");
+    expect(router.state.location.search).toBe("");
   });
 
   it("opens a run beside the list, which keeps its choice", async () => {

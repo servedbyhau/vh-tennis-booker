@@ -709,8 +709,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   several goes on) and a link to the customer's tickets; the Today page's blocker of a machine
   short of quota opens its customer there). Lịch sử: `HistoryTab` (runs ten days at a time,
   real bookings unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
-  the list) and `StatsTab` (the scheduled runs of the last 30 days summed by `stats.ts`: by
-  machine, by slot, the reasons of the slots lost).
+  the list, the newest listed while none is asked) and `StatsTab` (the scheduled runs of the
+  last 30 days summed by `stats.ts`: by machine, by slot, the reasons of the slots lost summed
+  by the words they show in, `byWords`).
 - `pages/SettingsPage.tsx`: what holds for the whole PC, set once in a while: the daily booking
   (`DailyRow`, with when the PC wakes and books), the Windows, Zalo and Discord notification
   (switches alone, the Zalo and Discord ones disabled until linked, `SetupSwitches.tsx`), the
