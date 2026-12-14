@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from court_booker import history_read
 from court_booker.api.context import AppContext, Context
 from court_booker.api.customers import Book, MumuIndex
-from court_booker.api.errors import NoLoginError, NoMachineError
+from court_booker.api.errors import NoLoginError
 from court_booker.api.history import HistoryDb
 from court_booker.app_install import MAX_FILE_BYTES
 from court_booker.customers import CustomerBook
@@ -223,17 +223,15 @@ def own_account(book: CustomerBook, machine: int) -> Optional[str]:
 def checked_accounts(context: AppContext, book: CustomerBook, ids: Sequence[str]) -> list[str]:
     """Return the accounts ``ids`` in the order the check machine logs them in: its own first.
 
-    Refused (404 ``not_found``) for an account not known, (409 ``no_login``) for one without a
-    saved login, and (409 ``no_machine``) when the check machine has no account of its own to
-    log in again after the task: it would stay logged in with a customer's account.
+    Refused (404 ``not_found``) for an account not known and (409 ``no_login``) for one
+    without a saved login. A check machine without an account of its own stays logged in with
+    the last one after the task, and books nothing.
     """
     for account_id in ids:
         if book.login(account_id) is None:
             raise NoLoginError(f"Account {account_id} has no saved login")
     machine = check_machine(context)
     own = own_account(book, machine)
-    if own is None:
-        raise NoMachineError(f"MuMu {machine} has no account of its own to log in again after")
     unique = list(dict.fromkeys(ids))
     return sorted(unique, key=lambda account_id: account_id != own)
 

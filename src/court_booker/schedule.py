@@ -54,7 +54,7 @@ _TASK_XML = """<?xml version="1.0" encoding="UTF-16"?>
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <StartWhenAvailable>{late}</StartWhenAvailable>
     <WakeToRun>true</WakeToRun>
-    <ExecutionTimeLimit>PT1H</ExecutionTimeLimit>
+    <ExecutionTimeLimit>{limit}</ExecutionTimeLimit>
     <Enabled>true</Enabled>
   </Settings>
   <Actions Context="Author">
@@ -117,15 +117,17 @@ def build_evening_xml(
 ) -> str:
     """Return Task Scheduler XML running ``evening`` daily at :data:`EVENING_AT`.
 
-    It wakes the PC as the booking task does; a start missed (the PC was off) is left out,
-    as the next morning's run reads the quota after its tickets anyway, and a late read could
-    still hold MuMu when the run wants it.
+    It wakes the PC as the booking task does; a start missed (the PC was off or asleep without
+    waking) runs as soon as it can, and the evening itself does nothing outside its hours
+    (:func:`court_booker.quota_command.evening_hours`), so a late read never holds MuMu when
+    the run wants it. It may take the night: each account not read is read again.
     """
     return _task_xml(
         description="Read what each Vinhomes account has left for the next morning's booking.",
         at=EVENING_AT,
         arguments=[*engine[1:], f'evening --config "{config_path}"'],
-        late=False,
+        late=True,
+        limit="PT9H",
         engine=engine,
         config_path=config_path,
         user=user,
@@ -139,6 +141,7 @@ def _task_xml(
     at: str,
     arguments: Sequence[str],
     late: bool,
+    limit: str = "PT1H",
     engine: Sequence[str],
     config_path: Path,
     user: str,
@@ -149,6 +152,7 @@ def _task_xml(
         description=escape(description),
         start_boundary=start.isoformat(timespec="seconds"),
         late="true" if late else "false",
+        limit=limit,
         user=escape(user),
         command=escape(engine[0]),
         arguments=escape(" ".join(arguments)),

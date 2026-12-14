@@ -96,7 +96,7 @@ def test_install_passes_utf16_xml_to_schtasks():
     assert "evening --config" in xml
 
 
-def test_the_evening_task_reads_the_quota_at_2105_and_skips_a_missed_start():
+def test_the_evening_task_reads_the_quota_at_2105_and_catches_up_a_missed_start():
     xml = schedule.build_evening_xml(
         engine=[str(PYTHON), "-m", "court_booker"],
         config_path=CONFIG,
@@ -107,7 +107,8 @@ def test_the_evening_task_reads_the_quota_at_2105_and_skips_a_missed_start():
 
     assert text(root, "t:Triggers/t:CalendarTrigger/t:StartBoundary") == "2026-12-01T21:05:00"
     assert text(root, "t:Settings/t:WakeToRun") == "true"
-    assert text(root, "t:Settings/t:StartWhenAvailable") == "false"
+    assert text(root, "t:Settings/t:StartWhenAvailable") == "true"  # its hours tell (quota_command)
+    assert text(root, "t:Settings/t:ExecutionTimeLimit") == "PT9H"  # reads again till 05:15
     assert text(root, ".//t:Exec/t:Arguments") == f'-m court_booker evening --config "{CONFIG}"'
     assert "left" in text(root, "t:RegistrationInfo/t:Description")
 

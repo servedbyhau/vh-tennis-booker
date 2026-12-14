@@ -187,6 +187,13 @@ def read_before(data_home, account_id, used, month="2026-11", pending=None):
     store.close()
 
 
+def data_folder_path(tmp_path):
+    """The database the tests' data folder holds (``conftest``'s ``COURT_BOOKER_HOME``)."""
+    from court_booker.paths import data_folder
+
+    return data_folder().database
+
+
 @pytest.fixture
 def evening(tmp_path, monkeypatch):
     """Run ``court-booker evening`` at 21:05 with three machines; record the one command."""
@@ -199,14 +206,33 @@ def evening(tmp_path, monkeypatch):
     )
     calls = []
 
-    def go(exit_code=0):
+    def go(exit_code=0, fails=None, args=()):
+        """``fails``: how many passes each account fails, as ``quota`` reports it."""
+        from court_booker.events import EventKind, Reporter
+        from court_booker.history import History, connect
+
+        failing = dict(fails or {})
+
         def run(command, **kwargs):
             calls.append((command, kwargs["timeout"]))
             if exit_code is None:
                 raise subprocess.TimeoutExpired(command, kwargs["timeout"])
-            return Finished(exit_code)
+            named = [command[i + 1] for i, part in enumerate(command) if part == "--account"]
+            store = History(connect(data_folder_path(tmp_path)))
+            report = Reporter(store)
+            code = exit_code
+            for account in named:
+                if failing.get(account, 0) > 0:
+                    failing[account] -= 1
+                    report(EventKind.QUOTA_NOT_READ, account_id=account, reason="frozen")
+                    code = code or 1
+                elif exit_code == 0:
+                    report(EventKind.QUOTA_READ, account_id=account, utility="Sân Tennis")
+            store.close()
+            return Finished(code)
 
-        return quota_command.evening(["--config", str(config)], run=run, engine=["e"])
+        argv = ["--config", str(config), *args]
+        return quota_command.evening(argv, run=run, engine=["e"])
 
     go.calls = calls
     go.base = ["e", "quota", "--config", str(config.resolve()), "--evening"]
@@ -339,15 +365,18 @@ def test_the_machine_s_own_account_is_read_without_a_switch(command, accounts, s
     assert switched == []
 
 
-def test_without_an_account_of_its_own_the_check_machine_reads_nothing(
-    command, accounts, saved_logins, switched
+def test_without_an_account_of_its_own_the_check_machine_reads_and_stays_logged_in(
+    command, accounts, saved_logins, switched, capsys
 ):
     _, guest = accounts
     saved_logins.delete(0)
 
-    assert command("--account", guest) == cli.EXIT_BAD_REQUEST
-    assert command.reads == []
-    assert switched == []
+    assert command("--account", guest) == cli.EXIT_OK
+    assert [account for _, _, account in command.reads] == [guest]
+    assert switched == []  # nothing to log in again: it books nothing (cli.idle_machines)
+    assert "MuMu 0 has no account of its own: the last one stays logged in" in (
+        capsys.readouterr().out
+    )
 
 
 def test_an_account_without_a_saved_login_is_not_read(command, accounts, saved_logins):
@@ -652,3 +681,78 @@ def test_an_account_not_taken_off_only_logs(
 
     assert on_machines(data_home) == {own: 0}
     assert "The locked account was not taken off MuMu 0: locked" in capsys.readouterr().out
+
+
+def accounts_in(command):
+    return [command[i + 1] for i, part in enumerate(command) if part == "--account"]
+
+
+def test_an_account_not_read_is_read_again_on_the_check_machine(evening, book):
+    first = book("0900000001", device=0)
+    second = book("0900000002")
+
+    assert evening(fails={second: 1}) == 0
+
+    (one, _), (again, _) = evening.calls
+    assert accounts_in(one) == [first, second]
+    assert accounts_in(again) == [second] and "--instance" not in again
+
+
+def test_an_account_the_check_machine_cannot_read_is_read_on_the_second(evening, book):
+    book("0900000001", device=0)
+    second = book("0900000002")
+
+    assert evening(fails={second: 2}) == 0
+
+    *_, (last, _) = evening.calls
+    assert len(evening.calls) == 3
+    assert last[last.index("--instance") + 1] == "1"
+    assert accounts_in(last) == [second]
+
+
+def test_an_account_never_read_fails_the_evening(evening, book, capsys):
+    book("0900000001", device=0)
+    second = book("0900000002")
+
+    assert evening(fails={second: 3}) == 1
+
+    assert len(evening.calls) == 3
+    assert f"Quota not read of 1 account(s): {second}" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("moment", "reads"),
+    [
+        (datetime(2026, 11, 24, 23, 40), True),  # the PC was off at 21:05: caught up
+        (datetime(2026, 11, 25, 3, 59), True),
+        (datetime(2026, 11, 25, 4, 0), False),  # the run is near
+        (datetime(2026, 11, 25, 12, 0), False),  # the next evening reads
+    ],
+)
+def test_the_evening_reads_within_its_hours(evening, book, monkeypatch, moment, reads):
+    book("0900000001", device=0)
+    monkeypatch.setattr(At, "moment", moment)
+
+    assert evening() == 0
+
+    assert bool(evening.calls) is reads
+
+
+def test_by_hand_the_evening_reads_whenever(evening, book, monkeypatch):
+    book("0900000001", device=0)
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 25, 12, 0))
+
+    assert evening(args=["--any-time"]) == 0
+
+    assert len(evening.calls) == 1
+
+
+def test_a_pass_ends_before_the_run_wakes(evening, book, monkeypatch):
+    book("0900000001", device=0)
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 25, 3, 50))
+    monkeypatch.setattr(quota_command, "ACCOUNT_SECONDS", 10_000.0)  # many accounts
+
+    evening()
+
+    ((_, timeout),) = evening.calls
+    assert timeout == 85 * 60  # to 05:15

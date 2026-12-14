@@ -381,14 +381,14 @@ def test_the_cancel_started_last_tells_how_it_ended(app, client, save, launched)
     assert (state["code"], state["running"], state["exit_code"]) == ("1234567", False, 1)
 
 
-def test_without_an_account_of_its_own_the_check_machine_cancels_nothing(client, save, launched):
+def test_without_an_account_of_its_own_the_check_machine_cancels_all_the_same(
+    client, save, launched
+):
     account_id = attach_account(client, 2)
     save(1, ticket(), holder=history.Holder(account_id, "An", "Căn A"))
 
-    answer = client.post("/api/tickets/1234567/cancel")
-
-    assert (answer.status_code, answer.json()["error"]) == (409, "no_machine")
-    assert launched == []
+    assert client.post("/api/tickets/1234567/cancel").status_code == 202
+    assert launched[0][1] == ["cancel", "1234567"]
 
 
 def test_a_ticket_of_a_removed_account_is_not_cancelled(client, save, launched):

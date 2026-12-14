@@ -192,6 +192,11 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the app no longer asks for one.
 
 ### Fixed
+- The evening read reads each account it could not read again, once more on machine 1 and
+  then on machine 2, and a start missed while the PC was off runs once it is on, until 04:00;
+  every pass ends by 05:15. Machine 1 reads and cancels for the customers without an account
+  of its own (it then books nothing); "Machine 1 has no account chosen" (`no_machine`) is
+  gone.
 - A quota read counts only when it is whole: a court's card it cannot read, a known ticket of
   the account it does not see again, or cards the history database could not record make it
   a read that failed, so it is done again and the last whole read stands, rather than a short
