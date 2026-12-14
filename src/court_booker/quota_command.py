@@ -31,7 +31,7 @@ from typing import Any
 from court_booker import credentials, history_read
 from court_booker.config import DAYS_AHEAD, Config, books_on, load_config
 from court_booker.credentials import CredentialStore
-from court_booker.customers import CustomerBook, attached, holder_of
+from court_booker.customers import CustomerBook, Release, attached, holder_of
 from court_booker.engine import engine_command
 from court_booker.errors import CourtBookerError, NavigationError
 from court_booker.events import EventKind, Reporter
@@ -177,9 +177,18 @@ def release_locked(config: Config, account_id: str, read: Sequence[Quota], now: 
         holder = holder_of(database, store, account_id)
         if attached(database, store).get(account_id) != config.mumu_index:
             return False
+        why = Release(
+            account_id=account_id,
+            customer="" if holder is None else holder.customer,
+            account="" if holder is None else holder.account,
+            utility=quota.utility,
+            month=month,
+            lock=lock,
+            at=now,
+        )
         db = connect(database)
         try:
-            CustomerBook(db, store).detach(config.mumu_index)
+            CustomerBook(db, store).release(config.mumu_index, why)
         finally:
             db.close()
     except (sqlite3.Error, CourtBookerError, OSError) as exc:

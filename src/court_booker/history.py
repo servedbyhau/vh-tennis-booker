@@ -206,6 +206,20 @@ MIGRATIONS = (
     INSERT INTO ticket_changes (code, status_from, status_to, status_text, seen_at)
         SELECT code, NULL, status, status_text, seen_at FROM tickets;
     """,
+    # 14: the account a quota read took off a machine, with why, kept until the machine is
+    # given an account or let go of by hand (court_booker.customers.CustomerBook.release).
+    """
+    CREATE TABLE releases (
+        device INTEGER PRIMARY KEY,
+        account_id TEXT NOT NULL,
+        customer TEXT NOT NULL,
+        account TEXT NOT NULL,
+        utility TEXT NOT NULL,
+        month TEXT NOT NULL,
+        lock TEXT NOT NULL,
+        released_at TEXT NOT NULL
+    );
+    """,
 )
 """Schema changes in order; ``PRAGMA user_version`` counts the ones applied."""
 

@@ -10,6 +10,7 @@ import { useOverview } from "./api/queries";
 import { type Machine, useMachines } from "./machines";
 import { paths } from "./paths";
 import { useReadiness } from "./readiness";
+import { monthText } from "./quota";
 import { setupProblem } from "./setupSteps";
 import { useFormat } from "./useFormat";
 import { useSetupSteps } from "./useSetupSteps";
@@ -112,13 +113,28 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       );
     }
   }
-  for (const { place } of accountless) {
+  for (const { place, mumuIndex } of accountless) {
+    // Taken off by a quota read: why, rather than only that it has none.
+    const why = data.released.find(({ device }) => device === mumuIndex);
+    const lock = why?.lock === "used_up" ? "usedUp" : "held";
+    const words =
+      why === undefined
+        ? undefined
+        : {
+            account: why.account ? `${why.customer} · ${why.account}` : why.customer,
+            month: monthText(why.month),
+            time: f.time(why.released_at),
+            day: f.date(why.released_at, "short"),
+          };
     blockers.push({
       id: `no-account-${place}`,
       tone: "danger",
       places: [place],
-      text: t("blockers.noAccount"),
-      brief: t("blockers.brief.noAccount"),
+      text: words === undefined ? t("blockers.noAccount") : t(`blockers.released.${lock}`, words),
+      brief:
+        words === undefined
+          ? t("blockers.brief.noAccount")
+          : t(`blockers.brief.released.${lock}`, words),
       fix: { label: t("blockers.fix.chooseAccount"), to: machinePath(place) },
     });
   }

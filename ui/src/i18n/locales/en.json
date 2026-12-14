@@ -39,6 +39,10 @@
     "noMachine": "This machine has no MuMu instance yet.",
     "noApp": "Its MuMu instance has no Vinhomes app.",
     "noAccount": "No account chosen: this machine books nothing.",
+    "released": {
+      "held": "{{account}} is full for now in {{month}} (a cancelled ticket opens it again): taken off the machine at {{time}} {{day}}.",
+      "usedUp": "{{account}} has used up {{month}}: taken off the machine at {{time}} {{day}}."
+    },
     "clash": "Machines {{machines}} book {{court}} at {{start}}: one gets it at most.",
     "short": "Its account has {{left}} bookings left, fewer than its {{slots}} slots.",
     "staleRead": "The account's quota has not been read again since {{time}} {{day}}: what is left may be out of date.",
@@ -48,7 +52,11 @@
       "noAccount": "No account",
       "clash": "{{start}} also on machine {{machines}}",
       "short": "{{left}} left, {{slots}} needed",
-      "staleRead": "Quota not read again"
+      "staleRead": "Quota not read again",
+      "released": {
+        "held": "Full for now, {{month}}",
+        "usedUp": "Used up, {{month}}"
+      }
     },
     "fix": {
       "switchOn": "Turn Auto-book on",

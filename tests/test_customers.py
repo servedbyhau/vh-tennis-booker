@@ -2,6 +2,7 @@
 
 import logging
 import sqlite3
+from datetime import datetime
 
 import pytest
 
@@ -11,6 +12,7 @@ from court_booker.customers import (
     AccountAttachedError,
     CustomerBook,
     PhoneTakenError,
+    Release,
     UnknownRecordError,
     adopt_saved_logins,
     holder_on,
@@ -179,6 +181,56 @@ def test_what_is_attached_is_not_removed(book):
     book.remove_customer(an.id)
     assert book.customers() == []
     assert book.store.logins == {}
+
+
+def releases(db):
+    return [row[0] for row in db.execute("SELECT device FROM releases ORDER BY device")]
+
+
+def why(account_id):
+    return Release(
+        account_id, "An", "Căn A", "Sân Tennis", "2026-12", "held", datetime(2026, 12, 14, 6, 3)
+    )
+
+
+def test_a_release_keeps_why_until_the_machine_has_an_account_again(book, db):
+    an = book.add_customer("An")
+    first, second = book.add_account(an.id, FIRST), book.add_account(an.id, SECOND)
+    book.attach(first.id, 0)
+    book.attach(second.id, 1)
+
+    book.release(0, why(first.id))
+    book.release(1, why(second.id))
+    assert book.store.read(0) is None
+    assert db.execute("SELECT * FROM releases WHERE device = 0").fetchone() == (
+        0,
+        first.id,
+        "An",
+        "Căn A",
+        "Sân Tennis",
+        "2026-12",
+        "held",
+        "2026-12-14T06:03:00",
+    )
+
+    book.attach(first.id, 0)  # given an account again
+    book.detach(1)  # let go of by hand: no longer the quota's doing
+    assert releases(db) == []
+
+
+def test_a_machine_let_go_of_with_its_account_forgets_why_and_the_others_keep_it(book, db):
+    an = book.add_customer("An")
+    first, second = book.add_account(an.id, FIRST), book.add_account(an.id, SECOND)
+    book.attach(first.id, 0)
+    book.attach(second.id, 1)
+    book.release(0, why(first.id))
+    book.attach(first.id, 0)
+    book.release(1, why(second.id))
+
+    book.remove_account(first.id, detach=True)  # machine 0 let go of by hand
+    assert releases(db) == [1]
+    book.remove_account(second.id)  # on no machine any more: machine 1 still has none
+    assert releases(db) == [1]
 
 
 def test_what_is_attached_is_taken_from_its_machine_when_asked(book):

@@ -1,14 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { QuotaReading } from "../api/types";
-import { leftOf, readingsOf, sportName } from "../quota";
+import { leftOf, monthText, readingsOf, sportName } from "../quota";
 import { useFormat } from "../useFormat";
 import styles from "./QuotaLine.module.css";
-
-/** Return "11/2026" from "2026-11". */
-function monthText(month: string): string {
-  const [year, number] = month.split("-");
-  return `${number}/${year}`;
-}
 
 interface QuotaLineProps {
   quota: readonly QuotaReading[];

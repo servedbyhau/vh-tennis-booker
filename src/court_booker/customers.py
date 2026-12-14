@@ -56,6 +56,22 @@ class Account:
 
 
 @dataclass(frozen=True)
+class Release:
+    """Why a quota read took an account off a machine: the month of a sport it used up."""
+
+    account_id: str
+    customer: str
+    account: str
+    """The names the account had then, for once it is renamed or removed."""
+    utility: str
+    month: str
+    """``YYYY-MM``."""
+    lock: str
+    """:data:`court_booker.quota.HELD` or :data:`court_booker.quota.USED_UP`."""
+    at: datetime
+
+
+@dataclass(frozen=True)
 class Customer:
     """A customer, a person or a group, with the accounts they gave, the first one first."""
 
@@ -248,6 +264,7 @@ class CustomerBook:
         if not detach:
             raise AccountAttachedError(f"The account is attached to MuMu {account.device}")
         self.store.delete(account.device)
+        self._forget_release(account.device)
 
     # Machines ----------------------------------------------------------------
 
@@ -262,13 +279,40 @@ class CustomerBook:
             raise CredentialError("The account's saved login is gone: add the account again")
         # Saved there before it is taken from here: a vault that refuses changes nothing.
         self.store.save(device, login)
+        self._forget_release(device)
         if account.device not in (None, device):
             self.store.delete(account.device)
+            self._forget_release(account.device)
         return self.account(account_id)
 
     def detach(self, device: int) -> None:
         """Let MuMu instance ``device`` book with whichever account its app has logged in."""
         self.store.delete(device)
+        self._forget_release(device)
+
+    def release(self, device: int, why: Release) -> None:
+        """Take the account off MuMu instance ``device`` as :meth:`detach` does, keeping why
+        until the machine is given an account or let go of by hand."""
+        self.detach(device)
+        with self.db:
+            self.db.execute(
+                "INSERT INTO releases (device, account_id, customer, account, utility, month,"
+                " lock, released_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    device,
+                    why.account_id,
+                    why.customer,
+                    why.account,
+                    why.utility,
+                    why.month,
+                    why.lock,
+                    why.at.isoformat(timespec="seconds"),
+                ),
+            )
+
+    def _forget_release(self, device: int) -> None:
+        with self.db:
+            self.db.execute("DELETE FROM releases WHERE device = ?", (device,))
 
     def adopt(self, name: Callable[[int], str]) -> int:
         """Give each machine's login that belongs to no customer one of its own.

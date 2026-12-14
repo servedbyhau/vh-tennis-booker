@@ -7,6 +7,12 @@ import { useOverview } from "./api/queries";
 import type { QuotaReading } from "./api/types";
 import { isSport } from "./booking";
 
+/** Return "12/2026" from "2026-12". */
+export function monthText(month: string): string {
+  const [year, number] = month.split("-");
+  return `${number}/${year}`;
+}
+
 /** Return "2026-11", the month of a day such as "2026-11-26". */
 export function monthOf(day: string): string {
   return day.slice(0, 7);

@@ -14,6 +14,7 @@ export function overview(fields: Partial<Overview> = {}): Overview {
     },
     last_run: null,
     wake_blocked: false,
+    released: [],
     ...fields,
   };
 }

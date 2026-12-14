@@ -450,6 +450,17 @@ def account_reads(db: sqlite3.Connection) -> dict[str, dict[str, str | None]]:
     return found
 
 
+def releases(db: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Return the accounts a quota read took off a machine that has had none since, by
+    machine: whose it was, the utility and month it used up, how (``lock``) and when."""
+    rows = db.execute(
+        "SELECT device, account_id, customer, account, utility, month, lock, released_at"
+        " FROM releases ORDER BY device"
+    )
+    columns = [column[0] for column in rows.description]
+    return [dict(zip(columns, row)) for row in rows.fetchall()]
+
+
 def month_tickets(db: sqlite3.Connection, account_id: str, month: str) -> list[dict[str, Any]]:
     """Return ``account_id``'s tickets played in ``month`` (``YYYY-MM``), by day and slot, each
     with the statuses its reads saw it take (``changes``, the first one first)."""

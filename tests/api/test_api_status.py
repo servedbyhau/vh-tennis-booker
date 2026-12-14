@@ -9,7 +9,10 @@ from court_booker import __version__, processes, schedule
 from court_booker.api import schedule as schedule_routes
 from court_booker.api import status
 from court_booker.config import Config, save_config
+from court_booker.credentials import MemoryStore
+from court_booker.customers import CustomerBook, Release
 from court_booker.device_setup import Status
+from court_booker.history import connect
 from court_booker.lock import Holder
 
 
@@ -117,6 +120,7 @@ def test_status_on_a_new_install(client, evening):
     assert body["running"] is None
     assert body["last_run"] is None
     assert body["wake_blocked"] is False
+    assert body["released"] == []
     assert body["schedule"]["next_start"] == "2026-10-14T06:00"
 
 
@@ -126,6 +130,30 @@ def test_status_shows_the_last_run(client, context, evening, record_run):
     body = client.get("/api/status").json()
 
     assert (body["last_run"]["status"], body["last_run"]["booked"]) == ("ok", 1)
+
+
+def test_status_names_the_machines_a_quota_read_left_without_an_account(client, context, evening):
+    db = connect(context.data.database)
+    try:
+        why = Release("a1", "An", "Căn A", "Sân Tennis", "2026-10", "held", Evening.now())
+        CustomerBook(db, MemoryStore()).release(2, why)
+    finally:
+        db.close()
+
+    body = client.get("/api/status").json()
+
+    assert body["released"] == [
+        {
+            "device": 2,
+            "account_id": "a1",
+            "customer": "An",
+            "account": "Căn A",
+            "utility": "Sân Tennis",
+            "month": "2026-10",
+            "lock": "held",
+            "released_at": "2026-10-13T18:00:00",
+        }
+    ]
 
 
 def test_status_tells_when_windows_blocks_waking_the_pc(client, evening, wake_timers):

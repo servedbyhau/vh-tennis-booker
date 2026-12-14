@@ -1142,7 +1142,8 @@ export interface paths {
         };
         /**
          * Read Status
-         * @description Show what runs now, the schedule and next booking, the last run and the wake timers.
+         * @description Show what runs now, the schedule and next booking, the last run, the wake timers and
+         *     the machines a quota read left without an account.
          */
         get: operations["read_status_api_status_get"];
         put?: never;
@@ -1586,6 +1587,11 @@ export interface components {
             last_run: components["schemas"]["RunSummary"] | null;
             /** Wake Blocked */
             wake_blocked: boolean;
+            /**
+             * Released
+             * @default []
+             */
+            released: components["schemas"]["Released"][];
         };
         /**
          * Problem
@@ -1628,6 +1634,28 @@ export interface components {
         QuotaRequest: {
             /** Account Ids */
             account_ids: string[];
+        };
+        /**
+         * Released
+         * @description An account a quota read took off machine ``device``, which has had none since.
+         */
+        Released: {
+            /** Device */
+            device: number;
+            /** Account Id */
+            account_id: string;
+            /** Customer */
+            customer: string;
+            /** Account */
+            account: string;
+            /** Utility */
+            utility: string;
+            /** Month */
+            month: string;
+            /** Lock */
+            lock: string;
+            /** Released At */
+            released_at: string;
         };
         /**
          * Room
