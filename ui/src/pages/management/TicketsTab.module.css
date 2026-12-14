@@ -107,7 +107,7 @@
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-2) var(--space-4);
-  border-bottom: var(--border-hairline) dashed var(--color-perforation);
+  border-bottom: var(--border-hairline) solid var(--color-hairline);
   color: var(--color-muted);
   font-size: var(--text-sm);
 }
@@ -134,13 +134,13 @@
 }
 
 /*
- * A ticket: the part that opens its picture, and for a cancelled one a stub past a perforation.
- * The edge on the left tells its status: blue booked, yellow while still to send, grey cancelled.
+ * A ticket: the part that opens its picture, and for a cancelled one a stub past a rule.
+ * The edge on the left tells its status: green booked, amber while still to send, grey cancelled.
  */
 .item {
   display: flex;
   align-items: stretch;
-  border-left: var(--border-status) solid var(--color-stamp);
+  border-left: var(--border-status) solid var(--color-success-border);
 }
 
 .item + .item {
@@ -148,7 +148,7 @@
 }
 
 .toSend {
-  border-left-color: var(--color-highlight);
+  border-left-color: var(--color-warning-border);
 }
 
 .processing,
@@ -222,14 +222,14 @@
   text-decoration: line-through;
 }
 
-/* Past the perforation of a cancelled ticket: taking it off the list. */
+/* Past the rule of a cancelled ticket: taking it off the list. */
 .stub {
   flex: none;
   width: 112px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-left: var(--border-hairline) dashed var(--color-perforation);
+  border-left: var(--border-hairline) solid var(--color-hairline);
 }
 
 /* Takes a cancelled ticket off the list: quiet, red only under the pointer. */
@@ -305,7 +305,7 @@
   margin-bottom: var(--space-1);
   padding: var(--space-1) var(--space-2);
   border: var(--border-hairline) solid var(--color-line);
-  border-left: var(--border-status) solid var(--color-stamp);
+  border-left: var(--border-status) solid var(--color-success-border);
   border-radius: var(--radius-control);
   background: var(--color-field);
   text-align: left;
@@ -317,7 +317,7 @@
 }
 
 .cellUnsent {
-  border-left-color: var(--color-highlight);
+  border-left-color: var(--color-warning-border);
 }
 
 .cellCancelled {
@@ -353,7 +353,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--color-ink);
+  accent-color: var(--color-stamp);
   cursor: pointer;
 }
 

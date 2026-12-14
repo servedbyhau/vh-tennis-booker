@@ -289,7 +289,7 @@ On the **Tickets and customers** page, three sections:
   tickets it has, how many are not sent yet and how many were cancelled; each account's tickets of
   a day share a card. A ticket shows its slot large, its court, a mark while it has its picture and
   its status as the Vinhomes app last showed it (registered, used, not used, cancelled, or the
-  app's own words for another), read again at 06:00 and 21:05; a yellow edge marks one still to play and not sent yet. A
+  app's own words for another), read again at 06:00 and 21:05; an amber edge marks one still to play and not sent yet. A
   ticket cancelled in the Vinhomes app (by hand, or by the management after rain) shows
   cancelled, faded, from the next quota read on, with a button that takes it off the list. A press
   on the ticket opens its picture, where a button marks it sent or not, with its QR code, and
@@ -311,7 +311,7 @@ On the **Tickets and customers** page, three sections:
   cancelled) or "Used up", when each account was last read in full (or that a read failed since,
   and why), its tickets of the month with each status they took, and a button that reads an account
   again on machine 1, whichever machine it is on or none (machine 1 logs it in, then its own
-  account again; the app logs it out on its other machine or phone). "Check several accounts"
+  account again; the app logs it out on its other machine or phone). "Read several accounts"
   lists every customer's accounts to tick, by hand or all, those not full or those on no
   machine at once, and reads them in one go, about a minute each, showing how each goes, with
   a stop after the account being read and a button that reads the failed ones again; "See the tickets" lists that customer's tickets.

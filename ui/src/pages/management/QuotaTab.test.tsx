@@ -236,11 +236,11 @@ describe("Reading a quota again", () => {
 });
 
 describe("Checking several accounts", () => {
-  const TITLE = "Check hạn mức nhiều tài khoản trên Máy 1";
+  const TITLE = "Đọc hạn mức nhiều tài khoản trên Máy 1";
 
   async function openBatch(extra: Record<string, Reply> = {}) {
     const board = await open({ "GET /api/machines/quota": reply(IDLE), ...extra });
-    fireEvent.click(board.getByRole("button", { name: "Check nhiều tài khoản" }));
+    fireEvent.click(board.getByRole("button", { name: "Đọc nhiều tài khoản" }));
     const batch = within(await screen.findByRole("region", { name: TITLE }));
     return Object.assign(batch, { fetch: board.fetch });
   }
@@ -260,12 +260,12 @@ describe("Checking several accounts", () => {
     expect(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeChecked();
     expect(batch.getByRole("checkbox", { name: "Anh An · Căn A" })).not.toBeChecked();
 
-    fireEvent.click(batch.getByRole("button", { name: "Chưa Full (2)" }));
+    fireEvent.click(batch.getByRole("button", { name: "Chưa hết (2)" }));
     expect(batch.getByRole("checkbox", { name: "Anh An · Căn A" })).toBeChecked();
     expect(batch.getByText("Đã chọn 2 tài khoản, khoảng 2 phút")).toBeVisible();
 
     fireEvent.click(batch.getByRole("button", { name: "Bỏ chọn" }));
-    expect(batch.getByRole("button", { name: "Check hạn mức (0)" })).toBeDisabled();
+    expect(batch.getByRole("button", { name: "Đọc hạn mức (0)" })).toBeDisabled();
   });
 
   it("reads the accounts ticked in one go, and shows how each goes", async () => {
@@ -281,9 +281,9 @@ describe("Checking several accounts", () => {
     fireEvent.click(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
     fireEvent.click(batch.getByRole("checkbox", { name: "Anh An · Căn A" }));
 
-    fireEvent.click(batch.getByRole("button", { name: "Check hạn mức (2)" }));
+    fireEvent.click(batch.getByRole("button", { name: "Đọc hạn mức (2)" }));
 
-    expect(await batch.findByText("Đã check 0/2 tài khoản")).toBeVisible();
+    expect(await batch.findByText("Đã đọc 0/2 tài khoản")).toBeVisible();
     expect(batch.getByText("Chờ đọc")).toBeVisible();
     expect(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeDisabled();
     expect(await bodies(batch.fetch, "POST /api/machines/quota")).toEqual([
@@ -306,7 +306,7 @@ describe("Checking several accounts", () => {
     });
     const batch = within(await screen.findByRole("region", { name: TITLE }));
 
-    expect(await batch.findByText("Đã check 1/2 tài khoản")).toBeVisible();
+    expect(await batch.findByText("Đã đọc 1/2 tài khoản")).toBeVisible();
     expect(batch.queryByRole("button", { name: "Đóng" })).not.toBeInTheDocument();
     fireEvent.click(batch.getByRole("button", { name: "Dừng" }));
 
@@ -330,12 +330,12 @@ describe("Checking several accounts", () => {
     });
     // Started on this page: once over, how it ended still shows.
     fireEvent.click(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
-    fireEvent.click(batch.getByRole("button", { name: "Check hạn mức (1)" }));
+    fireEvent.click(batch.getByRole("button", { name: "Đọc hạn mức (1)" }));
     await waitFor(() => expect(requestsTo(batch.fetch, "POST /api/machines/quota")).toBe(1));
 
     expect(await batch.findByText("Xong: 1 đọc được, 1 lỗi", {}, { timeout: 4000 })).toBeVisible();
     expect(batch.getByText("Đã dừng, chưa đọc")).toBeVisible();
-    fireEvent.click(batch.getByRole("button", { name: "Check lại 1 tài khoản lỗi" }));
+    fireEvent.click(batch.getByRole("button", { name: "Đọc lại 1 tài khoản lỗi" }));
     await waitFor(() => expect(requestsTo(batch.fetch, "POST /api/machines/quota")).toBe(2));
     expect((await bodies(batch.fetch, "POST /api/machines/quota"))[1]).toEqual({
       account_ids: ["b3"],

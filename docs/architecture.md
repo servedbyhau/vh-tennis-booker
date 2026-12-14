@@ -664,15 +664,15 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   "Theo tài khoản"), else Origami; pressing one saves it, keeps the sport if the subdivision
   has it (else its first sport) and takes the first court.
 - `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
-  tabs under its title; what the sections share (the customer shown, whether dry runs show,
+  a switch of links beside its title; what the sections share (the customer shown, whether dry runs show,
   `state.ts`) is kept while another shows. Vé và khách: `TicketsTab` (the tickets from today
   on by day of play, filtered by customer, sport and "not sent" with `ChipGroup`s, as a list
   or a week by a `SegmentedControl`; each day with how many tickets hold their slot, are not
   sent and were cancelled; each account's tickets of a day on a card (`ticketGroups`, the
   cancelled ones last), a ticket a row: the slot, the court, the stamp of its status
-  (`TicketStamp`, the app's words for `other`), a yellow edge while still to send (`toSend` in
-  `tickets.ts`: not sent, its slot still to play), and for a cancelled one, faded, past a
-  perforation a button that takes it off the list (`useHideTicket`); those whose holder is not
+  (`TicketStamp`, the app's words for `other`), a green edge, amber while still to send
+  (`toSend` in `tickets.ts`: not sent, its slot still to play), and for a cancelled one, faded,
+  past a rule a button that takes it off the list (`useHideTicket`); those whose holder is not
   known name the machine; the week (`TicketWeek`) names each ticket's court, account and
   customer, and its status, processing apart from registered. A press opens `TicketDialog` (a
   `Dialog`: the ticket and its place in the list on top, the picture between the arrows to

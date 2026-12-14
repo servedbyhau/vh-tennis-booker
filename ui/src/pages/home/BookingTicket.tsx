@@ -351,17 +351,18 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
                 type="button"
                 aria-pressed={order > 0}
                 aria-disabled={busy || blocked || undefined}
-                aria-label={
-                  order === 0
-                    ? undefined
-                    : others
-                      ? t("pages.ticket.slotClash", { slot: f.slot(slot), order, machines: others })
-                      : t("pages.ticket.slot", { slot: f.slot(slot), order })
-                }
                 className={cn(...classes)}
                 onClick={() => toggle(slot)}
               >
                 {f.slot(slot)}
+                {/* Its order in words for screen readers, so its name starts with what shows. */}
+                {order > 0 && (
+                  <span className="sr-only">
+                    {others
+                      ? t("pages.ticket.slotOrderClash", { order, machines: others })
+                      : t("pages.ticket.slotOrder", { order })}
+                  </span>
+                )}
                 {others && (
                   <span className={styles.clashIcon}>
                     <Icon name="warn" />

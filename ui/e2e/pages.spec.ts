@@ -43,9 +43,6 @@ for (const { path, name, heading } of PAGES) {
     }
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      // The machine and ticket buttons of the old design carry a label unlike their text
-      // (WCAG 2.5.3); the new design's pages give them their text as their name.
-      .disableRules(["label-content-name-mismatch"])
       .analyze();
     // Each problem with the elements it found, so a failure says where to look.
     const problems = results.violations.map(
