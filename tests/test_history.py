@@ -71,7 +71,16 @@ def tables(connection):
     return {name for (name,) in rows}
 
 
-TABLES = {"runs", "run_slots", "events", "log_lines", "tickets", "customers", "accounts"}
+TABLES = {
+    "runs",
+    "run_slots",
+    "events",
+    "log_lines",
+    "tickets",
+    "customers",
+    "accounts",
+    "ticket_changes",
+}
 
 
 def test_connect_creates_the_tables(tmp_path):
@@ -446,6 +455,23 @@ def test_a_ticket_keeps_its_picture_and_takes_its_new_status(connection):
     store.save_tickets(2, [ticket(status_text="Đã huỷ")], {}, SEEN + timedelta(days=1))
     rows = connection.execute("SELECT code, device, status, seen_at, photo FROM tickets").fetchall()
     assert rows == [("1234567", 2, "cancelled", "2026-11-23T06:01:12.000", "1234567.png")]
+
+
+def test_each_status_a_ticket_takes_is_in_its_ledger(connection):
+    store = history.History(connection)
+    store.save_tickets(1, [ticket()], {}, SEEN)
+    store.seen_on(1)([ticket()])  # the same status: no line
+    store.save_tickets(1, [ticket(status_text="Đã sử dụng")], {}, SEEN + timedelta(hours=14))
+    store.save_tickets(1, [ticket(status_text="Đã huỷ")], {}, SEEN + timedelta(days=1))
+
+    rows = connection.execute(
+        "SELECT code, status_from, status_to, status_text, seen_at FROM ticket_changes ORDER BY id"
+    ).fetchall()
+    assert rows == [
+        ("1234567", None, "registered", "Đã đăng ký", "2026-11-22T06:01:12.000"),
+        ("1234567", "registered", "used", "Đã sử dụng", "2026-11-22T20:01:12.000"),
+        ("1234567", "used", "cancelled", "Đã huỷ", "2026-11-23T06:01:12.000"),
+    ]
 
 
 def test_a_quota_read_records_the_cards_it_saw(connection):
