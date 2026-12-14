@@ -14,10 +14,11 @@ import threading
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
+from court_booker.config import DAYS_AHEAD
 from court_booker.events import Event, EventKind
 from court_booker.logging_setup import LOGGER_NAME
 
@@ -494,9 +495,37 @@ class History:
         """Return what records the cards a read of MuMu instance ``device``'s history page saw.
 
         A quota read sees each ticket of the month in the app, its status changed by hand or by
-        the management (cancelled) too; recorded, the tickets list shows it as the app does.
+        the management (cancelled) too; recorded, the tickets list shows it as the app does. It
+        raises when the database failed, as the read is then not whole
+        (:func:`court_booker.quota.record`).
         """
-        return lambda tickets: self.save_tickets(device, tickets, {}, datetime.now())
+
+        def seen(tickets: Sequence[Ticket]) -> None:
+            self.save_tickets(device, tickets, {}, datetime.now())
+            if self.failed:
+                raise sqlite3.Error("The history database failed")
+
+        return seen
+
+    def known_codes(self, account_id: str) -> Callable[[date], list[str]]:
+        """Return what gives the codes of ``account_id``'s tickets booked from a day on.
+
+        Those a read of its history page back to that day must show again
+        (:func:`court_booker.quota.checked`); a ticket without its booking time is taken when
+        its day of play is past the latest it could have been booked on that day.
+        """
+
+        def codes(since: date) -> list[str]:
+            latest = (since + timedelta(days=DAYS_AHEAD)).isoformat()
+            with self._lock:
+                rows = self.connection.execute(
+                    "SELECT code FROM tickets WHERE account_id = ? AND (created_at >= ?"
+                    " OR (created_at IS NULL AND play_date > ?))",
+                    (account_id, since.isoformat(), latest),
+                ).fetchall()
+            return [code for (code,) in rows]
+
+        return codes
 
     def hold(self) -> None:
         """Keep every write in memory until :meth:`release`.

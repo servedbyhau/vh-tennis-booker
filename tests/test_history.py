@@ -4,7 +4,7 @@ import json
 import logging
 import sqlite3
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -558,3 +558,34 @@ def test_a_database_that_cannot_be_read_tells_of_no_other_run(connection):
     store = history.History(connection)
     connection.close()
     assert not store.other_runs_going()
+
+
+def test_the_tickets_known_of_an_account_booked_from_a_day_on_are_told(connection):
+    store = history.History(connection)
+    store.set_holder(history.Holder("a1", "An", "Căn A"))
+    store.save_tickets(
+        1,
+        [
+            ticket("1", play_date="2026-11-26", created_at="2026-11-24T06:00"),
+            ticket("2", play_date="2026-11-03", created_at="2026-11-01T06:00"),  # before
+            ticket("3", play_date="2026-11-26", created_at=None),  # booked on or after the 23rd
+            ticket("4", play_date="2026-11-25", created_at=None),  # may be of the 23rd: left
+        ],
+        {},
+        SEEN,
+    )
+    other = history.History(connection)
+    other.set_holder(history.Holder("a2", "Bình", "Căn B"))
+    other.save_tickets(
+        1, [ticket("5", play_date="2026-11-26", created_at="2026-11-24T06:00")], {}, SEEN
+    )
+
+    assert sorted(store.known_codes("a1")(date(2026, 11, 23))) == ["1", "3"]
+
+
+def test_a_read_whose_cards_cannot_be_recorded_raises(connection):
+    store = history.History(connection)
+    connection.execute("DROP TABLE tickets")
+
+    with pytest.raises(sqlite3.Error):
+        store.seen_on(1)([ticket()])

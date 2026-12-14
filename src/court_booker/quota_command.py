@@ -97,9 +97,10 @@ def main(argv: list[str]) -> int:
         seen = None if history is None else history.seen_on(config.mumu_index)
         moment = EVENING if args.evening else ASKED
         account = account_of(history)
-        read = read_quotas(booker, play_date, moment, report, account, seen)
+        expected = None if history is None or account is None else history.known_codes(account)
+        read = read_quotas(booker, play_date, moment, report, account, seen, expected)
         if read is None:
-            raise NavigationError("The history page was not read back far enough")
+            raise NavigationError("The history page was not read whole")
         # The machine that books with the account: its next run is the one that counts.
         device = config.mumu_index if account is None else devices.get(account)
         if device is None:

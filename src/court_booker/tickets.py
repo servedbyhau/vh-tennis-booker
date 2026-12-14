@@ -26,7 +26,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 
-from court_booker.config import DAYS_AHEAD
+from court_booker.app_language import ENGLISH_SPORTS
+from court_booker.config import DAYS_AHEAD, SPORTS
 from court_booker.errors import DeviceNotRespondingError, NavigationError
 from court_booker.flow import Booker
 from court_booker.geometry import is_inside
@@ -216,6 +217,25 @@ def cards(screen: Screen, moving: bool = False) -> list[tuple[Ticket, Node]]:
         ticket = parse_card(node.desc) if moving or node.clickable else None
         if ticket is not None:
             found.append((ticket, node))
+    return found
+
+
+def unreadable_cards(screen: Screen) -> list[str]:
+    """Return the labels of the court bookings ``screen`` lists that :func:`parse_card` cannot
+    read.
+
+    A card of a court's tile (its first line one of the sports' names, in either language) with
+    a booking code, not read: the app changed how it writes one. Cards of other utilities
+    (a water park ticket) are not courts, and other elements hold no code.
+    """
+    courts = {name.casefold() for names in (SPORTS, ENGLISH_SPORTS) for name in names.values()}
+    found = []
+    for node in screen.nodes:
+        lines = [line.strip() for line in unicodedata.normalize("NFC", node.desc).split("\n")]
+        if lines[0].casefold() not in courts or parse_card(node.desc) is not None:
+            continue
+        if any(_CODE.fullmatch(line) for line in lines[1:]):
+            found.append(node.desc)
     return found
 
 

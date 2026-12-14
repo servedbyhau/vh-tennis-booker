@@ -259,7 +259,7 @@ def test_a_page_read_too_late_tells_nothing():
 
 
 def test_a_page_that_never_ends_tells_nothing():
-    pages = [page(card(str(n), "2026-11-25", "2026-11-23")) for n in range(1, 41)]
+    pages = [page(card(str(n), "2026-11-25", "2026-11-23")) for n in range(1, quota._PAGES + 10)]
 
     assert read(FakeHistory(pages)) is None
 
@@ -408,7 +408,7 @@ def test_the_cards_read_go_to_the_history(monkeypatch):
     ]
 
 
-def test_a_failed_record_still_tells_the_quota(monkeypatch):
+def test_a_read_whose_cards_are_not_recorded_tells_nothing(monkeypatch):
     history = FakeHistory([page(card("9", "2026-11-26", "2026-11-24"))])
     monkeypatch.setattr(quota, "TicketReader", lambda booker, folder, deadline: history)
     monkeypatch.setattr(quota, "read_back", lambda booker, reader, since: read(reader, since))
@@ -416,9 +416,11 @@ def test_a_failed_record_still_tells_the_quota(monkeypatch):
     def broken(tickets):
         raise OSError("disk full")
 
-    found = quota.read_quota(history, date(2026, 11, 26), AFTER, Reporter(), seen=broken)
+    sink = MemorySink()
+    found = quota.read_quota(history, date(2026, 11, 26), AFTER, Reporter(sink), seen=broken)
 
-    assert found is not None and found.used == 1
+    assert found is None  # read again, rather than the tickets list left behind
+    assert sink.events == []
 
 
 def test_a_page_not_read_far_enough_tells_no_utility(monkeypatch):
@@ -466,3 +468,66 @@ def test_a_page_swipe_is_one_command():
 )
 def test_the_next_run_is_short_only_in_the_same_month(used, play_date, slots, short):
     assert next_short(Quota(TENNIS, "2026-11", used, play_date, 2, 0), slots) == short
+
+
+def test_a_court_card_that_cannot_be_read_stops_the_read(caplog):
+    broken = card("8", "2026-11-24", "2026-11-22")
+    broken = Node(
+        broken.desc.replace("Thời gian: 24/11/2026", "Thời gian: 24.11.2026"), broken.box, True
+    )
+    history = FakeHistory([page(card("9", "2026-11-25", "2026-11-23"), broken)])
+
+    assert read(history) is None
+    assert "A card of the history page could not be read" in caplog.text
+
+
+def test_another_utility_s_card_is_not_a_court_s():
+    park = Node("VinWonders\nMã đặt: 7654321\nVé vào cổng", (20, 0, 520, 300), True)
+    history = FakeHistory([page(card("9", "2026-11-25", "2026-11-23"), park)])
+
+    assert [ticket.code for ticket in read(history)] == ["0000009"]
+
+
+def known_read(monkeypatch, expected, *cards_shown):
+    history = FakeHistory([page(*cards_shown)])
+    monkeypatch.setattr(quota, "TicketReader", lambda booker, folder, deadline: history)
+    monkeypatch.setattr(quota, "read_back", lambda booker, reader, since: read(reader, since))
+    sink = MemorySink()
+    found = quota.read_quota(
+        history, date(2026, 11, 26), AFTER, Reporter(sink), expected=lambda since: expected
+    )
+    return found, sink.events
+
+
+def test_a_read_without_a_ticket_known_of_the_account_tells_nothing(monkeypatch, caplog):
+    found, events = known_read(
+        monkeypatch, ["0000009", "0000005"], card("9", "2026-11-26", "2026-11-24")
+    )
+
+    assert (found, events) == (None, [])
+    assert "did not show ticket(s) 0000005: read again" in caplog.text
+
+
+def test_a_read_with_every_ticket_known_tells_the_quota(monkeypatch, caplog):
+    found, events = known_read(
+        monkeypatch,
+        ["0000009"],
+        card("9", "2026-11-26", "2026-11-24", status="Đang sử dụng"),
+    )
+
+    assert found is not None and len(events) == 1
+    assert "Ticket 0000009 has a status not known here: 'Đang sử dụng'" in caplog.text
+
+
+def test_known_tickets_that_cannot_be_read_hold_nothing_up(monkeypatch, caplog):
+    def broken(since):
+        raise OSError("locked")
+
+    history = FakeHistory([page(card("9", "2026-11-26", "2026-11-24"))])
+    monkeypatch.setattr(quota, "TicketReader", lambda booker, folder, deadline: history)
+    monkeypatch.setattr(quota, "read_back", lambda booker, reader, since: read(reader, since))
+
+    found = quota.read_quota(history, date(2026, 11, 26), AFTER, Reporter(), expected=broken)
+
+    assert found is not None
+    assert "The tickets known of the account were not read" in caplog.text
