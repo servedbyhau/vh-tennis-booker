@@ -199,7 +199,8 @@ Settings**. A number in red on **Today** counts what would stop the next 06:00 r
   thing to set right first with a button that does it or leads where it is done: the daily
   booking off, what the setup lacks for a machine that books (MuMu Player, its MuMu instance or
   the Vinhomes app), a machine that books with no account chosen, two machines that would book
-  the same court and slot, or an account short of quota. Below are every machine in a line
+  the same court and slot, an account short of quota, or one whose quota could not be read
+  again lately. Below are every machine in a line
   (the court, the slots and the account it books with), this morning's results (or the last
   06:00 run's) slot by slot, and the tickets of today and tomorrow not sent to their customer
   yet.
@@ -304,7 +305,9 @@ On the **Tickets and customers** page, three sections:
 - **Hạn mức / Quota**: the customers on the left (with the same search as the customers' page),
   one marked when an account has one booking or none left of a sport; beside them the chosen
   customer's accounts in rows and their sports in columns, what each booked in the month booked
-  for (or another month read), "3/8", or "Full" at the limit, and a button that reads an account
+  for (or another month read), "3/8", or at the limit "Full for now" (a ticket may still be
+  cancelled) or "Used up", when each account was last read in full (or that a read failed since,
+  and why), its tickets of the month with each status they took, and a button that reads an account
   again on machine 1, whichever machine it is on or none (machine 1 logs it in, then its own
   account again; the app logs it out on its other machine or phone). "Check several accounts"
   lists every customer's accounts to tick, by hand or all, those not full or those on no

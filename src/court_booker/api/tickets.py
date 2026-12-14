@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from court_booker import history_read
 from court_booker.api.context import Context
-from court_booker.api.customers import Book
+from court_booker.api.customers import Book, RecordId
 from court_booker.api.errors import ManyMachinesError, NotFoundError, TicketCancelledError
 from court_booker.api.history import HistoryDb
 from court_booker.api.tasks import (
@@ -45,6 +45,10 @@ MAX_TICKETS = 2000
 """The most tickets one request may ask for."""
 
 
+TicketStatus = Literal["registered", "processing", "cancelled", "used", "unused", "other"]
+"""A ticket's status (``tickets.TicketStatus``)."""
+
+
 class Ticket(BaseModel):
     """One ticket of an account, as the app's history page last showed it."""
 
@@ -61,7 +65,7 @@ class Ticket(BaseModel):
     court: str
     play_date: str
     slot: str
-    status: Literal["registered", "processing", "cancelled", "used", "unused", "other"]
+    status: TicketStatus
     status_text: str
     """The status in the app's own words, for one not known here (``other``)."""
     created_at: Optional[str]
@@ -77,6 +81,42 @@ class Ticket(BaseModel):
     machine: int
     """The MuMu instance that cancels it: the check machine, which logs its account in, or the
     one that read it when no chosen account did (only that one's app has it logged in)."""
+
+
+class TicketChange(BaseModel):
+    """A status a read saw a ticket take."""
+
+    status_from: Optional[TicketStatus]
+    """The status before, ``None`` when the read found the ticket first."""
+    status: TicketStatus
+    status_text: str
+    """The status in the app's own words."""
+    seen_at: str
+    """When the read saw it, local time."""
+
+
+class MonthTicket(BaseModel):
+    """A ticket of an account in a month of play, with the statuses it took."""
+
+    code: str
+    utility: str
+    """The utility in the app's language, such as ``Sân Tennis``."""
+    court: str
+    play_date: str
+    slot: str
+    status: TicketStatus
+    status_text: str
+    created_at: Optional[str]
+    seen_at: str
+    """When a read last saw it: a status changed in the app since is not known."""
+    changes: list[TicketChange]
+    """The first one first; empty for a ticket read before they were recorded."""
+
+
+Month = Annotated[
+    Optional[str],
+    Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="YYYY-MM; this month if left out"),
+]
 
 
 CODE_PATTERN = r"^\d{1,20}$"
@@ -310,3 +350,16 @@ def mark_ticket_sent(context: Context, code: Code, mark: SentMark) -> Response:
         if not history_read.mark_sent(db, code, at):
             raise NotFoundError(f"No ticket {code}")
     return Response(status_code=204)
+
+
+@router.get("/customer-accounts/{account_id}/tickets", response_model=list[MonthTicket])
+def list_month_tickets(book: Book, account_id: RecordId, month: Month = None) -> list[MonthTicket]:
+    """The account's tickets played in the month, by day and slot, each with the statuses its
+    reads saw it take: what its quota of the month is counted from.
+
+    Kept from the first day of the month before (``tickets.kept_since``); a month before that
+    is empty.
+    """
+    book.account(account_id)
+    rows = history_read.month_tickets(book.db, account_id, month or date.today().isoformat()[:7])
+    return [MonthTicket(**row) for row in rows]

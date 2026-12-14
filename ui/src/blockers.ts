@@ -52,7 +52,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
   const overview = useOverview();
   const machines = useMachines();
   const setup = useSetupSteps(true);
-  const { accountless, clashing, short } = useReadiness();
+  const { accountless, clashing, short, stale } = useReadiness();
   const data = overview.data;
   if (data === undefined) {
     return { loaded: false, blockers: [] };
@@ -134,6 +134,15 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "warning",
       places: [item.place],
       text: t("blockers.short", { left: item.left, slots: item.slots }),
+      fix: { label: t("blockers.fix.quota"), to: `${paths.quota}?customer=${item.customer}` },
+    });
+  }
+  for (const item of stale) {
+    blockers.push({
+      id: `stale-read-${item.place}`,
+      tone: "warning",
+      places: [item.place],
+      text: t("blockers.staleRead", { time: f.time(item.since), day: f.date(item.since, "short") }),
       fix: { label: t("blockers.fix.quota"), to: `${paths.quota}?customer=${item.customer}` },
     });
   }

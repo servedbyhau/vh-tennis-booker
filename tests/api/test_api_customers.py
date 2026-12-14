@@ -346,3 +346,49 @@ def test_a_read_before_the_sport_was_recorded_has_none(client, context, account)
 
 def test_an_account_never_read_shows_no_quota(client, account):
     assert account["quota"] == []
+
+
+def not_read(context, account_id, time, reason="MuMu 0 did not answer"):
+    """Record an evening read of ``account_id`` that failed, as machine tasks do."""
+    data = {"account_id": account_id, "reason": reason}
+    with contextlib.closing(connect(context.data.database)) as db, db:
+        db.execute(
+            "INSERT INTO events (run_id, time, category, kind, data)"
+            " VALUES (NULL, ?, 'step', 'quota_not_read', ?)",
+            (time, json.dumps(data)),
+        )
+
+
+def test_an_account_shows_when_its_page_was_read_and_a_read_that_failed_after(
+    client, context, account
+):
+    month = date.today().isoformat()[:7]
+    not_read(context, account["id"], f"{month}-23T21:05:00.000")  # before the read: of no use
+    read_quota(context, account["id"], month, 5)
+    not_read(context, account["id"], f"{month}-24T21:05:00.000")
+
+    (shown,) = client.get("/api/customers").json()[0]["accounts"]
+
+    assert shown["read_at"] == f"{month}-24T06:03:10.000"
+    assert (shown["not_read_at"], shown["not_read_reason"]) == (
+        f"{month}-24T21:05:00.000",
+        "MuMu 0 did not answer",
+    )
+
+
+def test_a_read_whole_clears_the_failed_one_before(client, context, account):
+    month = date.today().isoformat()[:7]
+    not_read(context, account["id"], f"{month}-23T21:05:00.000")
+    read_quota(context, account["id"], month, 5)
+
+    (shown,) = client.get("/api/customers").json()[0]["accounts"]
+
+    assert (shown["not_read_at"], shown["not_read_reason"]) == (None, None)
+
+
+def test_an_account_never_read_has_no_read_time(client, context, account):
+    not_read(context, account["id"], "2026-12-01T21:05:00.000", reason="")
+
+    (shown,) = client.get("/api/customers").json()[0]["accounts"]
+
+    assert (shown["read_at"], shown["not_read_at"]) == (None, "2026-12-01T21:05:00.000")
