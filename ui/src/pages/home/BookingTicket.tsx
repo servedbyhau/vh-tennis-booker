@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "../../cn";
 import { errorMessage } from "../../api/errors";
 import { useSaveSettings } from "../../api/mutations";
 import { useAccounts, useSettings } from "../../api/queries";
@@ -23,8 +24,48 @@ import { localToday } from "../../format";
 import { machineAt, useMachines } from "../../machines";
 import { clashes } from "../../readiness";
 import { useFormat } from "../../useFormat";
-import styles from "./BookingTicket.module.css";
 import { TicketFrame } from "./TicketFrame";
+
+/** The classes of the ticket's parts. */
+const styles = {
+  /* What the run books: the day and the court side by side, the slots on a row of their own,
+     so no value moves when the court's name is long. */
+  summary:
+    "mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-12 gap-y-4 [&_dd]:m-0 [&_dd]:text-2xl [&_dd]:leading-tight [&_dd]:font-semibold [&_dd]:tracking-tight",
+  pale: "[&_dd]:text-muted",
+  field: "flex min-w-0 flex-col gap-1",
+  slotsField: "col-span-full",
+  chosen: "flex flex-wrap gap-x-5 gap-y-1",
+  chosenSlot: "inline-flex items-center gap-2 whitespace-nowrap",
+  /* That the daily switch is off. */
+  plan: "mt-1 flex items-center gap-2 text-md text-muted [&_strong]:text-ink",
+  /* The choices, as tall as they are: the page scrolls, not the ticket. */
+  body: "relative pb-6",
+  off: "text-md text-muted",
+  choices: "flex flex-col gap-5 aria-busy:[&_button]:cursor-progress",
+  group: "flex flex-col gap-2",
+  buttons: "flex gap-1.5",
+  wrap: "flex-wrap",
+  /* Every choice alike: white with a light edge; the chosen one blue, with a tick. */
+  choice:
+    "inline-flex min-h-(--touch-target) cursor-pointer items-center gap-1.5 rounded-button border border-line bg-field text-ink hover:bg-tint aria-pressed:border-stamp aria-pressed:bg-highlight-soft aria-pressed:text-info-text aria-pressed:before:font-bold aria-pressed:before:content-['✓']",
+  court: "min-w-15 justify-center px-4 text-md font-semibold",
+  sport: "px-4 text-md font-semibold",
+  slotsHead: "flex items-baseline justify-between gap-3",
+  note: "text-xs text-muted",
+  warning: "text-xs text-warning-text",
+  grid: "grid grid-cols-7 gap-x-2 gap-y-2.5",
+  slot: "relative min-h-(--touch-target) cursor-pointer rounded-button border border-line bg-field px-1 text-sm font-semibold text-ink hover:bg-tint aria-pressed:border-stamp aria-pressed:bg-highlight-soft aria-pressed:text-info-text",
+  /* With two slots chosen the others take no more: they fade. */
+  blocked: "cursor-not-allowed bg-transparent text-faint hover:bg-transparent",
+  /* A slot another machine books on the same court: a warning edge and its icon on it. */
+  clash:
+    "border-warning-border bg-warning-bg aria-pressed:border-warning-text aria-pressed:bg-warning-bg",
+  clashIcon: "absolute bottom-px left-1 flex text-xs text-warning-text",
+  /* The booking order, a badge on the corner. */
+  order:
+    "absolute -top-2.5 -right-2 grid size-5.5 place-items-center rounded-full bg-stamp text-xs text-on-ink ring-2 ring-paper",
+} as const;
 
 /** The slots sit in rows of this many: the six of the morning, then the seven after. */
 const GRID_COLUMNS = 7;
@@ -317,7 +358,7 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
                       ? t("pages.ticket.slotClash", { slot: f.slot(slot), order, machines: others })
                       : t("pages.ticket.slot", { slot: f.slot(slot), order })
                 }
-                className={classes.filter(Boolean).join(" ")}
+                className={cn(...classes)}
                 onClick={() => toggle(slot)}
               >
                 {f.slot(slot)}

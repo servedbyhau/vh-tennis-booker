@@ -1,14 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { booking, useOverview } from "../api/queries";
-import { PageTitle } from "../components/PageTitle";
+import { PageHeader } from "../components/PageHeader";
 import { QueryView } from "../components/QueryView";
 import { useMachines } from "../machines";
 import { BookingTicket } from "./home/BookingTicket";
 import { DryRun } from "./home/DryRun";
 import { LiveTicket } from "./home/LiveTicket";
 import { MachineCards } from "./schedule/MachineCards";
-import styles from "./SchedulePage.module.css";
 
 /** Return the machine `?machine=2` asks for (its place, 0 the first), the first if none. */
 function askedMachine(asked: string | null, count: number): number {
@@ -20,8 +19,7 @@ function askedMachine(asked: string | null, count: number): number {
  * What each machine books at 06:00: the machines as cards on the left, each with its switch,
  * its MuMu button and the account it books with; the court and slots of the one pressed on the
  * ticket on the right; under the cards the dry run and the booking now, which use every
- * machine switched on. The machine shown is in the address, so a link can open it. The page
- * has no title in view: the header names it.
+ * machine switched on. The machine shown is in the address, so a link can open it.
  */
 export function SchedulePage() {
   const { t } = useTranslation();
@@ -35,30 +33,32 @@ export function SchedulePage() {
   }
 
   return (
-    <div className={styles.page}>
-      <PageTitle>{t("pages.schedule.title")}</PageTitle>
-      <h1 className="visually-hidden">{t("pages.schedule.title")}</h1>
+    <div className="flex flex-col gap-6">
+      <PageHeader title={t("pages.schedule.title")} description={t("pages.schedule.description")} />
       <QueryView query={overview}>
         {(data) => {
           const running = data.running !== null;
           return (
-            <div className={styles.columns}>
-              <div className={styles.side}>
+            <div className="grid grid-cols-[minmax(272px,1fr)_minmax(0,3fr)] items-start gap-5">
+              <div className="flex min-w-0 flex-col gap-4">
                 <MachineCards
                   machines={machines}
                   machine={machine}
                   running={running}
                   onMachine={choose}
                 />
-                <section aria-labelledby="try-title" className={styles.card}>
-                  <h2 id="try-title" className={styles.cardTitle}>
+                <section
+                  aria-labelledby="try-title"
+                  className="flex flex-col gap-3 rounded-card bg-paper p-4 shadow-card"
+                >
+                  <h2 id="try-title" className="text-md font-semibold">
                     {t("pages.schedule.tryTitle")}
                   </h2>
-                  <p className={styles.hint}>{t("pages.schedule.tryText")}</p>
+                  <p className="text-sm text-muted">{t("pages.schedule.tryText")}</p>
                   <DryRun schedule={data.schedule} running={running} />
                 </section>
               </div>
-              <div className={styles.editor}>
+              <div className="flex min-w-0 flex-col gap-4">
                 {data.running !== null && booking(data.running.trigger) ? (
                   // A booking or a dry run: the run as it goes, in place of the choices.
                   <LiveTicket runs={data.running.runs} />

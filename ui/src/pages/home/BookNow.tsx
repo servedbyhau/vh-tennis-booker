@@ -7,7 +7,7 @@ import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
 import { BOOKING_CLOSES, inBookingHours } from "../../quiet";
 import { useNow } from "../../useNow";
-import styles from "./DryRun.module.css";
+import { dryRunStyles as styles } from "./dryRunStyles";
 
 /**
  * A real booking now, after a question: before the start time it gets ready and books at it,

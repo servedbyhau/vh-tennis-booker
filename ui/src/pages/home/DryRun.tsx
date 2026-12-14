@@ -11,7 +11,7 @@ import { failureReason } from "../../reasons";
 import { useFormat } from "../../useFormat";
 import { useNow } from "../../useNow";
 import { BookNow } from "./BookNow";
-import styles from "./DryRun.module.css";
+import { dryRunStyles as styles } from "./dryRunStyles";
 
 /** The newest dry run in a line: when, and whether it passed or why not. */
 function LastDryRun({ run }: { run: RunSummary | undefined }) {

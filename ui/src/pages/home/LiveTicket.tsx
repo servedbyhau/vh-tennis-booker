@@ -1,14 +1,49 @@
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "../../cn";
 import { useRunSteps } from "../../api/runSteps";
 import type { Step } from "../../api/types";
 import { Icon } from "../../components/Icon";
 import { Overline } from "../../components/Overline";
 import { stepMessage } from "../../steps";
 import { useFormat } from "../../useFormat";
-import styles from "./LiveTicket.module.css";
 import { progressOf } from "./progress";
 import { TicketFrame } from "./TicketFrame";
+
+/** The classes of the run's ticket; blue is what goes on now. */
+const styles = {
+  head: "flex min-h-(--touch-target) items-center justify-between gap-4",
+  round: "text-sm font-semibold",
+  now: "flex items-end justify-between gap-6",
+  /* The slot being booked, large: what matters at 06:00. */
+  slot: "text-display leading-none font-semibold tracking-tight whitespace-nowrap",
+  progress: "flex flex-[0_0_200px] flex-col gap-2 pb-1.5 text-md",
+  count: "text-xl",
+  bars: "flex gap-1.5",
+  bar: "h-2.5 flex-1 rounded-bar",
+  booked: "bg-success-border",
+  failed: "bg-danger-border",
+  current: "bg-info-border",
+  pending: "bg-tint ring-1 ring-line ring-inset",
+  /* The steps scroll inside the ticket; the newest stays in view. */
+  steps: "relative -mx-3 -mt-2 m-0 min-h-0 flex-auto list-none overflow-y-auto px-3 py-0",
+  step: "flex items-center gap-3.5 border-b border-hairline py-2.5",
+  marker: "flex w-4.5 flex-none justify-center font-bold",
+  yes: "text-success-text",
+  no: "text-danger-text",
+  text: "min-w-0 flex-auto",
+  time: "flex-none text-sm text-muted",
+  /* The newest step: blue, a dot, "đang chạy". */
+  newest:
+    "-mx-3 rounded-button border-transparent bg-info-bg px-3 font-semibold text-info-text [&_span:last-child]:text-info-text",
+  dot: "size-3 rounded-full bg-info-border",
+  waiting: "border-b-0 text-muted",
+  ring: "box-border size-3 rounded-full border border-faint",
+  locked:
+    "flex flex-none items-center gap-2.5 border-t border-hairline pt-3.5 pb-4.5 text-md text-muted",
+  /* The tickets of the MuMu instances that book side by side, one under the other. */
+  tickets: "grid gap-6",
+} as const;
 
 interface LiveProps {
   steps: readonly Step[];
@@ -92,7 +127,7 @@ function Live({ steps, instance, locked = true }: LiveProps) {
             <li
               key={step.id}
               aria-current={newest ? "step" : undefined}
-              className={newest ? `${styles.step} ${styles.newest}` : styles.step}
+              className={cn(styles.step, newest && styles.newest)}
             >
               <span aria-hidden="true" className={styles.marker}>
                 {newest ? (
@@ -109,7 +144,7 @@ function Live({ steps, instance, locked = true }: LiveProps) {
           );
         })}
         {progress.waiting.map((slot) => (
-          <li key={slot} className={`${styles.step} ${styles.waiting}`}>
+          <li key={slot} className={cn(styles.step, styles.waiting)}>
             <span aria-hidden="true" className={styles.marker}>
               <span className={styles.ring} />
             </span>

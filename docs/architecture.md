@@ -626,17 +626,17 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   run goes on, `LiveTicket` shows it on top: one ticket per run of `running.runs`, named "MuMu
   N" when several instances book side by side. A new PC with setup steps left and no run yet is
   led to the steps first.
-- `pages/SchedulePage.tsx` (no title in view, an `h1` for screen readers): every machine as a card (`schedule/MachineCards.tsx`, "Máy 1",
+- `pages/SchedulePage.tsx`: every machine as a card (`schedule/MachineCards.tsx`, "Máy 1",
   "Máy 2", "Máy 3": one per MuMu instance, by its index, always three at least: those the
   `[[instances]]` lack are the lowest MuMu instances free, switched off, so each keeps its name
   whichever of the others is on; each card holds a button that names it and its state in
-  words; while its instance is there, a button that opens it,
+  words, what stops it as the button's description; while its instance is there, a button that opens it,
   `POST /api/machines/{mumu_index}/open`; on any but the first, which always books, its switch,
   `PUT /api/instances/{mumu_index}` (switched on while its MuMu instance is not on the PC, it
   leads to `/settings/setup?step=mumu` instead); both locked while a run goes on; and under
   them, for a machine that books, `AccountPicker`), the ticket of the one pressed
   (`?machine=N`) beside them (`BookingTicket`: on top what is set, the play day and court side by side and the
-  slots on a row of their own; under the perforation its subdivision, sport, court and up to
+  slots on a row of their own; under a rule its subdivision, sport, court and up to
   two slots, saved on each press; a slot another machine books on the same court is marked on
   the slot) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
   the booking now (`BookNow`: after a question, from the wake time to 21:00 by `useNow`'s
