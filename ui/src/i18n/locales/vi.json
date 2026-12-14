@@ -42,6 +42,14 @@
     "clash": "Máy {{machines}} cùng đặt {{court}} lúc {{start}}: chỉ một máy lấy được.",
     "short": "Tài khoản chỉ còn {{left}} vé, ít hơn {{slots}} khung giờ đặt.",
     "staleRead": "Hạn mức của tài khoản chưa đọc lại được từ {{time}} {{day}}: số còn lại có thể đã cũ.",
+    "brief": {
+      "noMachine": "Chưa có máy ảo",
+      "noApp": "Chưa có app",
+      "noAccount": "Chưa có tài khoản",
+      "clash": "Trùng {{start}} với máy {{machines}}",
+      "short": "Còn {{left}} vé, cần {{slots}}",
+      "staleRead": "Hạn mức chưa đọc lại"
+    },
     "fix": {
       "switchOn": "Bật Tự đặt",
       "settings": "Mở Cài đặt",
@@ -56,9 +64,20 @@
   "pages": {
     "today": {
       "title": "Hôm nay",
-      "readyTitle": "Lượt {{time}} kế tiếp",
-      "startsIn": "{{time}} {{when}}, còn {{left}} · đặt sân ngày {{day}}",
-      "notStarting": "Không có lượt nào cho tới khi bật Tự đặt.",
+      "playDay": "Ngày chơi",
+      "morning": {
+        "title": "Sáng nay",
+        "before": "Sáng {{day}}",
+        "count": "{{booked}}/{{total}} ca",
+        "booked": "Đã đặt",
+        "failed": "Không đặt được",
+        "none": "Chưa có lượt 06:00 nào."
+      },
+      "next": {
+        "title": "{{time}} {{when}}",
+        "left": "Còn lại",
+        "count": "{{ready}}/{{total}} máy"
+      },
       "leftHours": "{{hours}} giờ {{minutes}} phút",
       "leftMinutes": "{{minutes}} phút",
       "state": {
@@ -66,21 +85,8 @@
         "check": "Cần xem",
         "blocked": "Chưa sẵn sàng"
       },
-      "noAccount": "Chưa chọn tài khoản",
       "editSchedule": "Sửa lịch đặt",
       "live": "Lượt đang chạy",
-      "results": {
-        "title": "Kết quả sáng nay",
-        "latest": "Lượt 06:00 gần nhất, {{day}}",
-        "none": "Chưa có lượt 06:00 nào.",
-        "details": "Xem chi tiết"
-      },
-      "unsent": {
-        "title": "Vé chưa gửi khách",
-        "none": "Vé hôm nay và ngày mai đã gửi hết.",
-        "open": "Mở vé",
-        "noCustomer": "Chưa gán khách"
-      },
       "first": {
         "title": "Bắt đầu: còn {{count}} bước thiết lập",
         "text": "Làm lần lượt từng bước. Xong rồi app tự đặt sân lúc 06:00 mỗi sáng, không cần mở.",

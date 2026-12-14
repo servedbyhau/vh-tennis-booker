@@ -585,13 +585,16 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   machine's sport than its slots (`shortOfQuota`), or whose last read failed or was read whole
   more than 26 hours ago (`staleReads`: the evening reads every account each day, so what is
   left may be old). The danger ones stop a booking, the warnings cost a slot.
-- `pages/TodayPage.tsx` answers whether the next 06:00 run will book: when it starts (a countdown
-  by `useNow`) and for which day, the blockers of the whole PC as `Alert`s with their fix, then
-  each machine that books (what it books, its account, ready or not, its own blockers with the
-  fix in its row); beside it how this morning's 06:00 runs went (`machineFacts.ts`: the
-  settings, the customers and the newest scheduled run of each MuMu instance, `useRuns` limited
-  to 60; the day before while none ran yet), each a link to its run, and the tickets of today
-  and tomorrow not sent (`unsentSoon` in `board.ts`). While a booking or a dry run goes on,
+- `pages/TodayPage.tsx` holds two parts in the order of time, each a tile per machine with few
+  words and an icon for each fact. First how this morning's 06:00 runs went (`machineFacts.ts`:
+  the settings, the customers and the newest scheduled run of each MuMu instance, `useRuns`
+  limited to 60; the day before while none ran yet): the day of play, the slots booked of all,
+  and in each tile its slots booked or not with why in a few words (`failureReason`), the
+  machine's name a link to its run. Then whether the next 06:00 run will book: when it starts
+  and for which day (a countdown by `useNow`), how many machines will book, the blockers of the
+  whole PC as `Alert`s with their fix, and each machine that books (its account, court and
+  slots, ready or not as an icon, its own blockers in a few words, `Blocker.brief`, the whole
+  sentence on hover, with the fix under them). While a booking or a dry run goes on,
   `LiveTicket` shows it on top: one ticket per run of `running.runs`, named "MuMu N" when
   several instances book side by side. A new PC with setup steps left and no run yet is led to
   the steps first.

@@ -395,7 +395,8 @@ describe("SetupPage from the Today page", () => {
 
     const link = await screen.findByRole("link", { name: "Hôm nay, 1 việc chặn lượt 06:00" });
     expect(link).toHaveTextContent("1");
-    expect(await screen.findByText("Máy ảo chưa có app Vinhomes.")).toBeVisible();
+    expect(await screen.findByText("Chưa có app")).toBeVisible();
+    expect(screen.getByTitle("Máy ảo chưa có app Vinhomes.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Cài app" }));
 
     await waitFor(() => expect(router.state.location.search).toBe("?step=app"));

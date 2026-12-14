@@ -104,6 +104,10 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- The Today page shows two parts in the order of time, a tile per machine in each, with few
+  words and icons: how this morning's 06:00 run went, slot by slot with why one failed, then
+  whether the next one will book, how many machines will, and what to set right on each. The
+  tickets not sent are no longer on it (the Tickets and customers page lists them).
 - The tickets stay through the month after their day of play (their pictures still go once
   it is over), and each status a read sees a ticket take is kept with when (a new
   `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.
