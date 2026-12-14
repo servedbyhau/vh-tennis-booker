@@ -72,19 +72,28 @@
   "pages": {
     "today": {
       "title": "Today",
-      "playDay": "Day of play",
       "morning": {
         "title": "This morning",
         "before": "Morning of {{day}}",
-        "count": "{{booked}}/{{total}} slots",
         "booked": "Booked",
         "failed": "Not booked",
-        "none": "No 06:00 run yet."
+        "none": "No 06:00 run yet.",
+        "slots": "{{booked}}/{{total}} slots booked",
+        "unsent_one": "{{count}} ticket not sent to its customer",
+        "unsent_other": "{{count}} tickets not sent to their customers",
+        "allSent": "All tickets sent",
+        "history": "See the history"
       },
       "next": {
         "title": "{{time}} {{when}}",
         "left": "Time left",
-        "count": "{{ready}}/{{total}} machines"
+        "ready": "{{ready}}/{{total}} machines ready",
+        "stopped_one": "{{count}} machine will not book",
+        "stopped_other": "{{count}} machines will not book",
+        "on": "Auto-book: on",
+        "off": "Auto-book: off",
+        "none": "No machine books that day.",
+        "skip": "Not booking {{day}}"
       },
       "leftHours": "{{hours}} h {{minutes}} min",
       "leftMinutes": "{{minutes}} min",
@@ -99,7 +108,23 @@
         "title": "Getting started: {{count}} setup steps left",
         "text": "Take them one by one. Then the app books at 06:00 every morning, without being open.",
         "action": "Continue the setup"
-      }
+      },
+      "playOn": "play {{day}}",
+      "column": {
+        "machine": "Machine",
+        "account": "Account",
+        "booking": "Court · slots",
+        "state": "State",
+        "result": "Result",
+        "tickets": "Tickets"
+      },
+      "tickets": {
+        "sent": "Sent",
+        "unsent": "Not sent",
+        "send": "Send",
+        "none": "No ticket"
+      },
+      "mumuAccount": "MuMu's own"
     },
     "schedule": {
       "title": "Schedule",
