@@ -8,8 +8,17 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  // Build output and the types generated from the backend's OpenAPI schema.
-  globalIgnores(["dist", "storybook-static", "src/api/schema.d.ts"]),
+  // Build output, the types generated from the backend's OpenAPI schema, MSW's own worker
+  // and Playwright's results.
+  globalIgnores([
+    "dist",
+    "dist-mock",
+    "storybook-static",
+    "src/api/schema.d.ts",
+    "mocks-public",
+    "test-results",
+    "playwright-report",
+  ]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [
@@ -28,7 +37,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["vite.config.ts"],
+    files: ["vite.config.ts", "playwright.config.ts", "e2e/**"],
     languageOptions: {
       globals: globals.node,
     },

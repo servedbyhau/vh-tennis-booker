@@ -570,6 +570,13 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   the `Overline`'s (other modules `composes` it); pages draw none of their own. Each has stories
   for Storybook (`.storybook/`, `npm run storybook`; CI builds it) and tests that run axe on it
   (`test/axe.ts`, the WCAG 2.2 A and AA rules but contrast, which `tokens.test.ts` checks).
+- `src/mocks/`: a made-up backend (MSW): `data.ts` builds three machines, four customers, three
+  weeks of runs with their steps, tickets and quota reads, dated from the moment it runs;
+  `handlers.ts` answers every route from it (changes kept in memory, nothing started), and
+  `/api/health` answers `"mock"`. Only `vite --mode mock` (`npm run dev:mock`) starts it
+  (`main.tsx`) and serves its worker (`mocks-public/`); the release leaves it out.
+- `e2e/` (Playwright, `npm run e2e`, CI's `e2e` job): every page opens on the made-up backend,
+  shows its data and passes axe; a test fails if the page's backend is not the made-up one.
 - `src/api/`: types generated from `openapi.json` (`schema.d.ts`), a typed client, React Query
   hooks (`queries.ts`, `mutations.ts`) and the live feed (`live.ts`, one WebSocket, reconnects
   with `?after=`). Data is refreshed only at run boundaries (`staleKeysFor`): a run's own steps

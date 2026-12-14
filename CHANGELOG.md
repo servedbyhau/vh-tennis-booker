@@ -7,6 +7,9 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `npm run dev:mock` shows the UI on a made-up backend in the page (MSW: three machines, four
+  customers, three weeks of runs, tickets and quota reads), and `npm run e2e` opens every page
+  on it in a browser (Playwright) and checks it with axe; CI runs it as the `e2e` job.
 - When the Vinhomes app asks to be updated (Google Play's "needs an update" screen, first on
   2026-12-14), getting the app ready updates it: taps "Update", waits until the installed
   version changes (opening the app's page in Google Play once if the download stays pending),
