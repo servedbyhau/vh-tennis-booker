@@ -736,6 +736,7 @@
       "restart_app": "Something failed while getting ready; reopened the Vinhomes app",
       "other": "Something failed while getting ready; repaired it"
     },
+    "app_updated": "Updated the Vinhomes app {{from}} → {{to}}",
     "screen_saved": "Saved the screen at the failure, in the logs\\screens folder",
     "opening_measured": {
       "full": "Opening: the calendar opened after {{seconds}} s, tap {{attempt}}",

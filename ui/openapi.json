@@ -3703,6 +3703,7 @@
           "tickets_saved",
           "opening_measured",
           "quota_read",
+          "app_updated",
           "slot_started",
           "calendar_opened",
           "date_selected",
