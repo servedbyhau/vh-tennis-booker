@@ -192,6 +192,9 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the app no longer asks for one.
 
 ### Fixed
+- A run the app refused for the quota ("hết hạn mức") reads the account's tickets and quota
+  after it, as one that booked does, so what the account holds is known at once rather than
+  at 21:05.
 - The evening read reads each account it could not read again, once more on machine 1 and
   then on machine 2, and a start missed while the PC was off runs once it is on, until 04:00;
   every pass ends by 05:15. Machine 1 reads and cancels for the customers without an account

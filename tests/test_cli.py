@@ -40,6 +40,9 @@ def fake_run(outcomes):
         for slot, ok in outcomes:
             if ok is KeyboardInterrupt:
                 raise KeyboardInterrupt
+            if ok == "quota":  # the app's quota notice
+                results.append(RoundResult(slot, False, "hết hạn mức", 1.0, quota_full=True))
+                continue
             results.append(RoundResult(slot, ok, "detail", 1.0))
         return results
 
@@ -1265,6 +1268,21 @@ def test_a_quota_too_short_for_the_next_run_is_told(
     if warned:
         body = windows_notifications[-1][1]
         assert body.startswith("Sân Tennis còn 1/8 của tháng 10/2026, mà đã chọn 2 khung giờ")
+
+
+@pytest.mark.parametrize(("outcome", "read"), [("quota", True), (False, False)])
+def test_a_round_refused_for_the_quota_reads_it_after_the_run(
+    monkeypatch, tmp_path, reader, data_home, closed_mumu, outcome, read
+):
+    quotas = []
+    monkeypatch.setattr(cli, "read_quota", lambda *args, **kwargs: quotas.append(args[1]) or None)
+
+    run_with_booker(monkeypatch, tmp_path, [("18:00 - 19:00", outcome)])
+
+    assert bool(quotas) is read
+    if read:
+        (made,) = reader.made
+        assert made.wanted == []  # nothing booked: the tickets list only
 
 
 def test_an_account_with_the_month_used_up_is_taken_off_after_the_run(

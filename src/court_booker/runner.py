@@ -58,6 +58,8 @@ class RoundResult:
     court: str | None = None
     """The court the confirmation page named, if the round read it: the one booked, which
     once differed from the configured one."""
+    quota_full: bool = False
+    """The app refused the round for the account's quota ("hết hạn mức")."""
 
 
 def explained(error: BaseException) -> bool:
@@ -242,7 +244,7 @@ def run_booking(
                 logger.info("Screen not saved: the next round goes first (the log holds it)")
         seconds = time.perf_counter() - started
         used = booker.commands - commands
-        results.append(RoundResult(slot, ok, detail, seconds, shown.get("shown_court")))
+        results.append(RoundResult(slot, ok, detail, seconds, shown.get("shown_court"), quota_full))
         logger.debug("Round %d used %d device commands", index, used)
         if ok:
             report(
