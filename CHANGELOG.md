@@ -131,6 +131,8 @@ uses [Semantic Versioning](https://semver.org/).
   nhiều tài khoản"). A ticket, a slot and a machine are named by the words they show, so voice
   control finds them (WCAG 2.5.3).
 - The History opens on the newest run in place of an empty half.
+- The Setup page's title matches the other pages; the step shown is edged in blue, a step done
+  is ticked in green, and the last step's button is the page's main one.
 - The tickets stay through the month after their day of play (their pictures still go once
   it is over), and each status a read sees a ticket take is kept with when (a new
   `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.

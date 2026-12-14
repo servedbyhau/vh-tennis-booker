@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { errorMessage } from "../api/errors";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { LinkButton } from "../components/LinkButton";
 import { PageTitle } from "../components/PageTitle";
 import { paths } from "../paths";
 import { firstOpen, STEPS, type StepId } from "../setupSteps";
@@ -124,10 +125,10 @@ export function SetupPage() {
                   <Icon name="forward" />
                 </Button>
               ) : (
-                <Link to={paths.today} className={styles.finish}>
+                <LinkButton to={paths.today} variant="primary">
                   {t("pages.setupPage.finish")}
                   <Icon name="go" />
-                </Link>
+                </LinkButton>
               )}
             </div>
           </section>
