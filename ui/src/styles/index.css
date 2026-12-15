@@ -1,0 +1,14 @@
+/*
+ * The app's styles in order: Tailwind's theme (its colours dropped for the tokens'), the
+ * tokens, Tailwind's utilities, the font and the page defaults. Tailwind's preflight is left
+ * out: base.css holds the defaults every page is built on.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./tokens.css";
+@import "./fonts.css";
+@import "./base.css" layer(base);
+
+/* The states React Aria gives its controls, as variants: `data-[hovered]` becomes `hovered:`. */
+@plugin "tailwindcss-react-aria-components";

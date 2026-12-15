@@ -1,61 +1,55 @@
 /*
- * Design tokens of the "Vé giấy" (paper ticket) design, in three tiers (docs/design.md):
+ * Design tokens, in three tiers (docs/design.md):
  *
- * 1. Palette and scales: raw values, named by what they are ("--palette-ink"). Only this
- *    tier holds hex colours and pixel sizes of type.
- * 2. Meaning: what a value is for ("--color-text", "--color-danger-bg"), always set from
- *    tier 1. Pages and components use this tier.
+ * 1. Palette and scales: raw values, named by what they are ("--palette-zinc-900"): the
+ *    neutral greys, blue and the three status hues of Tailwind's palette. Only this tier holds
+ *    hex colours and pixel sizes of type.
+ * 2. Meaning: what a value is for ("--color-ink", "--color-danger-bg"), always set from
+ *    tier 1. Pages and components use this tier, in CSS Modules as var(--color-ink) and in
+ *    Tailwind classes as `text-ink`, `bg-danger-bg`, `rounded-card`, `text-sm`.
  * 3. Component: one component's own values ("--button-height"), set from tier 2. Only that
  *    component reads them.
  *
+ * Tiers 1 and 2 are Tailwind's theme (`@theme static`: every variable is written, as the CSS
+ * Modules read them); Tailwind's own colours are dropped, so a class can only name a meaning.
  * tokens.test.ts checks the tiers and the contrast of every text and status pair.
  */
-:root {
-  color-scheme: light;
+@theme static {
+  --color-*: initial;
 
   /* ---- Tier 1: palette ---------------------------------------------------------------- */
 
-  /* Paper, from the page under the cards to the white of a field. */
-  --palette-paper-0: #ffffff;
-  --palette-paper-50: #f8f7f3;
-  --palette-paper-100: #ecebe4;
-  --palette-paper-200: #e7e6e1;
-  --palette-paper-250: #e4e0d6;
-  --palette-paper-300: #d9d6cd;
-  --palette-paper-350: #d6d2c8;
-  --palette-paper-400: #c9c6bc;
-  --palette-paper-500: #b9b5aa;
-  --palette-paper-600: #a9a59a;
-  --palette-paper-700: #8f8a7f;
+  /* Neutral greys, from the white of a card to the ink. */
+  --palette-zinc-0: #ffffff;
+  --palette-zinc-50: #fafafa;
+  --palette-zinc-100: #f4f4f5;
+  --palette-zinc-200: #e4e4e7;
+  --palette-zinc-300: #d4d4d8;
+  --palette-zinc-400: #a1a1aa;
+  --palette-zinc-500: #71717a;
+  --palette-zinc-600: #52525b;
+  --palette-zinc-700: #3f3f46;
+  --palette-zinc-900: #18181b;
 
-  /* Ink. */
-  --palette-ink-600: #5c5850;
-  --palette-ink-900: #1c1b19;
+  /* Blue: links, focus, the main action, what is going on now. */
+  --palette-blue-50: #eff6ff;
+  --palette-blue-100: #dbeafe;
+  --palette-blue-500: #3b82f6;
+  --palette-blue-600: #2563eb;
+  --palette-blue-700: #1d4ed8;
 
-  /* The rubber stamp's blue. */
-  --palette-blue-100: #e4e8f4;
-  --palette-blue-400: #6f84c8;
-  --palette-blue-700: #2b48a6;
-  --palette-blue-800: #1c3380;
+  /* The three status hues: green (done, ready), amber (needs a look), red (failed, blocks). */
+  --palette-green-50: #f0fdf4;
+  --palette-green-600: #16a34a;
+  --palette-green-700: #15803d;
 
-  /* Orange-red, the mockups' #c2410c darkened to reach 4.5:1 on the ground. */
-  --palette-red-100: #f8e3d9;
-  --palette-red-400: #c8673f;
-  --palette-red-700: #b53c0b;
+  --palette-amber-50: #fffbeb;
+  --palette-amber-600: #d97706;
+  --palette-amber-700: #b45309;
 
-  /* Green of a slot booked. */
-  --palette-green-100: #e2eedc;
-  --palette-green-400: #6b9a66;
-  --palette-green-700: #2f6b34;
-
-  /* Amber of what needs a look; darker than the sand so the two are never mixed up. */
-  --palette-amber-100: #f8e6c6;
-  --palette-amber-400: #b07a2a;
-  --palette-amber-700: #8a4b00;
-
-  /* Sand yellow of the 06:00 moment. */
-  --palette-sand-200: #f4ebcc;
-  --palette-sand-400: #ecd78f;
+  --palette-red-50: #fef2f2;
+  --palette-red-600: #dc2626;
+  --palette-red-700: #b91c1c;
 
   /* Type sizes: seven, and no other size anywhere. */
   --size-12: 12px;
@@ -69,57 +63,61 @@
   /* ---- Tier 2: meaning ---------------------------------------------------------------- */
 
   /* Surfaces */
-  --color-ground: var(--palette-paper-200); /* page background */
-  --color-paper: var(--palette-paper-50); /* cards and tickets */
-  --color-field: var(--palette-paper-0); /* inputs and selects */
-  --color-tint: var(--palette-paper-100); /* the fill of a chosen choice, a hovered row */
+  --color-ground: var(--palette-zinc-50); /* page background */
+  --color-paper: var(--palette-zinc-0); /* cards, panels, the side bar */
+  --color-field: var(--palette-zinc-0); /* inputs and selects */
+  --color-tint: var(--palette-zinc-100); /* the fill of a chosen choice, a hovered row */
 
   /* Text and marks */
-  --color-ink: var(--palette-ink-900); /* text, the main action, the page shown */
-  --color-muted: var(--palette-ink-600); /* secondary text */
-  --color-faint: var(--palette-paper-700); /* edges of buttons, pending marks; never text */
+  --color-ink: var(--palette-zinc-900); /* text, the page shown */
+  --color-muted: var(--palette-zinc-600); /* secondary text */
+  --color-faint: var(--palette-zinc-500); /* pending marks, the edge of a mark: 3:1; never text */
 
   /* Lines */
-  --color-rule: var(--palette-paper-600); /* scroll bars, rules between parts */
-  --color-field-border: var(--palette-paper-700); /* the edge of a field or a checkbox: 3:1 */
-  --color-perforation: var(--palette-paper-500); /* the dashed ticket stub */
-  --color-line: var(--palette-paper-350); /* the edge of a choice not chosen */
-  --color-hairline: var(--palette-paper-250); /* rows of a list, a card's head from its body */
-  --color-shadow: var(--palette-paper-400); /* edge under a card */
+  --color-rule: var(--palette-zinc-300); /* scroll bars, rules between parts */
+  --color-field-border: var(--palette-zinc-500); /* the edge of a field or a checkbox: 3:1 */
+  --color-perforation: var(--palette-zinc-300); /* a dashed rule */
+  --color-line: var(--palette-zinc-300); /* the edge of a button or a choice not chosen */
+  --color-hairline: var(--palette-zinc-200); /* rows of a list, a card's edge and head */
+  --color-shadow: var(--palette-zinc-200); /* edge under a card */
 
   /* On ink fills */
-  --color-on-ink: var(--palette-paper-50);
-  --color-on-ink-muted: var(--palette-paper-300);
-  --color-code: var(--palette-paper-100);
+  --color-on-ink: var(--palette-zinc-0);
+  --color-on-ink-muted: var(--palette-zinc-300);
+  --color-code: var(--palette-zinc-100);
 
-  /* Brand: the stamp, links, the chosen choice's mark */
-  --color-stamp: var(--palette-blue-700);
-  --color-stamp-strong: var(--palette-blue-800);
-  --color-highlight: var(--palette-sand-400); /* the 06:00 moment, the order of slots */
-  --color-highlight-soft: var(--palette-sand-200);
+  /* Brand: links, the focus ring, the main action, the chosen choice's mark */
+  --color-stamp: var(--palette-blue-600);
+  --color-stamp-strong: var(--palette-blue-700);
+  --color-highlight: var(--palette-blue-100); /* the 06:00 moment, the order of slots */
+  --color-highlight-soft: var(--palette-blue-50);
 
   /*
-   * Status: each has text (also its icon), a background and an edge. A status is never told
-   * by colour alone: its icon and its words go with it (docs/design.md, "Colour").
+   * Status: each has text (also its icon), a background and an edge. Green, amber and red are
+   * the results; grey (neutral) is what no longer applies; blue (info) only what is going on
+   * now. A status is never told by colour alone: its icon and its words go with it.
    */
   --color-success-text: var(--palette-green-700); /* booked, ready */
-  --color-success-bg: var(--palette-green-100);
-  --color-success-border: var(--palette-green-400);
+  --color-success-bg: var(--palette-green-50);
+  --color-success-border: var(--palette-green-600);
   --color-warning-text: var(--palette-amber-700); /* booked in part, needs a look */
-  --color-warning-bg: var(--palette-amber-100);
-  --color-warning-border: var(--palette-amber-400);
+  --color-warning-bg: var(--palette-amber-50);
+  --color-warning-border: var(--palette-amber-600);
   --color-danger-text: var(--palette-red-700); /* failed, blocks the 06:00 run, removes */
-  --color-danger-bg: var(--palette-red-100);
-  --color-danger-border: var(--palette-red-400);
-  --color-info-text: var(--palette-blue-700); /* going on, for your information */
-  --color-info-bg: var(--palette-blue-100);
-  --color-info-border: var(--palette-blue-400);
-  --color-neutral-text: var(--palette-ink-600); /* cancelled, used, nothing to do */
-  --color-neutral-bg: var(--palette-paper-100);
-  --color-neutral-border: var(--palette-paper-700);
+  --color-danger-bg: var(--palette-red-50);
+  --color-danger-border: var(--palette-red-600);
+  --color-info-text: var(--palette-blue-700); /* going on now */
+  --color-info-bg: var(--palette-blue-50);
+  --color-info-border: var(--palette-blue-500);
+  --color-neutral-text: var(--palette-zinc-600); /* cancelled, used, nothing to do */
+  --color-neutral-bg: var(--palette-zinc-100);
+  --color-neutral-border: var(--palette-zinc-500);
 
-  /* Type: --font-sans and --font-mono come from fonts.css. Mono is for times, codes and
-     numbers only, never for a sentence. */
+  /* Type: Inter for every word and number (fonts.css); numbers are tabular (base.css), so
+     times and counts line up without a second family. */
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+
   --text-xs: var(--size-12); /* labels above values, captions */
   --text-sm: var(--size-14); /* secondary text, rows of a list, times in a row */
   --text-md: var(--size-16); /* body text, controls */
@@ -132,17 +130,33 @@
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
-  --weight-heavy: 800;
+  --weight-heavy: 700;
 
-  --leading-hero: 0.92;
+  --leading-hero: 1;
   --leading-solid: 1;
-  --leading-tight: 1.2;
-  --leading-body: 1.4;
+  --leading-tight: 1.25;
+  --leading-body: 1.5;
 
-  --tracking-hero: -0.05em;
-  --tracking-heading: -0.03em;
+  --tracking-hero: -0.03em;
+  --tracking-heading: -0.015em;
 
-  /* Space on a 4 px grid */
+  /* Shapes */
+  --radius-bar: 2px;
+  --radius-control: 4px;
+  --radius-stamp: 6px; /* badges, inputs, selects */
+  --radius-button: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 0 0 1px var(--color-hairline), 0 1px 2px rgb(24 24 27 / 0.05);
+  --shadow-dialog: 0 0 0 1px var(--color-hairline), 0 16px 48px rgb(24 24 27 / 0.18);
+  --color-backdrop: rgb(24 24 27 / 0.4);
+}
+
+:root {
+  color-scheme: light;
+
+  /* Space on a 4 px grid (Tailwind's own spacing is the same grid: p-4 is 16 px). */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -154,22 +168,10 @@
   --space-9: 36px;
   --space-14: 56px;
 
-  /* Shapes */
-  --radius-bar: 2px;
-  --radius-control: 4px;
-  --radius-stamp: 6px; /* stamps, inputs, selects */
-  --radius-button: 8px;
-  --radius-card: 10px;
-  --radius-pill: 999px;
-
   --border-hairline: 1px;
   --border: 2px;
-  --border-stamp: 2.5px;
+  --border-stamp: 1.5px;
   --border-status: 4px; /* a ticket's left edge in its status colour */
-
-  --shadow-card: 0 1px 0 var(--color-shadow);
-  --shadow-dialog: 0 12px 40px rgb(28 27 25 / 0.25);
-  --color-backdrop: rgb(28 27 25 / 0.45);
 
   /* Layout and interaction */
   --page-width: 1080px; /* a page of reading: the Setup steps, the not-found page */
@@ -184,39 +186,39 @@
   --touch-target: 44px; /* height of anything clickable on its own */
   --control-compact: 34px; /* a button or a filter chip inside a row or a bar */
   --target-minimum: 24px; /* WCAG 2.2 2.5.8: nothing clickable is smaller */
-  --focus-ring: 3px solid var(--color-stamp);
+  --focus-ring: 2px solid var(--color-stamp);
   --focus-offset: 2px;
 
   /* ---- Tier 3: components ------------------------------------------------------------- */
 
   /* Button and IconButton */
-  --button-height: var(--touch-target);
+  --button-height: 40px;
   --button-height-small: var(--control-compact);
   --button-radius: var(--radius-button);
-  --button-primary-bg: var(--color-ink);
+  --button-primary-bg: var(--color-stamp);
   --button-primary-text: var(--color-on-ink);
-  --button-secondary-border: var(--color-faint);
+  --button-secondary-border: var(--color-line);
   --button-secondary-hover: var(--color-tint);
   --button-danger-text: var(--color-danger-text);
   --button-danger-border: var(--color-danger-border);
   --button-danger-hover-bg: var(--color-danger-text);
-  --icon-button-size: 38px;
+  --icon-button-size: 36px;
 
   /* Choices: chips, segments, tabs, checkboxes */
   --choice-height: var(--control-compact);
   --choice-border: var(--color-line);
   --choice-border-hover: var(--color-faint);
-  --choice-selected-border: var(--color-ink);
-  --choice-selected-bg: var(--color-tint);
+  --choice-selected-border: var(--color-stamp);
+  --choice-selected-bg: var(--color-highlight-soft);
   --choice-bg: var(--color-field);
   --checkbox-border: var(--color-field-border);
-  --tab-indicator: var(--color-ink);
-  --checkbox-size: 20px;
+  --tab-indicator: var(--color-stamp);
+  --checkbox-size: 18px;
 
   /* Switch */
-  --switch-width: 46px;
-  --switch-height: 26px;
-  --switch-off: var(--color-field-border);
+  --switch-width: 40px;
+  --switch-height: 22px;
+  --switch-off: var(--color-faint);
   --switch-on: var(--color-stamp);
   --switch-knob: var(--color-field);
 

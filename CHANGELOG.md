@@ -114,6 +114,10 @@ uses [Semantic Versioning](https://semver.org/).
   loads, and a save drops them.
 
 ### Changed
+- A plain, professional look in place of the paper one: white cards on a light grey ground,
+  the Inter font, blue for links and the main action, and each status like a traffic light
+  (green done or ready, amber to look at, red failed; grey for what no longer applies). The
+  styles are built on Tailwind CSS.
 - The Today page shows two parts in the order of time, a tile per machine in each, with few
   words and icons: how this morning's 06:00 run went, slot by slot with why one failed, then
   whether the next one will book, how many machines will, and what to set right on each. The

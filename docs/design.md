@@ -1,7 +1,8 @@
 # Design
 
-How the app's screens look, read and behave: the "Vé giấy" (paper ticket) design. Read this
-before changing anything in `ui/`. Where the code lives and what each page does is in
+How the app's screens look, read and behave: a plain, professional look (white cards on a light
+grey ground, Inter, status in green, amber and red). Read this before changing anything in
+`ui/`. Where the code lives and what each page does is in
 [architecture.md](architecture.md#ui-ui); this page holds the rules every screen follows.
 
 ## Who it is for
@@ -45,8 +46,8 @@ page usable with the keyboard alone, and axe reports no error.
 `ui/src/styles/tokens.css` holds every value a style uses, in three tiers:
 
 1. **Palette and scales** (`--palette-*`, `--size-*`): the raw values, named by what they are:
-   paper, ink, the stamp's blue, red, green, amber, sand. Only this tier holds hex colours and
-   pixel sizes of type.
+   the neutral greys (zinc), blue and the three status hues of Tailwind's palette. Only this
+   tier holds hex colours and pixel sizes of type.
 2. **Meaning** (`--color-*`, `--text-*`, `--space-*`, `--radius-*`): what a value is for, such
    as `--color-muted` (secondary text) or `--color-danger-bg`. Always set from tier 1. Pages and
    components use this tier.
@@ -56,16 +57,19 @@ page usable with the keyboard alone, and axe reports no error.
 `tokens.test.ts` checks that tiers 2 and 3 hold no hex colour, that tier 3 never reads the
 palette, that there are seven type sizes, and the contrast of every pair below.
 
-CSS Modules beside each component take every value from the tokens; a raw colour or size in a
-module is a bug.
+Tiers 1 and 2 are [Tailwind CSS](https://tailwindcss.com/)'s theme (`@theme`, in
+`styles/index.css` with Tailwind's utilities; its own colours are dropped), so a class can only
+name a meaning: `text-muted`, `bg-danger-bg`, `border-hairline`, `rounded-card`, `text-sm`. A
+component takes its classes from `class-variance-authority` variants and joins them with
+`cn()` (`clsx` + `tailwind-merge`); the CSS Modules of the pages not yet moved read the same
+tokens as `var(--color-ink)`. A raw colour or size in a class or a module is a bug.
 
 ## Type
 
-Two families, both shipped with the app (it works offline):
-
-- **Bricolage Grotesque** for all text: headings, sentences, labels, buttons.
-- **IBM Plex Mono** for times, codes and numbers only ("06:00", "18:00–19:00", a ticket code,
-  a phone number). Never for a sentence, even a short one such as "0/5 bước xong".
+One family, shipped with the app (it works offline): **Inter** (variable, with optical sizes),
+for every word and number. Numbers are tabular everywhere (`font-variant-numeric:
+tabular-nums` on the page), so times ("06:00", "18:00–19:00"), counts and codes line up in
+columns without a second family.
 
 Seven sizes, no other:
 
@@ -85,21 +89,24 @@ capitals spaced apart hide Vietnamese accents. Numbers that line up in a column 
 
 ## Colour
 
-Paper and ink carry the page: `--color-ground` under the cards, `--color-paper` for cards and
-tickets, `--color-field` for inputs, `--color-ink` for text and the main action,
-`--color-muted` for secondary text. The stamp's blue (`--color-stamp`) marks links and the
-focus ring; the sand yellow (`--color-highlight`) marks the 06:00 moment and the order of the
-slots, never a status.
+White cards on a light grey ground carry the page: `--color-ground` under the cards,
+`--color-paper` for cards, panels and the side bar, `--color-field` for inputs, `--color-ink`
+for text, `--color-muted` for secondary text, `--color-hairline` for the edges of cards and the
+rules between rows. Blue (`--color-stamp`) is the one colour of the brand: links, the focus
+ring, the main action and the chosen choice; its light tint (`--color-highlight`) marks the
+06:00 moment and the order of the slots, never a status.
 
-A status has one of five meanings, each with a text colour (also its icon's), a background and
-an edge:
+A result has one of three colours, like a traffic light: green (done, ready), amber (needs a
+look) and red (failed, blocks the 06:00 run). Grey is what no longer applies, and blue only
+what is going on now. Each meaning has a text colour (also its icon's), a background and an
+edge:
 
 | Meaning | Tokens              | Icon         | Used for                                                        |
 | ------- | ------------------- | ------------ | --------------------------------------------------------------- |
 | Success | `--color-success-*` | check        | Booked 2/2, a ticket registered, a machine ready                |
 | Warning | `--color-warning-*` | alert circle | Booked 1/2, a run stopped, a ticket not used, quota running out |
 | Danger  | `--color-danger-*`  | x circle     | Nothing booked, a step that blocks the 06:00 run, a removal     |
-| Info    | `--color-info-*`    | i            | A run or a ticket being processed, something to know            |
+| Info    | `--color-info-*`    | i            | A run going on now, a ticket being processed                    |
 | Neutral | `--color-neutral-*` | minus        | A ticket cancelled or used, a dry run that passed               |
 
 Rules:

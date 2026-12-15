@@ -1,9 +1,7 @@
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { type ReactNode, useEffect } from "react";
 import i18n, { LANGUAGES } from "../src/i18n";
-import "../src/styles/fonts.css";
-import "../src/styles/tokens.css";
-import "../src/styles/base.css";
+import "../src/styles/index.css";
 
 /** Switch the UI to the language chosen on the toolbar, then show the story. */
 function InLanguage({ language, children }: { language: string; children: ReactNode }) {
@@ -33,8 +31,8 @@ const preview: Preview = {
     layout: "padded",
     backgrounds: {
       options: {
-        ground: { name: "Ground", value: "#e7e6e1" },
-        paper: { name: "Paper", value: "#f8f7f3" },
+        ground: { name: "Ground", value: "#fafafa" },
+        paper: { name: "Paper", value: "#ffffff" },
       },
     },
     // A story that breaks a WCAG rule fails, as a test would.

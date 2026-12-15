@@ -107,7 +107,7 @@ function tier(number: 1 | 2 | 3): string {
 describe("contrast", () => {
   it("measures black on white as 21:1 and a color on itself as 1:1", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
-    expect(contrast("#2b48a6", "#2b48a6")).toBeCloseTo(1, 5);
+    expect(contrast("#2563eb", "#2563eb")).toBeCloseTo(1, 5);
   });
 });
 

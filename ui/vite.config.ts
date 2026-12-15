@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -14,7 +15,7 @@ export default defineConfig(({ mode }) => {
   // so nothing is forwarded, and only then is MSW's worker served.
   const mock = mode === "mock";
   return {
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     publicDir: mock ? "mocks-public" : false,
     server: mock ? {} : { proxy },
     preview: mock ? {} : { proxy },
