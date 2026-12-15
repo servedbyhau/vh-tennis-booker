@@ -32,9 +32,10 @@ itself with one button.
 > [!IMPORTANT]
 > An educational, personal project, not affiliated with or endorsed by Vinhomes.
 
-![The Today page: the next 06:00 run is ready, each of three machines with its court, slots
-and account; beside it this morning's results, one machine booked 1 of 2, and the tickets not
-sent to their customer yet](docs/img/today.png)
+![The Today page: two figures, 2 of 3 machines ready for tomorrow's 06:00 run and 4 of 5
+slots booked this morning; below, a table of the next run, each machine with its account,
+court, slots and state, what to set right on the two not ready beside the button that does
+it, then this morning's results](docs/img/today.png)
 
 <sub>The Today page. All screenshots show made-up data.</sub>
 
@@ -189,23 +190,24 @@ has no administrator rights to remove the clock task (it is harmless if left).
 
 ## Using the app
 
-The app has five pages, one per task, in the header: **Hôm nay / Today**, **Lịch đặt /
+The app has five pages, one per task, in the bar on the left: **Hôm nay / Today**, **Lịch đặt /
 Schedule**, **Vé và khách / Tickets and customers**, **Lịch sử / History** and **Cài đặt /
-Settings**. A number in red on **Today** counts what would stop the next 06:00 run.
+Settings**. On a window under 1280 wide the bar keeps only their icons. A number in red on
+**Today** counts what would stop the next 06:00 run.
 
-- **Hôm nay / Today**, shown first, answers two questions, each with a tile per machine, few
-  words and icons. On a new PC it opens with how many setup steps are left and a button to the
-  next one. **This morning** (or the last 06:00 run): for which day it booked, how many slots
-  of all, and on each machine every slot booked or not, with why in a few words; the machine's
-  name opens its run. **The next 06:00 run**: for which day, the time left, how many machines
-  will book, and on each machine its account, court and slots with a mark (ready, to check, or
-  stopped). What to set right first shows in a few words with a button that does it or leads
-  where it is done (hover for the whole sentence): the daily booking off, what the setup lacks
-  for a machine that books (MuMu Player, its MuMu instance or the Vinhomes app), a machine that
-  books with no account chosen (or whose account was taken off for its month used up, with
-  whose it was and when), two machines that would book the same court and slot, an
-  account short of quota, or one whose quota could not be read again lately. The tickets to
-  send are on the Tickets and customers page.
+- **Hôm nay / Today**, shown first, answers two questions. On a new PC it opens with how many
+  setup steps are left and a button to the next one. Two figures come first: how many machines
+  are ready for **the next 06:00 run** (for which day, the time left, whether the daily booking
+  is on) and how many slots **this morning** booked (or the last 06:00 run), with how many
+  tickets are not sent yet. Below, a table for each. The next run: on each machine its account,
+  court and slots with a mark (ready, to check, or stopped); what to set right shows in a few
+  words with a button that does it or leads where it is done: the daily booking off, what the
+  setup lacks for a machine that books (MuMu Player, its MuMu instance or the Vinhomes app), a
+  machine that books with no account chosen (or whose account was taken off for its month used
+  up, with whose it was and when), two machines that would book the same court and slot, an
+  account short of quota, or one whose quota could not be read again lately. This morning: on
+  each machine its account, every slot booked or not with why in a few words, the result, and
+  whether its tickets were sent, with a button to send them; the machine's name opens its run.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the
   PC, three at least: its name and state, a button that opens its MuMu to see its screen, its
   switch (whether it books; the first always does; switching on one whose MuMu instance is not
@@ -327,11 +329,12 @@ On the **History** page, two sections:
 
 <p>
   <img src="docs/img/schedule.png" width="49%" alt="The Schedule page: a card per machine on
-  the left, each with its state, switch and account; machine 1's ticket on the right: the
-  play day, the court and two slots, and the subdivision, sport and court to choose">
-  <img src="docs/img/tickets.png" width="49%" alt="The Tickets and customers page: filters by
-  customer and not sent, then the tickets by day of play, each with its slot, court, account,
-  customer and status">
+  the left, each with its state, switch and account, and the dry run under them; machine 1's
+  next booking on the right: the play day, the court and two slots, then the subdivision,
+  sport, court and slots to choose">
+  <img src="docs/img/tickets.png" width="49%" alt="The Tickets and customers page: its
+  three sections as one switch, filters by customer and not sent, then the tickets by day of
+  play, each account's on a card with its slots, court and status">
 </p>
 
 ## Project layout
