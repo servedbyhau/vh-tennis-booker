@@ -43,7 +43,7 @@ page usable with the keyboard alone, and axe reports no error.
 
 ## Tokens
 
-`ui/src/styles/tokens.css` holds every value a style uses, in three tiers:
+`ui/src/styles/tokens.css` holds every value a style uses, in two tiers:
 
 1. **Palette and scales** (`--palette-*`, `--size-*`): the raw values, named by what they are:
    the neutral greys (zinc), blue and the three status hues of Tailwind's palette. Only this
@@ -51,11 +51,11 @@ page usable with the keyboard alone, and axe reports no error.
 2. **Meaning** (`--color-*`, `--text-*`, `--space-*`, `--radius-*`): what a value is for, such
    as `--color-muted` (secondary text) or `--color-danger-bg`. Always set from tier 1. Pages and
    components use this tier.
-3. **Component** (`--button-*`, `--choice-*`, `--switch-*`, `--dialog-*`, `--badge-*`): one
-   component's own values, set from tier 2. Only that component reads them.
 
-`tokens.test.ts` checks that tiers 2 and 3 hold no hex colour, that tier 3 never reads the
-palette, that there are seven type sizes, and the contrast of every pair below.
+A component's own look is a set of variants of those classes, not a third tier of variables.
+`tokens.test.ts` checks that tier 2 holds no hex colour, that there are seven type sizes, the
+contrast of every pair below, and that no component or page names a palette colour or a raw
+one in its classes.
 
 Tiers 1 and 2 are [Tailwind CSS](https://tailwindcss.com/)'s theme (`@theme`, in
 `styles/index.css` with Tailwind's utilities; its own colours are dropped), so a class can only
@@ -192,7 +192,7 @@ with its stories (`npm run storybook`, every state) and its tests, which run axe
 | Show or edit something over the page | `Dialog`: head with title and close, body, foot with the actions | Something the page can show in place |
 | Ask before what cannot be undone | `Dialog` with `role="alertdialog"`: no close button, a press beside it does nothing, the safe answer has `autoFocus` | Telling something (an `Alert`) |
 | The state of a thing | `StatusBadge` | A result of a run or a ticket |
-| The result of a run or a ticket | `Stamp`, the paper ticket's badge | The state of a machine |
+| The result of a run or a ticket | `Stamp`, a tinted label with an edge of its colour | The state of a machine |
 | Something to act on | `Alert`: what happened, why, and the one button that fixes it | A result shown on arrival with no action |
 | Nothing to show yet | `EmptyState`: icon, title, one sentence, the button that makes some | A loading list (`Loading`) or an error (`ErrorNotice`) |
 | The top of a page | `PageHeader`: its h1 (the window's title too), a line, its actions | A card's title |

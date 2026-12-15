@@ -12,7 +12,7 @@ const styles = {
 interface TicketFrameProps extends HTMLAttributes<HTMLElement> {
   /** Above everything: the machines, when several book. */
   tabs?: ReactNode;
-  /** Above the perforation: the start time, or the slot being booked. */
+  /** Above the rule: the start time, or the slot being booked. */
   top: ReactNode;
   /** Below it: the choices, or the steps of the run. */
   children: ReactNode;
