@@ -6,7 +6,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding-top: var(--space-4);
 }
 
 .page > * {
@@ -22,11 +21,13 @@
   gap: var(--space-4);
 }
 
+/* As every page's title (PageHeader). */
 .title {
   margin: 0;
-  font-size: var(--text-xl);
-  font-weight: var(--weight-heavy);
-  letter-spacing: var(--tracking-heading);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
 }
 
 .progress {
@@ -102,9 +103,11 @@
   background: var(--color-tint);
 }
 
+/* The step shown, edged in blue as the machine shown on the Schedule page. */
 .step[aria-current="step"] {
-  border-color: var(--color-ink);
+  border-color: var(--color-stamp);
   background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-stamp);
 }
 
 /* The step's number, a tick once it is done. */
@@ -123,9 +126,10 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Done: green, as everything ready. */
 .done {
-  border-color: var(--color-stamp);
-  background: var(--color-stamp);
+  border-color: var(--color-success-text);
+  background: var(--color-success-text);
   color: var(--color-on-ink);
 }
 
@@ -197,21 +201,4 @@
   gap: var(--space-3);
   padding-top: var(--space-4);
   border-top: var(--border-hairline) solid var(--color-hairline);
-}
-
-.finish {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--touch-target);
-  padding: 0 var(--space-5);
-  border-radius: var(--radius-button);
-  background: var(--color-ink);
-  color: var(--color-on-ink);
-  font-weight: var(--weight-bold);
-  text-decoration: none;
-}
-
-.finish:hover {
-  color: var(--color-on-ink);
 }
