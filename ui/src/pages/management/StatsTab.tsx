@@ -8,7 +8,7 @@ import { failureReason } from "../../reasons";
 import { useFormat } from "../../useFormat";
 import { addDays } from "./board";
 import styles from "./Board.module.css";
-import { averageOf, rateOf, STATS_DAYS, statsOf, type Tally } from "./stats";
+import { averageOf, byWords, rateOf, STATS_DAYS, statsOf, type Tally } from "./stats";
 
 /** The most runs read: a month of three machines and more. */
 const STATS_RUNS = 500;
@@ -139,12 +139,14 @@ export function StatsTab() {
                   <p className={styles.muted}>{t("pages.stats.noLoss")}</p>
                 ) : (
                   <ul className={styles.lines}>
-                    {stats.reasons.map(({ reason, count }) => (
-                      <li key={reason ?? ""} className={styles.line}>
-                        <span className={`${styles.chip} ${styles.bad}`}>{count}</span>
-                        <span className={styles.value}>{failureReason(t, f, reason)}</span>
-                      </li>
-                    ))}
+                    {byWords(stats.reasons, (reason) => failureReason(t, f, reason)).map(
+                      ({ words, count }) => (
+                        <li key={words} className={styles.line}>
+                          <span className={`${styles.chip} ${styles.bad}`}>{count}</span>
+                          <span className={styles.value}>{words}</span>
+                        </li>
+                      ),
+                    )}
                   </ul>
                 )}
               </section>
