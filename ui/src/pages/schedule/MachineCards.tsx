@@ -11,7 +11,23 @@ import type { StatusTone } from "../../components/tone";
 import type { Machine } from "../../machines";
 import { paths } from "../../paths";
 import { AccountPicker } from "../home/AccountPicker";
-import styles from "./MachineCards.module.css";
+
+/** The classes of a machine's card; the one shown is edged in blue. */
+const styles = {
+  cards: "flex flex-col gap-3",
+  /* The machine on top (its button, then its MuMu button and switch), its account under. */
+  card: "flex flex-col rounded-card border border-transparent bg-paper shadow-card hover:border-line",
+  shown: "border-stamp ring-1 ring-stamp hover:border-stamp",
+  top: "flex items-center gap-2 pr-3",
+  /* Its name over its state, as wide as the room the controls leave. */
+  select:
+    "flex min-w-0 flex-auto cursor-pointer flex-col items-start gap-1 rounded-tl-card border-0 bg-transparent py-3 pr-2 pl-4 text-left text-ink",
+  controls: "flex flex-none items-center gap-2",
+  name: "text-md font-semibold",
+  note: "m-0 px-4 pb-3 text-sm text-muted",
+  problem: "m-0 px-4 pb-3 text-sm text-danger-text",
+} as const;
+import { cn } from "../../cn";
 
 interface MachineCardsProps {
   machines: readonly Machine[];
@@ -26,7 +42,7 @@ interface MachineCardsProps {
  * Every machine as a card: its name and state in words, a press on which shows its ticket
  * beside them, with a button that opens its MuMu and, on any but the first (which always
  * books), its switch; under them, for a machine that books, the account it books with, a press
- * on which chooses another. One with something to fix says what in its button's name too.
+ * on which chooses another. One with something to fix says what in its button's description.
  */
 export function MachineCards({ machines, machine, running, onMachine }: MachineCardsProps) {
   const { t } = useTranslation();
@@ -77,26 +93,34 @@ function MachineCard({ machine, own, shown, running, onPress }: MachineCardProps
   const ready = stateOf(own);
   const tone: StatusTone = machine.enabled ? ready.tone : "neutral";
   const state = t(machine.enabled ? ready.key : "pages.machines.off");
-  const label = [name, state, ...own.map(({ text }) => text)].join(", ");
+  const why = own.map(({ text }) => text).join(" ");
+  const whyId = `machine-${machine.place}-why`;
   const problem = use.isError
     ? errorMessage(t, use.error)
     : open.isError
       ? errorMessage(t, open.error)
       : null;
-  const classes = [styles.card, !machine.enabled && styles.off, shown && styles.shown];
   return (
-    <div className={classes.filter(Boolean).join(" ")}>
+    <div className={cn(styles.card, shown && styles.shown)}>
       <div className={styles.top}>
         <button
           type="button"
           aria-pressed={shown}
-          aria-label={label}
+          aria-describedby={why === "" ? undefined : whyId}
           className={styles.select}
           onClick={onPress}
         >
-          <span className={styles.name}>{name}</span>
+          <span className={cn(styles.name, !machine.enabled && "text-muted")}>
+            {name}
+            <span className="sr-only">,</span>
+          </span>{" "}
           <StatusBadge tone={tone}>{state}</StatusBadge>
         </button>
+        {why !== "" && (
+          <span id={whyId} hidden>
+            {why}
+          </span>
+        )}
         <span className={styles.controls}>
           {mumuIndex !== null && !missing && (
             <IconButton

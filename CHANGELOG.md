@@ -124,6 +124,8 @@ uses [Semantic Versioning](https://semver.org/).
   its account, court, slots and state, and under it what to set right beside the button that
   does it; then each slot booked or not with why in a few words, and whether its tickets went
   to their customer. A machine whose days leave out the next day of play says it will not book.
+- The Schedule page has its title in view, the machine shown edged in blue and each choice
+  chosen in blue with a tick; the booking's card and the run as it goes are plain cards.
 - The tickets stay through the month after their day of play (their pictures still go once
   it is over), and each status a read sees a ticket take is kept with when (a new
   `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.

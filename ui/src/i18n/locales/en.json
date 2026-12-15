@@ -128,6 +128,7 @@
     },
     "schedule": {
       "title": "Schedule",
+      "description": "What each machine books at 06:00, and with which account.",
       "tryTitle": "Try it first",
       "tryText": "Dry run and Book now use every machine switched on, like the 06:00 run."
     },

@@ -120,11 +120,9 @@ describe("SchedulePage machines", () => {
     await openSchedule({ extra: { "GET /api/customers": reply([an]) } });
 
     const machines = await cards();
-    expect(
-      await machines.findByRole("button", {
-        name: "Máy 1, Chưa sẵn sàng, Chưa chọn tài khoản: máy này sẽ không đặt.",
-      }),
-    ).toBeVisible();
+    const first = await machines.findByRole("button", { name: "Máy 1, Chưa sẵn sàng" });
+    expect(first).toBeVisible();
+    expect(first).toHaveAccessibleDescription("Chưa chọn tài khoản: máy này sẽ không đặt.");
     expect(machines.getByRole("button", { name: "Máy 2, Đang tắt" })).toBeVisible();
   });
 
