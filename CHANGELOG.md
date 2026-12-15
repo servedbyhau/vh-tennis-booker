@@ -119,10 +119,11 @@ uses [Semantic Versioning](https://semver.org/).
   (green done or ready, amber to look at, red failed; grey for what no longer applies). The
   pages are listed in a bar on the left, with an icon each (only the icons in a narrow
   window). The styles are built on Tailwind CSS.
-- The Today page shows two parts in the order of time, a tile per machine in each, with few
-  words and icons: how this morning's 06:00 run went, slot by slot with why one failed, then
-  whether the next one will book, how many machines will, and what to set right on each. The
-  tickets not sent are no longer on it (the Tickets and customers page lists them).
+- The Today page opens with two figures at a glance, how many machines the next 06:00 run will
+  book with and how many slots the newest one booked, then a table of each: every machine with
+  its account, court, slots and state, and under it what to set right beside the button that
+  does it; then each slot booked or not with why in a few words, and whether its tickets went
+  to their customer. A machine whose days leave out the next day of play says it will not book.
 - The tickets stay through the month after their day of play (their pictures still go once
   it is over), and each status a read sees a ticket take is kept with when (a new
   `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.

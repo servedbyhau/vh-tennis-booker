@@ -57,12 +57,14 @@ for (const { path, name, heading } of PAGES) {
 
 test("the side bar keeps only its icons in the narrowest window", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await page.goto("/schedule");
-  await expect(page.getByRole("heading", { level: 1, name: "Lịch đặt" })).toBeVisible();
+  // Today: the widest tables.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Hôm nay" })).toBeVisible();
+  await expect(page.getByText(/Đang tải/)).toHaveCount(0, { timeout: 30_000 });
   const pages = page.getByRole("navigation", { name: "Trang" });
   // The words are out of sight, yet still each link's name.
-  await expect(pages.getByText("Lịch đặt")).not.toBeInViewport();
-  await expect(pages.getByRole("link", { name: "Lịch đặt" })).toHaveAttribute(
+  await expect(pages.getByText("Hôm nay")).not.toBeInViewport();
+  await expect(pages.getByRole("link", { name: /^Hôm nay/ })).toHaveAttribute(
     "aria-current",
     "page",
   );

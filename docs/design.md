@@ -197,6 +197,7 @@ with its stories (`npm run storybook`, every state) and its tests, which run axe
 | Nothing to show yet | `EmptyState`: icon, title, one sentence, the button that makes some | A loading list (`Loading`) or an error (`ErrorNotice`) |
 | The top of a page | `PageHeader`: its h1 (the window's title too), a line, its actions | A card's title |
 | Go to another page | `Sidebar`, the one bar on the left: an icon and a word per page, the page shown in blue | Moving within a page (`Tabs`) |
+| Several things with the same facts, side by side | A table (`TABLE` in `components/table.ts`), a row group per thing, its problems in tinted rows under it | A few facts of one thing (a card) |
 
 A choice of the booking (subdivision, sport, court, slot) is a button with `aria-pressed`,
 larger than a chip because it is saved on press. `Chip` (one toggle alone) gives way to

@@ -72,19 +72,28 @@
   "pages": {
     "today": {
       "title": "Hôm nay",
-      "playDay": "Ngày chơi",
       "morning": {
         "title": "Sáng nay",
         "before": "Sáng {{day}}",
-        "count": "{{booked}}/{{total}} ca",
         "booked": "Đã đặt",
         "failed": "Không đặt được",
-        "none": "Chưa có lượt 06:00 nào."
+        "none": "Chưa có lượt 06:00 nào.",
+        "slots": "{{booked}}/{{total}} ca đã đặt",
+        "unsent_one": "{{count}} vé chưa gửi khách",
+        "unsent_other": "{{count}} vé chưa gửi khách",
+        "allSent": "Đã gửi hết vé",
+        "history": "Xem lịch sử"
       },
       "next": {
         "title": "{{time}} {{when}}",
         "left": "Còn lại",
-        "count": "{{ready}}/{{total}} máy"
+        "ready": "{{ready}}/{{total}} máy sẵn sàng",
+        "stopped_one": "{{count}} máy sẽ không đặt",
+        "stopped_other": "{{count}} máy sẽ không đặt",
+        "on": "Tự đặt: bật",
+        "off": "Tự đặt: tắt",
+        "none": "Không máy nào đặt ngày này.",
+        "skip": "Không đặt {{day}}"
       },
       "leftHours": "{{hours}} giờ {{minutes}} phút",
       "leftMinutes": "{{minutes}} phút",
@@ -99,7 +108,23 @@
         "title": "Bắt đầu: còn {{count}} bước thiết lập",
         "text": "Làm lần lượt từng bước. Xong rồi app tự đặt sân lúc 06:00 mỗi sáng, không cần mở.",
         "action": "Tiếp tục thiết lập"
-      }
+      },
+      "playOn": "chơi {{day}}",
+      "column": {
+        "machine": "Máy",
+        "account": "Tài khoản",
+        "booking": "Sân · khung giờ",
+        "state": "Trạng thái",
+        "result": "Kết quả",
+        "tickets": "Vé"
+      },
+      "tickets": {
+        "sent": "Đã gửi",
+        "unsent": "Chưa gửi",
+        "send": "Gửi vé",
+        "none": "Không có vé"
+      },
+      "mumuAccount": "Theo MuMu"
     },
     "schedule": {
       "title": "Lịch đặt",
