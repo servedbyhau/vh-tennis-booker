@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import styles from "./Button.module.css";
+import { buttonVariants } from "./buttonVariants";
 
 interface LinkButtonProps {
   /** The address it goes to, in the app. */
@@ -21,7 +21,7 @@ export function LinkButton({
   children,
 }: LinkButtonProps) {
   return (
-    <Link to={to} className={[styles.button, styles.link, styles[variant], styles[size]].join(" ")}>
+    <Link to={to} data-variant={variant} className={buttonVariants({ variant, size })}>
       {children}
     </Link>
   );

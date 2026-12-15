@@ -27,14 +27,14 @@ describe("QuotaLine", () => {
 
     const tennis = screen.getByTitle("đã dùng 7/8 của tháng 11/2026, đọc lúc 05:46 T3 24/11");
     expect(tennis).toHaveTextContent(/^Tennis còn 1\/8 \(đã dùng 7\/8/);
-    expect(tennis.className).not.toMatch(/none/);
+    expect(tennis).not.toHaveAttribute("data-none");
     expect(screen.getByText(/^Pickleball còn 6\/8/)).toBeInTheDocument();
   });
 
   it("marks a sport with none left", () => {
     render(<QuotaLine quota={[reading({ used: 8 })]} month="2026-11" />);
 
-    expect(screen.getByText(/^Tennis còn 0\/8/).className).toMatch(/none/);
+    expect(screen.getByText(/^Tennis còn 0\/8/)).toHaveAttribute("data-none", "true");
   });
 
   it("shows nothing for an account never read, or read for another month", () => {

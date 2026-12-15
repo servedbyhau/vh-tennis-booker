@@ -1,6 +1,5 @@
 import type { Key, Selection } from "react-aria-components";
 import { Label, Tag, TagGroup, TagList } from "react-aria-components";
-import styles from "./ChipGroup.module.css";
 
 export interface ChipItem<T extends Key> {
   id: T;
@@ -42,13 +41,18 @@ export function ChipGroup<T extends Key>({
       disallowEmptySelection={selectionMode === "single"}
       selectedKeys={selected}
       onSelectionChange={change}
-      className={styles.group}
+      className="flex flex-wrap items-center gap-x-3 gap-y-2"
       aria-label={hideLabel ? label : undefined}
     >
-      {!hideLabel && <Label className={styles.label}>{label}</Label>}
-      <TagList items={items} className={styles.list}>
+      {!hideLabel && <Label className="text-sm font-medium text-muted">{label}</Label>}
+      <TagList items={items} className="flex flex-wrap gap-2">
         {(item) => (
-          <Tag id={item.id} textValue={item.label} className={styles.chip}>
+          // Smaller than the booking's choices: a list is picked here, nothing is saved.
+          <Tag
+            id={item.id}
+            textValue={item.label}
+            className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-pill border border-line bg-field px-3 text-sm font-medium whitespace-nowrap text-ink hover:border-faint selected:border-stamp selected:bg-highlight-soft selected:text-info-text selected:before:font-semibold selected:before:content-['✓']"
+          >
             {item.label}
           </Tag>
         )}

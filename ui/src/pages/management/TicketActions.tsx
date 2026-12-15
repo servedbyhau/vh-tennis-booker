@@ -4,7 +4,7 @@ import { errorMessage } from "../../api/errors";
 import { useHideTickets, useMarkManySent } from "../../api/mutations";
 import type { Ticket } from "../../api/types";
 import { Button } from "../../components/Button";
-import buttonStyles from "../../components/Button.module.css";
+import { buttonVariants } from "../../components/buttonVariants";
 import { Icon } from "../../components/Icon";
 import { holdsSlot, photosUrl, ticketCustomer, ticketsText, toSend } from "../../tickets";
 import { useFormat } from "../../useFormat";
@@ -14,7 +14,7 @@ import styles from "./TicketsTab.module.css";
 /** How long it shows how a copy went. */
 const NOTICE_MS = 2500;
 /** A link that looks like a small button. */
-const LINK = `${buttonStyles.button} ${buttonStyles.secondary} ${buttonStyles.small}`;
+const LINK = buttonVariants({ variant: "secondary", size: "small" });
 
 interface TicketActionsProps {
   /** The tickets ticked, in the order the list shows them. */

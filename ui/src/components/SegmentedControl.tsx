@@ -1,7 +1,6 @@
 import type { Key } from "react-aria-components";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { Icon, type IconName } from "./Icon";
-import styles from "./SegmentedControl.module.css";
 
 export interface Segment<T extends Key> {
   id: T;
@@ -44,10 +43,15 @@ export function SegmentedControl<T extends Key>({
         }
       }}
       isDisabled={isDisabled}
-      className={styles.group}
+      // One frame with the choices inside, so it never reads as a row of filter chips.
+      className="inline-flex self-start rounded-button bg-tint p-0.5"
     >
       {segments.map((segment) => (
-        <ToggleButton key={segment.id} id={segment.id} className={styles.segment}>
+        <ToggleButton
+          key={segment.id}
+          id={segment.id}
+          className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border-0 bg-transparent px-3 text-sm font-medium whitespace-nowrap text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 selected:bg-paper selected:text-ink selected:shadow-xs"
+        >
           {segment.icon !== undefined && <Icon name={segment.icon} />}
           {segment.label}
         </ToggleButton>

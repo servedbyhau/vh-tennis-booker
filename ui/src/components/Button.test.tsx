@@ -46,7 +46,9 @@ describe("Button", () => {
       </Button>,
     );
 
-    expect(screen.getByRole("button", { name: "Xóa" }).className).toMatch(/danger.*small/);
+    const remove = screen.getByRole("button", { name: "Xóa" });
+    expect(remove).toHaveAttribute("data-variant", "danger");
+    expect(remove).toHaveAttribute("data-size", "small");
   });
 
   it("breaks no accessibility rule", async () => {

@@ -54,3 +54,22 @@ for (const { path, name, heading } of PAGES) {
     expect(problems).toEqual([]);
   });
 }
+
+test("the side bar keeps only its icons in the narrowest window", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/schedule");
+  await expect(page.getByRole("heading", { level: 1, name: "Lịch đặt" })).toBeVisible();
+  const pages = page.getByRole("navigation", { name: "Trang" });
+  // The words are out of sight, yet still each link's name.
+  await expect(pages.getByText("Lịch đặt")).not.toBeInViewport();
+  await expect(pages.getByRole("link", { name: "Lịch đặt" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // The page beside it fits the window: nothing scrolls sideways.
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(wide).toBeLessThanOrEqual(1024);
+  if (process.env.SHOTS) {
+    await page.screenshot({ path: "e2e/shots/narrow.png", fullPage: true });
+  }
+});

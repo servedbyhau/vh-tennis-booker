@@ -37,11 +37,11 @@ describe("App", () => {
     expect(within(screen.getByRole("main")).getByText("Home screen")).toBeInTheDocument();
   });
 
-  it("shows the name and the pages by task in the header, the first one current", () => {
+  it("shows the name and the pages by task in the side bar, the first one current", () => {
     renderAt(paths.today);
 
     const header = screen.getByRole("banner");
-    expect(header).toHaveTextContent("court booker");
+    expect(header).toHaveTextContent("Court Booker");
     expect(within(header).queryByRole("radiogroup")).not.toBeInTheDocument();
     const pages = within(header).getByRole("navigation", { name: "Trang" });
     expect(

@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import type { QuotaReading } from "../api/types";
 import { leftOf, monthText, readingsOf, sportName } from "../quota";
 import { useFormat } from "../useFormat";
-import styles from "./QuotaLine.module.css";
 
 interface QuotaLineProps {
   quota: readonly QuotaReading[];
@@ -23,7 +22,7 @@ export function QuotaLine({ quota, month }: QuotaLineProps) {
     return null;
   }
   return (
-    <span className={styles.line}>
+    <span className="flex flex-wrap gap-x-3 text-sm text-muted">
       {shown.map((reading) => {
         const left = leftOf(reading);
         const read = t("quota.read", {
@@ -37,7 +36,8 @@ export function QuotaLine({ quota, month }: QuotaLineProps) {
           <span
             key={reading.utility}
             title={read}
-            className={left === 0 ? `${styles.item} ${styles.none}` : styles.item}
+            data-none={left === 0 || undefined}
+            className="whitespace-nowrap data-none:font-semibold data-none:text-danger-text"
           >
             {t("quota.left", {
               sport: sportName(t, reading.sport, reading.utility),

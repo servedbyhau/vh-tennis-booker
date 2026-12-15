@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Switch as AriaSwitch, type SwitchProps as AriaSwitchProps } from "react-aria-components";
-import styles from "./Switch.module.css";
 
 interface SwitchProps extends Omit<AriaSwitchProps, "className" | "style" | "children"> {
   /**
@@ -18,15 +17,22 @@ interface SwitchProps extends Omit<AriaSwitchProps, "className" | "style" | "chi
  */
 export function Switch({ children, description, ...props }: SwitchProps) {
   return (
-    <AriaSwitch {...props} className={styles.switch}>
+    <AriaSwitch
+      {...props}
+      className="group flex min-h-11 cursor-pointer items-center justify-between gap-4 disabled:cursor-not-allowed disabled:opacity-50"
+    >
       {children !== undefined && (
-        <span className={styles.words}>
-          <span className={styles.label}>{children}</span>
-          {description !== undefined && <span className={styles.description}>{description}</span>}
+        <span className="flex flex-col gap-0.5">
+          <span className="text-sm font-medium">{children}</span>
+          {description !== undefined && <span className="text-sm text-muted">{description}</span>}
         </span>
       )}
-      <span aria-hidden="true" className={styles.track}>
-        <span className={styles.knob} />
+      {/* The place of the knob tells the state, not its colour alone. */}
+      <span
+        aria-hidden="true"
+        className="relative h-[22px] w-10 shrink-0 rounded-pill bg-faint transition-colors group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-stamp group-selected:bg-stamp motion-reduce:transition-none"
+      >
+        <span className="absolute top-[3px] left-[3px] size-4 rounded-full bg-field shadow-xs transition-transform group-selected:translate-x-[18px] motion-reduce:transition-none" />
       </span>
     </AriaSwitch>
   );

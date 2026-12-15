@@ -60,7 +60,7 @@ describe("TodayPage readiness", () => {
     expect(card.getByRole("link", { name: "Sửa lịch đặt" })).toHaveAttribute("href", "/schedule");
   });
 
-  it("offers to switch the daily booking on when it is off, and counts it in the header", async () => {
+  it("offers to switch the daily booking on when it is off, and counts it in the side bar", async () => {
     const status = overview();
     const { fetch } = renderToday(
       { ...status, schedule: { ...status.schedule, enabled: false } },
@@ -269,7 +269,7 @@ describe("TodayPage while a run goes on", () => {
     ["dry_run", "Đang chạy thử"],
     ["manual", "Đang đặt sân (chạy thủ công)"],
     ["setup", "Đang thiết lập tự động"],
-  ])("names a %s run in the header", async (trigger, words) => {
+  ])("names a %s run in the side bar", async (trigger, words) => {
     renderToday(overview({ running: { trigger, pid: 4242, since: "05:50:02", runs: [] } }));
 
     const header = screen.getByRole("banner");

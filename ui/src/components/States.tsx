@@ -2,13 +2,12 @@ import { useTranslation } from "react-i18next";
 import { errorMessage } from "../api/errors";
 import { Alert } from "./Alert";
 import { Button } from "./Button";
-import styles from "./States.module.css";
 
 /** Say that data is on its way; screen readers hear it once. */
 export function Loading() {
   const { t } = useTranslation();
   return (
-    <p role="status" className={styles.quiet}>
+    <p role="status" className="text-sm text-muted">
       {t("common.loading")}
     </p>
   );
