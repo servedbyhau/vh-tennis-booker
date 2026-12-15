@@ -126,6 +126,10 @@ uses [Semantic Versioning](https://semver.org/).
   to their customer. A machine whose days leave out the next day of play says it will not book.
 - The Schedule page has its title in view, the machine shown edged in blue and each choice
   chosen in blue with a tick; the booking's card and the run as it goes are plain cards.
+- The Tickets and customers page shows its sections as one switch; a ticket's edge is green,
+  amber while still to send; "Check several accounts" is now "Read several accounts" ("Đọc
+  nhiều tài khoản"). A ticket, a slot and a machine are named by the words they show, so voice
+  control finds them (WCAG 2.5.3).
 - The tickets stay through the month after their day of play (their pictures still go once
   it is over), and each status a read sees a ticket take is kept with when (a new
   `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.

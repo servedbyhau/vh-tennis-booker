@@ -79,10 +79,10 @@ interface TicketRowProps {
 }
 
 /**
- * One ticket as a stub of paper, a press opening its picture (where it is marked sent): its slot
- * large, its court, a mark while it has a picture, and its status as the app last showed it; a
- * yellow edge while it is still to send. A cancelled one, faded, is taken off the list past its
- * perforation.
+ * One ticket as a row, a press opening its picture (where it is marked sent): its slot large,
+ * its court, a mark while it has a picture, and its status as the app last showed it; an amber
+ * edge while it is still to send, green once sent. A cancelled one, faded, is taken off the list
+ * past its rule.
  */
 function TicketRow({ ticket, selected, onSelect, onOpen, onRemove, removing }: TicketRowProps) {
   const { t } = useTranslation();
@@ -90,9 +90,6 @@ function TicketRow({ ticket, selected, onSelect, onOpen, onRemove, removing }: T
   const row = t("pages.tickets.row", { slot: f.slot(ticket.slot), court: f.court(ticket.court) });
   const held = holdsSlot(ticket);
   const unsent = toSend(ticket);
-  const status =
-    ticket.status === "other" ? ticket.status_text : t(`pages.tickets.status.${ticket.status}`);
-  const label = [row, status, unsent && t("pages.tickets.unsent")];
   const classes = [
     styles.item,
     styles[ticket.status],
@@ -112,18 +109,15 @@ function TicketRow({ ticket, selected, onSelect, onOpen, onRemove, removing }: T
           }}
         />
       </label>
-      <button
-        type="button"
-        aria-label={label.filter(Boolean).join(" · ")}
-        className={styles.open}
-        onClick={onOpen}
-      >
+      {/* Named by its words as they show (WCAG 2.5.3), "chưa gửi" added for screen readers. */}
+      <button type="button" className={styles.open} onClick={onOpen}>
         <span className={styles.line}>
-          <span className={styles.slot}>{f.slot(ticket.slot)}</span>
+          <span className={styles.slot}>{f.slot(ticket.slot)}</span>{" "}
           <span className={styles.court}>{f.court(ticket.court)}</span>
           <span className={styles.marks}>{ticket.has_photo && <Icon name="picture" />}</span>
-        </span>
+        </span>{" "}
         <TicketStamp ticket={ticket} />
+        {unsent && <span className="sr-only">, {t("pages.tickets.unsent")}</span>}
       </button>
       {!held && (
         <span className={styles.stub}>

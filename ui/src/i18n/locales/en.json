@@ -181,7 +181,7 @@
       "sport": "Sport",
       "court": "Court",
       "slots": "Slots · booked in the order pressed, {{max}} at most",
-      "slot": "{{slot}}, order {{order}}",
+      "slotOrder": ", order {{order}}",
       "pressToSave": "Saved on each press",
       "saving": "Saving…",
       "saved": "✓ Saved",
@@ -200,7 +200,7 @@
         "waiting": "{{slot}} · waiting for its turn",
         "locked": "Court, slots and dry run open again when this ends. You can close this window."
       },
-      "slotClash": "{{slot}}, order {{order}}, same as machine {{machines}}"
+      "slotOrderClash": ", order {{order}}, same as machine {{machines}}"
     },
     "history": {
       "title": "History",
@@ -356,8 +356,8 @@
       "runningOut": "An account is running out",
       "tickets": "See the tickets",
       "batch": {
-        "open": "Check several accounts",
-        "title": "Check the quota of several accounts on Machine 1",
+        "open": "Read several accounts",
+        "title": "Read the quota of several accounts on Machine 1",
         "how": "Machine 1 logs each chosen account in, reads its quota, then logs its own account in again; about a minute an account. The Vinhomes app logs these accounts out on another machine or phone.",
         "close": "Close",
         "pick": "Quick choice",
@@ -373,12 +373,12 @@
         "noLogin": "no saved password",
         "unread": "not read",
         "chosen": "{{count}} account(s) chosen, about {{count}} min",
-        "start": "Check the quota ({{count}})",
-        "progress": "{{done}}/{{count}} accounts checked",
+        "start": "Read the quota ({{count}})",
+        "progress": "{{done}}/{{count}} accounts read",
         "stop": "Stop",
         "stopping": "Stops after the account being read…",
         "ended": "Done: {{done}} read, {{failed}} failed",
-        "again": "Check the {{count}} failed account(s) again"
+        "again": "Read the {{count}} failed account(s) again"
       }
     },
     "stats": {

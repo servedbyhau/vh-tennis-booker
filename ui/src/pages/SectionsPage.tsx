@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router";
-import styles from "./SectionsPage.module.css";
 import type { ManagementState } from "./management/state";
 
 interface Section {
@@ -37,18 +36,28 @@ export function SectionsPage({ title, sections }: SectionsPageProps) {
     onCustomer: setCustomer,
   };
   return (
-    <div className={styles.page}>
-      <div className={styles.head}>
-        <h1 className={styles.title}>{t(title)}</h1>
-        <nav aria-label={t("pages.management.sections")} className={styles.tabs}>
+    // The page fills the main area; the section shown takes the height left under the tabs.
+    <div className="flex min-h-0 flex-auto flex-col">
+      <div className="flex flex-none items-center gap-6 pb-4">
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight">{t(title)}</h1>
+        {/* The sections as one control, the one shown raised on white. */}
+        <nav
+          aria-label={t("pages.management.sections")}
+          className="flex gap-1 rounded-button bg-tint p-1"
+        >
           {sections.map(({ to, title: section }) => (
-            <NavLink key={to} to={to} end className={styles.tab}>
+            <NavLink
+              key={to}
+              to={to}
+              end
+              className="flex h-8 items-center rounded-stamp px-3 text-sm font-medium text-muted no-underline hover:text-ink aria-[current=page]:bg-paper aria-[current=page]:text-ink aria-[current=page]:shadow-card"
+            >
               {t(section)}
             </NavLink>
           ))}
         </nav>
       </div>
-      <div className={styles.body}>
+      <div className="flex min-h-0 flex-auto flex-col">
         <Outlet context={state} />
       </div>
     </div>

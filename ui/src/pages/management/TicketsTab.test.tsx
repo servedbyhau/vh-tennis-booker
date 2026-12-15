@@ -47,6 +47,13 @@ function panel() {
   return screen.getByRole("region", { name: "Vé" });
 }
 
+/** The words of `element` as they show, without those for screen readers alone. */
+function seen(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll(".sr-only").forEach((hidden) => hidden.remove());
+  return copy.textContent ?? "";
+}
+
 /** Each day listed, then each account's card: its head, then the text of each of its tickets. */
 async function days() {
   await within(panel()).findAllByRole("region");
@@ -59,9 +66,7 @@ async function days() {
         .map((card) =>
           [
             card.firstElementChild?.textContent,
-            ...within(card)
-              .getAllByRole("listitem")
-              .map((row) => row.textContent),
+            ...within(card).getAllByRole("listitem").map(seen),
           ].join(" | "),
         ),
     ]);
@@ -90,10 +95,13 @@ describe("Tickets list", () => {
         "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi · 1 đã hủy",
         // Each ticket's status as the app showed it, the customer named as several are; a
         // cancelled ticket can be taken off the list.
-        "Căn AAnh An | 18:00–19:00Tennis S6Đã đăng ký | 19:00–20:00Tennis S6Đang xử lý" +
-          " | 08:00–09:00Tennis S6Đã hủyXóa",
+        "Căn AAnh An | 18:00–19:00 Tennis S6 Đã đăng ký | 19:00–20:00 Tennis S6 Đang xử lý" +
+          " | 08:00–09:00 Tennis S6 Đã hủyXóa",
       ],
-      ["Thứ Bảy 17/101 vé · 1 chưa gửi", "0900000044Chị Bình | 18:00–19:00Pickleball S9Đã đăng ký"],
+      [
+        "Thứ Bảy 17/101 vé · 1 chưa gửi",
+        "0900000044Chị Bình | 18:00–19:00 Pickleball S9 Đã đăng ký",
+      ],
     ]);
   });
 
@@ -131,7 +139,7 @@ describe("Tickets list", () => {
       ticket("1000002", { slot: "19:00 - 20:00", status: "unused", status_text: "Không sử dụng" }),
     ]);
     expect((await days())[0]?.[1]).toContain(
-      "18:00–19:00Tennis S6Đã sử dụng | 19:00–20:00Tennis S6Không sử dụng",
+      "18:00–19:00 Tennis S6 Đã sử dụng | 19:00–20:00 Tennis S6 Không sử dụng",
     );
   });
 
@@ -151,7 +159,7 @@ describe("Tickets list", () => {
 
     fireEvent.click(customers.getByRole("row", { name: "Không rõ khách" }));
     expect((await days()).map((day) => day.slice(1))).toEqual([
-      ["Máy 2 | 06:00–07:00Tennis S6Đã đăng ký"], // the machine it was read on
+      ["Máy 2 | 06:00–07:00 Tennis S6 Đã đăng ký"], // the machine it was read on
     ]);
   });
 
@@ -239,7 +247,7 @@ describe("Tickets list", () => {
     });
     expect(
       await screen.findByRole("button", {
-        name: "18:00–19:00 · Tennis S6 · Registered · not sent",
+        name: "18:00–19:00 Tennis S6 Registered, not sent",
       }),
     ).toBeInTheDocument();
     await i18n.changeLanguage("vi");
@@ -249,7 +257,7 @@ describe("Tickets list", () => {
 describe("Ticket dialog", () => {
   it("shows the ticket's picture alone and saves it under a name that tells it", async () => {
     await openTab();
-    const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+    const dialog = await openTicket(/^18:00–19:00 Tennis/);
     const url = "/api/tickets/1000002/photo?seen=2026-10-14T06%3A01%3A12.000";
 
     expect(dialog).toHaveAccessibleName("18:00–19:00 · Tennis S6");
@@ -291,7 +299,7 @@ describe("Ticket dialog", () => {
 
     it("copies the picture and says so", async () => {
       await openTab(TICKETS, { "GET /api/tickets/1000002/photo": reply("a picture") });
-      const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+      const dialog = await openTicket(/^18:00–19:00 Tennis/);
       write.mockResolvedValue();
 
       fireEvent.click(within(dialog).getByRole("button", { name: "Copy ảnh" }));
@@ -303,7 +311,7 @@ describe("Ticket dialog", () => {
 
     it("says when the picture could not be copied", async () => {
       await openTab();
-      const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+      const dialog = await openTicket(/^18:00–19:00 Tennis/);
       write.mockRejectedValue(new Error("denied"));
       fireEvent.click(within(dialog).getByRole("button", { name: "Copy ảnh" }));
       expect(await within(dialog).findByText("Không copy được ảnh, hãy dùng Lưu vé")).toBeVisible();
@@ -311,14 +319,14 @@ describe("Ticket dialog", () => {
 
     it("is not offered without a picture", async () => {
       await openTab();
-      const dialog = await openTicket(/^19:00–20:00 · Tennis/);
+      const dialog = await openTicket(/^19:00–20:00 Tennis/);
       expect(within(dialog).queryByRole("button", { name: "Copy ảnh" })).not.toBeInTheDocument();
     });
   });
 
   it("moves through the tickets listed, with its buttons and the arrow keys", async () => {
     await openTab();
-    const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+    const dialog = await openTicket(/^18:00–19:00 Tennis/);
     expect(within(dialog).getByText("1/4")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Vé trước" })).toBeDisabled();
 
@@ -339,7 +347,7 @@ describe("Ticket dialog", () => {
 
   it("says when a ticket has no picture", async () => {
     await openTab();
-    const dialog = await openTicket(/^19:00–20:00 · Tennis/);
+    const dialog = await openTicket(/^19:00–20:00 Tennis/);
     expect(within(dialog).queryByRole("img")).not.toBeInTheDocument();
     expect(within(dialog).getByText(/^Vé này chưa có ảnh\./)).toBeInTheDocument();
     expect(within(dialog).queryByRole("link")).not.toBeInTheDocument(); // nothing to save
@@ -347,7 +355,7 @@ describe("Ticket dialog", () => {
 
   it("says when the picture does not open, for that ticket alone", async () => {
     await openTab();
-    const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+    const dialog = await openTicket(/^18:00–19:00 Tennis/);
     fireEvent.error(within(dialog).getByRole("img"));
     expect(within(dialog).getByText("Không mở được ảnh vé.")).toBeInTheDocument();
     expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
@@ -360,7 +368,7 @@ describe("Ticket dialog", () => {
 
   it("closes with its button, Escape and a press beside it, and gives the focus back", async () => {
     await openTab();
-    const row = await within(panel()).findByRole("button", { name: /^18:00–19:00 · Tennis/ });
+    const row = await within(panel()).findByRole("button", { name: /^18:00–19:00 Tennis/ });
     row.focus();
     fireEvent.click(row);
     expect(screen.getByRole("dialog")).toHaveFocus();
@@ -381,7 +389,7 @@ describe("Ticket dialog", () => {
 
   it("keeps the keys working when a move takes the control pressed away", async () => {
     await openTab();
-    const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+    const dialog = await openTicket(/^18:00–19:00 Tennis/);
     const next = within(dialog).getByRole("button", { name: "Vé sau" });
     next.focus();
     fireEvent.click(next);
@@ -409,7 +417,7 @@ describe("Cancelling a ticket", () => {
   /** Open the 18:00 ticket of Anh An, with the cancel answering `extra`. */
   async function openWith(extra: Record<string, Reply>, tickets: Ticket[] = TICKETS) {
     const app = await openTab(tickets, extra);
-    const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+    const dialog = await openTicket(/^18:00–19:00 Tennis/);
     return { app, dialog };
   }
 
@@ -488,7 +496,7 @@ describe("Cancelling a ticket", () => {
     await openTab([ticket("1000006", { play_date: "2026-10-15", slot: "08:00 - 09:00" })], {
       "GET /api/tickets/cancel": reply({}),
     });
-    const dialog = await openTicket(/^08:00–09:00 · Tennis/);
+    const dialog = await openTicket(/^08:00–09:00 Tennis/);
 
     expect(within(dialog).queryByRole("button", { name: "Hủy vé" })).not.toBeInTheDocument();
   });
@@ -547,18 +555,19 @@ describe("Tickets views", () => {
     ]);
     await days();
 
-    const rows = within(panel()).getAllByRole("listitem");
-    expect(rows.map((row) => within(row).getByRole("button").getAttribute("aria-label"))).toEqual([
-      "18:00–19:00 · Tennis S6 · Đã đăng ký · chưa gửi",
-      "19:00–20:00 · Tennis S6 · Đã đăng ký",
-    ]);
+    const list = within(panel());
+    // The words "chưa gửi" are there for screen readers; the amber edge shows it.
+    expect(
+      list.getByRole("button", { name: "18:00–19:00 Tennis S6 Đã đăng ký, chưa gửi" }),
+    ).toBeVisible();
+    expect(list.getByRole("button", { name: "19:00–20:00 Tennis S6 Đã đăng ký" })).toBeVisible();
   });
 
   it("marks a ticket sent from its picture", async () => {
     const app = await openTab(TICKETS, {
       "PUT /api/tickets/1000002/sent": { status: 204, body: null },
     });
-    const dialog = await openTicket(/^18:00–19:00 · Tennis/);
+    const dialog = await openTicket(/^18:00–19:00 Tennis/);
 
     const mark = within(dialog).getByRole("button", { name: "Đã gửi cho khách" });
     expect(mark).toHaveAttribute("aria-pressed", "false");

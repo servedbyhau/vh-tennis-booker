@@ -181,7 +181,7 @@
       "sport": "Môn",
       "court": "Sân",
       "slots": "Khung giờ · đặt theo thứ tự bấm, tối đa {{max}}",
-      "slot": "{{slot}}, thứ tự {{order}}",
+      "slotOrder": ", thứ tự {{order}}",
       "pressToSave": "Bấm là lưu",
       "saving": "Đang lưu…",
       "saved": "✓ Đã lưu",
@@ -200,7 +200,7 @@
         "waiting": "{{slot}} · đang chờ",
         "locked": "Sân, khung giờ và chạy thử mở lại khi lần này xong. Bạn có thể đóng cửa sổ này."
       },
-      "slotClash": "{{slot}}, thứ tự {{order}}, trùng với máy {{machines}}"
+      "slotOrderClash": ", thứ tự {{order}}, trùng với máy {{machines}}"
     },
     "history": {
       "title": "Lịch sử",
@@ -356,14 +356,14 @@
       "runningOut": "Có tài khoản sắp hết hạn mức",
       "tickets": "Xem vé",
       "batch": {
-        "open": "Check nhiều tài khoản",
-        "title": "Check hạn mức nhiều tài khoản trên Máy 1",
+        "open": "Đọc nhiều tài khoản",
+        "title": "Đọc hạn mức nhiều tài khoản trên Máy 1",
         "how": "Máy 1 lần lượt đăng nhập từng tài khoản đã chọn, đọc hạn mức, rồi đăng nhập lại tài khoản của nó; khoảng 1 phút mỗi tài khoản. App Vinhomes sẽ đăng xuất các tài khoản này ở máy hoặc điện thoại khác.",
         "close": "Đóng",
         "pick": "Chọn nhanh",
         "picks": {
           "all": "Tất cả ({{count}})",
-          "notFull": "Chưa Full ({{count}})",
+          "notFull": "Chưa hết ({{count}})",
           "noMachine": "Không gắn máy ({{count}})",
           "none": "Bỏ chọn"
         },
@@ -373,12 +373,12 @@
         "noLogin": "chưa lưu mật khẩu",
         "unread": "chưa đọc",
         "chosen": "Đã chọn {{count}} tài khoản, khoảng {{count}} phút",
-        "start": "Check hạn mức ({{count}})",
-        "progress": "Đã check {{done}}/{{count}} tài khoản",
+        "start": "Đọc hạn mức ({{count}})",
+        "progress": "Đã đọc {{done}}/{{count}} tài khoản",
         "stop": "Dừng",
         "stopping": "Sẽ dừng sau tài khoản đang đọc…",
         "ended": "Xong: {{done}} đọc được, {{failed}} lỗi",
-        "again": "Check lại {{count}} tài khoản lỗi"
+        "again": "Đọc lại {{count}} tài khoản lỗi"
       }
     },
     "stats": {
