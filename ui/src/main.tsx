@@ -19,12 +19,22 @@ if (!root) {
 const router = createBrowserRouter(routes);
 const queryClient = createQueryClient();
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <LiveProvider>
-        <RouterProvider router={router} />
-      </LiveProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+/** Render the app; `npm run dev:mock` first starts the made-up backend in the page. */
+async function start(element: HTMLElement): Promise<void> {
+  // Vite replaces MODE when it builds, so the release leaves the made-up backend out.
+  if (import.meta.env.MODE === "mock") {
+    const { worker } = await import("./mocks/browser");
+    await worker.start({ onUnhandledFrame: "bypass", quiet: true });
+  }
+  createRoot(element).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <LiveProvider>
+          <RouterProvider router={router} />
+        </LiveProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+void start(root);

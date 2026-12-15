@@ -25,3 +25,9 @@ screenshots/
 logs/
 *.png
 !docs/img/*.png
+
+# UI: the build with the made-up backend, Playwright results
+ui/dist-mock/
+ui/test-results/
+ui/playwright-report/
+ui/e2e/shots/
