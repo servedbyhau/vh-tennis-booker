@@ -65,7 +65,7 @@ const CASES: [Step["kind"], Step["data"], string, StepMessage["tone"]][] = [
       left: 1,
       slots: 2,
     },
-    "Hạn mức Tennis tháng 11/2026: đã dùng 7/8, ngày 26/11 có 0/2 vé, còn đặt được 1, thiếu 1 so với 2 khung giờ đã chọn",
+    "Hạn mức Tennis tháng 11/2026: đã dùng 7/8, ngày T5 26/11 có 0/2 vé, còn đặt được 1, thiếu 1 so với 2 khung giờ đã chọn",
     "failed",
   ],
   [
@@ -81,10 +81,16 @@ const CASES: [Step["kind"], Step["data"], string, StepMessage["tone"]][] = [
       day_limit: 2,
       left: 0,
     },
-    "Hạn mức Sân Tennis tháng 11/2026: đã dùng 3/8, ngày 26/11 có 2/2 vé, còn đặt được 0",
+    "Hạn mức Sân Tennis tháng 11/2026: đã dùng 3/8, ngày T5 26/11 có 2/2 vé, còn đặt được 0",
     "plain",
   ],
   ["quota_read", {}, "Đã đọc hạn mức đặt sân", "plain"],
+  [
+    "app_updated",
+    { version_from: "1.6.0 (184)", version_to: "1.6.2 (1989)", seconds: 70, device: 0 },
+    "Đã cập nhật app Vinhomes 1.6.0 (184) → 1.6.2 (1989)",
+    "plain",
+  ],
   [
     "screen_saved",
     { path: "C:\\logs\\screens\\2026-11-19-060012-mumu0.png" },
@@ -101,7 +107,7 @@ const CASES: [Step["kind"], Step["data"], string, StepMessage["tone"]][] = [
   [
     "slot_started",
     { slot: "15:00 - 16:00", round: 1, rounds: 2 },
-    "Lượt 1/2: 15:00–16:00",
+    "Khung 1/2: 15:00–16:00",
     "plain",
   ],
   ["calendar_opened", { attempt: 1 }, "Đã mở lịch đặt sân", "plain"],
@@ -156,14 +162,14 @@ const CASES: [Step["kind"], Step["data"], string, StepMessage["tone"]][] = [
   [
     "lock_cleared",
     { trigger: "manual", pid: 1, since: "" },
-    "Đã gỡ khóa của một lần chạy đã dừng",
+    "Đã gỡ khóa của một lượt chạy đã dừng",
     "plain",
   ],
-  ["lock_waiting", { trigger: "dry_run" }, "Chờ lần chạy khác xong (chạy thử)", "plain"],
+  ["lock_waiting", { trigger: "dry_run" }, "Chờ lượt chạy khác xong (chạy thử)", "plain"],
   [
     "lock_taken_over",
     { trigger: "setup" },
-    "Đã dừng lần chạy khác (thiết lập tự động) để kịp giờ đặt",
+    "Đã dừng lượt chạy khác (thiết lập tự động) để kịp giờ đặt",
     "failed",
   ],
   ["setup_started", { restart_mumu: false }, "Bắt đầu thiết lập tự động", "plain"],
@@ -216,17 +222,17 @@ const CASES: [Step["kind"], Step["data"], string, StepMessage["tone"]][] = [
   [
     "ticket_cancelled",
     { code: "2546028", play_date: "2026-11-26", slot: "10:00 - 11:00" },
-    "Đã huỷ vé 2546028: 10:00–11:00 Thứ Năm 26/11",
+    "Đã hủy vé 2546028: 10:00–11:00 Thứ Năm 26/11",
     "booked",
   ],
-  ["ticket_cancelled", {}, "Đã huỷ một vé", "booked"],
+  ["ticket_cancelled", {}, "Đã hủy một vé", "booked"],
   [
     "ticket_not_cancelled",
     { code: "2546028", reason: "Ticket 2546028 is not among the newest" },
-    "Không huỷ được vé 2546028",
+    "Không hủy được vé 2546028",
     "failed",
   ],
-  ["ticket_not_cancelled", {}, "Không huỷ được một vé", "failed"],
+  ["ticket_not_cancelled", {}, "Không hủy được một vé", "failed"],
   [
     "quota_not_read",
     { reason: "The history page was not read back far enough" },
@@ -280,7 +286,7 @@ describe("stepMessage", () => {
       ["run_started", "Bắt đầu"],
       ["waiting", "Chờ đến giờ đặt"],
       ["booking_started", "Bắt đầu đặt"],
-      ["slot_started", "Bắt đầu một lượt"],
+      ["slot_started", "Bắt đầu đặt một khung"],
       ["calendar_opened", "Đã mở lịch đặt sân"],
       ["date_selected", "Đã chọn ngày"],
       ["slot_selected", "Đã chọn khung giờ"],
@@ -288,7 +294,7 @@ describe("stepMessage", () => {
       ["slot_booked", "Đặt được một khung giờ"],
       ["slot_failed", "Không đặt được một khung giờ"],
       ["run_finished", "Xong"],
-      ["lock_waiting", "Chờ lần chạy khác xong (không rõ)"],
+      ["lock_waiting", "Chờ lượt chạy khác xong (không rõ)"],
       ["setup_item", "Đã kiểm tra một mục thiết lập"],
       ["setup_finished", "Thiết lập tự động xong"],
       ["settings_saved", "Đã lưu cài đặt"],
@@ -308,7 +314,7 @@ describe("stepMessage", () => {
       rounds: null,
     });
 
-    expect(message.text).toBe("Bắt đầu một lượt");
+    expect(message.text).toBe("Bắt đầu đặt một khung");
   });
 
   it("names a step kind it does not know instead of failing", async () => {

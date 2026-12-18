@@ -106,5 +106,5 @@ export function runWhen(t: TFunction, f: Formatter, run: RunSummary): string {
   const when = f.when(run.started_at, localToday());
   return run.play_date === null
     ? when
-    : t("pages.machines.runFor", { when, day: f.day(run.play_date) });
+    : t("pages.machines.runFor", { when, day: f.date(run.play_date) });
 }

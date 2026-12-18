@@ -56,6 +56,22 @@ class Account:
 
 
 @dataclass(frozen=True)
+class Release:
+    """Why a quota read took an account off a machine: the month of a sport it used up."""
+
+    account_id: str
+    customer: str
+    account: str
+    """The names the account had then, for once it is renamed or removed."""
+    utility: str
+    month: str
+    """``YYYY-MM``."""
+    lock: str
+    """:data:`court_booker.quota.HELD` or :data:`court_booker.quota.USED_UP`."""
+    at: datetime
+
+
+@dataclass(frozen=True)
 class Customer:
     """A customer, a person or a group, with the accounts they gave, the first one first."""
 
@@ -248,6 +264,7 @@ class CustomerBook:
         if not detach:
             raise AccountAttachedError(f"The account is attached to MuMu {account.device}")
         self.store.delete(account.device)
+        self._forget_release(account.device)
 
     # Machines ----------------------------------------------------------------
 
@@ -262,13 +279,40 @@ class CustomerBook:
             raise CredentialError("The account's saved login is gone: add the account again")
         # Saved there before it is taken from here: a vault that refuses changes nothing.
         self.store.save(device, login)
+        self._forget_release(device)
         if account.device not in (None, device):
             self.store.delete(account.device)
+            self._forget_release(account.device)
         return self.account(account_id)
 
     def detach(self, device: int) -> None:
         """Let MuMu instance ``device`` book with whichever account its app has logged in."""
         self.store.delete(device)
+        self._forget_release(device)
+
+    def release(self, device: int, why: Release) -> None:
+        """Take the account off MuMu instance ``device`` as :meth:`detach` does, keeping why
+        until the machine is given an account or let go of by hand."""
+        self.detach(device)
+        with self.db:
+            self.db.execute(
+                "INSERT INTO releases (device, account_id, customer, account, utility, month,"
+                " lock, released_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    device,
+                    why.account_id,
+                    why.customer,
+                    why.account,
+                    why.utility,
+                    why.month,
+                    why.lock,
+                    why.at.isoformat(timespec="seconds"),
+                ),
+            )
+
+    def _forget_release(self, device: int) -> None:
+        with self.db:
+            self.db.execute("DELETE FROM releases WHERE device = ?", (device,))
 
     def adopt(self, name: Callable[[int], str]) -> int:
         """Give each machine's login that belongs to no customer one of its own.
@@ -294,6 +338,59 @@ def holder_on(path: Path, store: CredentialStore, device: int) -> Holder | None:
 
     ``path`` is the database.
     """
+    return _holder(path, store, lambda account: account.device == device)
+
+
+def holder_of(path: Path, store: CredentialStore, account_id: str) -> Holder | None:
+    """Return the holder of the account ``account_id``, ``None`` if it has no saved login.
+
+    ``path`` is the database.
+    """
+    return _holder(path, store, lambda account: account.id == account_id)
+
+
+def attached(path: Path, store: CredentialStore) -> dict[str, int]:
+    """Return the MuMu instance each account with a saved login is attached to; ``path`` is
+    the database."""
+    connection = connect(path)
+    try:
+        customers = CustomerBook(connection, store).customers()
+    finally:
+        connection.close()
+    return {
+        account.id: account.device
+        for customer in customers
+        for account in customer.accounts
+        if account.device is not None
+    }
+
+
+def without_account(path: Path, store: CredentialStore, devices: list[int]) -> list[int]:
+    """Return the MuMu instances of ``devices`` no account with a saved login is attached to.
+
+    Such a machine would book with whichever account its app has logged in, and the check
+    machine logs customers' accounts in each evening. None when no account has a saved login
+    at all: the config alone books, as from the command line. ``path`` is the database.
+    """
+    connection = connect(path)
+    try:
+        customers = CustomerBook(connection, store).customers()
+    finally:
+        connection.close()
+    accounts = [
+        account
+        for customer in customers
+        for account in customer.accounts
+        if account.phone is not None
+    ]
+    if not accounts:
+        return []
+    chosen = {account.device for account in accounts}
+    return [device for device in devices if device not in chosen]
+
+
+def _holder(path: Path, store: CredentialStore, wanted: Callable[[Account], bool]) -> Holder | None:
+    """Return the holder of the first account with a saved login that ``wanted`` takes."""
     connection = connect(path)
     try:
         customers = CustomerBook(connection, store).customers()
@@ -301,7 +398,7 @@ def holder_on(path: Path, store: CredentialStore, device: int) -> Holder | None:
         connection.close()
     for customer in customers:
         for account in customer.accounts:
-            if account.device == device and account.phone is not None:
+            if wanted(account) and account.phone is not None:
                 name = account.label or mask_phone(account.phone)
                 return Holder(account.id, customer.name, name)
     return None

@@ -5,7 +5,8 @@
   "common": {
     "loading": "Đang tải…",
     "retry": "Thử lại",
-    "more": "Xem thêm"
+    "more": "Xem thêm",
+    "close": "Đóng"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -18,37 +19,145 @@
     "current": "Phiên bản {{version}}",
     "button": "Cập nhật lên {{version}}",
     "installing": "Đang cập nhật…",
-    "locked": "Cập nhật khi không có lần chạy nào và ngoài {{from}}–{{to}}",
+    "locked": "Cập nhật khi không có lượt chạy nào và ngoài {{from}}–{{to}}",
     "failed": "Chưa cập nhật được, hãy thử lại sau"
   },
   "nav": {
     "label": "Trang",
-    "booking": "Đặt sân",
-    "management": "Quản lý",
-    "guide": "Hướng dẫn",
-    "left": ", còn {{count}} việc"
+    "today": "Hôm nay",
+    "schedule": "Lịch đặt",
+    "tickets": "Vé và khách",
+    "history": "Lịch sử",
+    "settings": "Cài đặt",
+    "blocking_one": ", {{count}} việc chặn lượt 06:00",
+    "blocking_other": ", {{count}} việc chặn lượt 06:00"
+  },
+  "blockers": {
+    "scheduleOff": "Tự đặt đang tắt: sáng mai không đặt sân.",
+    "wakeBlocked": "Windows chưa cho máy tính tự thức dậy lúc {{wake}}: tắt rồi bật lại Tự đặt.",
+    "noMumu": "Máy tính chưa có MuMu Player.",
+    "noMachine": "Chưa có máy ảo MuMu cho máy này.",
+    "noApp": "Máy ảo chưa có app Vinhomes.",
+    "noAccount": "Chưa chọn tài khoản: máy này sẽ không đặt.",
+    "released": {
+      "held": "{{account}} tạm hết lượt tháng {{month}} (vé hủy được thì mở lại): đã gỡ khỏi máy lúc {{time}} {{day}}.",
+      "usedUp": "{{account}} đã hết hẳn lượt tháng {{month}}: đã gỡ khỏi máy lúc {{time}} {{day}}."
+    },
+    "clash": "Máy {{machines}} cùng đặt {{court}} lúc {{start}}: chỉ một máy lấy được.",
+    "short": "Tài khoản chỉ còn {{left}} vé, ít hơn {{slots}} khung giờ đặt.",
+    "staleRead": "Hạn mức của tài khoản chưa đọc lại được từ {{time}} {{day}}: số còn lại có thể đã cũ.",
+    "brief": {
+      "noMachine": "Chưa có máy ảo",
+      "noApp": "Chưa có app",
+      "noAccount": "Chưa có tài khoản",
+      "clash": "Trùng {{start}} với máy {{machines}}",
+      "short": "Còn {{left}} vé, cần {{slots}}",
+      "staleRead": "Hạn mức chưa đọc lại",
+      "released": {
+        "held": "Tạm hết lượt tháng {{month}}",
+        "usedUp": "Hết hẳn lượt tháng {{month}}"
+      }
+    },
+    "fix": {
+      "switchOn": "Bật Tự đặt",
+      "settings": "Mở Cài đặt",
+      "installMumu": "Cài MuMu",
+      "makeMachine": "Tạo máy ảo",
+      "installApp": "Cài app",
+      "chooseAccount": "Chọn tài khoản",
+      "changeSlots": "Đổi khung giờ",
+      "quota": "Xem hạn mức"
+    }
   },
   "pages": {
-    "overview": {
-      "title": "Tổng quan",
-      "status": {
-        "setupLeft": "Còn {{count}} việc chuẩn bị, xem Hướng dẫn",
-        "noDryRun": "Chưa chạy thử đạt · bấm Chạy thử",
-        "scheduleOff": "Chạy thử đạt · bật Tự đặt",
-        "wakeBlocked": "Windows chưa cho máy tự thức dậy lúc {{wake}} · tắt rồi bật lại Tự đặt",
-        "noAccount": "Máy {{machines}} chưa chọn tài khoản",
-        "clash": "Máy {{machines}} trùng {{court}} lúc {{start}}",
-        "ready": "Sẵn sàng cho {{time}} {{when}}"
+    "today": {
+      "title": "Hôm nay",
+      "morning": {
+        "title": "Sáng nay",
+        "before": "Sáng {{day}}",
+        "booked": "Đã đặt",
+        "failed": "Không đặt được",
+        "none": "Chưa có lượt 06:00 nào.",
+        "slots": "{{booked}}/{{total}} ca đã đặt",
+        "unsent_one": "{{count}} vé chưa gửi khách",
+        "unsent_other": "{{count}} vé chưa gửi khách",
+        "allSent": "Đã gửi hết vé",
+        "history": "Xem lịch sử"
       },
+      "next": {
+        "title": "{{time}} {{when}}",
+        "left": "Còn lại",
+        "ready": "{{ready}}/{{total}} máy sẵn sàng",
+        "stopped_one": "{{count}} máy sẽ không đặt",
+        "stopped_other": "{{count}} máy sẽ không đặt",
+        "on": "Tự đặt: bật",
+        "off": "Tự đặt: tắt",
+        "none": "Không máy nào đặt ngày này.",
+        "skip": "Không đặt {{day}}"
+      },
+      "leftHours": "{{hours}} giờ {{minutes}} phút",
+      "leftMinutes": "{{minutes}} phút",
+      "state": {
+        "ready": "Sẵn sàng",
+        "check": "Cần xem",
+        "blocked": "Chưa sẵn sàng"
+      },
+      "editSchedule": "Sửa lịch đặt",
+      "live": "Lượt đang chạy",
+      "first": {
+        "title": "Bắt đầu: còn {{count}} bước thiết lập",
+        "text": "Làm lần lượt từng bước. Xong rồi app tự đặt sân lúc 06:00 mỗi sáng, không cần mở.",
+        "action": "Tiếp tục thiết lập"
+      },
+      "playOn": "chơi {{day}}",
+      "column": {
+        "machine": "Máy",
+        "account": "Tài khoản",
+        "booking": "Sân · khung giờ",
+        "state": "Trạng thái",
+        "result": "Kết quả",
+        "tickets": "Vé"
+      },
+      "tickets": {
+        "sent": "Đã gửi",
+        "unsent": "Chưa gửi",
+        "send": "Gửi vé",
+        "none": "Không có vé"
+      },
+      "mumuAccount": "Theo MuMu"
+    },
+    "schedule": {
+      "title": "Lịch đặt",
+      "description": "Mỗi máy đặt sân nào, khung giờ nào lúc 06:00, bằng tài khoản nào.",
+      "tryTitle": "Thử trước",
+      "tryText": "Chạy thử và Đặt ngay dùng mọi máy đang bật, như lượt 06:00."
+    },
+    "settings": {
+      "title": "Cài đặt",
+      "description": "Những gì dùng chung cho cả máy tính, ít khi phải đổi.",
+      "dailyTitle": "Đặt sân mỗi sáng",
+      "dailyHint": "Máy tính tự thức dậy lúc {{wake}} và đặt sân lúc {{start}}.",
+      "notifyTitle": "Thông báo",
+      "notifyHint": "Báo kết quả sau mỗi lượt chạy.",
+      "setupTitle": "Thiết lập máy tính",
+      "setupHint": "Làm một lần trên máy tính mới. Bấm một bước để mở.",
+      "done": "Xong",
+      "notDone": "Chưa xong",
+      "versionTitle": "Phiên bản",
+      "installed": "Bản đang dùng: {{version}}"
+    },
+    "overview": {
       "live": {
         "banner": {
           "scheduled": "Đang đặt sân theo hẹn giờ {{start}}",
           "dry_run": "Đang chạy thử",
           "manual": "Đang đặt sân (chạy thủ công)",
           "setup": "Đang thiết lập tự động",
-          "cancel": "Đang huỷ vé trong app Vinhomes",
+          "cancel": "Đang hủy vé trong app Vinhomes",
           "quota": "Đang đọc hạn mức trong app Vinhomes",
-          "other": "Đang có một lần chạy"
+          "other": "Đang có một lượt chạy",
+          "new_machine": "Đang tạo máy ảo MuMu",
+          "install_app": "Đang cài app Vinhomes"
         },
         "locked": "Chạy thử tạm khóa cho tới khi xong"
       }
@@ -62,7 +171,6 @@
       "instance": "Máy",
       "instanceName": "Máy {{number}}",
       "mumuName": "MuMu {{index}}",
-      "instanceLeft": "còn việc chuẩn bị",
       "instanceClash": "trùng sân và giờ với máy khác",
       "instanceNoAccount": "chưa chọn tài khoản",
       "instanceQuota": "tài khoản không đủ hạn mức",
@@ -73,7 +181,7 @@
       "sport": "Môn",
       "court": "Sân",
       "slots": "Khung giờ · đặt theo thứ tự bấm, tối đa {{max}}",
-      "slot": "{{slot}}, lượt {{order}}",
+      "slotOrder": ", thứ tự {{order}}",
       "pressToSave": "Bấm là lưu",
       "saving": "Đang lưu…",
       "saved": "✓ Đã lưu",
@@ -85,38 +193,39 @@
         "dryRun": "Đang chạy thử cho {{day}} · sân {{court}}",
         "preparing": "Đang chuẩn bị",
         "instance": "MuMu {{index}} · {{text}}",
-        "round": "LƯỢT {{round}}/{{rounds}}",
+        "round": "Khung {{round}}/{{rounds}}",
         "booked": "khung đã đặt xong",
         "through": "khung đã qua",
         "running": "đang chạy",
-        "waiting": "{{slot}} · chờ tới lượt",
+        "waiting": "{{slot}} · đang chờ",
         "locked": "Sân, khung giờ và chạy thử mở lại khi lần này xong. Bạn có thể đóng cửa sổ này."
-      }
+      },
+      "slotOrderClash": ", thứ tự {{order}}, trùng với máy {{machines}}"
     },
     "history": {
       "title": "Lịch sử",
       "withDry": "Gồm cả chạy thử",
       "days": "{{count}} ngày gần nhất",
       "more": "Xem thêm {{count}} ngày trước",
-      "empty": "Chưa có lần chạy nào.",
+      "empty": "Chưa có lượt chạy nào.",
       "emptyReal": "Chưa có lần đặt thật nào.",
       "emptyRealDays": "Không có lần đặt thật nào trong {{count}} ngày gần nhất.",
       "play": "Chơi {{day}} · {{court}}",
       "short": "{{day}} · {{court}}",
-      "runOn": "Lần chạy {{day}}",
+      "runOn": "Lượt chạy {{day}}",
       "booked": "đặt {{when}} · {{by}}",
       "dry": "chạy thử {{when}}",
       "slot": {
-        "booked": "ĐÃ ĐẶT",
-        "failed": "KHÔNG ĐẶT ĐƯỢC",
-        "through": "TỚI XÁC NHẬN",
-        "notThrough": "KHÔNG QUA"
+        "booked": "Đã đặt",
+        "failed": "Không đặt được",
+        "through": "Tới xác nhận",
+        "notThrough": "Không qua"
       },
       "done": "Xong lúc {{time}} · mất {{seconds}}",
       "through": "Dừng trước nút \"Xác nhận\", không đặt thật",
       "steps": "Từng bước",
       "technical": "Chi tiết kỹ thuật",
-      "choose": "Chọn một lượt ở bên trái để xem chi tiết."
+      "runsTitle": "Lượt chạy"
     },
     "tickets": {
       "title": "Vé",
@@ -126,11 +235,13 @@
       "count": "{{count}} vé",
       "row": "{{slot}} · {{court}}",
       "noPhoto": "chưa có ảnh",
-      "empty": "Chưa có vé nào. Vé đặt được hiện ở đây đến hết ngày chơi.",
+      "empty": "Chưa có vé nào.",
       "status": {
-        "registered": "ĐÃ ĐĂNG KÝ",
-        "processing": "ĐANG XỬ LÝ",
-        "cancelled": "ĐÃ HỦY"
+        "registered": "Đã đăng ký",
+        "processing": "Đang xử lý",
+        "cancelled": "Đã hủy",
+        "used": "Đã sử dụng",
+        "unused": "Không sử dụng"
       },
       "photo": "Ảnh vé {{name}}",
       "photoNone": "Vé này chưa có ảnh. Ảnh chỉ được chụp cho vé vừa đặt trong lượt chạy.",
@@ -144,20 +255,20 @@
       "copyFailed": "Không copy được ảnh, hãy dùng Lưu vé",
       "close": "Đóng",
       "cancel": {
-        "button": "Huỷ vé",
-        "question": "Huỷ vé {{name}}, {{day}}? App Vinhomes trên {{machine}} sẽ huỷ vé và hoàn lại hạn mức.",
-        "yes": "Có, huỷ vé",
+        "button": "Hủy vé",
+        "question": "Hủy vé {{name}}, {{day}}? App Vinhomes trên {{machine}} sẽ đăng nhập tài khoản của vé, hủy vé để hoàn lại hạn mức, rồi đăng nhập lại tài khoản của máy.",
+        "yes": "Có, hủy vé",
         "no": "Không",
-        "running": "Đang huỷ vé trong app Vinhomes, khoảng 1 phút…",
-        "done": "Đã huỷ vé, hạn mức đã được hoàn.",
-        "noMachine": "Tài khoản của vé này không gắn máy nào, nên chưa huỷ được ở đây. Hãy gắn tài khoản vào một máy, hoặc huỷ trong app Vinhomes.",
+        "running": "Đang hủy vé trong app Vinhomes, khoảng 1 phút…",
+        "done": "Đã hủy vé, hạn mức đã được hoàn.",
         "failed": {
-          "1": "App Vinhomes chưa huỷ vé này. Xem nhật ký để biết lý do.",
-          "2": "Không huỷ vé trong giờ đặt sân buổi sáng.",
+          "1": "App Vinhomes chưa hủy vé này. Xem nhật ký để biết lý do.",
+          "2": "Không hủy vé trong giờ đặt sân buổi sáng.",
           "3": "Không mở được MuMu của máy này.",
           "4": "App Vinhomes trên máy này chưa sẵn sàng, có thể đã bị đăng xuất.",
-          "5": "Máy này đang chạy một lượt khác. Hãy thử lại sau.",
-          "other": "Có lỗi khi huỷ vé. Xem nhật ký."
+          "5": "Máy này đang có một lượt chạy khác. Hãy thử lại sau.",
+          "other": "Có lỗi khi hủy vé. Xem nhật ký.",
+          "tooLate": "Đã quá giờ hủy: app Vinhomes không còn cho hủy vé này khi gần đến giờ chơi."
         }
       },
       "open": "Xem vé",
@@ -174,64 +285,102 @@
       "sent": "Đã gửi cho khách",
       "markSent": "Đánh dấu đã gửi cho khách",
       "slot": "Khung giờ",
-      "noneKept": "Không có vé nào khớp lựa chọn."
+      "noneKept": "Không có vé nào khớp lựa chọn.",
+      "unsentCount": "{{count}} chưa gửi",
+      "cancelledCount": "{{count}} đã hủy",
+      "remove": "Xóa",
+      "removeFor": "Xóa khỏi danh sách: {{row}}",
+      "removeHint": "Xóa vé đã hủy khỏi danh sách; app Vinhomes không đổi gì",
+      "near": {
+        "today": "Hôm nay",
+        "tomorrow": "Ngày mai"
+      },
+      "select": {
+        "actions": "Vé đã chọn",
+        "one": "Chọn {{row}}",
+        "day": "Chọn mọi vé {{day}}",
+        "all": "Chọn tất cả",
+        "count": "Đã chọn {{count}} vé · {{customers}} khách",
+        "hint": "Shift + bấm để chọn cả dãy, Esc để bỏ chọn",
+        "copy": "Copy thông tin",
+        "copyCodes": "Copy mã vé",
+        "copied": "Đã copy {{count}} vé, dán vào Zalo",
+        "copyFailed": "Không copy được, hãy thử lại",
+        "line": "{{day}} · {{slot}} · {{court}} · Mã {{code}}",
+        "photos": "Tải ảnh ({{count}})",
+        "markSent": "Đánh dấu đã gửi ({{count}})",
+        "markUnsent": "Bỏ đánh dấu đã gửi ({{count}})",
+        "remove": "Xóa {{count}} vé đã hủy",
+        "cancel": "Hủy {{count}} vé",
+        "clear": "Bỏ chọn"
+      },
+      "cancels": {
+        "title": "Hủy {{count}} vé",
+        "question": "{{machine}} sẽ lần lượt đăng nhập tài khoản của từng vé (app đăng xuất tài khoản đó ở máy hoặc điện thoại khác), hủy vé để hoàn lại hạn mức, rồi đăng nhập lại tài khoản của máy. Khoảng 1 phút mỗi vé.",
+        "warning": "Vé đã hủy thì không lấy lại được.",
+        "many": "Các vé này của nhiều máy khác nhau nên không hủy chung được. Hãy hủy riêng từng vé.",
+        "yes": "Có, hủy {{count}} vé",
+        "no": "Không",
+        "progress": "Đã xong {{done}}/{{count}} vé",
+        "stop": "Dừng",
+        "stopping": "Dừng sau vé đang hủy…",
+        "ended": "Xong: {{done}} vé đã hủy, {{failed}} vé chưa hủy được",
+        "again": "Hủy lại {{count}} vé lỗi",
+        "close": "Đóng",
+        "state": {
+          "waiting": "Đang chờ",
+          "running": "Đang hủy…",
+          "done": "Đã hủy",
+          "failed": "Chưa hủy được",
+          "stopped": "Đã dừng",
+          "tooLate": "Quá giờ hủy"
+        }
+      },
+      "emptyHint": "Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức, đến hết ngày chơi."
     },
     "quota": {
       "title": "Hạn mức",
       "month": "Tháng {{month}}",
       "months": "Tháng",
       "account": "Tài khoản",
-      "machine": "MuMu {{index}}",
       "readAt": "Đọc lúc {{time}} {{day}}",
       "empty": "Chưa có tài khoản nào được đọc hạn mức. Hạn mức được đọc ở mỗi lượt 06:00, hoặc khi bấm Đọc lại.",
       "used": "{{used}}/{{limit}}",
-      "full": "Full",
-      "readOn": "Đọc lại hạn mức trên {{machine}}",
-      "runningOut": "Có tài khoản sắp hết lượt"
-    },
-    "money": {
-      "title": "Thu tiền",
-      "months": "Tháng chơi",
-      "month": "Tháng {{month}}",
-      "owed": "phải thu",
-      "paidSum": "đã thu",
-      "left": "còn lại",
-      "none": "Chưa có vé nào của khách trong tháng này. Mỗi vé đặt bằng tài khoản của khách tự thành một khoản phải thu.",
-      "leftToPay": "còn {{left}}",
-      "allPaid": "đã thu đủ",
-      "freeLabel": "Không tính tiền (ví dụ tài khoản của chính bạn)",
-      "day": "Ngày",
-      "court": "Sân",
-      "amount": "Số tiền",
-      "paid": "Đã thu",
-      "golden": "giờ vàng",
-      "cancelled": "đã huỷ",
-      "free": "miễn phí",
-      "noPrice": "chưa có giá",
-      "byHand": "sửa tay",
-      "editAmount": "Sửa số tiền",
-      "save": "Lưu",
-      "markPaid": "Đã thu tiền vé ngày {{day}}",
-      "unpaid": "chưa thu",
-      "paidMark": "đã thu",
-      "sums": "{{count}} vé · phải thu {{owed}} · đã thu {{paid}}",
-      "unpriced": "{{count}} vé chưa có giá",
-      "unpricedHint": "{{count}} vé chưa có giá nên chưa tính vào tổng: nhập giá ở Bảng giá rồi bấm Lưu bảng giá.",
-      "payAll": "Đã thu hết",
-      "copy": "Copy bảng kê",
-      "copied": "Đã copy, dán vào Zalo",
-      "copyFailed": "Không copy được",
-      "statementTitle": "Bảng kê tháng {{month}} · {{name}}",
-      "statementSums": "Tổng {{owed}} · đã trả {{paid}} · còn lại {{left}}",
-      "pricesTitle": "Bảng giá",
-      "goldenHours": "Giờ vàng",
-      "sport": "Môn",
-      "normal": "Giá thường",
-      "goldenPrice": "Giá giờ vàng",
-      "savePrices": "Lưu bảng giá",
-      "saved": "Đã lưu",
-      "goldenFrom": "Giờ vàng bắt đầu",
-      "goldenTo": "Giờ vàng kết thúc"
+      "pending_one": "{{count}} vé còn có thể hủy",
+      "pending_other": "{{count}} vé còn có thể hủy",
+      "readWhole": "Đọc đủ lúc {{time}} {{day}}",
+      "notRead": "Chưa đọc được từ {{time}} {{day}}",
+      "monthTickets": "Vé trong tháng",
+      "noTickets": "Tài khoản chưa có vé nào trong tháng này.",
+      "changes": "Trạng thái của vé {{code}}",
+      "readOn": "Đọc lại hạn mức trên {{machine}}: máy đăng nhập tài khoản này (app sẽ đăng xuất nó ở máy hoặc điện thoại khác), rồi đăng nhập lại tài khoản của máy",
+      "runningOut": "Có tài khoản sắp hết hạn mức",
+      "tickets": "Xem vé",
+      "batch": {
+        "open": "Đọc nhiều tài khoản",
+        "title": "Đọc hạn mức nhiều tài khoản trên Máy 1",
+        "how": "Máy 1 lần lượt đăng nhập từng tài khoản đã chọn, đọc hạn mức, rồi đăng nhập lại tài khoản của nó; khoảng 1 phút mỗi tài khoản. App Vinhomes sẽ đăng xuất các tài khoản này ở máy hoặc điện thoại khác.",
+        "close": "Đóng",
+        "pick": "Chọn nhanh",
+        "picks": {
+          "all": "Tất cả ({{count}})",
+          "notFull": "Chưa hết ({{count}})",
+          "noMachine": "Không gắn máy ({{count}})",
+          "none": "Bỏ chọn"
+        },
+        "choose": "Chọn",
+        "machine": "Máy",
+        "state": "Trạng thái",
+        "noLogin": "chưa lưu mật khẩu",
+        "unread": "chưa đọc",
+        "chosen": "Đã chọn {{count}} tài khoản, khoảng {{count}} phút",
+        "start": "Đọc hạn mức ({{count}})",
+        "progress": "Đã đọc {{done}}/{{count}} tài khoản",
+        "stop": "Dừng",
+        "stopping": "Sẽ dừng sau tài khoản đang đọc…",
+        "ended": "Xong: {{done}} đọc được, {{failed}} lỗi",
+        "again": "Đọc lại {{count}} tài khoản lỗi"
+      }
     },
     "stats": {
       "title": "Thống kê",
@@ -253,46 +402,15 @@
       "sections": "Các mục quản lý"
     },
     "board": {
-      "title": "Tổng quan",
-      "booked": "giờ đặt được lúc 06:00 tháng này ({{rate}}%)",
-      "toPlay": "vé sắp chơi",
-      "machinesOn": "máy đang đặt",
-      "alertsTitle": "Cần xử lý",
-      "allWell": "Mọi thứ đã sẵn sàng cho lượt 06:00 tới.",
-      "machinesTitle": "Các máy",
-      "upcomingTitle": "Vé mấy ngày tới",
-      "seeAll": "Xem hết",
       "machine": "Máy",
-      "customer": "Khách",
+      "machinesTitle": "Các máy",
       "books": "Đặt",
-      "last": "Lượt 06:00 gần nhất",
-      "alerts": {
-        "scheduleOff": "Tự đặt đang tắt: sáng mai không đặt sân.",
-        "noAccount": "{{machine}} chưa chọn tài khoản nên sẽ không đặt.",
-        "clash": "Máy {{machines}} cùng đặt một sân và giờ: chỉ một máy lấy được.",
-        "short": "{{machine}}: tài khoản chỉ còn {{left}} lượt, ít hơn {{slots}} giờ đặt.",
-        "failed": "{{machine}}: lượt đặt gần nhất bị lỗi. Xem trong Lịch sử.",
-        "unsent": "{{count}} vé hôm nay và ngày mai chưa gửi cho khách."
-      },
-      "toCollect": "còn phải thu tháng này"
+      "account": "Tài khoản"
     },
     "machines": {
-      "title": "Máy",
-      "on": "Đang đặt",
       "off": "Đang tắt",
-      "account": "Tài khoản",
-      "noAccount": "Chưa chọn",
-      "books": "Đặt",
-      "booksNothing": "Không đặt (máy đang tắt)",
-      "quota": "Hạn mức",
-      "quotaUnknown": "Chưa đọc",
-      "last": "Lượt 06:00 gần nhất",
-      "never": "Chưa có",
       "noSlots": "Không đặt giờ nào",
-      "runFor": "{{when}} · cho {{day}}",
-      "open": "Mở MuMu",
-      "change": "Đổi sân, giờ, tài khoản ở trang Đặt sân",
-      "days": "Ngày đặt"
+      "runFor": "{{when}} · cho {{day}}"
     },
     "customers": {
       "title": "Khách hàng",
@@ -314,7 +432,7 @@
       "password": "Mật khẩu",
       "noLogin": "mất mật khẩu, bấm sửa để nhập lại",
       "save": "Lưu",
-      "cancel": "Hủy",
+      "cancel": "Không lưu",
       "remove": "Xóa",
       "keep": "Giữ lại",
       "inUse": "{{machines}} đang dùng, xóa rồi sẽ không còn tài khoản để đặt.",
@@ -327,113 +445,102 @@
       "noMatch": "Không có khách nào khớp.",
       "copyPhone": "Copy số điện thoại",
       "copied": "Đã copy",
-      "copyFailed": "Không copy được"
-    },
-    "requests": {
-      "title": "Yêu cầu",
-      "hint": "Khách muốn đặt sân nào, giờ nào, những ngày nào. Áp dụng cho máy thì máy đó đặt đúng như vậy từ lượt 06:00 tới (máy dùng tài khoản đang chọn cho nó).",
-      "add": "Thêm yêu cầu",
-      "edit": "Sửa yêu cầu",
-      "remove": "Xoá yêu cầu",
-      "customer": "Khách",
-      "subdivision": "Phân khu",
-      "sport": "Môn",
-      "court": "Sân",
-      "slots": "Giờ (tối đa 2)",
-      "days": "Ngày chơi",
-      "machine": "Máy đặt",
-      "noMachine": "Chưa chọn máy",
-      "note": "Ghi chú",
-      "active": "Đang áp dụng",
-      "paused": "tạm dừng",
-      "save": "Lưu",
-      "cancel": "Thôi",
-      "apply": "Áp dụng cho máy",
-      "applied": "Đã áp dụng: máy sẽ đặt như vậy từ lượt 06:00 tới.",
-      "otherAccount": "Máy này đang dùng tài khoản của khách khác: chọn tài khoản ở trang Đặt sân.",
-      "none": "Chưa có yêu cầu.",
-      "noCustomer": "Thêm khách ở mục Khách hàng trước."
-    },
-    "guide": {
-      "title": "Hướng dẫn",
-      "start": {
-        "title": "Court Booker đặt sân thay bạn lúc {{start}} mỗi sáng, kể cả khi bạn ngủ",
-        "steps": {
-          "1": "Làm các việc chuẩn bị bên dưới, một lần.",
-          "2": "Ở trang Đặt sân, chọn tài khoản, môn, sân và khung giờ cho từng máy.",
-          "3": "Bấm \"{{dryRun}}\", đạt thì bật \"{{daily}}\"."
-        }
-      },
-      "prepare": {
-        "title": "Chuẩn bị",
-        "note": "Bạn tự làm, một lần. Tích khi xong.",
-        "step": "Việc",
-        "off": "đang tắt",
-        "box": "{{title}}, {{machine}}",
-        "mumu": {
-          "title": "Đã cài MuMu Player",
-          "hint": "Tải ở mumuplayer.com, cài như phần mềm thường."
+      "copyFailed": "Không copy được",
+      "file": {
+        "title": "Xuất / nhập file",
+        "close": "Đóng",
+        "exportTitle": "Xuất file Excel",
+        "exportHint": "Mỗi tài khoản một dòng, mở được bằng Excel hoặc Google Sheets. Dùng để sao lưu, hoặc chuyển khách sang máy khác.",
+        "withPasswords": "Kèm mật khẩu",
+        "passwordsWarning": "File có mật khẩu của các tài khoản: giữ kỹ, đừng gửi cho người khác.",
+        "download": "Tải file",
+        "importTitle": "Nhập từ file",
+        "importHint": "Dùng file xuất ra hoặc file mẫu. Khách tìm theo tên, tài khoản theo số điện thoại: số đã có thì cập nhật tên và mật khẩu, không tạo trùng. Ô để trống giữ nguyên. Tài khoản mới cần mật khẩu.",
+        "template": "Tải file mẫu",
+        "choose": "Chọn file…",
+        "reading": "Đang đọc file…",
+        "nothing": "File không có gì mới.",
+        "newCustomers": "Thêm {{count}} khách:",
+        "changedCustomers": "Cập nhật {{count}} khách:",
+        "newAccounts": "Thêm {{count}} tài khoản:",
+        "changedAccounts": "Cập nhật {{count}} tài khoản:",
+        "left": "Bỏ qua {{count}} dòng:",
+        "line": "Dòng {{line}}:",
+        "problems": {
+          "no_name": "thiếu tên khách",
+          "bad_phone": "số điện thoại {{phone}} không đúng (10 số, bắt đầu bằng 0)",
+          "twice": "số {{phone}} bị lặp trong file",
+          "taken": "số {{phone}} đang là tài khoản của {{owner}}",
+          "no_password": "tài khoản mới {{phone}} chưa có mật khẩu"
         },
-        "app": {
-          "title": "Đã cài app Vinhomes Resident trong MuMu",
-          "hint": "Mở CH Play trong MuMu, tìm Vinhomes Resident."
-        },
-        "login": {
-          "title": "Đã đăng nhập app Vinhomes",
-          "hint": "Tài khoản cư dân. Chọn tài khoản ở trang Đặt sân để app tự đăng nhập."
-        }
-      },
-      "morning": {
-        "title": "Mỗi sáng",
-        "wake": "Máy tự thức dậy, mở MuMu và app Vinhomes. Tài khoản đang đăng nhập khác tài khoản đã chọn thì tự đổi.",
-        "start": "Đặt các khung đã chọn, thường xong trong 15 giây.",
-        "afterTime": "Xong",
-        "after": "Ảnh vé nằm ở Quản lý, mục Vé.",
-        "needs": "Máy cần:",
-        "needsText": "Sleep chứ đừng Shut down, vẫn đăng nhập Windows, laptop thì cắm sạc."
-      },
-      "trouble": {
-        "title": "Khi có sự cố",
-        "notRunning": {
-          "question": "Sáng nay app không chạy",
-          "answer": "Máy đã Shut down thay vì Sleep, hoặc đã đăng xuất Windows."
-        },
-        "slotFull": {
-          "question": "Báo \"{{slotFull}}\"",
-          "answer": "Khung đó có người đặt trước. Chọn khung khác ở trang Đặt sân."
-        },
-        "quota": {
-          "question": "Căn hộ hết hạn mức",
-          "answer": "Tối đa 8 khung mỗi tháng. Hủy lượt không cần ở mục Vé (nút Huỷ vé), hạn mức được hoàn ngay."
-        },
-        "loggedOut": {
-          "question": "App bị đăng xuất",
-          "answer": "Chọn tài khoản cho máy ở trang Đặt sân để lượt đặt tự đăng nhập. Nếu app báo sai mật khẩu, sửa ở trang Quản lý: app khóa tài khoản sau 5 lần sai."
-        }
+        "apply": "Nhập",
+        "cancel": "Thôi",
+        "applied": "Đã nhập xong."
       }
-    },
-    "panel": {
-      "setup": "Thiết lập"
     },
     "setup": {
       "daily": {
-        "title": "Tự đặt",
-        "times": "{{start}} mỗi sáng, máy thức {{wake}}",
-        "locked": "Chạy thử đạt một lần thì mới bật được"
+        "title": "Tự đặt"
       },
-      "notify": "Thông báo kết quả",
+      "notify": "Thông báo Windows",
+      "zalo": "Thông báo Zalo",
+      "discord": "Thông báo Discord",
+      "keepOn": {
+        "title": "Giữ máy luôn chạy",
+        "on": "Khi cắm sạc: không ngủ, không ngủ đông, gập máy vẫn chạy; màn hình tắt theo cài đặt của bạn",
+        "standby": "Khi cắm sạc: không ngủ, gập máy vẫn chạy; màn hình luôn bật vì máy này ngủ khi tắt màn hình (gập máy để tắt màn)",
+        "off": "Máy có thể ngủ; app hẹn giờ đánh thức máy mỗi sáng và lúc 21:05 để đọc hạn mức"
+      },
+      "timeSync": {
+        "title": "Đồng bộ giờ chuẩn",
+        "on": "Chỉnh giờ theo time.google.com lúc {{times}}",
+        "off": "Windows hỏi quyền quản trị một lần",
+        "asking": "Đang chờ bạn đồng ý trong hộp thoại của Windows…"
+      },
+      "app": {
+        "title": "App Vinhomes",
+        "choose": "Cài app Vinhomes từ file APK hoặc XAPK",
+        "file": "File APK hoặc XAPK của app Vinhomes",
+        "running": "Đang cài vào các máy ảo, khoảng 1 phút mỗi máy…",
+        "done": "Đã cài app Vinhomes vào mọi máy ảo.",
+        "failed": {
+          "1": "Có máy ảo chưa cài được. Xem nhật ký trong thư mục logs.",
+          "2": "File này không phải app Vinhomes chính chủ, hoặc đang gần giờ đặt sân.",
+          "3": "MuMu không mở được máy ảo. Đóng hẳn MuMu Player rồi thử lại.",
+          "5": "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
+          "other": "Không cài được app Vinhomes."
+        }
+      },
       "useLabel": "Đặt sân bằng máy {{number}} (MuMu {{index}})",
       "open": "Mở MuMu {{index}} để xem màn hình",
       "account": {
         "title": "Tài khoản",
         "emptyHint": "Đang theo tài khoản có sẵn trong MuMu",
-        "none": "Không chọn",
         "onMachine": "đang ở {{machine}}",
         "move": "Chuyển từ {{from}} sang {{to}}?",
         "moveYes": "Chuyển",
         "moveNo": "Thôi",
         "manage": "Quản lý khách hàng",
-        "otherCustomer": "Chọn khách khác"
+        "left": "còn {{count}}",
+        "leftOf": "còn {{left}}/{{limit}}",
+        "unread": "Chưa đọc hạn mức {{sport}} tháng {{month}}",
+        "held": "Tạm hết",
+        "usedUp": "Hết hẳn",
+        "heldWhy": "Đã dùng {{used}}/{{limit}}, nhưng còn vé có thể được hủy hoặc hoàn do mưa: khi đó tự mở lại",
+        "usedUpWhy": "Đã dùng hết {{limit}} lượt, không vé nào còn được hoàn: khóa đến hết tháng {{month}}",
+        "readAt": "đọc {{time}} {{day}}",
+        "short": "Cần {{count}} ca, chỉ còn {{left}}: chọn tài khoản khác",
+        "dialogTitle": "Chọn tài khoản cho {{machine}}",
+        "noneButton": "Không chọn tài khoản",
+        "noCustomers": "Chưa có khách nào có tài khoản. Thêm ở trang Khách hàng.",
+        "customers": "Khách",
+        "inUse": "đang dùng",
+        "count_one": "{{count}} tài khoản",
+        "count_other": "{{count}} tài khoản",
+        "accountsOf": "Tài khoản của {{name}}",
+        "emptyName": "Chưa chọn tài khoản",
+        "quotaMeta": "Số còn lại: {{sport}} tháng {{month}}",
+        "search": "Tìm khách hoặc SĐT"
       },
       "dryRun": {
         "button": "Chạy thử",
@@ -443,12 +550,110 @@
         "passed": "thành công",
         "failed": "không qua: {{reason}}",
         "stopped": "dừng giữa chừng",
-        "quiet": "Không chạy thử từ {{from}} đến {{to}}, để không làm gián đoạn lần đặt sân."
+        "hours": "Chạy thử được từ {{from}} đến {{to}}, khi app Vinhomes nhận đặt sân."
+      },
+      "bookNow": {
+        "button": "Đặt ngay",
+        "ask": "Đặt sân thật ngay bây giờ? Trước {{start}} thì chuẩn bị rồi đặt đúng {{start}}.",
+        "yes": "Đặt",
+        "no": "Thôi",
+        "hours": "Đặt ngay được từ {{from}} đến {{to}}, khi app Vinhomes nhận đặt sân."
+      },
+      "machine": {
+        "missing": "Chưa có máy ảo MuMu",
+        "noRoom": {
+          "ram": "Máy tính không đủ RAM cho máy ảo này: mỗi máy ảo cần 2 GB, Windows giữ 4 GB",
+          "disk": "Ổ đĩa không đủ chỗ cho máy ảo này: cần khoảng 9 GB trống"
+        },
+        "create": "Tạo máy ảo",
+        "ask": "Nhân bản máy ảo của Máy 1, có sẵn app Vinhomes, khoảng 2 phút. Máy ảo của Máy 1 tạm tắt trong lúc chép.",
+        "yes": "Tạo",
+        "no": "Thôi",
+        "running": "Đang tạo máy ảo, khoảng 2 phút…",
+        "done": "Đã tạo máy ảo. Bật máy này rồi chọn tài khoản cho nó.",
+        "failed": {
+          "1": "Không tạo được máy ảo. Xem nhật ký trong thư mục logs.",
+          "2": "Không tạo lúc này: đang gần giờ đặt sân, hoặc máy tính không đủ chỗ.",
+          "3": "MuMu không tạo được máy ảo. Đóng hẳn MuMu Player rồi thử lại.",
+          "5": "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
+          "other": "Không tạo được máy ảo."
+        }
+      }
+    },
+    "setupPage": {
+      "title": "Thiết lập",
+      "progress": "{{done}}/{{total}} bước xong",
+      "check": "Kiểm tra lại",
+      "checking": "Đang kiểm tra…",
+      "steps": "Các bước",
+      "stepOf": "Bước {{number}}/{{total}}",
+      "done": "Xong",
+      "todo": "Cần làm",
+      "previous": "Bước trước",
+      "next": "Bước tiếp",
+      "finish": "Xong, về Hôm nay",
+      "power": {
+        "title": "Windows",
+        "why": "Máy thức lúc 05:45, đúng giờ chuẩn, và chạy tới khi đặt xong."
+      },
+      "mumu": {
+        "title": "MuMu Player",
+        "why": "Bạn tự cài MuMu Player; app tạo và chỉnh các máy ảo, mỗi máy đặt sân bằng một tài khoản.",
+        "found": "Đã có MuMu Player",
+        "missing": "Chưa có MuMu Player",
+        "how": "Tải ở mumuplayer.com, cài mặc định, rồi bấm Kiểm tra lại."
+      },
+      "machines": {
+        "ready": "2 nhân · 2 GB · 540×1600",
+        "later": "Tự chỉnh 2 nhân, 2 GB, 540×1600 khi chạy",
+        "off": "đang tắt",
+        "first": "MuMu chưa có máy ảo nào"
+      },
+      "app": {
+        "title": "App Vinhomes",
+        "why": "Chọn file APK hoặc XAPK; app kiểm tra chữ ký rồi cài vào mọi máy ảo.",
+        "ok": "Đã có app",
+        "missing": "Chưa có app",
+        "unknown": "Chưa biết · mở máy để kiểm tra"
+      },
+      "zalo": {
+        "title": "Gửi về Zalo",
+        "why": "Kết quả và ảnh vé của mỗi lần đặt thật gửi về Zalo của bạn, qua bot của riêng bạn. Chỉ cần Zalo hoặc Discord.",
+        "to": "Gửi cho {{name}}",
+        "sent": "Đã gửi tin thử",
+        "link": "Kết nối",
+        "linking": "Đang tìm tin nhắn…",
+        "step1": "Trong Zalo, tìm Zalo Bot Manager, bấm Tạo bot (tên bắt đầu bằng Bot). Zalo nhắn token cho bạn.",
+        "step2": "Nhắn một tin bất kỳ cho bot đó.",
+        "step3": "Dán token vào đây rồi bấm Kết nối.",
+        "token": "Token của bot",
+        "test": "Gửi tin thử qua Zalo",
+        "unlink": "Bỏ kết nối Zalo",
+        "ask": "Bỏ kết nối? Muốn nối lại cần token.",
+        "yes": "Bỏ",
+        "no": "Giữ"
+      },
+      "discord": {
+        "title": "Gửi về Discord",
+        "why": "Kết quả và ảnh vé của mỗi lần đặt thật gửi về một kênh Discord của bạn, qua webhook của kênh. Chỉ cần Zalo hoặc Discord.",
+        "to": "Gửi qua webhook {{name}}",
+        "sent": "Đã gửi tin thử",
+        "link": "Kết nối",
+        "linking": "Đang gửi tin thử…",
+        "step1": "Trong Discord, tạo một server của riêng bạn (nút + ở cột bên trái).",
+        "step2": "Ở một kênh, bấm Chỉnh sửa kênh → Tích hợp → Webhook → Webhook mới, rồi bấm Sao chép URL Webhook.",
+        "step3": "Dán URL vào đây rồi bấm Kết nối. Cài app Discord trên điện thoại để nhận tin.",
+        "url": "URL Webhook",
+        "test": "Gửi tin thử qua Discord",
+        "unlink": "Bỏ kết nối Discord",
+        "ask": "Bỏ kết nối? Muốn nối lại cần URL Webhook.",
+        "yes": "Bỏ",
+        "no": "Giữ"
       }
     },
     "notFound": {
       "title": "Không tìm thấy trang",
-      "back": "Về Tổng quan"
+      "back": "Về Hôm nay"
     },
     "error": {
       "title": "Có lỗi xảy ra",
@@ -493,14 +698,17 @@
     "dry_run": "chạy thử",
     "manual": "thủ công",
     "setup": "thiết lập tự động",
-    "cancel": "huỷ vé",
+    "cancel": "hủy vé",
     "quota": "đọc hạn mức",
+    "new_machine": "tạo máy ảo",
+    "install_app": "cài app Vinhomes",
     "unknown": "không rõ"
   },
   "setup": {
     "items": {
       "mumu_installed": "MuMu Player",
       "mumu_screen": "Màn hình MuMu 540x1600",
+      "mumu_performance": "Máy ảo MuMu đúng 2 nhân, 2 GB",
       "wake_timers": "Cho phép hẹn giờ đánh thức máy",
       "app_installed": "App Vinhomes trong MuMu"
     },
@@ -517,14 +725,17 @@
     "read": "đã dùng {{used}}/{{limit}} của tháng {{month}}, đọc lúc {{time}} {{day}}",
     "refresh": {
       "button": "Đọc lại hạn mức",
+      "waiting": "Chờ đọc",
       "running": "Đang đọc hạn mức trong app Vinhomes, khoảng 1 phút…",
       "done": "Đã đọc lại hạn mức.",
+      "stopped": "Đã dừng, chưa đọc",
       "failed": {
         "1": "Chưa đọc được hạn mức trong app. Xem nhật ký.",
         "2": "Không đọc hạn mức trong giờ đặt sân buổi sáng.",
         "3": "Không mở được MuMu của máy này.",
         "4": "App Vinhomes trên máy này chưa sẵn sàng, có thể đã bị đăng xuất.",
-        "5": "Máy này đang chạy một lượt khác. Hãy thử lại sau.",
+        "5": "Máy này đang có một lượt chạy khác. Hãy thử lại sau.",
+        "account": "Chưa đọc được hạn mức của tài khoản này. Xem nhật ký.",
         "other": "Có lỗi khi đọc hạn mức. Xem nhật ký."
       }
     }
@@ -552,6 +763,7 @@
       "restart_app": "Có lỗi khi chuẩn bị, đã tự mở lại app Vinhomes",
       "other": "Có lỗi khi chuẩn bị, đã tự sửa"
     },
+    "app_updated": "Đã cập nhật app Vinhomes {{from}} → {{to}}",
     "screen_saved": "Đã lưu ảnh màn hình lúc lỗi, trong thư mục logs\\screens",
     "opening_measured": {
       "full": "Giờ mở cửa: lịch mở sau {{seconds}} s, lần bấm {{attempt}}",
@@ -572,8 +784,8 @@
       "plain": "Bắt đầu đặt"
     },
     "slot_started": {
-      "full": "Lượt {{round}}/{{rounds}}: {{slot}}",
-      "plain": "Bắt đầu một lượt"
+      "full": "Khung {{round}}/{{rounds}}: {{slot}}",
+      "plain": "Bắt đầu đặt một khung"
     },
     "calendar_opened": {
       "first": "Đã mở lịch đặt sân",
@@ -609,9 +821,9 @@
       "error": "Dừng vì lỗi",
       "interrupted": "Đã dừng giữa chừng"
     },
-    "lock_cleared": "Đã gỡ khóa của một lần chạy đã dừng",
-    "lock_waiting": "Chờ lần chạy khác xong ({{trigger}})",
-    "lock_taken_over": "Đã dừng lần chạy khác ({{trigger}}) để kịp giờ đặt",
+    "lock_cleared": "Đã gỡ khóa của một lượt chạy đã dừng",
+    "lock_waiting": "Chờ lượt chạy khác xong ({{trigger}})",
+    "lock_taken_over": "Đã dừng lượt chạy khác ({{trigger}}) để kịp giờ đặt",
     "setup_started": "Bắt đầu thiết lập tự động",
     "setup_item": {
       "full": "{{item}}: {{status}}",
@@ -632,36 +844,36 @@
     },
     "schedule_disabled": "Đã tắt hẹn giờ",
     "ticket_cancelled": {
-      "full": "Đã huỷ vé {{code}}: {{slot}} {{day}}",
-      "plain": "Đã huỷ một vé"
+      "full": "Đã hủy vé {{code}}: {{slot}} {{day}}",
+      "plain": "Đã hủy một vé"
     },
     "ticket_not_cancelled": {
-      "full": "Không huỷ được vé {{code}}",
-      "plain": "Không huỷ được một vé"
+      "full": "Không hủy được vé {{code}}",
+      "plain": "Không hủy được một vé"
     },
     "quota_not_read": "Không đọc được hạn mức",
     "other": "Bước khác ({{kind}})"
   },
   "runs": {
     "stamp": {
-      "booked": "ĐÃ ĐẶT {{booked}}/{{total}}",
-      "partial": "ĐẶT ĐƯỢC {{booked}}/{{total}}",
-      "none": "KHÔNG ĐƯỢC {{booked}}/{{total}}",
-      "failed": "KHÔNG ĐẶT ĐƯỢC",
-      "dry": "CHẠY THỬ ĐẠT",
-      "dryPartial": "CHẠY THỬ ĐẠT {{booked}}/{{total}}",
-      "dryFailed": "CHẠY THỬ LỖI",
-      "interrupted": "ĐÃ DỪNG",
-      "running": "ĐANG CHẠY"
+      "booked": "Đã đặt {{booked}}/{{total}}",
+      "partial": "Đặt được {{booked}}/{{total}}",
+      "none": "Không được {{booked}}/{{total}}",
+      "failed": "Không đặt được",
+      "dry": "Chạy thử đạt",
+      "dryPartial": "Chạy thử đạt {{booked}}/{{total}}",
+      "dryFailed": "Chạy thử lỗi",
+      "interrupted": "Đã dừng",
+      "running": "Đang chạy"
     },
     "mark": {
       "count": "{{booked}}/{{total}}",
       "failed": "✕",
-      "dry": "THỬ",
-      "dryCount": "THỬ {{booked}}/{{total}}",
-      "dryFailed": "THỬ ✕",
-      "interrupted": "DỪNG",
-      "running": "ĐANG CHẠY"
+      "dry": "Thử",
+      "dryCount": "Thử {{booked}}/{{total}}",
+      "dryFailed": "Thử ✕",
+      "interrupted": "Dừng",
+      "running": "Đang chạy"
     },
     "by": {
       "scheduled": "theo hẹn giờ",
@@ -679,7 +891,7 @@
     "unknown": "Không rõ đã đặt được chưa, xem app Vinhomes",
     "notOpen": "Ngày chưa mở đặt",
     "stuck": "App không chuyển màn hình",
-    "busy": "Đang có lần chạy khác",
+    "busy": "Đang có lượt chạy khác",
     "loggedOut": "App Vinhomes bị đăng xuất, chưa lưu tài khoản để tự đăng nhập",
     "loginRefused": "App từ chối tài khoản đã lưu: {{message}}",
     "loginFailed": "Chưa tự đăng nhập lại được",
@@ -690,8 +902,7 @@
   },
   "errors": {
     "not_found": "Không tìm thấy dữ liệu này.",
-    "lock_held": "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.",
-    "dry_run_required": "Cần chạy thử thành công một lần trước khi bật hẹn giờ.",
+    "lock_held": "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
     "bad_request": "Chưa làm được việc này lúc này.",
     "device": "Không kết nối được MuMu.",
     "app_not_ready": "App Vinhomes chưa sẵn sàng. Có thể app đã bị đăng xuất.",
@@ -700,13 +911,26 @@
     "credentials": "Windows chưa lưu được mật khẩu. Hãy thử lại.",
     "phone_taken": "Số này đã có ở một khách.",
     "account_attached": "Đang được một máy dùng để đặt. Bỏ chọn ở màn Đặt sân rồi mới xóa được.",
-    "no_machine": "Tài khoản của vé này không gắn máy nào.",
-    "ticket_cancelled": "Vé này đã huỷ rồi.",
+    "no_login": "Tài khoản này chưa lưu mật khẩu, nên máy không đăng nhập được.",
+    "account_locked": "Tài khoản này đã dùng hết lượt của tháng đó cho môn máy đặt. Hãy chọn tài khoản khác.",
+    "ticket_cancelled": "Vé này đã hủy rồi.",
+    "many_machines": "Các vé này của nhiều máy khác nhau: vé đọc khi máy chưa chọn tài khoản chỉ máy đó hủy được. Hãy hủy riêng từng vé.",
     "engine": "Court Booker gặp lỗi.",
     "invalid_settings": "Một số cài đặt chưa hợp lệ.",
     "invalid_request": "Dữ liệu gửi đi chưa hợp lệ.",
     "unreachable": "Không kết nối được phần chạy nền của Court Booker.",
-    "http": "Phần chạy nền trả lời không như mong đợi."
+    "http": "Phần chạy nền trả lời không như mong đợi.",
+    "no_room": "Máy tính không đủ RAM (mỗi máy ảo cần 2 GB, Windows giữ 4 GB) hoặc ổ đĩa (khoảng 9 GB) để thêm một máy ảo.",
+    "zalo_token": "Zalo không biết bot nào có token này. Chép lại token Zalo đã gửi cho bạn.",
+    "zalo_no_message": "Chưa thấy tin nhắn nào gửi cho bot. Nhắn một tin cho bot rồi bấm Kết nối lại.",
+    "zalo_unlinked": "Chưa kết nối bot Zalo.",
+    "zalo": "Zalo chưa nhận tin. Kiểm tra mạng rồi thử lại.",
+    "discord_url": "Đây không phải URL Webhook của Discord, hoặc webhook đã bị xóa. Sao chép lại URL Webhook.",
+    "discord_unlinked": "Chưa kết nối webhook Discord.",
+    "discord": "Discord chưa nhận tin. Kiểm tra mạng rồi thử lại.",
+    "power": "Không đổi được cài đặt nguồn điện của Windows. Xem nhật ký trong thư mục logs.",
+    "time_sync_declined": "Windows chưa được cho quyền quản trị nên chưa đổi gì. Bật lại rồi bấm Có trong hộp thoại.",
+    "time_sync": "Không cài được đồng bộ giờ chuẩn. Xem nhật ký trong thư mục logs."
   },
   "days": {
     "0": "T2",

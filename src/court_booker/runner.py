@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable
 
@@ -22,7 +22,6 @@ from court_booker.errors import (
 from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker, log_screen
 from court_booker.opening import DeviceClock, Opening, OpeningWatch, read_device_clock
-from court_booker.quota import BEFORE, read_quota
 from court_booker.ready import Supervisor, setup_deadline
 
 logger = logging.getLogger(__name__)
@@ -35,19 +34,16 @@ WARM_UP_REPAIRS_END = timedelta(seconds=15)
 OPENING_MARGIN = timedelta(seconds=0.1)
 """How long after the start time a timed run taps first.
 
-The app answered an early tap with a notice on 2026-10-19 (up to 0.76 s early). The
-0.1 s margin reduces that risk, but a notice still appeared on 2026-10-20 with the PC
-clock behind NTP. Which clock the app uses for opening hours remains unverified.
-The 06:00 logs show where the tap fell ("Start reached"); retaps handle a notice."""
+The app checks its opening hours against Android's clock, which MuMu takes from the PC
+clock when it starts (field notes, "Dialogs" and "Emulator"): with that clock behind, a
+tap after the margin still got a notice. The clock sync (:mod:`.time_sync`) sets the PC
+clock just before MuMu starts; retaps handle a notice."""
 NEAR_START = timedelta(minutes=2)
 """How near the start a run begins for the account not to be read again: that takes 3-5 s."""
 SCREENS_KEPT = 30
 """Screenshots of failures kept in the log folder's ``screens``; each holds personal data, so
 they stay on this PC and the oldest go."""
 QUOTA_SKIPPED = "Skipped: the booking quota is used up"
-QUOTA_LATEST = timedelta(minutes=5)
-"""How near the start the quota is no longer read: the read and getting back to the home
-screen take under a minute, and the warm-up must find the app ready."""
 """Why a round after the app's quota notice failed without running."""
 
 
@@ -62,6 +58,8 @@ class RoundResult:
     court: str | None = None
     """The court the confirmation page named, if the round read it: the one booked, which
     once differed from the configured one."""
+    quota_full: bool = False
+    """The app refused the round for the account's quota ("hết hạn mức")."""
 
 
 def explained(error: BaseException) -> bool:
@@ -166,8 +164,6 @@ def run_booking(
     try:
         supervisor.prepare(booker, deadline)
         report(EventKind.APP_READY)
-        if start is None or clock.now() < start - QUOTA_LATEST:
-            check_quota(booker, supervisor, deadline, target, len(config.slots), report)
         if start is not None:
             report(EventKind.WAITING, until=start.isoformat(timespec="seconds"))
             # Wait on the home screen, checked every minute until the deadline, then load the
@@ -248,7 +244,7 @@ def run_booking(
                 logger.info("Screen not saved: the next round goes first (the log holds it)")
         seconds = time.perf_counter() - started
         used = booker.commands - commands
-        results.append(RoundResult(slot, ok, detail, seconds, shown.get("shown_court")))
+        results.append(RoundResult(slot, ok, detail, seconds, shown.get("shown_court"), quota_full))
         logger.debug("Round %d used %d device commands", index, used)
         if ok:
             report(
@@ -308,26 +304,6 @@ def report_opening(opening: Opening, report: Reporter) -> None:
         report(EventKind.OPENING_MEASURED, **opening.event_data())
     except Exception:  # the log only: the rounds are over and stay as they are
         logger.warning("The opening was not logged", exc_info=True)
-
-
-def check_quota(
-    booker: Booker,
-    supervisor: Supervisor,
-    deadline: datetime,
-    target: date,
-    slots: int,
-    report: Reporter,
-) -> None:
-    """Read what is left of the quota, then make sure the app is back on its home screen.
-
-    It only reports (:mod:`court_booker.quota`): a failure logs, and the app is made ready
-    again as while getting ready, until ``deadline``.
-    """
-    try:
-        read_quota(booker, target, BEFORE, report, slots)
-    except Exception as exc:  # the booking goes on without it
-        logger.warning("Quota not read: %s", exc)
-    supervisor.run_step(booker, booker.check_home, deadline)
 
 
 def skip_rounds(slots: list[str], results: list[RoundResult], report: Reporter) -> None:

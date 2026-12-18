@@ -6,6 +6,270 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+### Added
+- `npm run dev:mock` shows the UI on a made-up backend in the page (MSW: three machines, four
+  customers, three weeks of runs, tickets and quota reads), and `npm run e2e` opens every page
+  on it in a browser (Playwright) and checks it with axe; CI runs it as the `e2e` job.
+- When the Vinhomes app asks to be updated (Google Play's "needs an update" screen, first on
+  2026-12-14), getting the app ready updates it: taps "Update", waits until the installed
+  version changes (opening the app's page in Google Play once if the download stays pending),
+  then starts it again. The run's steps show "Updated the Vinhomes app 1.6.0 → 1.6.2".
+- A machine a quota read took the account off says why on the Today page: whose account it
+  was, the month it used up ("Full for now" or "Used up") and when (a new `releases` table,
+  `released` in `GET /api/status`), until it is given another account.
+- The quota page shows when each account's history page was last read in full, or that a read
+  failed since and why; locks a sport at the limit "Full for now" or "Used up" as the account
+  window does; and opens an account's tickets of the month with each status they took
+  (`GET /api/customer-accounts/{id}/tickets`). The Today page warns of a machine whose account
+  could not be read again in the last 26 hours.
+- The account window locks an account with the month's bookings of the machine's sport all
+  used, so no machine is given it: "Full for now" while a ticket may still be cancelled or
+  refunded for rain (it opens again then), "Used up" once none can. Each account shows when
+  it was last read; the backend refuses a locked one (409 `account_locked`).
+- A real run also posts one message to a channel of the user's own Discord server, through
+  the channel's webhook, once linked: free and with no identity check, unlike a Zalo bot
+  (`/api/discord`, `discord_notification`). Sent once every machine is done and saved, it
+  holds the whole run: a headline with the play day (its year too, to search) and how many
+  slots were booked, a card coloured by the outcome with each machine's court and customer,
+  machine and account, and its slots earliest first (the ticket's code, or why not; times and
+  codes copy with a tap), and the tickets' pictures. "Send to Discord"
+  in the Setup links it from the webhook's URL and sends a test message; "Discord notification"
+  in the Settings switches sending. Zalo or Discord is enough for the Setup's step.
+- The tickets page ticks several tickets (Shift for a range, a whole day, all; Escape clears)
+  and then copies their details by customer or their codes, saves their pictures in one zip
+  (`GET /api/tickets/photos`), marks them sent, takes the cancelled ones off the list, or
+  cancels those still to play in one go on machine 1, each account's together, showing how
+  each goes, with a stop and a cancel again of those that failed (`POST /api/tickets/cancel`,
+  `POST /api/tickets/cancel/stop`, `court-booker cancel <code>...`).
+- "Read several accounts" on the quota page reads the quota of the accounts ticked (by hand,
+  all, those not full or those on no machine) in one go on machine 1, showing how each goes,
+  with a stop after the account being read and a read again of those that failed.
+- Every ticket on the tickets page shows its status as the Vinhomes app last showed it, registered
+  too, and tells a ticket played ("used") from one whose slot passed unused; neither counts as
+  still to send to its customer.
+- The Schedule page has a button beside the machine chosen that opens its MuMu, as the Setup's
+  machines do.
+- Every evening at 21:05, five minutes after the app stops taking bookings, a second daily task
+  (`court-booker-evening`, set with the daily task) reads each machine's quota and tickets in
+  turn (`court-booker evening`), so a ticket cancelled during the day counts and shows
+  cancelled, and notifies when the next morning's run books more slots than are left. A read
+  when asked is now for the day the next run books, and a read at the start of a month also
+  reads the tickets still to play of the month before.
+- Each quota read (before and after the rounds, after a cancel, and when asked) records the
+  status of the tickets it reads in the app, so one cancelled there by hand or by the
+  management shows cancelled in the tickets list; `DELETE /api/tickets/{code}` takes a ticket
+  off the list for good.
+- The tickets page shows each account's tickets of a day on a card, the slot large, its edge
+  amber while not sent yet (marked sent from the picture) and green once sent; a cancelled ticket shows faded with a
+  button that takes it off the list, and the quota section links to a customer's tickets.
+- "Sync to standard time" in the Setup's first step sets the Windows clock to time.google.com a
+  minute and half a minute before the wake time, waking the PC, so MuMu starts with the right
+  time and the app opens at 06:00 sharp; Windows asks for administrator rights once
+  (`/api/time-sync`, `court-booker time-sync`).
+- A real run sends its outcome and the picture of each ticket it booked to the user's Zalo,
+  through their own Zalo Bot, once linked (`/api/zalo`, `zalo_notification`); the bot's token
+  stays in Windows Credential Manager.
+- "Send to Zalo" in the Setup links the bot from its token, in three short steps, then sends a
+  test message and unlinks after a question; "Zalo notification" in the Settings switches sending.
+- A Setup page (`/settings/setup`) takes a new PC through four steps, each checked by the app: Windows
+  (the PC kept on, its clock), MuMu Player with the machines, the Vinhomes app on each, and
+  Zalo; the accounts and the dry run are on the Schedule page, Auto-book in Settings. It opens
+  on the first step not done and counts those done.
+- The Today page counts the Setup's steps left, and says when a machine that books lacks MuMu
+  Player, its MuMu instance or the Vinhomes app, with a button to that step.
+- A machine without its MuMu instance says in the Setup when the PC lacks the RAM or the disk
+  for one, and its "Make it" button waits (`/api/machines/room`).
+- "Book now" beside "Dry run" in the Setup books for real after a question, from the wake time
+  to 21:00: before the start time it gets ready and books at it, after it at once
+  (`/api/runs/now`).
+- The Vinhomes app installs from a file in the Setup: an APK or XAPK downloaded by hand goes on
+  every MuMu instance, once each APK in it is signed by the app's own key
+  (`court-booker install-app`, `/api/app/install`).
+- A "Keep the PC on" switch in the Setup: plugged in, the PC neither sleeps nor hibernates,
+  closing the lid does nothing and the screen turns off after 5 minutes (it stays on with Modern
+  Standby); Wi-Fi and USB keep full power. Off gives back the PC's own values (`/api/keep-on`).
+- Each machine's MuMu instance gets 2 cores and 2 GB, no more and no less, before a run starts
+  it, and the setup checks it (`mumu_performance`).
+- A machine without its MuMu instance has a button in the Setup that makes it: a copy of the first
+  machine's, with the Vinhomes app, set up to book, the PC's RAM and disk checked first
+  (`court-booker new-machine`, `/api/machines/new`).
+- The customers export to an Excel file, with the passwords when ticked, and a file in the same
+  columns (the template, or an export from another PC) imports many at once, what it changes
+  shown first (`/api/customers/file`).
+
+### Removed
+- The quota read while getting ready (05:46): it changed nothing in the run (the app's own
+  quota notice stops the rounds), and the read at 21:05 the evening before gives the same count
+  with the day's cancels in.
+- The requests section and its routes (`/api/requests`); its table is dropped (schema 10). A
+  machine's `days` stay a setting of the config file.
+- The machines section: what it showed is on the Today and Schedule pages and the quota
+  section.
+- The Guide page, its steps to tick and the count of them in the header and the status line;
+  its old address leads to the Today page.
+- The money section and its routes (`/api/money`); its charges, prices and settings are dropped
+  (schema 11), and its old address leads to the Today page.
+- `dry_run_passed` of `/api/schedule`: nothing waits for a dry run any more.
+- The Telegram summary (`telegram_token`, `telegram_chat_id`): a config that still has them
+  loads, and a save drops them.
+
+### Changed
+- A plain, professional look in place of the paper one: white cards on a light grey ground,
+  the Inter font, blue for links and the main action, and each status like a traffic light
+  (green done or ready, amber to look at, red failed; grey for what no longer applies). The
+  pages are listed in a bar on the left, with an icon each (only the icons in a narrow
+  window). The styles are built on Tailwind CSS.
+- The Today page opens with two figures at a glance, how many machines the next 06:00 run will
+  book with and how many slots the newest one booked, then a table of each: every machine with
+  its account, court, slots and state, and under it what to set right beside the button that
+  does it; then each slot booked or not with why in a few words, and whether its tickets went
+  to their customer. A machine whose days leave out the next day of play says it will not book.
+- The Schedule page shows the machine chosen edged in blue and each choice
+  chosen in blue with a tick; the booking's card and the run as it goes are plain cards.
+- The Tickets and customers page shows its sections as one switch; a ticket's edge is green,
+  amber while still to send. A ticket, a slot and a machine are named by the words they show, so voice
+  control finds them (WCAG 2.5.3).
+- The History opens on the newest run in place of an empty half.
+- The Setup page's title matches the other pages; the step shown is edged in blue, a step done
+  is ticked in green, and the last step's button is the page's main one.
+- The design tokens are two tiers, palette and meaning: the components' own variables gave way
+  to their Tailwind variants, and a test keeps palette and raw colours out of every class.
+- The tickets stay through the month after their day of play (their pictures still go once
+  it is over), and each status a read sees a ticket take is kept with when (a new
+  `ticket_changes` table): booked, played, unused, cancelled by hand or for rain.
+- An account a machine books with is taken off it when a quota read (after the run's tickets,
+  in the evening, or asked) finds every booking of the machine's sport used in the month of
+  its next run, for now or for good; a Windows notification says so, and the machine books
+  nothing until another account is chosen. It is not put back when the month opens again.
+- In the daily run, a machine with no account chosen no longer books, machine 1 too: it booked
+  with whichever account its app had logged in, which on machine 1 may be a customer's that the
+  evening read logged in. As the Today page already said, it books nothing; the machines after
+  it do not wait for it. Without any saved account the config alone books, as before.
+- The UI has five pages, one per task: **Today** (is the next 06:00 run ready, each thing that
+  stops it with a button that sets it right, this morning's results, tickets not sent; on a new
+  PC, the setup steps left), **Schedule** (a card per machine; the one chosen with its account,
+  its ticket and a mark on a slot another machine also books; the dry run), **Tickets and
+  customers** (tickets, customers, quota), **History** (runs, statistics) and **Settings** (the
+  daily switch, notifications, the setup's steps, the language, the version). The Setup page is
+  at `/settings/setup`; every old address leads to the page that now holds it. A number on Today
+  in the bar on the left counts what stops the next run.
+- On the Schedule page each machine's card holds its state, its switch, the
+  button that opens its MuMu and the account it books with (its name, phone number and what it
+  has left); a press on the account opens a window named for the machine, with the customers
+  and a search on the left and the chosen one's accounts on the right, in place of the list
+  that opened in the page. The ticket alone is on the right.
+- The tickets, quota, customers and history pages pick with the shared chips, checkboxes and
+  segmented control, a list with nothing to show says why and what to do, and cancelling
+  tickets asks in a dialog. Every page fits from 1024 wide (the window's minimum, was 1280),
+  works with the keyboard and passes axe.
+- The UI's controls are built on React Aria Components, so each works with the keyboard and a
+  screen reader as its kind should; a component catalog opens with `npm run storybook` (CI
+  builds it), and every component's tests check it with axe. The ticket's picture opens in a
+  dialog with its name and place on top and its actions in words at the foot; an error says
+  what failed with a retry beside it.
+- The screens follow one design guide (`docs/design.md`): a status has one of five meanings
+  (success, warning, danger, info, neutral), each with its colour, icon and words, so a run
+  that booked 1/2 is a warning and a cancelled ticket is neutral; labels and stamps are in
+  sentence case, type comes in seven sizes and mono is kept for times, codes and numbers;
+  every date is written one way, with its weekday ("T4 14/10" in a list, "Thứ Tư 14/10" in a
+  heading); Vietnamese spells hủy and xóa one way, a form is left with "Không lưu" (never
+  "Hủy", which cancels a ticket), and "lượt" means a run only.
+- The account list of a machine on the Schedule page shows every account at once under its
+  customer, chosen with one press, each with what it has left of the sport the machine books
+  this month; the account in use shows it too, and when it has fewer than the machine's
+  slots, how many it books and how many are left.
+- The 21:05 evening read starts machine 1 alone: it logs in each machine's account in turn,
+  then each customer's account not known to have used its month up, instead of starting every
+  machine's MuMu; a warning of too few left is of the run of the machine the account is on.
+  When MuMu stops answering during such a task (a quota read or cancel of several), the task
+  brings it back and does that account or ticket again, and ends at once when it cannot.
+- Machine 1 reads every account's quota and cancels every ticket: it logs the account in, then
+  its own account again, so an account on no machine (switched off after its 8 bookings) is
+  read and its tickets cancelled too, and no other MuMu is started (`court-booker quota` and
+  `cancel` take `--account`; `POST /api/machines/quota` with the accounts' ids replaces
+  `POST /api/machines/{mumu_index}/quota`). A run near the start no longer takes an account a
+  task left logged in for its own.
+- Buttons follow one design on every page: the small ones inside a row are one size, and
+  cancelling a ticket or unlinking the Zalo bot answers in red, as removing a customer does.
+- Filters, section names and round icons look alike on every page: a chosen filter (a month, a
+  sport) takes a blue edge, a tint and a tick like the booking's choices, and the section tabs
+  are one height.
+- Keeping the PC on, installing the app and making a machine moved to the Setup page, where
+  switching on a machine without its MuMu instance leads. The button that opens a machine's
+  MuMu is a power button, also on each machine in the Setup.
+- The Windows notification and the Zalo message share one short report: a mark (✅ ⚠️ ❌ ⏹), the
+  play day with its weekday, the court and how many slots, then the slots booked; a ticket's
+  picture is captioned with its court, day and slot. Reasons, accounts and repairs are left to
+  the app.
+- The Setup's first step is "Windows", and its clock switch says when it sets the clock. The
+  Settings name each machine ("Machine 1", "Machine 2"); the first always books, so only the
+  others have a switch.
+- The Settings' switches stand alone: "Windows notification" and "Zalo notification", and
+  Auto-book without its times under it.
+- `GET /api/setup` tells each MuMu instance apart (screen, cores and RAM, the Vinhomes app), the
+  app as last seen while the instance is off, and waits around the scheduled run and while a run
+  or a task uses MuMu.
+- "Dry run" waits outside 06:05-21:00, when the app takes no booking, and says so in its
+  tooltip, instead of starting a run that could only find the app closed.
+- A morning start the PC missed runs as soon as the PC is on, still booking before the start
+  time; the installed app installs the daily task again when it opens, so this applies without
+  switching Auto-book off and on.
+- The tickets' cards are lighter: two lines, the slot and court then the account, the status only
+  when it is not the usual one, a button beside each that marks it sent or not, and each day
+  saying how many are not sent yet.
+- A run behind the app's closed-hours notice, or before a new date shows, taps again for 15 s
+  instead of 60 s (`open_retry_seconds`): a dry run started outside 06:00-21:00 ends in about
+  half a minute. A config saved with the old default of 60 s takes the new one.
+- Auto-book can be switched on without a dry run first: the dry run is a check to use when
+  wanted, and the app no longer asks for one.
+
+### Fixed
+- A ticket too close to its slot to cancel (the Vinhomes app no longer shows "Hủy tiện ích" a
+  few hours before) now fails at once, after 3 s instead of about a minute, told "Too late to
+  cancel" ("Quá giờ hủy"); a cancel of several offers no cancel again of it.
+- The statistics list each reason a slot was lost once, its counts summed ("Hết chỗ" was
+  listed once per slot).
+- A run the app refused for the quota ("hết hạn mức") reads the account's tickets and quota
+  after it, as one that booked does, so what the account holds is known at once rather than
+  at 21:05.
+- The evening read reads each account it could not read again, once more on machine 1 and
+  then on machine 2, and a start missed while the PC was off runs once it is on, until 04:00;
+  every pass ends by 05:15. Machine 1 reads and cancels for the customers without an account
+  of its own (it then books nothing); "Machine 1 has no account chosen" (`no_machine`) is
+  gone.
+- A quota read counts only when it is whole: a court's card it cannot read, a known ticket of
+  the account it does not see again, or cards the history database could not record make it
+  a read that failed, so it is done again and the last whole read stands, rather than a short
+  count taken as the truth. A read may take 80 swipes and 150 s, for a month of some 70 cards.
+- The evening read no longer skips an account whose month is full while a ticket of it may
+  still be cancelled (one still to play, or played and not yet past the morning after, when
+  the management cancels for rain), so a slot given back shows the next evening. Each quota
+  read counts those tickets (`pending` in its `quota_read` event).
+- A login that gets no answer at all (the login screen standing still, no message, for 40 s)
+  now restarts MuMu at once and logs in again until 05:58, as MuMu froze that way; it ended a
+  machine's run at 05:48 on 2026-12-10. A refused login still stops at once.
+- The notice of bills due ("Thông báo thanh toán") that the Vinhomes app shows over the home
+  screen after each start is closed with "Bỏ qua"; it stopped the machine getting ready.
+- The app's backend no longer fails every request when built with opentelemetry-api 1.46.0,
+  which FastAPI's telemetry cannot use yet: that release is held off.
+- Logging in again with the saved login no longer stops at the app's notice that the old
+  session expired when it comes over the login just sent: it is closed and the login typed in
+  once more (a machine logged out during the day could not read its quota at 21:05, and would
+  have lost the morning had it shown before 06:00).
+- A quota read no longer misses a ticket shown only while the history page still moved after a
+  swipe (the app marks its cards not clickable then), which showed a slot more left than there
+  was.
+- Keep the PC on no longer sets when the screen turns off, nor shows off once it is changed by
+  hand: a dark screen stops nothing, so it is the user's to set (on a PC with Modern Standby the
+  screen still stays on, as a dark screen puts it to sleep there).
+- The window opens maximized and may be 600 high, so its bottom no longer hides behind the
+  taskbar on a screen Windows scales (1280 x 900 was taller than a 1080p screen at 125 %).
+- The RAM a new machine needs is checked against the RAM installed, not the less Windows may
+  use: a PC of 8 GB was refused a second machine.
+- While a MuMu instance is made, the bar on the left says so instead of "a run is in progress".
+
 ## [1.2.0] - 2026-11-25
 
 ### Added

@@ -25,14 +25,14 @@
 }
 
 .name {
-  font-size: var(--text-summary);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-heavy);
   letter-spacing: var(--tracking-heading);
   overflow-wrap: anywhere;
 }
 
 .section {
-  font-size: var(--text-heading-xs);
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
 
@@ -65,13 +65,13 @@
 
 .fact dd {
   margin: 0;
-  font-size: var(--text-control);
+  font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
 
 .none {
   color: var(--color-muted);
-  font-size: var(--text-data);
+  font-size: var(--text-sm);
 }
 
 .accounts {
@@ -101,15 +101,15 @@
 
 /* An account the search found by its name or number. */
 .found {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-stamp);
 }
 
 .mark {
   flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: var(--circle);
+  height: var(--circle);
   margin-right: var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-tint);
@@ -125,12 +125,12 @@
 
 .phone {
   font-family: var(--font-mono);
-  font-size: var(--text-control);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
 .label {
   color: var(--color-muted);
-  font-size: var(--text-small);
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }

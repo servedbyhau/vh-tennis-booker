@@ -1,26 +1,36 @@
-/** The address of every screen; paths stay English in both languages. */
+/**
+ * The address of every screen; paths stay English in both languages. The pages follow the
+ * jobs, the frequent first: today, the schedule, tickets and customers, the history, the
+ * settings.
+ */
 export const paths = {
-  overview: "/",
-  management: "/management",
-  machines: "/management/machines",
-  customers: "/management/customers",
-  tickets: "/management/tickets",
-  quota: "/management/quota",
-  money: "/management/money",
-  requests: "/management/requests",
-  history: "/management/history",
-  stats: "/management/stats",
-  guide: "/guide",
+  today: "/",
+  schedule: "/schedule",
+  tickets: "/tickets",
+  customers: "/customers",
+  quota: "/quota",
+  history: "/history",
+  stats: "/history/stats",
+  settings: "/settings",
+  setup: "/settings/setup",
 } as const;
 
 /**
  * The addresses of screens there are no more, and where they lead, keeping the query: a
- * `?run=` of the old History opens that run in the new one.
+ * `?run=` of the old History opens that run in the new one, a `?step=` of the old Setup its step.
  */
 export const OLD_PATHS = [
-  ["/schedule", paths.overview],
+  ["/management", paths.today],
+  ["/management/customers", paths.customers],
+  ["/management/tickets", paths.tickets],
+  ["/management/quota", paths.quota],
+  ["/management/history", paths.history],
+  ["/management/stats", paths.stats],
+  ["/management/money", paths.today],
+  ["/setup", paths.setup],
   ["/history/*", paths.history],
   ["/activity", paths.history],
-  ["/settings/*", paths.overview],
-  ["/welcome", paths.guide],
+  ["/settings/*", paths.settings],
+  ["/welcome", paths.today],
+  ["/guide", paths.today],
 ] as const;

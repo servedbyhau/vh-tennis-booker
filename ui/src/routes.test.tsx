@@ -15,30 +15,50 @@ afterEach(() => {
 });
 
 describe("routes", () => {
-  it("opens / on the home screen and names the window", async () => {
-    renderAt(paths.overview);
+  it("opens / on the Today page and names the window", async () => {
+    renderAt(paths.today);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Tổng quan" })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe("Tổng quan · Court Booker"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Hôm nay" })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe("Hôm nay · Court Booker"));
   });
 
   it.each([
-    ["/history", paths.history],
+    [paths.schedule, "Lịch đặt"],
+    [paths.tickets, "Vé và khách"],
+    [paths.customers, "Vé và khách"],
+    [paths.quota, "Vé và khách"],
+    [paths.history, "Lịch sử"],
+    [paths.stats, "Lịch sử"],
+    [paths.settings, "Cài đặt"],
+  ])("opens %s under the heading %s", async (path, title) => {
+    renderAt(path);
+
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/management", paths.today],
+    ["/management/money", paths.today],
+    ["/management/customers?customer=c1", `${paths.customers}?customer=c1`],
+    ["/management/tickets", paths.tickets],
+    ["/management/quota", paths.quota],
+    ["/management/history?run=25", `${paths.history}?run=25`],
+    ["/management/stats", paths.stats],
+    ["/setup?step=app", `${paths.setup}?step=app`],
     ["/history/bookings?month=2026-09", `${paths.history}?month=2026-09`],
     ["/history/activity?run=25", `${paths.history}?run=25`],
     ["/activity?run=25", `${paths.history}?run=25`],
-    ["/schedule", paths.overview],
-    ["/settings", paths.overview],
-    ["/settings/booking", paths.overview],
-    ["/settings/device", paths.overview],
-    ["/settings/notifications", paths.overview],
-    ["/welcome?step=2", `${paths.guide}?step=2`],
+    ["/settings/booking", paths.settings],
+    ["/settings/notifications", paths.settings],
+    ["/welcome?step=2", `${paths.today}?step=2`],
+    ["/guide", paths.today],
   ])("sends the old address %s on to %s", async (path, to) => {
     const router = renderAt(path);
 
-    await screen.findByRole("region", { name: /^(Lịch sử|Thiết lập|Chuẩn bị)/ });
-    const { pathname, search } = router.state.location;
-    expect(pathname + search).toBe(to);
+    await waitFor(() => {
+      const { pathname, search } = router.state.location;
+      expect(pathname + search).toBe(to);
+    });
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
@@ -48,10 +68,7 @@ describe("routes", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Không tìm thấy trang" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Về Tổng quan" })).toHaveAttribute(
-      "href",
-      paths.overview,
-    );
+    expect(screen.getByRole("link", { name: "Về Hôm nay" })).toHaveAttribute("href", paths.today);
   });
 
   it("replaces a screen that throws with the error page", async () => {
@@ -68,7 +85,7 @@ describe("routes", () => {
       { ...root, children: [{ index: true, element: <BrokenScreen /> }] },
     ];
 
-    renderAt(paths.overview, table);
+    renderAt(paths.today, table);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Có lỗi xảy ra" }),

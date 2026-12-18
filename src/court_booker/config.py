@@ -51,12 +51,19 @@ INSTANCE_KEYS = (
 )
 """Keys of an ``[[instances]]`` table: the booking settings of another MuMu instance, which
 books with its own account; ``mumu_index`` is required, the others default to the file's."""
-_IGNORED_KEYS = ("days_ahead",)
-"""Keys of older files, read and dropped: the play day was a setting until 0.13.1."""
+_IGNORED_KEYS = ("days_ahead", "telegram_token", "telegram_chat_id")
+"""Keys of older files, read and dropped: the play day was a setting until 0.13.1, the
+Telegram summary until 1.2.0."""
+_OLD_OPEN_RETRY_SECONDS = 60.0
+"""The default of ``open_retry_seconds`` until 1.2.0, which every save wrote out: read as the
+new default, so the files of the PCs already set up take it too."""
 _WRITTEN_WHEN_CHANGED = (
     "days",
+    "open_retry_seconds",
     "windows_notification",
     "notification_language",
+    "zalo_notification",
+    "discord_notification",
     "instances",
     "sport",
     "subdivision",
@@ -175,19 +182,25 @@ class Config:
     """When the scheduled task wakes the PC and starts preparing; before ``start_at``."""
     ntp_server: str = "time.google.com"
     """Time server for the run's clock; does not set Windows time. Empty uses the PC clock."""
-    open_retry_seconds: float = 60.0
-    """How long to keep reloading the calendar while the date or slot is not open yet."""
+    open_retry_seconds: float = 15.0
+    """How long to keep reloading the calendar while the date or slot is not open yet, and
+    tapping the utility again behind the closed-hours notice. The calendar has opened within
+    0.4 s of the start in the logged runs; past 15 s the slots are gone anyway."""
     warm_up_seconds: float = 60.0
     """How long before ``start_at`` a timed run leaves the home screen for the utilities list."""
     log_dir: str = "logs"
     """Folder for daily log files, relative to the config file; empty disables them."""
-    telegram_token: str = ""
-    """Bot token from @BotFather; with ``telegram_chat_id`` the summary is sent there."""
-    telegram_chat_id: str = ""
     windows_notification: bool = True
     """Show the outcome of every run, dry runs too, as a Windows notification."""
     notification_language: str = "vi"
-    """Language of the Windows notification, one of :data:`NOTIFICATION_LANGUAGES`."""
+    """Language of the Windows notification and the Zalo and Discord messages, one of
+    :data:`NOTIFICATION_LANGUAGES`."""
+    zalo_notification: bool = True
+    """Send a real run's outcome and its tickets' pictures to the user's Zalo, once a bot is
+    linked (:mod:`court_booker.zalo`; without a link nothing is sent)."""
+    discord_notification: bool = True
+    """Send the same to the user's Discord, once a webhook is linked (:mod:`court_booker.discord`;
+    without a link nothing is sent)."""
     next_month_xy: tuple[float, float] = (0.930, 0.122)
     """Fallback tap position (screen ratio) when the next-month button has no label."""
     prev_month_xy: tuple[float, float] = (0.807, 0.122)
@@ -219,6 +232,8 @@ def config_from_dict(data: dict[str, Any]) -> Config:
             _apply_labels(config.labels, value)
         elif key == "instances":
             config.instances = _instance_tables(value)
+        elif key == "open_retry_seconds" and value == _OLD_OPEN_RETRY_SECONDS:
+            continue  # the old default, saved by every version until 1.2.0
         elif key in known_keys:
             setattr(config, key, tuple(value) if key.endswith("_xy") else value)
         elif key not in _IGNORED_KEYS:

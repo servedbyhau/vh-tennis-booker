@@ -112,6 +112,20 @@ def test_notification_keys_are_saved_only_when_changed(tmp_path):
     assert load_config(path) == Config(windows_notification=False, notification_language="en")
 
 
+def test_the_opening_retry_is_15_s_and_the_old_default_of_60_s_reads_as_it(tmp_path):
+    path = tmp_path / "config.toml"
+
+    save_config(Config(), path)
+    assert "open_retry_seconds" not in path.read_text(encoding="utf-8")
+    assert load_config(path).open_retry_seconds == 15
+
+    path.write_text("open_retry_seconds = 60.0\n", encoding="utf-8")  # saved by 1.2.0
+    assert load_config(path).open_retry_seconds == 15
+
+    path.write_text("open_retry_seconds = 30\n", encoding="utf-8")  # set by hand
+    assert load_config(path).open_retry_seconds == 30
+
+
 SPORT_CODES = "tennis, multi, volleyball, table-tennis, basketball, football, pickleball, badminton"
 INSTANCE = {"mumu_index": 1, "slots": ["20:00 - 21:00"], "court": "S9 - Sân tennis"}
 
@@ -178,6 +192,19 @@ def test_the_old_play_day_key_is_dropped(tmp_path):
 
     assert config == Config(slots=["18:00 - 19:00"], instances=[{"mumu_index": 1}])
     assert "days_ahead" not in config_to_dict(config)
+
+
+def test_the_old_telegram_keys_are_dropped(tmp_path):
+    # Every save until 1.2.0 wrote them out, empty unless set up by hand.
+    path = tmp_path / "config.toml"
+    path.write_text(
+        'telegram_token = ""\ntelegram_chat_id = ""\nwake_at = "05:50"\n', encoding="utf-8"
+    )
+
+    config = load_config(path)
+
+    assert config == Config(wake_at="05:50")
+    assert "telegram_token" not in config_to_dict(config)
 
 
 @pytest.mark.parametrize(

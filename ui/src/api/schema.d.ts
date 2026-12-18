@@ -150,6 +150,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ticket Photos
+         * @description Answer with the pictures of the tickets ``code`` in a zip, those that have one.
+         *
+         *     404 when none of them has a picture.
+         */
+        get: operations["ticket_photos_api_tickets_photos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tickets/cancel": {
         parameters: {
             query?: never;
@@ -159,11 +181,40 @@ export interface paths {
         };
         /**
          * Read Cancel
-         * @description Show the cancel started last: which ticket, on which machine, and how it ended.
+         * @description Show the cancel started last: of which tickets, on which machine, how each went (as
+         *     their ``ticket_cancelled`` and ``ticket_not_cancelled`` events tell), and how it ended.
          */
         get: operations["read_cancel_api_tickets_cancel_get"];
         put?: never;
-        post?: never;
+        /**
+         * Start Cancel Many
+         * @description Cancel several tickets in the app in one go, about a minute each; refused as
+         *     :func:`start_cancels` refuses.
+         */
+        post: operations["start_cancel_many_api_tickets_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/cancel/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Cancel
+         * @description Ask the cancel going on to stop once the ticket it cancels is done.
+         *
+         *     It then logs the check machine's own account in again, and tells each ticket left as not
+         *     cancelled (``Stopped by the user``). Nothing is asked when no cancel goes on.
+         */
+        post: operations["stop_cancel_api_tickets_cancel_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -181,15 +232,34 @@ export interface paths {
         put?: never;
         /**
          * Start Cancel
-         * @description Cancel the ticket in the app of the machine its account is on; it takes about a minute.
+         * @description Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.
          *
-         *     Refused when the ticket is not recorded (404 ``not_found``) or cancelled already (409
-         *     ``ticket_cancelled``), when its account is on no machine (409 ``no_machine``), and as
-         *     :func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run or
-         *     task going on). The cancel checks again itself.
+         *     Refused as :func:`start_cancels` refuses.
          */
         post: operations["start_cancel_api_tickets__code__cancel_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hide Ticket
+         * @description Take the ticket off the list for good, a cancelled one mostly; 404 for one not recorded.
+         *
+         *     It stays as it is in the app: a ticket to cancel there is cancelled first.
+         */
+        delete: operations["hide_ticket_api_tickets__code__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -208,6 +278,30 @@ export interface paths {
          * @description Mark the ticket sent to its customer now, or not sent; 404 for a ticket not recorded.
          */
         put: operations["mark_ticket_sent_api_tickets__code__sent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customer-accounts/{account_id}/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Month Tickets
+         * @description The account's tickets played in the month, by day and slot, each with the statuses its
+         *     reads saw it take: what its quota of the month is counted from.
+         *
+         *     Kept from the first day of the month before (``tickets.kept_since``); a month before that
+         *     is empty.
+         */
+        get: operations["list_month_tickets_api_customer_accounts__account_id__tickets_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -382,6 +476,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/customers/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Customers
+         * @description The customers and their accounts as an Excel file, a row an account.
+         *
+         *     With ``passwords`` each account's saved password is written too, to move the logins to
+         *     another PC: only this PC reaches the backend (``local_only.py``), and no cache keeps it.
+         */
+        get: operations["export_customers_api_customers_file_get"];
+        put?: never;
+        /**
+         * Import Customers
+         * @description Read a customers' file and tell what it changes; with ``apply``, make the changes.
+         *
+         *     A customer is found by name, an account by phone number: a known number gets the file's
+         *     name and password, none is added twice. A row that cannot be used is told and left out.
+         *     A file that is not a workbook of the columns answers 400 ``bad_request``. A new password of
+         *     an account on a machine is the one the machine logs in with, so applying is refused (409
+         *     ``lock_held``) while a run goes on.
+         */
+        post: operations["import_customers_api_customers_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/customers/file/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customers Template
+         * @description An empty customers' file: the columns alone, to fill and read back.
+         */
+        get: operations["customers_template_api_customers_file_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/customer-accounts/{account_id}/login": {
         parameters: {
             query?: never;
@@ -449,7 +596,9 @@ export interface paths {
          * @description Let a machine book with an account from its next run on; answers the customer.
          *
          *     The run logs the machine's Vinhomes app in with it. An account on another machine moves.
-         *     Refused while a run goes on (409 ``lock_held``).
+         *     Refused while a run goes on (409 ``lock_held``), and for an account that has used the
+         *     month's bookings of the machine's sport, for now or for good (409 ``account_locked``), the
+         *     month of the next run's day of play.
          */
         put: operations["attach_account_api_machines__mumu_index__account_put"];
         post?: never;
@@ -460,111 +609,6 @@ export interface paths {
          *     A run then stops when the app logged out. Refused while a run goes on (409 ``lock_held``).
          */
         delete: operations["detach_account_api_machines__mumu_index__account_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/money/prices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Prices
-         * @description Show the price list.
-         */
-        get: operations["read_prices_api_money_prices_get"];
-        /**
-         * Save Prices
-         * @description Replace the price list; the charges not set by hand follow it.
-         */
-        put: operations["save_prices_api_money_prices_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/money/charges": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Charges
-         * @description List the charges of a month of play (every month when not given), priced; the tickets
-         *     saved before the money was there are charged first.
-         */
-        get: operations["list_charges_api_money_charges_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/money/charges/{code}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Change Charge
-         * @description Mark a charge paid or not, or set its amount; 404 for one not recorded.
-         */
-        put: operations["change_charge_api_money_charges__code__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/money/paid": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Mark Paid
-         * @description Mark several charges paid at once, or not paid (a customer's month, say).
-         */
-        put: operations["mark_paid_api_money_paid_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/money/customers/{customer_id}/free": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Mark Free
-         * @description Book for a customer for free (their charges owe nothing), or not.
-         */
-        put: operations["mark_free_api_money_customers__customer_id__free_put"];
-        post?: never;
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -620,7 +664,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/requests": {
+    "/api/zalo": {
         parameters: {
             query?: never;
             header?: never;
@@ -628,23 +672,27 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Requests
-         * @description List every request, by customer.
+         * Read Zalo
+         * @description Read whether runs send to Zalo, and to whom.
          */
-        get: operations["list_requests_api_requests_get"];
-        put?: never;
+        get: operations["read_zalo_api_zalo_get"];
         /**
-         * Add Request
-         * @description Record a customer's request; 404 for an unknown customer.
+         * Switch Zalo
+         * @description Switch sending to Zalo on or off; it applies from the next run.
          */
-        post: operations["add_request_api_requests_post"];
-        delete?: never;
+        put: operations["switch_zalo_api_zalo_put"];
+        post?: never;
+        /**
+         * Unlink Zalo
+         * @description Forget the bot and the chat; nothing is sent to Zalo until linked again.
+         */
+        delete: operations["unlink_zalo_api_zalo_delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/requests/{request_id}": {
+    "/api/zalo/link": {
         parameters: {
             query?: never;
             header?: never;
@@ -652,17 +700,114 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
         /**
-         * Change Request
-         * @description Replace what a request asks.
+         * Link Zalo
+         * @description Link the bot of ``token`` to whoever wrote to it last, and switch sending on.
+         *
+         *     Waits up to :data:`WAIT_FOR_MESSAGE` for a message to the bot, then sends one back in the
+         *     saved language; only a link that sent it is saved. A token Zalo does not know answers
+         *     400 ``zalo_token``, no message 409 ``zalo_no_message``, any other failure 503 ``zalo``.
          */
-        put: operations["change_request_api_requests__request_id__put"];
+        post: operations["link_zalo_api_zalo_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zalo/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Zalo
+         * @description Send a sample message to the linked chat, whether sending is on or not.
+         *
+         *     Without a link 409 ``zalo_unlinked``; a message Zalo did not take 503 ``zalo``.
+         */
+        post: operations["test_zalo_api_zalo_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Discord
+         * @description Read whether runs send to Discord, and through which webhook.
+         */
+        get: operations["read_discord_api_discord_get"];
+        /**
+         * Switch Discord
+         * @description Switch sending to Discord on or off; it applies from the next run.
+         */
+        put: operations["switch_discord_api_discord_put"];
         post?: never;
         /**
-         * Remove Request
-         * @description Remove a request.
+         * Unlink Discord
+         * @description Forget the webhook; nothing is sent to Discord until linked again.
          */
-        delete: operations["remove_request_api_requests__request_id__delete"];
+        delete: operations["unlink_discord_api_discord_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discord/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Discord
+         * @description Link the webhook at ``url`` and switch sending on.
+         *
+         *     Posts a message in the saved language first; only a webhook that posted it is saved. An
+         *     address that is no webhook, or one Discord does not know, answers 400 ``discord_url``; any
+         *     other failure 503 ``discord``.
+         */
+        post: operations["link_discord_api_discord_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/discord/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Discord
+         * @description Post a sample message through the linked webhook, whether sending is on or not.
+         *
+         *     Without a link 409 ``discord_unlinked``; a message Discord did not take 503 ``discord``,
+         *     and 400 ``discord_url`` when the webhook was deleted since.
+         */
+        post: operations["test_discord_api_discord_test_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -677,10 +822,69 @@ export interface paths {
         };
         /**
          * Check Setup
-         * @description Check every setup item; nothing is changed.
+         * @description Check the PC and every MuMu instance on it; nothing is changed.
+         *
+         *     The checks ask MuMu, so they are refused (409 ``lock_held``) around the scheduled run and
+         *     while a run or a task uses MuMu.
          */
         get: operations["check_setup_api_setup_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keep-on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Keep On
+         * @description Read the power plan; ``on`` only while every plugged-in value it sets keeps the PC on,
+         *     so such a value changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run.
+         */
+        get: operations["read_keep_on_api_keep_on_get"];
+        /**
+         * Switch Keep On
+         * @description Keep the PC on while plugged in (no sleep, no hibernation, nothing on closing the lid,
+         *     Wi-Fi and USB at full power, wake timers allowed; with Modern Standby the screen stays on,
+         *     else its timeout is the user's), or give back the values it had before; the values on
+         *     battery stay. Records ``settings_saved``.
+         *     503 ``power`` when ``powercfg`` fails.
+         */
+        put: operations["switch_keep_on_api_keep_on_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/time-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Time Sync
+         * @description Tell whether the clock sync was set up from this app.
+         */
+        get: operations["read_time_sync_api_time_sync_get"];
+        /**
+         * Switch Time Sync
+         * @description Set the Windows clock to time.google.com a minute and half a minute before the wake time,
+         *     waking the PC for it, or remove that task. Windows asks for administrator rights first and
+         *     the answer waits for it. Records ``settings_saved``. 409 ``time_sync_declined`` when the
+         *     rights were not given, 503 ``time_sync`` when setting it up failed.
+         */
+        put: operations["switch_time_sync_api_time_sync_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -704,11 +908,12 @@ export interface paths {
          * Switch Schedule
          * @description Switch the daily booking on or off.
          *
-         *     Switching on needs a passed dry run (409 ``dry_run_required``) and a wake time before
-         *     the start time (400 ``bad_request``). It installs the task again each time, so a new
-         *     wake time applies, and allows wake timers; ``wake_blocked`` in the Overview tells when
-         *     Windows still keeps them off. The task runs the engine of this backend; in development, the
-         *     runner folder keeps its task through ``tools/setup_runner.py`` instead.
+         *     Switching on needs a wake time before the start time (400 ``bad_request``); a dry run
+         *     is not required. It installs the task
+         *     again each time, so a new wake time applies, and allows wake timers; ``wake_blocked`` in
+         *     the Overview tells when Windows still keeps them off. The task runs the engine of this
+         *     backend; in development, the runner folder keeps its task through ``tools/setup_runner.py``
+         *     instead.
          */
         put: operations["switch_schedule_api_schedule_put"];
         post?: never;
@@ -731,12 +936,40 @@ export interface paths {
          * Start Dry Run
          * @description Start a dry run of the saved settings; it stops before "Xác nhận".
          *
-         *     Refused (400 ``bad_request``) from the wake time to 5 minutes after the start time and
-         *     (409 ``lock_held``) while a run holds the lock, or while the dry run or a task on a machine
-         *     started last is still running (they may not hold the lock yet, or hold another machine's).
+         *     Refused (400 ``bad_request``) from the wake time to 5 minutes after the start time, and
+         *     before the start time or from 21:00, when the app is closed (a dry run would only find it
+         *     so); and (409 ``lock_held``) while a run holds the lock, or while the dry run or a task on
+         *     a machine started last is still running (they may not hold the lock yet, or hold another
+         *     machine's).
          *     The dry run checks again itself.
          */
         post: operations["start_dry_run_api_runs_dry_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/now": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Booking
+         * @description Book for real now, as by hand (``manual``): before the start time the run gets ready
+         *     and books at it (``--at``), as the scheduled run would; from it, at once.
+         *
+         *     For a morning the scheduled run missed (the PC did not wake) or one booked by hand. Refused
+         *     (400 ``bad_request``) before the wake time and from 21:00, when the app is closed, and (409
+         *     ``lock_held``) while a run holds the lock, or while a run or a task started last from the
+         *     app is still running. Every machine books, whatever its days.
+         */
+        post: operations["start_booking_api_runs_now_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -752,18 +985,27 @@ export interface paths {
         };
         /**
          * Read Quota Task
-         * @description Show the quota read started last: on which machine, and how it ended.
+         * @description Show the quota read started last: of which accounts, how each went, and how it ended.
          */
         get: operations["read_quota_task_api_machines_quota_get"];
         put?: never;
-        post?: never;
+        /**
+         * Start Quota
+         * @description Read the quota of the accounts again, one after another on the check machine (about a
+         *     minute each).
+         *
+         *     That machine logs each account in, logging it out wherever else it is (its own machine logs
+         *     it in again at its next run), then logs its own account in again. Refused as
+         *     :func:`checked_accounts` and :func:`start` refuse.
+         */
+        post: operations["start_quota_api_machines_quota_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/machines/{mumu_index}/quota": {
+    "/api/machines/quota/stop": {
         parameters: {
             query?: never;
             header?: never;
@@ -773,13 +1015,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start Quota
-         * @description Read the quota of the account on machine ``mumu_index`` again, in its app (about a minute).
+         * Stop Quota
+         * @description Ask the quota read going on to stop once the account it reads is done.
          *
-         *     Refused for a machine without a chosen account (409 ``no_machine``), as the reading would be
-         *     of no customer, and as :func:`start` refuses.
+         *     It then logs the check machine's own account in again, and tells each account left as
+         *     failed (``Stopped by the user``). Nothing is asked when no quota read goes on.
          */
-        post: operations["start_quota_api_machines__mumu_index__quota_post"];
+        post: operations["stop_quota_api_machines_quota_stop_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -809,6 +1051,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines/room": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Room
+         * @description Tell whether a new machine's MuMu instance would fit, as making one checks first
+         *     (2 GB of RAM an instance besides 4 GB for Windows, the disk of a copy); room is assumed
+         *     where MuMu cannot be asked, as making one would tell then.
+         */
+        get: operations["read_room_api_machines_room_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read New Machine
+         * @description Show the machine's MuMu instance made last from the app: going on, or how it ended
+         *     (0 made, 1 not, 2 refused, 3 MuMu failed, 5 a run went on).
+         */
+        get: operations["read_new_machine_api_machines_new_get"];
+        put?: never;
+        /**
+         * Start New Machine
+         * @description Make another machine's MuMu instance, a copy of the first machine's set up to book
+         *     (``court-booker new-machine``, a minute or a few).
+         *
+         *     Refused (409 ``no_room``) when the PC lacks the RAM or the disk for it, (503 ``device``)
+         *     without MuMuManager, and as :func:`start` refuses; the first machine is the one it uses.
+         */
+        post: operations["start_new_machine_api_machines_new_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/app/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read App Install
+         * @description Show the Vinhomes app install started last from the app: going on, or how it ended
+         *     (0 installed everywhere, 1 not on some instance, 2 not the Vinhomes app or refused,
+         *     3 MuMu or adb failed, 5 a run went on).
+         */
+        get: operations["read_app_install_api_app_install_get"];
+        put?: never;
+        /**
+         * Start App Install
+         * @description Install the Vinhomes app from the file sent (an .apk, .xapk or .apks, as it is) on every
+         *     MuMu instance, once its signature is the app's (``court-booker install-app``, a minute a
+         *     machine or so).
+         *
+         *     Refused (400 ``bad_request``) for an empty file or one past 1 GB, and as :func:`start`
+         *     refuses, before the file is read; a file not signed by the app ends the task with 2.
+         */
+        post: operations["start_app_install_api_app_install_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/status": {
         parameters: {
             query?: never;
@@ -818,7 +1142,8 @@ export interface paths {
         };
         /**
          * Read Status
-         * @description Show what runs now, the schedule and next booking, the last run and the wake timers.
+         * @description Show what runs now, the schedule and next booking, the last run, the wake timers and
+         *     the machines a quota read left without an account.
          */
         get: operations["read_status_api_status_get"];
         put?: never;
@@ -875,96 +1200,13 @@ export interface components {
             /** Account Id */
             account_id: string;
         };
-        /** BookingRequest */
-        BookingRequest: {
-            /** Customer Id */
-            customer_id: string;
-            /** Subdivision */
-            subdivision: string;
-            /** Sport */
-            sport: string;
-            /** Court */
-            court: string;
-            /** Slots */
-            slots: string[];
-            /** Days */
-            days?: number[];
-            /** Machine */
-            machine?: number | null;
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
-            /** Id */
-            id: string;
-            /** Created At */
-            created_at: string;
-        };
         /**
-         * Charge
-         * @description What a ticket a customer's account booked costs, and whether it was paid.
+         * CancelRequest
+         * @description The tickets to cancel in one go.
          */
-        Charge: {
-            /** Code */
-            code: string;
-            /** Customer Id */
-            customer_id: string | null;
-            /** Customer */
-            customer: string | null;
-            /** Account */
-            account: string | null;
-            /** Sport */
-            sport: string | null;
-            /** Court */
-            court: string;
-            /** Play Date */
-            play_date: string;
-            /** Slot */
-            slot: string;
-            /** Golden */
-            golden: boolean;
-            /** Amount */
-            amount: number | null;
-            /** Set By Hand */
-            set_by_hand: boolean;
-            /** Cancelled */
-            cancelled: boolean;
-            /** Free */
-            free: boolean;
-            /** Paid At */
-            paid_at: string | null;
-        };
-        /**
-         * ChargeChange
-         * @description Mark a charge paid or not, and set its amount by hand (``null`` takes the price list's).
-         */
-        ChargeChange: {
-            /** Paid */
-            paid?: boolean | null;
-            /** Amount */
-            amount?: number | null;
-            /**
-             * Reset Amount
-             * @default false
-             */
-            reset_amount: boolean;
-        };
-        /** Charges */
-        Charges: {
-            /** Month */
-            month: string | null;
-            /** Months */
-            months: string[];
-            /** Charges */
-            charges: components["schemas"]["Charge"][];
-            /** Free Customers */
-            free_customers: string[];
+        CancelRequest: {
+            /** Codes */
+            codes: string[];
         };
         /**
          * CustomerAccount
@@ -981,6 +1223,12 @@ export interface components {
             device: number | null;
             /** Quota */
             quota: components["schemas"]["QuotaReading"][];
+            /** Read At */
+            read_at?: string | null;
+            /** Not Read At */
+            not_read_at?: string | null;
+            /** Not Read Reason */
+            not_read_reason?: string | null;
         };
         /**
          * CustomerFields
@@ -1024,8 +1272,37 @@ export interface components {
             accounts: components["schemas"]["CustomerAccount"][];
         };
         /**
+         * DiscordLinkRequest
+         * @description The address of the user's webhook, as Discord copied it.
+         */
+        DiscordLinkRequest: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * DiscordState
+         * @description Whether a run's outcome and tickets go to Discord, and through which webhook.
+         */
+        DiscordState: {
+            /** Linked */
+            linked: boolean;
+            /** Name */
+            name?: string | null;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * DiscordSwitch
+         * @description Sending to Discord on or off.
+         */
+        DiscordSwitch: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
          * DryRunStarted
-         * @description A dry run has started; its steps show in the history as it goes.
+         * @description A run has started (a dry run, or a booking now); its steps show in the history as it
+         *     goes.
          */
         DryRunStarted: {
             /** Pid */
@@ -1038,12 +1315,7 @@ export interface components {
          * @description What happened. The value is stable: it becomes a database value and a message key.
          * @enum {string}
          */
-        EventKind: "run_started" | "device_ready" | "app_ready" | "account_subdivision" | "logged_in" | "account_checked" | "screen_saved" | "repaired" | "waiting" | "booking_started" | "run_finished" | "tickets_saved" | "opening_measured" | "quota_read" | "slot_started" | "calendar_opened" | "date_selected" | "slot_selected" | "court_selected" | "terms_accepted" | "slot_booked" | "slot_failed" | "lock_cleared" | "lock_waiting" | "lock_taken_over" | "setup_started" | "setup_item" | "setup_finished" | "ticket_cancelled" | "ticket_not_cancelled" | "quota_not_read" | "settings_saved" | "schedule_enabled" | "schedule_disabled";
-        /** FreeMark */
-        FreeMark: {
-            /** Free */
-            free: boolean;
-        };
+        EventKind: "run_started" | "device_ready" | "app_ready" | "account_subdivision" | "logged_in" | "account_checked" | "screen_saved" | "repaired" | "waiting" | "booking_started" | "run_finished" | "tickets_saved" | "opening_measured" | "quota_read" | "app_updated" | "slot_started" | "calendar_opened" | "date_selected" | "slot_selected" | "court_selected" | "terms_accepted" | "slot_booked" | "slot_failed" | "lock_cleared" | "lock_waiting" | "lock_taken_over" | "setup_started" | "setup_item" | "setup_finished" | "ticket_cancelled" | "ticket_not_cancelled" | "quota_not_read" | "settings_saved" | "schedule_enabled" | "schedule_disabled";
         /**
          * Health
          * @description The backend answers and runs this version.
@@ -1053,6 +1325,38 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /**
+         * ImportProblem
+         * @description A row of the file left out, with why.
+         */
+        ImportProblem: {
+            /** Line */
+            line: number;
+            /** Code */
+            code: string;
+            /** Phone */
+            phone: string;
+            /** Owner */
+            owner: string;
+        };
+        /**
+         * ImportResult
+         * @description What a customers' file changes, or changed once applied.
+         */
+        ImportResult: {
+            /** New Customers */
+            new_customers: string[];
+            /** Changed Customers */
+            changed_customers: string[];
+            /** New Accounts */
+            new_accounts: string[];
+            /** Changed Accounts */
+            changed_accounts: string[];
+            /** Problems */
+            problems: components["schemas"]["ImportProblem"][];
+            /** Applied */
+            applied: boolean;
         };
         /**
          * InstanceSettings
@@ -1084,6 +1388,25 @@ export interface components {
         InstanceSwitch: {
             /** Enabled */
             enabled: boolean;
+        };
+        /**
+         * KeepOnState
+         * @description Whether the PC is kept on while plugged in, and whether it has Modern Standby (its
+         *     screen then stays on too).
+         */
+        KeepOnState: {
+            /** On */
+            on: boolean;
+            /** Modern Standby */
+            modern_standby: boolean;
+        };
+        /**
+         * KeepOnSwitch
+         * @description Keep the PC on while plugged in, or give back the values it had.
+         */
+        KeepOnSwitch: {
+            /** On */
+            on: boolean;
         };
         /**
          * LabelSettings
@@ -1162,6 +1485,17 @@ export interface components {
             message: string;
         };
         /**
+         * MachineSetup
+         * @description The setup items of one MuMu instance on the PC; each status is a message key.
+         */
+        MachineSetup: {
+            /** Mumu Index */
+            mumu_index: number;
+            screen: components["schemas"]["Status"];
+            performance: components["schemas"]["Status"];
+            app: components["schemas"]["Status"];
+        };
+        /**
          * MonthSummary
          * @description One month with real bookings: how many runs, how many slots they booked.
          */
@@ -1172,6 +1506,35 @@ export interface components {
             runs: number;
             /** Booked */
             booked: number;
+        };
+        /**
+         * MonthTicket
+         * @description A ticket of an account in a month of play, with the statuses it took.
+         */
+        MonthTicket: {
+            /** Code */
+            code: string;
+            /** Utility */
+            utility: string;
+            /** Court */
+            court: string;
+            /** Play Date */
+            play_date: string;
+            /** Slot */
+            slot: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "registered" | "processing" | "cancelled" | "used" | "unused" | "other";
+            /** Status Text */
+            status_text: string;
+            /** Created At */
+            created_at: string | null;
+            /** Seen At */
+            seen_at: string;
+            /** Changes */
+            changes: components["schemas"]["TicketChange"][];
         };
         /**
          * MumuInstances
@@ -1224,34 +1587,11 @@ export interface components {
             last_run: components["schemas"]["RunSummary"] | null;
             /** Wake Blocked */
             wake_blocked: boolean;
-        };
-        /** PaidMark */
-        PaidMark: {
-            /** Codes */
-            codes: string[];
-            /** Paid */
-            paid: boolean;
-        };
-        /** Price */
-        Price: {
-            /** Sport */
-            sport: string;
-            /** Normal */
-            normal: number;
-            /** Golden */
-            golden: number;
-        };
-        /**
-         * Prices
-         * @description The price list: the golden hours and a price per sport.
-         */
-        Prices: {
-            /** Golden From */
-            golden_from: string;
-            /** Golden To */
-            golden_to: string;
-            /** Prices */
-            prices: components["schemas"]["Price"][];
+            /**
+             * Released
+             * @default []
+             */
+            released: components["schemas"]["Released"][];
         };
         /**
          * Problem
@@ -1282,38 +1622,50 @@ export interface components {
             used: number;
             /** Month Limit */
             month_limit: number;
+            /** Pending */
+            pending: number | null;
             /** Read At */
             read_at: string;
         };
         /**
-         * RequestFields
-         * @description What a customer asks to book.
+         * QuotaRequest
+         * @description The accounts whose quota to read again, in one go.
          */
-        RequestFields: {
-            /** Customer Id */
-            customer_id: string;
-            /** Subdivision */
-            subdivision: string;
-            /** Sport */
-            sport: string;
-            /** Court */
-            court: string;
-            /** Slots */
-            slots: string[];
-            /** Days */
-            days?: number[];
-            /** Machine */
-            machine?: number | null;
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-            /**
-             * Note
-             * @default
-             */
-            note: string;
+        QuotaRequest: {
+            /** Account Ids */
+            account_ids: string[];
+        };
+        /**
+         * Released
+         * @description An account a quota read took off machine ``device``, which has had none since.
+         */
+        Released: {
+            /** Device */
+            device: number;
+            /** Account Id */
+            account_id: string;
+            /** Customer */
+            customer: string;
+            /** Account */
+            account: string;
+            /** Utility */
+            utility: string;
+            /** Month */
+            month: string;
+            /** Lock */
+            lock: string;
+            /** Released At */
+            released_at: string;
+        };
+        /**
+         * Room
+         * @description Whether this PC has the RAM and the disk for one more MuMu instance.
+         */
+        Room: {
+            /** Room */
+            room: boolean;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * RunDetail
@@ -1427,8 +1779,6 @@ export interface components {
             next_start: string;
             /** Next Play Date */
             next_play_date: string;
-            /** Dry Run Passed */
-            dry_run_passed: boolean;
         };
         /**
          * ScheduleSwitch
@@ -1512,15 +1862,14 @@ export interface components {
             labels: components["schemas"]["LabelSettings"];
         };
         /**
-         * SetupItem
-         * @description One setup item; ``item`` and ``status`` are message keys of the UI.
+         * SetupReport
+         * @description What the PC has of what the booking needs.
          */
-        SetupItem: {
-            /** Item */
-            item: string;
-            status: components["schemas"]["Status"];
-            /** Detail */
-            detail: string;
+        SetupReport: {
+            mumu: components["schemas"]["Status"];
+            wake_timers: components["schemas"]["Status"];
+            /** Machines */
+            machines: components["schemas"]["MachineSetup"][];
         };
         /**
          * SlotResult
@@ -1572,12 +1921,34 @@ export interface components {
             };
         };
         /**
+         * TaskItem
+         * @description One job of a task: an account whose quota is read or a ticket cancelled, and how it goes.
+         */
+        TaskItem: {
+            /** Key */
+            key: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "running" | "done" | "failed";
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
          * TaskState
          * @description The task of one kind started last from the app, going on or over; all empty before any.
          */
         TaskState: {
             /** Code */
             code?: string | null;
+            /** Account Id */
+            account_id?: string | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["TaskItem"][];
             /** Machine */
             machine?: number | null;
             /** Started At */
@@ -1601,6 +1972,8 @@ export interface components {
             device: number;
             /** Customer */
             customer: string | null;
+            /** Account Id */
+            account_id: string | null;
             /** Account */
             account: string | null;
             /** Court */
@@ -1613,7 +1986,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "registered" | "processing" | "cancelled" | "other";
+            status: "registered" | "processing" | "cancelled" | "used" | "unused" | "other";
             /** Status Text */
             status_text: string;
             /** Created At */
@@ -1627,7 +2000,70 @@ export interface components {
             /** Sent At */
             sent_at: string | null;
             /** Machine */
-            machine: number | null;
+            machine: number;
+        };
+        /**
+         * TicketChange
+         * @description A status a read saw a ticket take.
+         */
+        TicketChange: {
+            /** Status From */
+            status_from: ("registered" | "processing" | "cancelled" | "used" | "unused" | "other") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "registered" | "processing" | "cancelled" | "used" | "unused" | "other";
+            /** Status Text */
+            status_text: string;
+            /** Seen At */
+            seen_at: string;
+        };
+        /**
+         * TimeSyncState
+         * @description Whether the clock is set to NTP time before each wake, and when (``HH:MM:SS``).
+         */
+        TimeSyncState: {
+            /** On */
+            on: boolean;
+            /** Times */
+            times: string[];
+        };
+        /**
+         * TimeSyncSwitch
+         * @description Set the clock before each wake, or stop.
+         */
+        TimeSyncSwitch: {
+            /** On */
+            on: boolean;
+        };
+        /**
+         * ZaloLinkRequest
+         * @description The token of the user's bot, as the Zalo Bot Creator gave it.
+         */
+        ZaloLinkRequest: {
+            /** Token */
+            token: string;
+        };
+        /**
+         * ZaloState
+         * @description Whether a run's outcome and tickets go to Zalo, and to whom.
+         */
+        ZaloState: {
+            /** Linked */
+            linked: boolean;
+            /** Name */
+            name?: string | null;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * ZaloSwitch
+         * @description Sending to Zalo on or off.
+         */
+        ZaloSwitch: {
+            /** Enabled */
+            enabled: boolean;
         };
     };
     responses: never;
@@ -1922,6 +2358,46 @@ export interface operations {
             };
         };
     };
+    ticket_photos_api_tickets_photos_get: {
+        parameters: {
+            query: {
+                code: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pictures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     read_cancel_api_tickets_cancel_get: {
         parameters: {
             query?: never;
@@ -1939,6 +2415,84 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TaskState"];
                 };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_cancel_many_api_tickets_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stop_cancel_api_tickets_cancel_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid request values, one line per value */
             422: {
@@ -2000,6 +2554,44 @@ export interface operations {
             };
         };
     };
+    hide_ticket_api_tickets__code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     mark_ticket_sent_api_tickets__code__sent_put: {
         parameters: {
             query?: never;
@@ -2021,6 +2613,49 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_month_tickets_api_customer_accounts__account_id__tickets_get: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM; this month if left out */
+                month?: string | null;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthTicket"][];
+                };
             };
             /** @description Invalid request values, one line per value */
             422: {
@@ -2451,6 +3086,130 @@ export interface operations {
             };
         };
     };
+    export_customers_api_customers_file_get: {
+        parameters: {
+            query?: {
+                /** @description Whether the saved passwords are written */
+                passwords?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    import_customers_api_customers_file_post: {
+        parameters: {
+            query?: {
+                /** @description Make the changes, not only tell them */
+                apply?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    customers_template_api_customers_file_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": unknown;
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     read_login_api_customer_accounts__account_id__login_get: {
         parameters: {
             query?: never;
@@ -2660,250 +3419,6 @@ export interface operations {
             };
         };
     };
-    read_prices_api_money_prices_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Prices"];
-                };
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    save_prices_api_money_prices_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Prices"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Prices"];
-                };
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    list_charges_api_money_charges_get: {
-        parameters: {
-            query?: {
-                month?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Charges"];
-                };
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    change_charge_api_money_charges__code__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChargeChange"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    mark_paid_api_money_paid_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaidMark"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    mark_free_api_money_customers__customer_id__free_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                customer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FreeMark"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     read_notifications_api_notifications_get: {
         parameters: {
             query?: never;
@@ -3020,7 +3535,7 @@ export interface operations {
             };
         };
     };
-    list_requests_api_requests_get: {
+    read_zalo_api_zalo_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3035,7 +3550,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"][];
+                    "application/json": components["schemas"]["ZaloState"];
                 };
             };
             /** @description Invalid request values, one line per value */
@@ -3058,7 +3573,7 @@ export interface operations {
             };
         };
     };
-    add_request_api_requests_post: {
+    switch_zalo_api_zalo_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -3067,51 +3582,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RequestFields"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BookingRequest"];
-                };
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    change_request_api_requests__request_id__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                request_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestFields"];
+                "application/json": components["schemas"]["ZaloSwitch"];
             };
         };
         responses: {
@@ -3121,7 +3592,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BookingRequest"];
+                    "application/json": components["schemas"]["ZaloState"];
                 };
             };
             /** @description Invalid request values, one line per value */
@@ -3144,13 +3615,283 @@ export interface operations {
             };
         };
     };
-    remove_request_api_requests__request_id__delete: {
+    unlink_zalo_api_zalo_delete: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                request_id: string;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    link_zalo_api_zalo_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZaloLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    test_zalo_api_zalo_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_discord_api_discord_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    switch_discord_api_discord_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unlink_discord_api_discord_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    link_discord_api_discord_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    test_discord_api_discord_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -3197,7 +3938,167 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SetupItem"][];
+                    "application/json": components["schemas"]["SetupReport"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_keep_on_api_keep_on_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeepOnState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    switch_keep_on_api_keep_on_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepOnSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeepOnState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_time_sync_api_time_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSyncState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    switch_time_sync_api_time_sync_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeSyncSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeSyncState"];
                 };
             };
             /** @description Invalid request values, one line per value */
@@ -3338,6 +4239,44 @@ export interface operations {
             };
         };
     };
+    start_booking_api_runs_now_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunStarted"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     read_quota_task_api_machines_quota_get: {
         parameters: {
             query?: never;
@@ -3376,17 +4315,18 @@ export interface operations {
             };
         };
     };
-    start_quota_api_machines__mumu_index__quota_post: {
+    start_quota_api_machines_quota_post: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                /** @description The MuMu instance */
-                mumu_index: number;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotaRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {
@@ -3396,6 +4336,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TaskState"];
                 };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    stop_quota_api_machines_quota_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Invalid request values, one line per value */
             422: {
@@ -3435,6 +4411,200 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_room_api_machines_room_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Room"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_new_machine_api_machines_new_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_new_machine_api_machines_new_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    read_app_install_api_app_install_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskState"];
+                };
+            };
+            /** @description Invalid request values, one line per value */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An error with a stable code */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_app_install_api_app_install_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskState"];
+                };
             };
             /** @description Invalid request values, one line per value */
             422: {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "../../cn";
 import { errorMessage } from "../../api/errors";
 import { useSaveSettings } from "../../api/mutations";
 import { useAccounts, useSettings } from "../../api/queries";
@@ -23,9 +24,48 @@ import { localToday } from "../../format";
 import { machineAt, useMachines } from "../../machines";
 import { clashes } from "../../readiness";
 import { useFormat } from "../../useFormat";
-import styles from "./BookingTicket.module.css";
-import { MachineBar } from "./MachineBar";
 import { TicketFrame } from "./TicketFrame";
+
+/** The classes of the ticket's parts. */
+const styles = {
+  /* What the run books: the day and the court side by side, the slots on a row of their own,
+     so no value moves when the court's name is long. */
+  summary:
+    "mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-12 gap-y-4 [&_dd]:m-0 [&_dd]:text-2xl [&_dd]:leading-tight [&_dd]:font-semibold [&_dd]:tracking-tight",
+  pale: "[&_dd]:text-muted",
+  field: "flex min-w-0 flex-col gap-1",
+  slotsField: "col-span-full",
+  chosen: "flex flex-wrap gap-x-5 gap-y-1",
+  chosenSlot: "inline-flex items-center gap-2 whitespace-nowrap",
+  /* That the daily switch is off. */
+  plan: "mt-1 flex items-center gap-2 text-md text-muted [&_strong]:text-ink",
+  /* The choices, as tall as they are: the page scrolls, not the ticket. */
+  body: "relative pb-6",
+  off: "text-md text-muted",
+  choices: "flex flex-col gap-5 aria-busy:[&_button]:cursor-progress",
+  group: "flex flex-col gap-2",
+  buttons: "flex gap-1.5",
+  wrap: "flex-wrap",
+  /* Every choice alike: white with a light edge; the chosen one blue, with a tick. */
+  choice:
+    "inline-flex min-h-(--touch-target) cursor-pointer items-center gap-1.5 rounded-button border border-line bg-field text-ink hover:bg-tint aria-pressed:border-stamp aria-pressed:bg-highlight-soft aria-pressed:text-info-text aria-pressed:before:font-bold aria-pressed:before:content-['✓']",
+  court: "min-w-15 justify-center px-4 text-md font-semibold",
+  sport: "px-4 text-md font-semibold",
+  slotsHead: "flex items-baseline justify-between gap-3",
+  note: "text-xs text-muted",
+  warning: "text-xs text-warning-text",
+  grid: "grid grid-cols-7 gap-x-2 gap-y-2.5",
+  slot: "relative min-h-(--touch-target) cursor-pointer rounded-button border border-line bg-field px-1 text-sm font-semibold text-ink hover:bg-tint aria-pressed:border-stamp aria-pressed:bg-highlight-soft aria-pressed:text-info-text",
+  /* With two slots chosen the others take no more: they fade. */
+  blocked: "cursor-not-allowed bg-transparent text-faint hover:bg-transparent",
+  /* A slot another machine books on the same court: a warning edge and its icon on it. */
+  clash:
+    "border-warning-border bg-warning-bg aria-pressed:border-warning-text aria-pressed:bg-warning-bg",
+  clashIcon: "absolute bottom-px left-1 flex text-xs text-warning-text",
+  /* The booking order, a badge on the corner. */
+  order:
+    "absolute -top-2.5 -right-2 grid size-5.5 place-items-center rounded-full bg-stamp text-xs text-on-ink ring-2 ring-paper",
+} as const;
 
 /** The slots sit in rows of this many: the six of the morning, then the seven after. */
 const GRID_COLUMNS = 7;
@@ -87,7 +127,7 @@ function NextBooking({ schedule, booking }: NextBookingProps) {
       <dl className={schedule.enabled ? styles.summary : `${styles.summary} ${styles.pale}`}>
         <div className={styles.field}>
           <Overline as="dt">{t("pages.ticket.day")}</Overline>
-          <dd>{f.shortDay(schedule.next_play_date)}</dd>
+          <dd>{f.date(schedule.next_play_date, "short")}</dd>
         </div>
         <div className={styles.field}>
           <Overline as="dt">{t("pages.ticket.court")}</Overline>
@@ -148,9 +188,10 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
   const machines = useMachines();
   const place = machines.find((machine) => machine.entry === index)?.place;
   // As the choices hold it: told at the press that makes two machines book the same.
-  const clash = clashes(settings, machines).find(
+  const clashing = clashes(settings, machines).filter(
     ({ places }) => place !== undefined && places.includes(place),
   );
+  const clash = clashing[0];
 
   function choose(change: Partial<Booking>) {
     if (busy) {
@@ -298,19 +339,35 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
             }
             const order = shown.slots.indexOf(slot) + 1;
             const blocked = order === 0 && full;
+            const others = clashing
+              .find((item) => item.slot === slot)
+              ?.places.filter((other) => other !== place)
+              .map((other) => other + 1)
+              .join(", ");
+            const classes = [styles.slot, blocked && styles.blocked, others && styles.clash];
             return (
               <button
                 key={slot}
                 type="button"
                 aria-pressed={order > 0}
                 aria-disabled={busy || blocked || undefined}
-                aria-label={
-                  order > 0 ? t("pages.ticket.slot", { slot: f.slot(slot), order }) : undefined
-                }
-                className={blocked ? `${styles.slot} ${styles.blocked}` : styles.slot}
+                className={cn(...classes)}
                 onClick={() => toggle(slot)}
               >
                 {f.slot(slot)}
+                {/* Its order in words for screen readers, so its name starts with what shows. */}
+                {order > 0 && (
+                  <span className="sr-only">
+                    {others
+                      ? t("pages.ticket.slotOrderClash", { order, machines: others })
+                      : t("pages.ticket.slotOrder", { order })}
+                  </span>
+                )}
+                {others && (
+                  <span className={styles.clashIcon}>
+                    <Icon name="warn" />
+                  </span>
+                )}
                 {order > 0 && (
                   <span aria-hidden="true" className={styles.order}>
                     {order}
@@ -327,17 +384,16 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
 
 interface BookingTicketProps {
   overview: Overview;
-  /** The machine shown (0: the first), chosen on the machines' tabs on top. */
+  /** The machine shown (0: the first), chosen among the machines beside it. */
   machine: number;
-  onMachine: (place: number) => void;
 }
 
 /**
  * The next booking as a ticket in two parts: on top what is set (the play day, court and
- * slots), under the perforation the sport, court and slots to choose, saved on each press. A
+ * slots), under a rule the sport, court and slots to choose, saved on each press. A
  * press shows on top at once, as the save goes out.
  */
-export function BookingTicket({ overview, machine, onMachine }: BookingTicketProps) {
+export function BookingTicket({ overview, machine }: BookingTicketProps) {
   const { t } = useTranslation();
   const settings = useSettings();
   const accounts = useAccounts();
@@ -353,11 +409,9 @@ export function BookingTicket({ overview, machine, onMachine }: BookingTicketPro
   return (
     <TicketFrame
       aria-labelledby="next-title"
-      tabs={<MachineBar machines={machines} machine={machine} onMachine={onMachine} />}
       top={<NextBooking schedule={schedule} booking={booking} />}
-      contained
     >
-      <div className={styles.scroll}>
+      <div className={styles.body}>
         {entry === null ? (
           <p className={styles.off}>{t("pages.ticket.useOff", { number: shown.place + 1 })}</p>
         ) : (

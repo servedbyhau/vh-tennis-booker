@@ -17,8 +17,16 @@ The app's screens live in `ui/` (React, TypeScript, Vite) and need Node.js 22.12
 ```bash
 cd ui
 npm ci            # install the exact versions from package-lock.json
-npm run dev       # development server with hot reload
+npm run dev       # development server with hot reload, forwarding /api to the backend
+npm run dev:mock  # the same with a made-up backend in the page (src/mocks), no Python needed
+npm run storybook # the component catalog, every state of each component
 ```
+
+`dev:mock` answers every request from made-up data (three machines, four customers, three
+weeks of runs, their tickets and quota reads), built with [MSW](https://mswjs.io/) and kept
+in memory until the page reloads: it never touches a real booker, so it is the way to look at a
+design or take a screenshot. `COURT_BOOKER_API=http://127.0.0.1:<port> npm run dev` forwards
+to a backend on another port instead.
 
 The driver that runs install on the emulator lives in `android/` (Java, the usual Gradle
 folder layout, built without Gradle). Its APK is committed
@@ -64,7 +72,14 @@ npm run lint
 npm run format       # or format:check to only report
 npm test
 npm run build
+npm run build-storybook
+npm run e2e          # every page in a browser on the made-up backend, checked by axe
 ```
+
+`npm run e2e` runs [Playwright](https://playwright.dev/) on `npm run dev:mock` (port 5180): each
+page opens, finds its data and passes axe's WCAG 2.2 A and AA rules (`e2e/`). It needs a
+browser: `npx playwright install chromium` once, or `PW_CHANNEL=msedge` to use the installed
+Edge. `SHOTS=1` also saves a picture of each page in `e2e/shots/` (not committed).
 
 After changing a backend route, a model or the catalog (`catalog.py`), regenerate the UI's
 copy of the API and the catalog (the backend tests and CI fail until the files match the
@@ -92,7 +107,8 @@ cd ui && npm run api:types       # writes ui/src/api/schema.d.ts
 - **Style:** enforced by Ruff (line length 100). Public functions have type hints and a
   one-line docstring in the imperative mood. Comments explain *why*, not *what*. UI code
   is strict TypeScript, linted by ESLint and formatted by Prettier (also 100 columns).
-- **UI:** every visible text has a key in `ui/src/i18n/locales/vi.json` and `en.json`
+- **UI:** follow [docs/design.md](docs/design.md) (tokens, type, colour by meaning, words).
+  Every visible text has a key in `ui/src/i18n/locales/vi.json` and `en.json`
   (tests check both hold the same keys; TypeScript checks the keys used). Styles are CSS
   Modules beside their component and take values from `ui/src/styles/tokens.css`, never raw
   colors or sizes. Addresses come from `ui/src/paths.ts`. Tests sit beside the code and find
@@ -165,7 +181,7 @@ nothing else on the PC ends up in the folder:
 
 ```bash
 python -m venv <folder>
-<folder>/Scripts/python -m pip install -e ".[app,build]"
+<folder>/Scripts/python -m pip install --only-binary lxml -e ".[app,build]"
 <folder>/Scripts/python tools/build_app.py
 ```
 

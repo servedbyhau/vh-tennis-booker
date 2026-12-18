@@ -22,7 +22,7 @@ from court_booker.customers import CustomerBook
 from court_booker.device_setup import Check, Status
 from court_booker.engine import engine_command
 from court_booker.errors import AppNotReadyError, DeviceNotRespondingError, EmulatorError
-from court_booker.events import EventKind
+from court_booker.events import EventKind, Reporter
 from court_booker.history import History as HistoryStore
 from court_booker.history import HistoryHandler, connect
 from court_booker.lock import Holder
@@ -40,6 +40,9 @@ def fake_run(outcomes):
         for slot, ok in outcomes:
             if ok is KeyboardInterrupt:
                 raise KeyboardInterrupt
+            if ok == "quota":  # the app's quota notice
+                results.append(RoundResult(slot, False, "hết hạn mức", 1.0, quota_full=True))
+                continue
             results.append(RoundResult(slot, ok, "detail", 1.0))
         return results
 
@@ -205,28 +208,13 @@ class FixedDatetime(datetime):
         return datetime(2026, 10, 8, 5, 40)  # before the default wake time, 05:45
 
 
-def test_summary_is_sent_to_telegram_even_on_device_error(monkeypatch, tmp_path):
-    path = tmp_path / "config.toml"
-    path.write_text('telegram_token = "t"\ntelegram_chat_id = "42"\n', encoding="utf-8")
-    sent = []
-    monkeypatch.setattr(cli, "send_telegram", lambda token, chat, text: sent.append(text))
-
-    def connect(config, driver):
-        raise EmulatorError("MuMu did not start")
-
-    use_connect(monkeypatch, connect)
-    assert cli.main(["--config", str(path)]) == cli.EXIT_DEVICE
-    assert sent == ["court-booker: 0/0 ok\nError: MuMu did not start"]
-
-
 def test_every_run_ends_with_a_windows_notification(monkeypatch, tmp_path, windows_notifications):
     outcomes = [("18:00 - 19:00", True), ("19:00 - 20:00", False)]
 
     assert run_cli(monkeypatch, tmp_path, outcomes, args=["--dry-run"]) == cli.EXIT_ROUND_FAILED
     (title, body), *_ = windows_notifications
     # Booking day: 2026-10-08, the fake today, plus the default two days.
-    assert title == "Đặt sân 10/10: 1/2 thành công (chạy thử)"
-    assert body.splitlines() == ["✅ 18:00 - 19:00 · S10", "❌ 19:00 - 20:00 · Có lỗi, xem nhật ký"]
+    assert (title, body) == ("⚠️ T7 10/10 · S10 · 1/2 (chạy thử)", "18:00–19:00")
 
 
 def test_the_notification_reports_a_config_that_did_not_load(tmp_path, windows_notifications):
@@ -234,8 +222,9 @@ def test_the_notification_reports_a_config_that_did_not_load(tmp_path, windows_n
     path.write_text("slot = 1\n", encoding="utf-8")
 
     assert cli.main(["--config", str(path)]) == cli.EXIT_BAD_REQUEST
-    ((title, _body),) = windows_notifications
-    assert title.endswith(": không đặt được")
+    ((title, body),) = windows_notifications
+    assert title.startswith("❌ ")
+    assert body == "Không đặt được, xem Court Booker"
 
 
 def test_the_notification_follows_its_settings(monkeypatch, tmp_path, windows_notifications):
@@ -245,7 +234,7 @@ def test_the_notification_follows_its_settings(monkeypatch, tmp_path, windows_no
     monkeypatch.setattr(cli, "run_booking", fake_run([("18:00 - 19:00", True)]))
     monkeypatch.setattr(cli, "datetime", FixedDatetime)
     cli.main(["--config", str(path)])
-    assert windows_notifications[0][0] == "Courts for 10 Oct: 1/1 booked"
+    assert windows_notifications[0][0] == "✅ Sat 10 Oct · S10 · 1/1"
 
     path.write_text("windows_notification = false\n", encoding="utf-8")
     cli.main(["--config", str(path)])
@@ -542,6 +531,103 @@ def test_a_machine_off_that_day_is_not_waited_for(monkeypatch, tmp_path, data_ho
     assert [supervisor.launch_after for supervisor in supervisors] == [[]]
 
 
+def choose_account(data_home, store, device, phone="0900000011"):
+    """Save an account's login and attach it to MuMu instance ``device`` (``None``: to none)."""
+    db = connect(data_home / "booker.db")
+    book = CustomerBook(db, store)
+    account = book.add_account(book.add_customer(f"Khách {phone}").id, Login(phone, "x"))
+    if device is not None:
+        book.attach(account.id, device)
+    db.close()
+
+
+def test_a_machine_without_an_account_neither_books_nor_boots(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins, windows_notifications
+):
+    choose_account(data_home, saved_logins, 0)
+    choose_account(data_home, saved_logins, None, "0900000022")
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    run = fake_run([("20:00 - 21:00", True)])
+    monkeypatch.setattr(cli, "run_booking", run)
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert supervisors == []
+    assert not hasattr(run, "config")
+    assert windows_notifications == []
+    log = next((tmp_path / "logs").glob("court-booker-*-mumu1.log")).read_text(encoding="utf-8")
+    assert "MuMu 1 has no account chosen: it does not book" in log
+    with sqlite3.connect(data_home / "booker.db") as db:
+        assert db.execute("SELECT COUNT(*) FROM runs").fetchone() == (0,)
+
+
+def test_the_first_machine_without_an_account_still_starts_the_others(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins, windows_notifications
+):
+    choose_account(data_home, saved_logins, 1)
+    path = days_config(tmp_path)
+    monkeypatch.setattr(cli, "MuMu", lambda *args, **kwargs: None)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("18:00 - 19:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--scheduled"]) == cli.EXIT_OK
+
+    command = spawned[0].command
+    assert command[command.index("--instance") + 1] == "1"
+    assert spawned[0].waited
+    assert supervisors == []
+
+
+def test_a_machine_without_an_account_is_not_waited_for(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins
+):
+    choose_account(data_home, saved_logins, 1)
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert [supervisor.launch_after for supervisor in supervisors] == [[]]
+
+
+def test_without_any_saved_login_every_machine_books(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins
+):
+    path = days_config(tmp_path)  # from the command line: the config alone
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert [supervisor.launch_after for supervisor in supervisors] == [[0]]
+
+
+def test_accounts_that_cannot_be_read_leave_every_machine_booking(
+    monkeypatch, tmp_path, data_home, spawned
+):
+    def unreadable(*args):
+        raise sqlite3.OperationalError("locked")
+
+    monkeypatch.setattr(cli, "without_account", unreadable)
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--scheduled"]) == cli.EXIT_OK
+
+    assert len(supervisors) == 1
+    assert "The machines' accounts could not be read: locked" in next(
+        (tmp_path / "logs").glob("court-booker-*-mumu1.log")
+    ).read_text(encoding="utf-8")
+
+
 def test_a_machine_on_that_day_books(monkeypatch, tmp_path, data_home, spawned):
     path = days_config(tmp_path, instance_days="days = [5]")
     run = fake_run([("20:00 - 21:00", True)])
@@ -579,7 +665,8 @@ def test_another_instance_books_on_its_own(
     assert run.config.court == "S9 - Sân tennis"
     assert locks == ["run-mumu1.lock"]  # beside the first instance's run.lock
     assert next((tmp_path / "logs").glob("court-booker-*-mumu1.log")).exists()
-    assert windows_notifications[0][0].startswith("MuMu 1 · Đặt sân 10/10: 1/1")
+    # Its own court tells its report apart from the other machines'.
+    assert windows_notifications[0][0] == "✅ T7 10/10 · S9 · 1/1"
     # The first instance's process clears stale runs and starts the others, never this one.
     assert cleaned == [] and spawned == []
 
@@ -618,7 +705,7 @@ def test_a_run_starts_a_process_for_each_other_instance(
     assert process.kwargs == {"stdout": subprocess.DEVNULL}
     assert process.waited
     assert steps == ["clean", ("start", True)]  # with the run lock held, after the cleanup
-    assert windows_notifications[0][0].startswith("MuMu 0 · ")
+    assert windows_notifications[0][0] == "✅ T7 10/10 · S10 · 1/1 (chạy thử)"
     assert "MuMu instance 1 books in process 4242" in read_log(tmp_path)
 
 
@@ -968,7 +1055,7 @@ def reader(monkeypatch):
     monkeypatch.setattr(cli, "TicketReader", FakeReader)
     monkeypatch.setattr(FakeReader, "quotas", [])
 
-    def read_quota(booker, play_date, moment, report, slots=None):
+    def read_quota(booker, play_date, moment, report, seen=None, expected=None):
         FakeReader.quotas.append((play_date, moment))
         report(EventKind.QUOTA_READ, moment=moment)
 
@@ -1085,6 +1172,8 @@ class StepClock:
 class OtherRuns:
     """A history in which another machine books for the first ``looks`` looks."""
 
+    holder = None
+
     def __init__(self, looks):
         self.looks = looks
         self.saved = []
@@ -1160,8 +1249,8 @@ def test_a_real_run_forgets_the_expired_tickets_once_all_is_done(
 
 
 def short_quota(used):
-    def read_quota(booker, play_date, moment, report, slots=None):
-        return Quota("Sân Tennis", play_date.isoformat()[:7], used, play_date.isoformat(), 1)
+    def read_quota(booker, play_date, moment, report, seen=None, expected=None):
+        return Quota("Sân Tennis", play_date.isoformat()[:7], used, play_date.isoformat(), 1, 0)
 
     return read_quota
 
@@ -1179,3 +1268,218 @@ def test_a_quota_too_short_for_the_next_run_is_told(
     if warned:
         body = windows_notifications[-1][1]
         assert body.startswith("Sân Tennis còn 1/8 của tháng 10/2026, mà đã chọn 2 khung giờ")
+
+
+@pytest.mark.parametrize(("outcome", "read"), [("quota", True), (False, False)])
+def test_a_round_refused_for_the_quota_reads_it_after_the_run(
+    monkeypatch, tmp_path, reader, data_home, closed_mumu, outcome, read
+):
+    quotas = []
+    monkeypatch.setattr(cli, "read_quota", lambda *args, **kwargs: quotas.append(args[1]) or None)
+
+    run_with_booker(monkeypatch, tmp_path, [("18:00 - 19:00", outcome)])
+
+    assert bool(quotas) is read
+    if read:
+        (made,) = reader.made
+        assert made.wanted == []  # nothing booked: the tickets list only
+
+
+def test_an_account_with_the_month_used_up_is_taken_off_after_the_run(
+    monkeypatch, tmp_path, reader, data_home, closed_mumu, windows_notifications, saved_logins
+):
+    from court_booker import quota_command
+    from court_booker.customers import attached
+
+    choose_account(data_home, saved_logins, 0)
+    released = []
+    monkeypatch.setattr(quota_command, "send_windows", lambda title, body: released.append(title))
+    monkeypatch.setattr(cli, "read_quota", short_quota(8))
+
+    run_with_booker(monkeypatch, tmp_path, BOOKED)
+
+    assert attached(data_home / "booker.db", saved_logins) == {}
+    assert released == ["MuMu 0 · Đã gỡ tài khoản khỏi máy"]
+    assert "Lần đặt tới thiếu hạn mức" not in [title for title, _ in windows_notifications]
+
+
+@pytest.fixture
+def zalo_sent(monkeypatch, saved_logins):
+    """A linked Zalo bot; what a run would send there, as ``("report", text)`` or pictures."""
+    from court_booker.zalo import Chat, Link, save_link
+
+    save_link(saved_logins, Link("1234:token", Chat("chat-1", "Hậu")))
+    sent = []
+    monkeypatch.setattr(cli, "send_report", lambda link, text: sent.append(("report", text)))
+    monkeypatch.setattr(
+        cli, "send_tickets", lambda link, pictures: sent.append(("tickets", pictures))
+    )
+    return sent
+
+
+def test_a_real_run_sends_its_outcome_to_zalo(monkeypatch, tmp_path, zalo_sent):
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+
+    assert zalo_sent == [("report", "✅ T7 10/10 · S10 · 1/1\n18:00–19:00")]
+
+
+def test_a_dry_run_sends_nothing_to_zalo(monkeypatch, tmp_path, zalo_sent, windows_notifications):
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)], args=("--dry-run",))
+
+    assert zalo_sent == []
+    assert len(windows_notifications) == 1
+
+
+def test_zalo_follows_its_switch_not_the_windows_one(
+    monkeypatch, tmp_path, zalo_sent, windows_notifications
+):
+    path = tmp_path / "missing.toml"
+    path.write_text("windows_notification = false\n", encoding="utf-8")
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+    assert (len(zalo_sent), windows_notifications) == (1, [])
+
+    path.write_text("zalo_notification = false\n", encoding="utf-8")
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+    assert (len(zalo_sent), len(windows_notifications)) == (1, 1)
+
+
+def test_nothing_goes_to_zalo_without_a_link(monkeypatch, tmp_path):
+    sent = []
+    monkeypatch.setattr(cli, "send_report", lambda link, text: sent.append(text))
+
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)])
+
+    assert sent == []
+
+
+def test_the_tickets_booked_go_to_zalo_with_their_pictures(
+    monkeypatch, tmp_path, reader, data_home, zalo_sent
+):
+    run_with_booker(monkeypatch, tmp_path, BOOKED)
+
+    assert [kind for kind, _ in zalo_sent] == ["report", "tickets"]
+    ((picture, caption),) = zalo_sent[1][1]
+    assert picture == data_home / "tickets" / "1234567.png"
+    assert caption == "S6 · T7 10/10 · 18:00–19:00"
+
+
+@pytest.fixture
+def discord_sent(monkeypatch, saved_logins):
+    """A linked Discord webhook; each message a run would post: headline, text, tone, pictures."""
+    from court_booker import discord
+
+    discord.save_link(
+        saved_logins, discord.Link("https://discord.com/api/webhooks/1/token", "Court Booker")
+    )
+    sent = []
+
+    def send_summary(link, headline, text, tone, pictures=()):
+        sent.append((headline, text, tone, list(pictures)))
+        return True
+
+    monkeypatch.setattr(discord, "send_summary", send_summary)
+    return sent
+
+
+def reported(run):
+    """Wrap fake rounds so that the history records them, as the real rounds do."""
+
+    def run_booking(device, config, *, results, report, **kwargs):
+        report(EventKind.BOOKING_STARTED, date="2026-10-10", court=config.court)
+        run(device, config, results=results, report=report, **kwargs)
+        for result in results:
+            kind = EventKind.SLOT_BOOKED if result.ok else EventKind.SLOT_FAILED
+            reason = None if result.ok else f"Slot {result.slot} is fully booked"
+            report(kind, slot=result.slot, reason=reason, seconds=1.0, commands=1)
+        return results
+
+    return run_booking
+
+
+def test_a_real_run_sends_one_message_to_discord_once_saved(
+    monkeypatch, tmp_path, reader, data_home, discord_sent
+):
+    inner = reported(fake_run(BOOKED))
+
+    def run_booking(device, config, *, on_booker=None, **kwargs):
+        on_booker(argparse.Namespace(config=config, device=device))
+        return inner(device, config, **kwargs)
+
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", run_booking)
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+    cli.main(["--config", str(tmp_path / "missing.toml")])
+
+    ((headline, text, tone, pictures),) = discord_sent
+    assert headline == "**Lịch sân T7, 10/10/2026** · Thành công **1/2** ca"
+    assert tone == "partial"
+    assert text == ("**S10** · Máy 1\n✅ `18:00–19:00` · Vé `1234567`\n❌ `19:00–20:00` · Hết chỗ")
+    assert pictures == [data_home / "tickets" / "1234567.png"]
+
+
+def test_a_dry_run_sends_nothing_to_discord(monkeypatch, tmp_path, discord_sent):
+    run_cli(monkeypatch, tmp_path, [("18:00 - 19:00", True)], args=("--dry-run",))
+
+    assert discord_sent == []
+
+
+def test_discord_and_zalo_each_follow_their_own_switch(
+    monkeypatch, tmp_path, zalo_sent, discord_sent
+):
+    path = tmp_path / "missing.toml"
+    path.write_text("windows_notification = false\nzalo_notification = false\n", encoding="utf-8")
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", reported(fake_run([("18:00 - 19:00", True)])))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+    cli.main(["--config", str(path)])
+    assert (len(zalo_sent), len(discord_sent)) == (0, 1)
+
+    path.write_text("discord_notification = false\n", encoding="utf-8")
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", reported(fake_run([("18:00 - 19:00", True)])))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+    cli.main(["--config", str(path)])
+    assert (len(zalo_sent), len(discord_sent)) == (1, 1)
+
+
+def test_the_other_machines_leave_discord_to_the_first(
+    monkeypatch, tmp_path, data_home, spawned, discord_sent
+):
+    path = days_config(tmp_path)
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    cli.main(["--config", str(path), "--instance", "1"])
+
+    assert discord_sent == []
+
+
+def test_the_first_machine_sends_every_machine_s_outcome_after_waiting(
+    monkeypatch, tmp_path, data_home, spawned, discord_sent
+):
+    path = days_config(tmp_path)
+    monkeypatch.setattr(cli, "MuMu", lambda *args, **kwargs: None)
+    use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", reported(fake_run([("18:00 - 19:00", True)])))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    def wait(self):
+        # The other machine's run, done and saved before its process ends.
+        history = HistoryStore(connect(data_home / "booker.db"))
+        report = Reporter(history)
+        report(EventKind.RUN_STARTED, trigger="manual", dry_run=False, version="t", device=1)
+        report(EventKind.BOOKING_STARTED, date="2026-10-10")
+        full = "Slot 20:00 - 21:00 is fully booked"
+        report(EventKind.SLOT_FAILED, slot="20:00 - 21:00", reason=full, seconds=1.0, commands=1)
+        report(EventKind.RUN_FINISHED, status="failed", booked=0, total=1, error=None)
+        history.close()
+        return 0
+
+    monkeypatch.setattr(FakeProcess, "wait", wait)
+
+    cli.main(["--config", str(path)])
+
+    ((headline, text, _, _),) = discord_sent
+    assert headline == "**Lịch sân T7, 10/10/2026** · Thành công **1/2** ca"
+    assert text == ("**S10** · Máy 1\n✅ `18:00–19:00`\n\n**Máy 2**\n❌ `20:00–21:00` · Hết chỗ")

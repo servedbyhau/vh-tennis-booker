@@ -12,11 +12,11 @@ from court_booker import __version__
 from court_booker.api import (
     accounts,
     customers,
+    discord,
     history,
+    keep_on,
     live,
-    money,
     notifications,
-    requests,
     runs,
     schedule,
     settings,
@@ -24,6 +24,8 @@ from court_booker.api import (
     status,
     tasks,
     tickets,
+    time_sync,
+    zalo,
 )
 from court_booker.api.context import AppContext
 from court_booker.api.errors import Problem, add_error_handlers
@@ -72,10 +74,12 @@ def create_app(context: AppContext, ui_folder: Path | None = None) -> FastAPI:
         settings,
         accounts,
         customers,
-        money,
         notifications,
-        requests,
+        zalo,
+        discord,
         setup,
+        keep_on,
+        time_sync,
         schedule,
         runs,
         tasks,

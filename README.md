@@ -32,10 +32,12 @@ itself with one button.
 > [!IMPORTANT]
 > An educational, personal project, not affiliated with or endorsed by Vinhomes.
 
-![The app during a dry run: the ticket shows round 2 of 2 being booked large, one slot
-through, and each step as it happens; a list of the last runs is beside it](docs/img/running.png)
+![The Today page: two figures, 2 of 3 machines ready for tomorrow's 06:00 run and 4 of 5
+slots booked this morning; below, a table of the next run, each machine with its account,
+court, slots and state, what to set right on the two not ready beside the button that does
+it, then this morning's results](docs/img/today.png)
 
-<sub>The app during a dry run, as of 1.0.0. All screenshots show made-up data.</sub>
+<sub>The Today page. All screenshots show made-up data.</sub>
 
 ## Highlights
 
@@ -53,13 +55,24 @@ through, and each step as it happens; a list of the last runs is beside it](docs
 - **Books with the right account.** Before the start a run reads the phone number logged in, and
   logs out and in again if it is not the chosen account's; one that cannot be sure books nothing.
 - **Tickets at hand.** After the rounds the app's own list of tickets is read and each new ticket
-  pictured with its QR code, kept by customer until its day of play is over.
-- **The quota in sight.** While getting ready and after the tickets, a run counts on the app's
-  history page what the account used of the month's 8 bookings and the day's 2, and warns when
-  fewer are left than the slots chosen; the quota section and each machine's card show what is
-  left. When the next day's run would have too few, a notification, the machine's tab and its
-  account say so, so another account can be chosen in time; a run never changes the account by
-  itself.
+  pictured with its QR code, kept by customer until its day of play is over. The tickets
+  themselves, with each status they took and when, stay through the month after.
+- **The quota in sight.** After the tickets, a run counts on the app's history page what the
+  account used of the month's 8 bookings and the day's 2; the quota section and each machine's
+  card show what is left. Every evening at 21:05, once the app takes no more bookings that day,
+  machine 1 reads it again, logging in each machine's account in turn and then each
+  customer's account that has not used its month up for good (an account not read is read
+  again, then on machine 2; a PC that was off at 21:05 reads once it is on, until 04:00), so a ticket cancelled during
+  the day (by hand on a phone, or by the management after rain) is counted and shows
+  cancelled. A full month is up for good only once none of its tickets can still be cancelled:
+  each is played, and was read from 18:00 the day after (rain cancels come that morning). The other
+  machines are not started; their app logs their account in again at the next run. When the next run would have too few, a notification,
+  the machine's tab and its account say so (how many it books, how many are left), and the
+  list of accounts to choose from shows what each has left of the sport the machine books, so
+  another account can be chosen in time. A run never puts another account on a machine by
+  itself; when a read finds the account a machine books with has the next run's month all
+  used, for now or for good, it takes the account off that machine and says so in a
+  notification, and the machine books nothing until another account is chosen.
 - **Several accounts at once.** Each extra MuMu instance books with its own account, court
   and slots, in a process of its own, so one that fails holds up no other.
 - **Tested without a device.** Fakes replace the emulator, ADB, the clock and Task
@@ -134,8 +147,9 @@ What you need:
 
 - A Windows 10 or 11 PC that stays on or asleep at night, never shut down (a PC that is off
   cannot be woken), plugged in and signed in to Windows (a locked screen is fine).
-- [MuMu Player](https://www.mumuplayer.com/), with the Vinhomes Resident app installed in it
-  and logged in to your resident account.
+- [MuMu Player](https://www.mumuplayer.com/). The app's **Setup** page installs the Vinhomes
+  Resident app in it from an APK or XAPK file you downloaded (or install it from Google Play),
+  and you log in to your resident account in it once.
 
 Then:
 
@@ -144,114 +158,183 @@ Then:
 2. Run it. The installer is not code-signed, so Windows SmartScreen may say it protected your
    PC: choose **More info**, then **Run anyway**. It installs for you alone, without
    administrator rights.
-3. Open **Court Booker** from the Start menu. The **Guide** page lists what only you can do
-   (install MuMu and the Vinhomes app, log in); tick each step once it is done.
+3. Open **Court Booker** from the Start menu, and go through the **Thiết lập / Setup** page
+   from top to bottom: it checks each step and says what is left.
 4. On the ticket, choose the subdivision, the sport, the court and up to two slots, in the
    order you want them.
-5. In the **Setup** beside it, press **Dry run** between 06:00 and 21:00, while the Vinhomes
-   app takes bookings. It walks the whole booking and stops before the final confirmation, so
-   nothing is booked.
-6. Once it has passed, turn **Auto-book** on. Every morning the PC wakes at the wake time and
-   books at 06:00; the window does not need to be open.
+5. In the **Settings** beside it, turn **Auto-book** on. Every morning the PC wakes at the wake
+   time and books at 06:00; the window does not need to be open.
+6. To check the setup first, press **Dry run** between 06:05 and 21:00, while the Vinhomes app
+   takes bookings (optional; the button waits outside those hours). It walks the whole booking and stops before the final
+   confirmation, so nothing is booked.
+
+If the PC did not wake one morning, the daily task runs as soon as the PC is on: before 06:00 it
+still books. **Book now** beside **Dry run** books by hand, from the wake time to 21:00: before
+06:00 it gets ready and books at 06:00, after it at once.
 
 The app is in Vietnamese by default, English is one click away.
 
 ### Update
 
-The version installed shows beside the app's name, at the top left. When a newer version is
-out, the top of the window shows **Update to x.y.z**. One press downloads it, installs it over the app and opens it again; your settings, history and
-morning booking stay. The button waits while a run is going on and around 06:00.
+The version installed shows in **Cài đặt / Settings**. When a newer version is out, the top
+of the window shows **Update to x.y.z**. One press downloads it, installs it over the app and
+opens it again; your settings, history and morning booking stay. The button waits while a run is going on and around 06:00.
 
 ### Uninstall
 
 In Windows Settings, open **Apps**, find **Court Booker** and choose **Uninstall**. This removes
 the app and its morning booking. Your settings and history stay in
 `%LOCALAPPDATA%\CourtBooker` (with the logs of every run, in `logs`); delete that folder to
-remove them too.
+remove them too. Switch **Sync to standard time** off before uninstalling: the uninstaller
+has no administrator rights to remove the clock task (it is harmless if left).
 
 ## Using the app
 
-The app has three pages, **Đặt sân / Booking**, **Quản lý / Management** and
-**Hướng dẫn / Guide**. On the first:
+The app has five pages, one per task, in the bar on the left: **Hôm nay / Today**, **Lịch đặt /
+Schedule**, **Vé và khách / Tickets and customers**, **Lịch sử / History** and **Cài đặt /
+Settings**. On a window under 1280 wide the bar keeps only their icons. A number in red on
+**Today** counts what would stop the next 06:00 run.
 
-- **The line at the top** says whether the next start is ready, or the one thing to do first:
-  the last steps of the setup, the daily switch, a machine that books with no account chosen, or
-  two machines that would book the same court and slot.
-- **The ticket** on the left, a card drawn like a ticket, is the next booking in two parts:
-  on top what is set, the play day, court and slots; below, the subdivision, the sport, the
-  court and up to two slots to choose, saved on each press. During a run it shows the steps as
-  they happen; those of the 06:00 race (from a minute before to the last slot) show once it is
-  over, so writing them takes nothing from the booking.
-- **Thiết lập / Setup** on the right: the daily switch (it creates or removes the Windows task,
-  once a dry run passed), the Windows notification, the account the machine books with (its phone
-  number and name), picked by customer first, then by phone number, a button that opens the machine's MuMu to see its screen (launched, or its
-  window brought to the front), and a dry run. Before booking, a run reads the phone number logged in on the
-  machine's Vinhomes app, and logs out and in if it is not the chosen account's, trying the password
-  once; a machine that cannot be sure books nothing.
-- **A tab per machine** on top of the ticket, one for each MuMu instance on the PC, three at
-  least: the others (each logged in to another account) book alongside the first once their
-  switch in the Setup is on.
+- **Hôm nay / Today**, shown first, answers two questions. On a new PC it opens with how many
+  setup steps are left and a button to the next one. Two figures come first: how many machines
+  are ready for **the next 06:00 run** (for which day, the time left, whether the daily booking
+  is on) and how many slots **this morning** booked (or the last 06:00 run), with how many
+  tickets are not sent yet. Below, a table for each. The next run: on each machine its account,
+  court and slots with a mark (ready, to check, or stopped); what to set right shows in a few
+  words with a button that does it or leads where it is done: the daily booking off, what the
+  setup lacks for a machine that books (MuMu Player, its MuMu instance or the Vinhomes app), a
+  machine that books with no account chosen (or whose account was taken off for its month used
+  up, with whose it was and when), two machines that would book the same court and slot, an
+  account short of quota, or one whose quota could not be read again lately. This morning: on
+  each machine its account, every slot booked or not with why in a few words, the result, and
+  whether its tickets were sent, with a button to send them; the machine's name opens its run.
+- **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the
+  PC, three at least: its name and state, a button that opens its MuMu to see its screen, its
+  switch (whether it books; the first always does; switching on one whose MuMu instance is not
+  on the PC yet leads to the setup, where it is made), and under them the account it books with
+  (its name and phone number, and how many slots it has left this month). A press on the
+  account opens a window named for the machine: the customers on the left, with a search by
+  name or phone number, the chosen customer's accounts on the right, each with when it was
+  read and what it has left; one press books with it (an account another machine uses moves
+  after a question). An account with the month's bookings all used is locked: **Full for now**
+  (amber) while a ticket may still be cancelled or refunded for rain, as it opens again then,
+  **Used up** (red) once none can, until the month ends. A
+  press on the machine shows its **ticket** on the right, a card drawn like a ticket: on top
+  what is set, the play day, court and slots; below, the subdivision, the sport, the court and
+  up to two slots to choose, each press saved at once. A slot another machine also books is
+  marked. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
+  a minute before to the last slot) show once it is over, so writing them takes nothing from
+  the booking. Under the cards, a dry run and **Book now**, with every machine switched on.
+  Before booking, a run reads the phone number logged in on the machine's Vinhomes app, and
+  logs out and in if it is not the chosen account's, trying the password once; a machine that
+  cannot be sure books nothing.
+- **Cài đặt / Settings**, what holds for the whole PC: the daily booking switch (it creates or
+  removes the Windows task; a dry run is not needed first), the Windows notification and the
+  Zalo and Discord notifications (switches alone; each waits for its link in the setup), the
+  setup's steps with whether each is done, the language (Vietnamese or English) and the version.
 
-On the second:
+The **Thiết lập / Setup** page, opened from Settings or from Today, holds what a new PC needs
+once, in five steps from top to bottom, each checked by the app (a tick once done, and how
+many are; **Check again** reads them anew). It opens on the first step not done:
 
-- **Yêu cầu / Requests**: what each customer asks to book (the court, up to two slots, the days
-  of the week, the machine that books it, a note). Applying one sets that machine to book it,
-  days included, from the next 06:00 run; a machine that books with another customer's account
-  is pointed out. A machine with days books only for those days of play.
-- **Tổng quan / Overview**, shown first: the slots the 06:00 runs booked this month, the tickets
-  to play and the machines booking; every machine in a line with whose account it books with,
-  what it books and how its last 06:00 run went; the tickets of the next three days; and what to
-  look at (the daily booking off, a machine without an account, two machines on one court and
-  slot, an account short of quota, a last run that failed), each leading where it is set right.
-- **Máy / Machines**: a card per machine with its account, what it books, its quota, its last
-  06:00 run, and buttons that open its MuMu and read its quota again.
+1. **Windows**: **Keep the PC on**: plugged in, no sleep, no hibernation, closing the lid does
+   nothing; when the screen turns off stays yours to set (a dark screen stops nothing), but on a
+   PC with Modern Standby, where it would put the PC to sleep; off gives back the PC's own power
+   settings. **Sync to standard
+   time** beside it: the Vinhomes app opens its bookings by the emulator's clock, which takes
+   the PC clock when the emulator starts, so the PC clock is set to time.google.com a minute and
+   half a minute before the wake time each morning. Switching it on or off needs administrator
+   rights: Windows asks once, answer **Yes**.
+2. **MuMu Player**: installed, or where to get it; once it is, each machine: its MuMu
+   instance (the app gives each 2 cores, 2 GB and a 540x1600 screen when it runs), with a button that opens it to see its screen (launched, or its window
+   brought to the front); one not made yet has a button that makes it, a copy of the first machine's
+   with the Vinhomes app, set up to book (about two minutes), or says the PC lacks the RAM or
+   the disk for it.
+3. **Vinhomes app**: a button that installs it from a file (an APK or XAPK you downloaded:
+   installed on every MuMu instance once its signature is the app's own), then whether each
+   machine has it. A machine that has been off since it was last checked is not known: its
+   button opens it.
+4. **Gửi về Zalo / Send to Zalo**: after each real run, the same short report as the
+   Windows notification (the day, the court, how many slots and which were booked, e.g. "✅ T3
+   01/12 · S6 · 2/2" then "18:00–19:00, 19:00–20:00") and the picture of each ticket booked come
+   to your Zalo, to forward to customers; the details are in Court Booker. It goes through a bot of your own, free, with only your Zalo account (no other
+   sign-up, though Zalo may first ask you to verify your identity, eKYC): in Zalo find **Zalo Bot Manager**, press **Tạo bot** (its name starts with "Bot";
+   Zalo sends you its token), send the bot any message, then paste the token here and press
+   **Kết nối / Link**. The bot writes back at once; the step then names the chat, with a test
+   message and unlinking. The token stays in Windows Credential Manager.
+5. **Gửi về Discord / Send to Discord**: once every machine is done and its tickets saved
+   (about 06:03), one message for the whole run, posted to a channel of your own Discord
+   server, instead of (or as well as) Zalo; one of the two is enough. Its first line, all your
+   phone shows, gives the day and how many slots were booked (e.g. "Lịch sân T6, 12/12/2026
+   · Thành công 4/5 ca"); below, coloured green, yellow or red, a block per machine (its court
+   and customer first, then the machine and account; then each slot, earliest first, with its
+   ticket's code, or why it failed; a tap copies a time or a code), and the tickets' pictures. Free, no
+   identity check: in Discord create a server (the **+** on the left), then on a channel press
+   **Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL**, paste the URL
+   here and press **Kết nối / Link**. A test message comes at once; install the Discord app on
+   your phone to be told of each. The URL stays in Windows Credential Manager.
+
+On the **Tickets and customers** page, three sections:
+
 - **Khách hàng / Customers**: the people or groups you book for, each with who speaks for them and
   the Vinhomes accounts they gave, each with its whole phone number and a button that copies it. A
   search over the list finds a customer by name or contact, or an account by its name or phone
   number (marked once found). The quotas are in the quota section. The passwords are kept by
-  Windows (Credential Manager) for your Windows account; an account's form shows its own.
-- **Vé / Tickets**: the tickets booked and still to use, of every customer in one list or one alone,
-  by day of play or as a week (a column a day, a row a slot), of one sport or every one, every
-  ticket or those not sent to their customer yet, with their slot, court, status, whose account they
-  are of and whether they were sent; a press opens the ticket's picture, where a button marks it
-  sent
-  with its QR code, and buttons save it as a file and copy it, to paste it where it is sent. A
-  ticket still to play has a button that cancels it in the Vinhomes app, after a question: the
-  machine its account is on opens the ticket and cancels it (about a minute), and the quota
-  comes back. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
+  Windows (Credential Manager) for your Windows account; an account's form shows its own. The
+  customers export to an Excel file (an account a row, the passwords only when ticked: to keep a
+  copy or move them to another PC), and a file in the same columns, such as the template, imports
+  many at once: what it adds, changes and leaves out (with why) shows first. A customer is found
+  by name, an account by phone number; a known number gets the file's name and password.
+- **Vé / Tickets**: the tickets from today on, of every customer or one alone, by day of play
+  ("Today" and "Tomorrow" marked) or as a week (a column a day, a row a slot), of one sport or
+  every one, every ticket or those not sent to their customer yet. Each day says how many
+  tickets it has, how many are not sent yet and how many were cancelled; each account's tickets of
+  a day share a card. A ticket shows its slot large, its court, a mark while it has its picture and
+  its status as the Vinhomes app last showed it (registered, used, not used, cancelled, or the
+  app's own words for another), read again at 06:00 and 21:05; an amber edge marks one still to play and not sent yet. A
+  ticket cancelled in the Vinhomes app (by hand, or by the management after rain) shows
+  cancelled, faded, from the next quota read on, with a button that takes it off the list. A press
+  on the ticket opens its picture, where a button marks it sent or not, with its QR code, and
+  buttons save it as a file and copy it, to paste it where it is sent. A ticket still to play has a button that cancels it in the Vinhomes app, after a question: machine 1
+  logs its account in, cancels it (about a minute) and logs its own account in again, and the
+  quota comes back; the app logs that account out on its other machine or phone, whose next run
+  logs it in again. A box on each ticket ticks it (Shift ticks a range, a day's box the whole
+  day, Escape clears); a bar at the foot then copies the tickets ticked, by customer or their
+  codes alone, to paste in Zalo, saves their pictures in one zip, marks them sent, takes the
+  cancelled ones off the list, or cancels those still to play in one go, after a question that
+  names each, showing how each goes, with a stop and a cancel again of those that failed. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
   once every machine has booked, and stay on this PC, the pictures in
-  `%LOCALAPPDATA%\CourtBooker\tickets`, until the day of play is over.
+  `%LOCALAPPDATA%\CourtBooker\tickets`, until the day of play is over; the tickets, with each
+  status they took and when, stay through the month after.
 - **Hạn mức / Quota**: the customers on the left (with the same search as the customers' page),
   one marked when an account has one booking or none left of a sport; beside them the chosen
   customer's accounts in rows and their sports in columns, what each booked in the month booked
-  for (or another month read), "3/8", or "Full" at the limit, and a button that reads an account
-  on a machine again.
-- **Thu tiền / Money**: what the customers owe, a month of play at a time. Each ticket a
-  customer's account booked becomes a charge, priced by the price list (a normal and a golden
-  price a sport, the golden hours 17:00-21:00 unless changed), or by an amount set by hand; a
-  cancelled ticket owes nothing, nor a customer booked for free (your own account). Each
-  customer's tickets show with their price and whether paid, with a button that marks them all
-  paid and one that copies the statement to paste in a chat. The overview shows what is left to
-  collect this month.
-- **Thống kê / Statistics**: what the 06:00 runs of the last 30 days tell: the share of slots
-  booked by machine and by slot, how long a slot booked took on average, and why slots were lost.
-- **Lịch sử / History**: each run in two lines, its play day, court and count ("2/2"), then every
+  for (or another month read), "3/8", or at the limit "Full for now" (a ticket may still be
+  cancelled) or "Used up", when each account was last read in full (or that a read failed since,
+  and why), its tickets of the month with each status they took, and a button that reads an account
+  again on machine 1, whichever machine it is on or none (machine 1 logs it in, then its own
+  account again; the app logs it out on its other machine or phone). "Read several accounts"
+  lists every customer's accounts to tick, by hand or all, those not full or those on no
+  machine at once, and reads them in one go, about a minute each, showing how each goes, with
+  a stop after the account being read and a button that reads the failed ones again; "See the tickets" lists that customer's tickets.
+
+On the **History** page, two sections:
+
+- **Lượt chạy / Runs**: each run in two lines, its play day, court and count ("2/2"), then every
   slot booked or not and when it started (real bookings, dry runs on request); a press shows the
   reasons, the steps and the technical log beside the list. A booking that stopped on a failure the
   app did not explain also saved a screenshot of MuMu in `%LOCALAPPDATA%\CourtBooker\logs\screens`.
-
-The third, **Guide**, says how to use the app, what happens every morning and what to do when
-something goes wrong. It also holds the steps only you can do (install MuMu and the Vinhomes app,
-log in), ticked by you for each machine and counted in red while any is left; MuMu's place and
-screen and waking the PC need no step (the runs and the daily switch see to them).
+- **Thống kê / Statistics**: what the 06:00 runs of the last 30 days tell: the share of slots
+  booked by machine and by slot, how long a slot booked took on average, and why slots were lost.
 
 <p>
-  <img src="docs/img/home.png" width="49%" alt="Ready for 06:00: the ticket with the daily
-  switch on, the play day, the court and two slots in booking order, and the
-  subdivision, sport and court to choose; the History lists each booking with its count and
-  slots">
-  <img src="docs/img/setup.png" width="49%" alt="First use: the Setup tab opens with a count
-  of three tasks, three lines on how to start and the steps to tick">
+  <img src="docs/img/schedule.png" width="49%" alt="The Schedule page: a card per machine on
+  the left, each with its state, switch and account, and the dry run under them; machine 1's
+  next booking on the right: the play day, the court and two slots, then the subdivision,
+  sport, court and slots to choose">
+  <img src="docs/img/tickets.png" width="49%" alt="The Tickets and customers page: its
+  three sections as one switch, filters by customer and not sent, then the tickets by day of
+  play, each account's on a card with its slots, court and status">
 </p>
 
 ## Project layout
@@ -296,11 +379,9 @@ See [docs/roadmap.md](docs/roadmap.md).
 
 ## Credits
 
-The UI ships the fonts [Bricolage Grotesque](https://github.com/ateliertriay/bricolage)
-(© 2022 The Bricolage Grotesque Project Authors) and
-[IBM Plex Mono](https://github.com/IBM/plex) (© 2017 IBM Corp.), both under the
-[SIL Open Font License 1.1](https://openfontlicense.org), through the
-[Fontsource](https://fontsource.org) packages. Its icons are [Lucide](https://lucide.dev)'s
+The UI ships the font [Inter](https://github.com/rsms/inter) (© 2016 The Inter Project
+Authors), under the [SIL Open Font License 1.1](https://openfontlicense.org), through the
+[Fontsource](https://fontsource.org) package. Its icons are [Lucide](https://lucide.dev)'s
 ([ISC](https://lucide.dev/license)), through `lucide-react`.
 
 ## License

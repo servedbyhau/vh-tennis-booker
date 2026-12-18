@@ -31,7 +31,7 @@ function renderTicket({
     "GET /api/notifications": reply({ enabled: true, language: "vi" }),
     ...extra,
   };
-  return { replies, ...renderApp(paths.overview, replies) };
+  return { replies, ...renderApp(paths.schedule, replies) };
 }
 
 /** The schedule with some fields changed. */
@@ -111,11 +111,13 @@ describe("BookingTicket choices", () => {
       "true",
     );
     const slots = screen.getByRole("group", { name: /^Khung giờ/ });
-    expect(within(slots).getByRole("button", { name: "16:00–17:00, lượt 1" })).toHaveAttribute(
+    expect(within(slots).getByRole("button", { name: "16:00–17:00, thứ tự 1" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
-    expect(within(slots).getByRole("button", { name: "15:00–16:00, lượt 2" })).toBeInTheDocument();
+    expect(
+      within(slots).getByRole("button", { name: "15:00–16:00, thứ tự 2" }),
+    ).toBeInTheDocument();
     expect(within(slots).getByRole("button", { name: "18:00–19:00" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -245,12 +247,12 @@ describe("BookingTicket choices", () => {
     const { fetch, replies } = renderTicket();
     const instances = await screen.findByRole("group", { name: "Máy" });
     // Off: pale, and no setup of its own counted.
-    const second = within(instances).getByRole("button", { name: "Máy 2, đang tắt" });
+    const second = within(instances).getByRole("button", { name: "Máy 2, Đang tắt" });
 
     fireEvent.click(second);
 
     const use = screen.getByRole("switch", { name: "Đặt sân bằng máy 2 (MuMu 1)" });
-    expect(use).toHaveAttribute("aria-checked", "false");
+    expect(use).not.toBeChecked();
     expect(screen.queryByRole("group", { name: "Sân" })).not.toBeInTheDocument();
     expect(
       screen.getByText("Máy 2 đang tắt. Bật ở Thiết lập để đặt bằng máy này."),
@@ -261,10 +263,7 @@ describe("BookingTicket choices", () => {
 
     expect(await screen.findByRole("group", { name: "Sân" })).toBeInTheDocument();
     expect(await bodies(fetch, "PUT /api/instances/1")).toEqual([{ enabled: true }]);
-    expect(screen.getByRole("switch", { name: "Đặt sân bằng máy 2 (MuMu 1)" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    expect(screen.getByRole("switch", { name: "Đặt sân bằng máy 2 (MuMu 1)" })).toBeChecked();
   });
 
   it("shows a third machine, off, and books with MuMu 2 once switched on", async () => {
@@ -280,10 +279,10 @@ describe("BookingTicket choices", () => {
     const { fetch, replies } = renderTicket();
     const instances = await screen.findByRole("group", { name: "Máy" });
 
-    fireEvent.click(within(instances).getByRole("button", { name: "Máy 3, đang tắt" }));
+    fireEvent.click(within(instances).getByRole("button", { name: "Máy 3, Đang tắt" }));
 
     const use = screen.getByRole("switch", { name: "Đặt sân bằng máy 3 (MuMu 2)" });
-    expect(use).toHaveAttribute("aria-checked", "false");
+    expect(use).not.toBeChecked();
     expect(
       screen.getByText("Máy 3 đang tắt. Bật ở Thiết lập để đặt bằng máy này."),
     ).toBeInTheDocument();
@@ -298,7 +297,7 @@ describe("BookingTicket choices", () => {
       "true",
     );
     expect(await bodies(fetch, "PUT /api/instances/2")).toEqual([{ enabled: true }]);
-    expect(within(instances).getByRole("button", { name: "Máy 2, đang tắt" })).toBeVisible();
+    expect(within(instances).getByRole("button", { name: "Máy 2, Đang tắt" })).toBeVisible();
     expect(within(instances).getByRole("button", { name: /^Máy 3/ })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -336,7 +335,9 @@ describe("BookingTicket choices", () => {
       "true",
     );
     const slots = screen.getByRole("group", { name: /^Khung giờ/ });
-    expect(within(slots).getByRole("button", { name: "20:00–21:00, lượt 1" })).toBeInTheDocument();
+    expect(
+      within(slots).getByRole("button", { name: "20:00–21:00, thứ tự 1" }),
+    ).toBeInTheDocument();
     expect(shown(await ticket())).toEqual(["CN 18/10", "Tennis S9", "20:00–21:00"]);
     const moved = { ...other, court: "S10 - Sân tennis" };
     replies["PUT /api/settings"] = reply({ ...saved, instances: [moved] });
@@ -353,7 +354,7 @@ describe("BookingTicket choices", () => {
     expect(await bodies(fetch, "PUT /api/settings")).toEqual([{ ...saved, instances: [moved] }]);
   });
 
-  it("marks the machines with something left to prepare", async () => {
+  it("pales the machines switched off", async () => {
     const other = {
       mumu_index: 1,
       slots: ["20:00 - 21:00"],
@@ -365,11 +366,8 @@ describe("BookingTicket choices", () => {
     };
     renderTicket({ saved: settings({ instances: [other] }) });
     const instances = await screen.findByRole("group", { name: "Máy" });
-    expect(
-      within(instances).getByRole("button", { name: /^Máy 2.*còn việc chuẩn bị$/ }),
-    ).toBeVisible();
-    // Off: not one of those that book.
-    expect(within(instances).getByRole("button", { name: "Máy 3, đang tắt" })).toBeVisible();
+    expect(within(instances).getByRole("button", { name: /^Máy 2/ })).toBeVisible();
+    expect(within(instances).getByRole("button", { name: "Máy 3, Đang tắt" })).toBeVisible();
   });
 
   it("takes no press while a save is on its way", async () => {
@@ -430,7 +428,7 @@ describe("BookingTicket choices", () => {
     const { fetch } = renderTicket({ saved: settings({ slots: ["18:00 - 19:00"] }) });
     const slots = await screen.findByRole("group", { name: /^Khung giờ/ });
 
-    fireEvent.click(within(slots).getByRole("button", { name: "18:00–19:00, lượt 1" }));
+    fireEvent.click(within(slots).getByRole("button", { name: "18:00–19:00, thứ tự 1" }));
 
     expect(within(slots).getByText("Cần ít nhất một khung giờ")).toBeInTheDocument();
     expect(requestsTo(fetch, "PUT /api/settings")).toBe(0);
@@ -440,9 +438,11 @@ describe("BookingTicket choices", () => {
     const saved = settings({ slots: ["15:00 - 16:00", "16:00 - 17:00", "18:00 - 19:00"] });
     const { fetch } = renderTicket({ saved });
     const slots = await screen.findByRole("group", { name: /^Khung giờ/ });
-    expect(within(slots).getByRole("button", { name: "18:00–19:00, lượt 3" })).toBeInTheDocument();
+    expect(
+      within(slots).getByRole("button", { name: "18:00–19:00, thứ tự 3" }),
+    ).toBeInTheDocument();
 
-    fireEvent.click(within(slots).getByRole("button", { name: "15:00–16:00, lượt 1" }));
+    fireEvent.click(within(slots).getByRole("button", { name: "15:00–16:00, thứ tự 1" }));
 
     await waitFor(async () =>
       expect(await bodies(fetch, "PUT /api/settings")).toEqual([

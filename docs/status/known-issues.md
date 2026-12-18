@@ -4,7 +4,7 @@ Open bugs, by severity: **1** may cost the 06:00 run, **2** reports wrongly or t
 **3** UI or docs. Remove an issue once it is fixed and confirmed (`CHANGELOG.md` keeps the
 history). Ideas the user ruled out are listed last, so they are not proposed again.
 
-Last updated: 2026-11-23.
+Last updated: 2026-12-03.
 
 ## Severity 1
 
@@ -20,6 +20,10 @@ Last updated: 2026-11-23.
 
 ## Severity 2
 
+- **The "session expired" notice after typing the saved login ends it** (MuMu 2, 21:05 on
+  2026-12-01 and 12-02, the account logged out daily by its owner's phone): the evening read
+  fails; at 05:46 it would cost machine 2 the morning. Fixed in #371, not yet
+  seen in a real run ([next.md](next.md)).
 - **"Xác nhận" swallowed**: in 6 of 68 rounds booked since 2026-10-13 the tap 0.2 s after the
   consent did nothing and was repeated 3 s later, 5 of them in a second round, where the 3 s may
   cost the slot. Idea: wait about 0.1 s longer; needs a real booking.
@@ -46,7 +50,7 @@ crashing mid-round, ADB lost mid-run. Fixed when a log shows one.
 - Tapping by MuMu's clock instead of NTP (2026-10-24): it would save a few hundred
   milliseconds at most. Measured at 21:00 on 2026-10-24: MuMu ran 0.71 s behind NTP, and the
   app seems to check against MuMu's clock; the 0.2 s re-tap covers most of it.
-- Backup slots or courts, Telegram setup, opening the calendar before 06:00, booking two
+- Backup slots or courts, opening the calendar before 06:00, booking two
   slots in one flow, double taps, an AccessibilityService agent. (A check while the run
   waits, ruled out at first, is done since 2026-11-19: one read a minute until 05:58.)
 - Risks reviewed on 2026-10-10, fixed only if a log shows them: a slow first tap after a long

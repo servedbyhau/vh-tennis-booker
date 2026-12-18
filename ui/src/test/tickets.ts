@@ -6,6 +6,7 @@ export function ticket(code: string, fields: Partial<Ticket> = {}): Ticket {
     code,
     device: 0,
     customer: null,
+    account_id: null,
     account: null,
     court: "S6 - Sân tennis",
     play_date: "2026-10-16",

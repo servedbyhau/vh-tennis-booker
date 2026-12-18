@@ -2,51 +2,56 @@
 
 The plan of the one task to do next; rewrite it when that task is done.
 
-Last updated: 2026-11-24.
+Last updated: 2026-12-03.
 
 ## Start of a session
 
 1. Check the time. From 05:45 to 06:05 run nothing against MuMu.
 2. Read [progress.md](progress.md) and this file.
 3. Check the newest 06:00 log in `%LOCALAPPDATA%\CourtBooker\logs` for failed rounds or new
-   situations.
+   situations, and the newest `-evening.log` (each machine `quota read`, none `not read`).
 
-## Gathering: the opening's clocks
+## Next task: two quota read bugs (agreed with the user on 2026-12-03)
 
-Since 2026-11-25 each 06:00 run logs "Opening: ..." on each machine (`opening.py`). The user
-asked for 5-7 days of it before deciding whether the first tap should wait until the PC clock
-(and so Android's) has passed 06:00 too: the "chỉ nhận đăng ký từ 06:00" notice showed on about
-half the days, costing 0.5-1 s. Compare, per day, Android's offset, the first tap by Android's
-clock and the attempt that opened the calendar.
+Found by checking the evening reads of 2026-12-01 and 12-02 against the tickets the app listed
+(known issues, severity 2). Two branches, one each, plan shown before the code.
 
-## Next task: the management upgrade, tried by the user
+### 1. `fix/quota-read-scroll`: done (2026-12-03)
 
-Asked by the user on 2026-11-24, every part chosen and designed here: an overview and a
-machines section (#308), tickets as a week, filtered and marked sent (#309), a quota table
-(#310), the money (#311), statistics (#312), and the customers' requests with each machine's
-booking days (`feat/requests`). Each stacks on the one before: merge them in order, install
-`develop` (not from 05:45 to 06:05), then the user tries every section and says what to change.
-The cancel, quota and open buttons (#302-#305) are in the installed app already.
+The read compares and reads every card, clickable or not, while the list moves after a
+swipe. Real check at 00:36 on 2026-12-03: MuMu 1 counted 6/8 for December (the list had
+stopped before each read that time; the mid-swipe case is covered by a test from the log).
 
-Decided with the user on 2026-11-23: a run never changes the account by itself (a login at 05:46
-could cost the booking, a customer's phone may be logged out, two accounts may share an
-apartment's quota); with one left and two slots, the app books the first and refuses the second.
-Sharing the bookings out over a customer's accounts belongs with the schedule.
+### 2. `fix/login-expired-notice` (#371): code done, real check left
 
-Put off by the user: the days each machine books on (a schedule), and sending results and tickets
-over Zalo.
+The notice that the old session expired comes about 2 s after the login screen, so it may come
+over the login just sent (21:05 on 2026-12-01 and 12-02, MuMu 2); the login took it as a
+refusal. It is now closed with Back and the login typed in once more (matched in Vietnamese
+only: its English text is not seen); any other notice still stops at once. The login of
+2026-12-02 21:07 had gone through: MuMu 2 was still logged in at 00:42 on 2026-12-03, so
+`quota --instance 2` then ran no login and did not check the fix.
+
+Left: install the build of `fix/login-expired-notice` (it holds #369-#371; `nâng local`, see
+progress.md; built in `dist\court-booker` at 00:44 on 2026-12-03, the install was left to the
+user), then read the next 21:05 `-evening.log`: MuMu 1 counts what the app lists, MuMu 2
+logs in again after the notice (`The notice that the session expired came after the login`)
+and reads its quota. Then remove the issue from known issues.
+
+## Watching: the clock at the opening
+
+The PC clock is synced to time.google.com at 05:44 (#349). Opening lines 2026-12-01 to 12-02:
+PC -0.04 to -0.05 s from NTP, Android -0.02 to -0.03 s, first tap 06:00:00.100 NTP (06:00:00.066
+to .082 on Android), calendar on attempt 1 everywhere. Step A (tap once Android reads 06:00,
+with the read's lag corrected) would win those 70-80 ms; decide after more mornings.
 
 ## After that
 
-- Add each 06:00 run to [progress.md](progress.md). After a week without a failure (none since
-  2026-11-20), remove the
-  runner folder (`git worktree remove ..\runner`) and its sections in CONTRIBUTING and
-  CLAUDE.md.
-- Open question (field notes, "Promotion popup"): whether ticking "Không hiện lại" before the X
-  keeps the popup away; two tries froze MuMu. Not needed by the run.
-- Decided 2026-11-24: three machines, two cores and 2 GB each (the user's own and two for
-  customers), as the app lets three through at once (known issues). Ideas, not decided: a guide
-  to make a MuMu instance.
-- Ruled out for now: code signing (SmartScreen's "Run anyway" stays). Waiting on something:
-  another subdivision's survey needs access to one, and choosing days of the week is not
-  decided.
+- Zalo: the user has not linked a real bot yet; untested: whether the bot may still write
+  after days without a message from the user (error 422), and the free plan's quota.
+- Release 1.3.0 (much merged since 1.2.0, progress.md); retake the README screenshots first.
+- UI ideas from the audit, not approved: statistics grouping reasons, marking the app as seen,
+  the Zalo step optional, History opening the newest run, the dry run's label.
+- Put off by the user: the days each machine books on (a schedule); a run never changes the
+  account by itself (decided 2026-11-23).
+- Remove the runner folder (`git worktree remove ..\runner`) and its sections in CONTRIBUTING
+  and CLAUDE.md (the user's OK for CLAUDE.md first).

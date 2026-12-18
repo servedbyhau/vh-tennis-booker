@@ -2,16 +2,18 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { useRunDays } from "../../api/queries";
 import type { RunSummary } from "../../api/types";
+import { Checkbox } from "../../components/Checkbox";
 import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
-import { EmptyState } from "../../components/States";
+import { EmptyState } from "../../components/EmptyState";
 import { Stamp } from "../../components/Stamp";
 import { DAYS_SHOWN, runDay } from "../../days";
 import { failureReason } from "../../reasons";
 import { runMark, runOrigin, runStamp } from "../../runs";
 import { useFormat } from "../../useFormat";
+import { useMachines } from "../../machines";
 import styles from "./HistoryTab.module.css";
 import { useManagement } from "./state";
 import { RunDetail } from "./RunDetail";
@@ -79,12 +81,13 @@ function StartedAt({ run }: { run: RunSummary }) {
   const f = useFormat();
   const origin = runOrigin(t, run.trigger);
   const icon = ORIGIN_ICONS[run.trigger];
-  const holder = runHolder(t, run);
+  const machines = useMachines();
+  const holder = runHolder(t, run, machines);
   return (
     <span className={styles.when} title={origin}>
       {icon !== undefined && <Icon name={icon} />}
       <span className="visually-hidden">{origin} </span>
-      {f.shortDate(run.started_at)}
+      {f.date(run.started_at, "short")}
       {/* A run on schedule starts at the wake time, the same every day. */}
       {run.trigger === "scheduled" ? "" : ` ${f.time(run.started_at)}`}
       {holder !== "" && (
@@ -147,14 +150,9 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
   return (
     <>
       <div className={styles.toolbar}>
-        <label className={styles.check}>
-          <input
-            type="checkbox"
-            checked={withDry}
-            onChange={(event) => onWithDry(event.target.checked)}
-          />
+        <Checkbox isSelected={withDry} onChange={onWithDry}>
           {t("pages.history.withDry")}
-        </label>
+        </Checkbox>
         {runs.hasNextPage && (
           <span className={styles.days}>{t("pages.history.days", { count: days })}</span>
         )}
@@ -176,17 +174,19 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
                     ))}
                   </ul>
                 ) : (
-                  <EmptyState>
-                    {runs.hasNextPage
-                      ? t("pages.history.emptyRealDays", { count: days })
-                      : t("pages.history.emptyReal")}
-                  </EmptyState>
+                  <EmptyState
+                    title={
+                      runs.hasNextPage
+                        ? t("pages.history.emptyRealDays", { count: days })
+                        : t("pages.history.emptyReal")
+                    }
+                  />
                 )}
                 {runs.hasNextPage && (
                   <Button
                     className={styles.more}
-                    onClick={() => void runs.fetchNextPage()}
-                    disabled={runs.isFetchingNextPage}
+                    onPress={() => void runs.fetchNextPage()}
+                    isDisabled={runs.isFetchingNextPage}
                   >
                     {runs.isFetchingNextPage
                       ? t("common.loading")
@@ -204,13 +204,15 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
 
 /**
  * The History: the runs on the left, and on the right the one the address asks for (`?run=12`)
- * with every step.
+ * with every step, else the newest listed, so the page never opens on an empty half.
  */
 export function HistoryTab() {
   const { t } = useTranslation();
   const { withDry, onWithDry } = useManagement();
   const [params] = useSearchParams();
-  const runId = requestedRun(params);
+  const runs = useRunDays();
+  const newest = runs.data?.find((run) => withDry || !run.dry_run)?.id;
+  const runId = requestedRun(params) ?? newest;
   return (
     <div className={styles.columns}>
       <PageTitle>{t("pages.history.title")}</PageTitle>
@@ -218,11 +220,7 @@ export function HistoryTab() {
         <RunList withDry={withDry} onWithDry={onWithDry} shown={runId} />
       </section>
       <div className={styles.run}>
-        {runId === undefined ? (
-          <EmptyState>{t("pages.history.choose")}</EmptyState>
-        ) : (
-          <RunDetail key={runId} runId={runId} />
-        )}
+        {runId !== undefined && <RunDetail key={runId} runId={runId} />}
       </div>
     </div>
   );

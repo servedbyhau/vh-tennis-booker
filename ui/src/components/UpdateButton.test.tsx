@@ -58,7 +58,7 @@ describe("UpdateButton", () => {
 
     expect(await screen.findByRole("button", { name: "Cập nhật lên 1.0.1" })).toBeDisabled();
     expect(
-      screen.getByText("Cập nhật khi không có lần chạy nào và ngoài 05:50–06:05"),
+      screen.getByText("Cập nhật khi không có lượt chạy nào và ngoài 05:50–06:05"),
     ).toBeVisible();
   });
 

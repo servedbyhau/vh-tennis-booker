@@ -40,9 +40,29 @@ class DataFolder:
         return self.root / "run.lock"
 
     @property
+    def power_plan(self) -> Path:
+        """Return the plugged-in power values the PC had before it was kept on."""
+        return self.root / "power-plan.json"
+
+    @property
+    def time_sync(self) -> Path:
+        """Return when the clock is set before each wake, once that was set up."""
+        return self.root / "time-sync.json"
+
+    @property
+    def apps_seen(self) -> Path:
+        """Return whether the setup checks last saw the Vinhomes app on each MuMu instance."""
+        return self.root / "apps-seen.json"
+
+    @property
     def tickets(self) -> Path:
         """Return the folder of the ticket pictures, which hold personal data."""
         return self.root / "tickets"
+
+    @property
+    def task_stop(self) -> Path:
+        """Return the file that asks a task of several jobs to stop after the one it does."""
+        return self.root / "task.stop"
 
     def instance_lock(self, index: int) -> Path:
         """Return the run lock of the ``[[instances]]`` entry for MuMu instance ``index``."""

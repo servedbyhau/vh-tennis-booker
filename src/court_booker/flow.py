@@ -33,6 +33,7 @@ from court_booker.errors import (
     ElementNotFoundError,
     LoggedOutError,
     LoginFailedError,
+    LoginStalledError,
     NavigationError,
     QuotaFullError,
     SlotUnavailableError,
@@ -83,14 +84,31 @@ the run then restarts it (:mod:`court_booker.ready`)."""
 _START_NOTICES = 3
 """Notices closed while the app starts before the run gives up: the one seen is the logout
 notice over the login screen (2026-11-11)."""
+_UPDATE_DISMISS = Match(desc="Dismiss update dialog", clickable=True)
+"""The X of Google Play's screen that the app opens when it must be updated to be used
+(field notes, 2026-12-14); Play writes in Android's language, English on MuMu."""
+_UPDATE_PLAY = Match(desc="Google Play")
+"""Google Play's name at the foot of that screen, also while the update downloads."""
+_UPDATE_TIMEOUT = 600.0
+"""Seconds an update may take until the app's version changes: 126 MB in about 1 min once it
+started (2026-12-14)."""
+_UPDATE_NUDGE = 45.0
+"""Seconds after which an update that has not changed the version is pushed once by opening
+the app's page in Google Play: on 2026-12-14 the download stayed "Pending..." for 10 min, and
+started at once when the page was opened."""
+_UPDATE_POLL = 5.0
+"""Seconds between two reads of the app's version while it updates."""
+_VERSION = re.compile(r"versionName=(\S+)|versionCode=(\d+)")
 _FIELD_COUNT = re.compile(r"\d+/\d+")
 """The count of characters a field shows inside it, such as "10/10" in the phone field."""
 _LOGIN_SETTLE = 0.3
 """Pause between the login button showing enabled and its tap. On 2026-11-18 a tap 1 ms after
 the read that showed it enabled did nothing for 30 s, as "Xác nhận" a few frames after the
 tick (field notes); the app takes the password a few frames after the button turns."""
-_LOGIN_TIMEOUT = 60.0
-"""How long the app may take to answer a login; it is typed in 15 minutes before the start."""
+_LOGIN_TIMEOUT = 40.0
+"""How long the app may take to answer a login, two taps :data:`_LOGIN_RETAP_AFTER` apart: the
+server answers in 7-11 s. Longer means MuMu froze (2026-12-10), so the login is left early for
+the restart of MuMu (:class:`LoginStalledError`)."""
 _LOGIN_RETAP_AFTER = 20.0
 """How long the login screen may stay as it was after a tap before the button is tapped again.
 The screen stays unchanged while the server checks the login: 7-11 s on 2026-11-22, when taps
@@ -308,10 +326,34 @@ class Booker:
         self.read_account(home)
         logger.info("Ready on the home screen")
 
+    def switch_account(self, login_for: Callable[[], Login | None]) -> None:
+        """Have the app logged in with ``login_for``'s account, from any screen.
+
+        For a task on the check machine (:mod:`court_booker.machine_task`), which logs in a
+        customer's account and the machine's own again once done. The app is restarted, so
+        whatever screen, notice or login it shows, :meth:`prepare` starts from its first
+        screen; the account is then read and changed (:meth:`check_account`).
+        """
+        self.use_login(login_for)
+        self.prepare(restart=True)
+
+    def use_login(self, login_for: Callable[[], Login | None]) -> None:
+        """Take ``login_for``'s account as the one the app must be logged in with from now on:
+        the next :meth:`prepare` reads the account and changes it, logging in once."""
+        self._login_for = login_for
+        self._account_known = False
+        self._account_unread = 0
+        self._logged_in = False
+
     def _settle_home(self, screen: Screen) -> Screen:
-        """Return the home screen from ``screen``, with the popup that may come over it closed."""
+        """Return the home screen from ``screen``, with the popup that may come over it closed.
+
+        The popup, or the notice of bills due, shows within a second after the home screen.
+        """
         home = self.return_to_home(screen)
-        popup = self.wait_for(self._finder(self.popup), _POPUP_WAIT, home)
+        popup = self.wait_for(self._popup_or_update, _POPUP_WAIT, home)
+        if popup is not None and popup[0] is _UPDATE:
+            self.update_app(popup[1])
         return home if popup is None else self.return_to_home(popup[1])
 
     def check_account(self, home: Screen) -> Screen:
@@ -356,9 +398,14 @@ class Booker:
                 )
         self._account_known = True
         logger.info("Account: %s, the saved login's", login.masked_phone)
-        self.report(EventKind.ACCOUNT_CHECKED, phone=login.masked_phone, switched=switched)
+        self.report(
+            EventKind.ACCOUNT_CHECKED,
+            phone=login.masked_phone,
+            switched=switched,
+            device=self.config.mumu_index,
+        )
         _, screen = self.tap_and_advance(
-            page, self.home_tab, self.labels.home_tab, self._either(self.home, self.popup)
+            page, self.home_tab, self.labels.home_tab, self._home_or_popup
         )
         return self._settle_home(screen)
 
@@ -444,7 +491,9 @@ class Booker:
         deadline = time.monotonic() + self.app_start_timeout
         notices = 0
         while True:
-            found = self.wait_for(self._find_language, max(0.0, deadline - time.monotonic()))
+            found = self.wait_for(self._language_or_update, max(0.0, deadline - time.monotonic()))
+            if found is not None and found[0] is _UPDATE:
+                self.update_app(found[1])
             if found is None:
                 *labels, last = [
                     repr(label)
@@ -457,8 +506,9 @@ class Booker:
                     f"{self.app_start_timeout:.0f} s; check the app on MuMu "
                     f"{self.config.mumu_index}"
                 )
-            self._use(found[0])
-            screen = found[1]
+            language, screen = found
+            assert isinstance(language, AppLanguage)
+            self._use(language)
             message = self.notice_text(screen)
             if message is None:
                 return screen
@@ -481,6 +531,11 @@ class Booker:
         :data:`_LOGIN_TAPS` times: the app locks an account after 5 wrong passwords. The home
         screen (or the popup over it) means logged in; a notice or a
         message in a field means refused, and the run stops with :class:`LoginFailedError`.
+        No answer within :data:`_LOGIN_TIMEOUT` raises :class:`LoginStalledError`, which may
+        send the login again once MuMu is restarted.
+        One notice alone is not a refusal: that the old session expired, which the app shows
+        about 2 s after its login screen, so it may come over the login just sent
+        (2026-12-01); it is closed with Back and the login typed in once more.
         Without a saved login it stops with :class:`LoggedOutError` before typing anything.
         """
         login = self._login_for() if self._login_for is not None else None
@@ -493,6 +548,52 @@ class Booker:
         if self._logged_in:
             raise LoginFailedError("The app logged out again right after the saved login")
         self._logged_in = True
+        outcome = self._send_login(screen, login)
+        message = self._login_message(outcome)
+        if message is not None and self._session_expired(message):
+            logger.warning("The notice that the session expired came after the login: %s", message)
+            self.press_back()
+            back = self.wait_for(self._login_again, _NEXT_SCREEN_TIMEOUT)
+            if back is None:
+                raise LoginFailedError(
+                    "Neither the login screen nor the home screen came back after closing the "
+                    f"notice that the session expired: {message}"
+                )
+            outcome = back[1]
+            if self._password_field(outcome) is not None:
+                outcome = self._send_login(outcome, login)
+                message = self._login_message(outcome)
+            else:
+                message = None  # the login sent before the notice went through
+        if message is not None:
+            raise LoginFailedError(
+                f"The app refused the saved login: {message or 'no message'}; save it again "
+                "in the app's setup (the app locks an account after 5 wrong passwords)"
+            )
+        logger.info("Logged in again")
+        self.report(EventKind.LOGGED_IN)
+        return outcome
+
+    def _login_message(self, screen: Screen) -> str | None:
+        """Return the notice or field message ``screen`` shows after a login, or ``None``."""
+        message = self.notice_text(screen)
+        return self._field_message(screen) if message is None else message
+
+    def _session_expired(self, message: str) -> bool:
+        """Return whether ``message`` is the notice that the old session expired."""
+        expired = self.language.session_expired
+        return bool(expired) and expired in message
+
+    def _login_again(self, screen: Screen) -> bool | None:
+        """Return ``True`` once a closed notice left the login or the home screen."""
+        if self.notice_text(screen) is not None:
+            return None
+        if self._password_field(screen) is not None:
+            return True
+        return True if self._home_or_popup(screen) else None
+
+    def _send_login(self, screen: Screen, login: Login) -> Screen:
+        """Type ``login`` into the login ``screen``, tap the button; return the screen after."""
         password = self._password_field(screen)
         assert password is not None  # the caller saw the login screen
         phone = next(
@@ -524,28 +625,19 @@ class Booker:
             if outcome is not None:
                 break
             if time.monotonic() >= deadline:
-                raise LoginFailedError(
+                self._logged_in = False  # no refusal: the restart may send the login again
+                raise LoginStalledError(
                     f"Neither the home screen nor a message showed {_LOGIN_TIMEOUT:.0f} s "
                     f"after {self.labels.login!r} ({taps} tap(s)); check the app"
                 )
             # Tapped again only while the app shows the same enabled button: one that took
             # the tap shows something else (a message ends the login above).
             button = self.last_screen.find(self.login_ready)
-        message = self.notice_text(outcome[1])
-        if message is None:
-            message = self._field_message(outcome[1])
-        if message is not None:
-            raise LoginFailedError(
-                f"The app refused the saved login: {message or 'no message'}; save it again "
-                "in the app's setup (the app locks an account after 5 wrong passwords)"
-            )
-        logger.info("Logged in again")
-        self.report(EventKind.LOGGED_IN)
         return outcome[1]
 
     def _after_login(self, screen: Screen) -> bool | None:
         """Return ``True`` once the home screen, the popup over it or a refusal shows."""
-        if screen.find(self.home) or screen.find(self.popup):
+        if self._home_or_popup(screen):
             return True
         if self.notice_text(screen) is not None or self._field_message(screen) is not None:
             return True
@@ -1180,6 +1272,76 @@ class Booker:
         logger.info("Booking confirmed")
         return outcome[1]
 
+    # App update -------------------------------------------------------------
+
+    def update_app(self, screen: Screen) -> None:
+        """Update the app from Google Play's update ``screen``, then have it started again.
+
+        The app shows that screen when its version may no longer be used (2026-12-14): it
+        cannot book until updated. Its "Update" is tapped, unless the update already goes on,
+        and the app's version read until it changes, the update pushed once after
+        :data:`_UPDATE_NUDGE` by opening the app's page in Google Play. Raises
+        :class:`AppNotReadyError` either way: updated, so that the app is started again
+        (:mod:`court_booker.ready`); or not within :data:`_UPDATE_TIMEOUT`.
+        """
+        package = self.config.package
+        before = self.app_version()
+        logger.warning("The app asks to be updated (version %s): updating it", before or "unknown")
+        button = _update_button(screen)
+        if button is not None:
+            self.tap_point(*button.center, label=button.desc)
+        started = time.monotonic()
+        nudged = False
+        while True:
+            time.sleep(_UPDATE_POLL)
+            now = self.app_version()
+            seconds = time.monotonic() - started
+            if now is not None and now != before:
+                break
+            if seconds >= _UPDATE_TIMEOUT:
+                raise AppNotReadyError(
+                    f"The app was not updated in {_UPDATE_TIMEOUT:.0f} s; update it in Google "
+                    f"Play on MuMu {self.config.mumu_index}"
+                )
+            if not nudged and seconds >= _UPDATE_NUDGE:
+                nudged = True
+                logger.info("The update has not started: opening the app's page in Google Play")
+                self._shell(
+                    "am start -a android.intent.action.VIEW"
+                    f" -d market://details?id={package} -p com.android.vending"
+                )
+        logger.warning("App updated from %s to %s in %.0f s", before, now, seconds)
+        self.report(
+            EventKind.APP_UPDATED,
+            version_from=before,
+            version_to=now,
+            seconds=round(seconds),
+            device=self.config.mumu_index,
+        )
+        raise AppNotReadyError(f"The app was updated to {now}: starting it again")
+
+    def app_version(self) -> str | None:
+        """Return the app's installed version, ``1.6.2 (1989)``; ``None`` if it is not told."""
+        output = self._shell(f"dumpsys package {self.config.package}")
+        name = code = None
+        for match in _VERSION.finditer(output):
+            name = name or match.group(1)
+            code = code or match.group(2)
+        if code is None:
+            return None
+        return code if name is None else f"{name} ({code})"
+
+    def _shell(self, command: str) -> str:
+        """Run ``command`` on the device and return what it printed; a failure prints nothing."""
+        self.commands += 1
+        try:
+            output = self.device.shell(command)
+        except Exception:  # uiautomator2 raises several unrelated types
+            logger.warning("Shell command failed: %s", command, exc_info=True)
+            return ""
+        # uiautomator2 answers with a response holding the output, the driver with the text.
+        return str(getattr(output, "output", output) or "")
+
     # Dialogs ----------------------------------------------------------------
 
     def notice_text(self, screen: Screen) -> str | None:
@@ -1222,7 +1384,17 @@ class Booker:
         read after :data:`_NEXT_SCREEN_TIMEOUT`, for the caller to look at again. A read
         without the popup is not enough: a frame without labels in between would get a
         Back, which leaves the app on the home screen.
+
+        The notice of bills due ("Thông báo thanh toán") is closed with its "Bỏ qua" instead:
+        it shows after each start while bills are due, and not again once closed (field
+        notes, 2026-12-06).
         """
+        skip = self._skip_button(screen)
+        if skip is not None:
+            logger.info("Closing a notice over the home screen with %r", skip.desc)
+            self.tap(skip)
+            found = self.wait_for(arrived, _NEXT_SCREEN_TIMEOUT)
+            return found[1] if found is not None else self.last_screen
         node = self.locate_popup_close(screen)
         if node is None:
             return None
@@ -1284,18 +1456,47 @@ class Booker:
     def _either(self, first: Match, second: Match) -> Finder[Node]:
         return lambda screen: screen.find(first) or screen.find(second)
 
+    def _skip_button(self, screen: Screen) -> Node | None:
+        """Return the "Bỏ qua" button of a notice over the home screen, or ``None``."""
+        skip = self.language.skip
+        return screen.find(Match(desc=skip, clickable=True)) if skip else None
+
+    def _language_or_update(self, screen: Screen) -> AppLanguage | object | None:
+        """Return the language ``screen`` tells, :data:`_UPDATE` on Google Play's update
+        screen, or ``None``."""
+        return _UPDATE if self._update_screen(screen) else self._find_language(screen)
+
+    def _popup_or_update(self, screen: Screen) -> Node | object | None:
+        """Return what shows a popup over the home screen, :data:`_UPDATE` on Google Play's
+        update screen, or ``None``."""
+        return _UPDATE if self._update_screen(screen) else self._popup_over_home(screen)
+
+    @staticmethod
+    def _update_screen(screen: Screen) -> bool:
+        """Return whether ``screen`` is Google Play's, asking for the app's update or doing it."""
+        return screen.find(_UPDATE_DISMISS) is not None or screen.find(_UPDATE_PLAY) is not None
+
+    def _popup_over_home(self, screen: Screen) -> Node | None:
+        """Return the popup's caption or the notice's "Bỏ qua" on ``screen``, or ``None``."""
+        return screen.find(self.popup) or self._skip_button(screen)
+
+    def _home_or_popup(self, screen: Screen) -> Node | None:
+        """Return the home button, or what shows a popup or notice over it, or ``None``."""
+        return screen.find(self.home) or self._popup_over_home(screen)
+
     def _find_language(self, screen: Screen) -> AppLanguage | None:
         """Return the language whose home or utility button ``screen`` shows.
 
         Their labels differ in each language (field notes), so no screen shows two. A
-        popup over the home screen hides its button, so the popup's tick box counts too.
-        The login screen tells it by its login button (disabled, so not clickable), and a
-        notice by its title with a button inside; a login screen without the button's label
-        in either language is taken in the first.
+        popup over the home screen hides its button, so the popup's tick box counts too, and
+        so does the "Bỏ qua" of the notice of bills due. The login screen tells it by its
+        login button (disabled, so not clickable), and a notice by its title with a button
+        inside; a login screen without the button's label in either language is taken in the
+        first.
         """
         for language in self.languages:
             labels = language.labels
-            for label in (labels.home, labels.utility, labels.dont_show_again):
+            for label in (labels.home, labels.utility, labels.dont_show_again, language.skip):
                 if label and screen.find(Match(desc=label, clickable=True)) is not None:
                     return language
             if screen.find(Match(desc=labels.login)) is not None:
@@ -1513,6 +1714,23 @@ def _controls(screen: Screen) -> set[Node]:
 def _area(node: Node) -> int:
     left, top, right, bottom = node.box
     return (right - left) * (bottom - top)
+
+
+_UPDATE = object()
+"""What a screen finder returns for Google Play's update screen."""
+
+
+def _update_button(screen: Screen) -> Node | None:
+    """Return the "Update" button of Google Play's update screen, ``None`` if none shows.
+
+    The button has no label in the dump (2026-12-14): it is the clickable element without one
+    besides the X; of two, as "Learn more" beside "Update" in Play's smaller dialog, the one
+    on the right.
+    """
+    buttons = [
+        node for node in screen.nodes if node.clickable and not node.desc and node.height > 0
+    ]
+    return max(buttons, key=lambda node: (node.box[2], node.box[3]), default=None)
 
 
 def _dialog_message(screen: Screen, title_match: Match) -> str | None:

@@ -7,6 +7,12 @@ import { useOverview } from "./api/queries";
 import type { QuotaReading } from "./api/types";
 import { isSport } from "./booking";
 
+/** Return "12/2026" from "2026-12". */
+export function monthText(month: string): string {
+  const [year, number] = month.split("-");
+  return `${number}/${year}`;
+}
+
 /** Return "2026-11", the month of a day such as "2026-11-26". */
 export function monthOf(day: string): string {
   return day.slice(0, 7);
@@ -28,9 +34,27 @@ export function sportName(t: TFunction, sport: string | null | undefined, utilit
   return sport !== null && sport !== undefined && isSport(sport) ? t(`sports.${sport}`) : utility;
 }
 
+/** An account is marked once it has this few bookings left of a sport in the month, or none. */
+export const FEW_LEFT = 1;
+
 /** Return the bookings a read leaves in its month. */
 export function leftOf(reading: QuotaReading): number {
   return Math.max(0, reading.month_limit - reading.used);
+}
+
+/**
+ * How a month with every booking used is locked (quota.py, `lock_of`): "held" while one of its
+ * tickets may still be cancelled (or that is not known), and it opens again if one is; "usedUp"
+ * for good once none can. Either way no machine is given the account for that month.
+ */
+export type QuotaLock = "held" | "usedUp";
+
+/** Return how a read locks its month; `null` while bookings are left. */
+export function lockOf(reading: QuotaReading): QuotaLock | null {
+  if (reading.used < reading.month_limit) {
+    return null;
+  }
+  return reading.pending === 0 ? "usedUp" : "held";
 }
 
 /** Read the month the next booking is for, once the overview has loaded. */

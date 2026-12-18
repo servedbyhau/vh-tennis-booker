@@ -29,7 +29,7 @@
 }
 
 .title {
-  font-size: var(--text-heading-sm);
+  font-size: var(--text-xl);
   font-weight: var(--weight-heavy);
   letter-spacing: var(--tracking-heading);
 }

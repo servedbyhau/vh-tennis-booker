@@ -19,6 +19,7 @@ from court_booker.errors import (
     ElementNotFoundError,
     LoggedOutError,
     LoginFailedError,
+    LoginStalledError,
     NavigationError,
     QuotaFullError,
     SlotUnavailableError,
@@ -1183,6 +1184,117 @@ def popup_app(screen="popup"):
     return app
 
 
+UPDATE_BUTTON = (55, 908, 485, 963)
+UPDATE_SCREEN = [  # Google Play's screen over the app, as a run read it on 2026-12-14
+    node("Dismiss update dialog", (485, 55, 518, 88)),
+    node("", UPDATE_BUTTON),  # "Update", without a label
+    node("Google Play", (0, 1526, 540, 1567), False),
+]
+UPDATING = [node("Google Play", (0, 1526, 540, 1567), False)]  # the download going on
+OLD = "    versionCode=184 minSdk=24 targetSdk=36\n    versionName=1.6.0\n"
+NEW = "    versionCode=1989 minSdk=24 targetSdk=36\n    versionName=1.6.2\n"
+MARKET = (
+    "am start -a android.intent.action.VIEW"
+    " -d market://details?id=com.vinhomes.resident -p com.android.vending"
+)
+
+
+def updating_app(versions, launches_to="update"):
+    """Return the booking app asking to be updated; ``versions`` are what each read of its
+    version gives, the last one again once they run out."""
+    app = booking_app(screen="loading")
+    app.screens["update"] = UPDATE_SCREEN
+    app.screens["updating"] = UPDATING
+    app.taps_to[("update", UPDATE_BUTTON)] = "updating"
+    app.launches_to = launches_to
+    told = list(versions)
+
+    def shell(command):
+        app.shells.append(command)
+        if command.startswith("dumpsys package"):
+            return told.pop(0) if len(told) > 1 else told[0]
+        return ""
+
+    app.shell = shell
+    return app
+
+
+def test_prepare_updates_the_app_google_play_asks_to_update(fake_time, caplog):
+    app = updating_app([OLD, OLD, NEW])
+    sink = MemorySink()
+
+    with pytest.raises(AppNotReadyError, match=r"updated to 1\.6\.2 \(1989\): starting it again"):
+        Booker(app, Config(), Reporter(sink)).prepare()
+
+    assert app.taps == [UPDATE_BUTTON]
+    assert MARKET not in app.shells  # it started by itself
+    assert "The app asks to be updated (version 1.6.0 (184)): updating it" in caplog.text
+    [event] = [event for event in sink.events if event.kind is EventKind.APP_UPDATED]
+    assert event.data == {
+        "version_from": "1.6.0 (184)",
+        "version_to": "1.6.2 (1989)",
+        "seconds": 10,
+        "device": 0,
+    }
+
+
+def test_an_update_that_does_not_start_is_pushed_once_by_opening_the_app_s_page(fake_time):
+    app = updating_app([OLD] * 20 + [NEW])
+
+    with pytest.raises(AppNotReadyError, match="updated to"):
+        Booker(app, Config()).prepare()
+
+    assert app.shells.count(MARKET) == 1
+    assert fake_time[0] >= flow._UPDATE_NUDGE
+
+
+def test_an_update_that_never_ends_gives_up_the_try(fake_time):
+    app = updating_app([OLD])
+
+    with pytest.raises(AppNotReadyError, match="not updated in 600 s; update it in Google Play"):
+        Booker(app, Config()).prepare()
+
+    assert app.shells.count(MARKET) == 1
+
+
+def test_an_update_going_on_is_waited_for_without_a_tap(fake_time):
+    app = updating_app([OLD, NEW], launches_to="updating")
+
+    with pytest.raises(AppNotReadyError, match="updated to"):
+        Booker(app, Config()).prepare()
+
+    assert app.taps == []
+
+
+def test_an_update_asked_after_the_home_screen_is_made_too(monkeypatch, fake_time):
+    monkeypatch.setattr(flow, "_POPUP_WAIT", 2.0)
+    app = updating_app([OLD, NEW], launches_to=["home", ("update", 2)])
+
+    with pytest.raises(AppNotReadyError, match="updated to"):
+        Booker(app, Config()).prepare()
+
+    assert app.taps == [UPDATE_BUTTON]
+
+
+def test_the_update_button_is_the_right_one_of_two_without_a_label():
+    screen = Screen(
+        [
+            Node("Dismiss update dialog", (590, 80, 630, 120), True),
+            Node("", (20, 310, 160, 350), True),  # "Learn more"
+            Node("", (170, 310, 310, 350), True),  # "Update"
+        ]
+    )
+
+    assert flow._update_button(screen).box == (170, 310, 310, 350)
+
+
+def test_a_version_not_told_is_none():
+    app = booking_app()
+    app.shell = lambda command: "Unable to find package: com.vinhomes.resident"
+
+    assert Booker(app, Config()).app_version() is None
+
+
 def test_a_popup_over_the_home_screen_is_closed_with_its_x(caplog):
     caplog.set_level(logging.INFO, logger="court_booker.flow")
     app = popup_app()
@@ -1245,6 +1357,74 @@ def test_the_popup_x_is_the_small_unlabelled_node_above_the_tick_box():
 
     assert booker.locate_popup_close(screen_of(POPUP)).box == POPUP_X
     assert booker.locate_popup_close(screen_of(NOTICE)) is None
+
+
+PAYMENT = [  # the notice of bills due over the home screen, read on 2026-12-06
+    node("", (0, 0, 540, 1600)),
+    node("Thông báo thanh toán", (58, 758, 367, 795), False),
+    node("Bạn đang có 5 hóa đơn tới hạn thanh toán", (58, 819, 462, 848), False),
+    node("Bỏ qua", (58, 879, 264, 974)),
+    node("Thanh toán", (276, 879, 482, 974)),
+]
+
+
+def payment_app(screen="payment"):
+    """Return the booking app with the notice of bills due over its home screen."""
+    app = booking_app(screen=screen)
+    app.screens["payment"] = PAYMENT
+    app.taps_to[("payment", "Bỏ qua")] = "home"
+    app.backs_to["payment"] = "home"
+    app.launches_to = ["home", ("payment", 2)]  # it showed 0.6 s after the home screen
+    return app
+
+
+def test_prepare_skips_the_notice_of_bills_due_that_shows_after_the_home_screen(
+    monkeypatch, caplog
+):
+    caplog.set_level(logging.INFO, logger="court_booker.flow")
+    monkeypatch.setattr(flow, "_POPUP_WAIT", 2.0)
+    app = payment_app(screen="loading")
+
+    Booker(app, Config()).prepare()
+
+    assert app.taps == ["Bỏ qua"]  # never "Thanh toán"
+    assert "back" not in app.calls
+    assert app.screen == "home"
+    assert "Closing a notice over the home screen with 'Bỏ qua'" in caplog.text
+
+
+def test_the_notice_of_bills_due_before_the_first_read_still_tells_the_language():
+    app = payment_app(screen="loading")
+    app.launches_to = "payment"
+    booker = Booker(app, Config())
+
+    booker.prepare()
+
+    assert booker.language.name == "Vietnamese"
+    assert app.taps == ["Bỏ qua"]
+    assert app.screen == "home"
+
+
+def test_the_notice_of_bills_due_is_skipped_before_the_utilities_list():
+    app = payment_app()
+
+    Booker(app, Config()).locate_entry()
+
+    assert app.taps == ["Bỏ qua", "Tiện ích"]
+    assert app.calls == []
+    assert app.screen == "utilities"
+
+
+def test_the_notice_of_bills_due_after_logging_in_is_skipped_too(monkeypatch):
+    monkeypatch.setattr(flow, "_POPUP_WAIT", 2.0)
+    app = logged_out_app(after_login="payment")
+    app.screens["payment"] = PAYMENT
+    app.taps_to[("payment", "Bỏ qua")] = "home"
+
+    Booker(app, Config(), login_for=lambda: SAVED).prepare()
+
+    assert app.taps == ["Đăng nhập", "Bỏ qua", ACCOUNT_TAB, HOME_TAB]
+    assert app.screen == "home"
 
 
 def field(box, password=False):
@@ -1331,7 +1511,7 @@ def test_the_right_account_is_left_alone(caplog):
     assert app.taps == [ACCOUNT_TAB, HOME_TAB]
     assert app.typed == []
     (checked,) = [event for event in sink.events if event.kind is EventKind.ACCOUNT_CHECKED]
-    assert checked.data == {"phone": "09••••••79", "switched": False}
+    assert checked.data == {"phone": "09••••••79", "switched": False, "device": 0}
     assert SAVED.phone not in caplog.text
 
     booker.prepare(restart=True)  # a repair: the account cannot have changed
@@ -1375,10 +1555,33 @@ def test_another_account_is_logged_out_and_the_saved_one_in(caplog):
     assert app.labels == app.taps  # each tap names its element: never a place
     assert [text for _, _, text in app.typed] == [SAVED.phone, SAVED.password]
     (checked,) = [event for event in sink.events if event.kind is EventKind.ACCOUNT_CHECKED]
-    assert checked.data == {"phone": "09••••••79", "switched": True}
+    assert checked.data == {"phone": "09••••••79", "switched": True, "device": 0}
     assert "logged in with 09••••••11, not with the saved login (09••••••79)" in caplog.text
     for secret in ("0911111111", SAVED.phone, SAVED.password):
         assert secret not in caplog.text
+
+
+def test_switch_account_logs_another_account_in_from_any_screen():
+    """The check machine: a customer's account for a task, then the machine's own again."""
+    app = wrong_account_app(after_login="home_after")
+    sink = MemorySink()
+    booker = Booker(app, Config(), Reporter(sink), login_for=lambda: Login("0911111111", "p"))
+    booker.prepare()  # the customer's account, logged in already
+    app.screen = "other"  # the task left the app anywhere
+
+    booker.switch_account(lambda: SAVED)
+
+    assert app.screen == "home"
+    assert app.taps == [
+        ACCOUNT_TAB, HOME_TAB,
+        ACCOUNT_TAB, "Đăng xuất", "Đồng ý", "Đăng nhập", ACCOUNT_TAB, HOME_TAB,
+    ]  # fmt: skip
+    assert app.calls.count("app_stop") == 2  # restarted, whatever screen it was on
+    checks = [event.data for event in sink.events if event.kind is EventKind.ACCOUNT_CHECKED]
+    assert checks == [
+        {"phone": "09••••••11", "switched": False, "device": 0},
+        {"phone": "09••••••79", "switched": True, "device": 0},
+    ]
 
 
 def test_an_account_that_stays_another_one_books_nothing():
@@ -1567,12 +1770,25 @@ def test_a_login_screen_that_never_changes_gets_two_taps_at_most(fake_time):
     app = logged_out_app()
     app.swallow["Đăng nhập"] = 99
 
-    with pytest.raises(LoginFailedError, match=r"\(2 tap\(s\)\)") as raised:
+    with pytest.raises(LoginStalledError, match=r"40 s .*\(2 tap\(s\)\)") as raised:
         Booker(app, Config(), login_for=lambda: SAVED).prepare()
 
     assert failure_reason(str(raised.value)) == "Chưa tự đăng nhập lại được"
-
+    assert not isinstance(raised.value, LoginFailedError)  # no refusal: repaired, not final
     assert app.taps == ["Đăng nhập"] * 2
+
+
+def test_a_stalled_login_is_sent_again_after_the_restart(fake_time):
+    app = logged_out_app()
+    app.swallow["Đăng nhập"] = 2  # the frozen MuMu took neither tap (2026-12-10)
+    booker = Booker(app, Config(), login_for=lambda: SAVED)
+    with pytest.raises(LoginStalledError):
+        booker.prepare()
+
+    booker.prepare(restart=True)
+
+    assert app.screen == "home"
+    assert app.taps[:3] == ["Đăng nhập"] * 3
 
 
 def test_a_notice_after_the_login_refuses_it():
@@ -1587,6 +1803,53 @@ def test_a_notice_after_the_login_refuses_it():
 
     assert app.taps == ["Đăng nhập"]
     assert app.calls.count("back") == 1
+
+
+def expired_after_login(app, second="home"):
+    """The old session's notice over the first login sent (21:07 on 2026-12-02); ``second``
+    after the login typed in again."""
+    app.taps_to[("login_ready", "Đăng nhập")] = "expired"
+    app.screens.update(expired=LOGGED_OUT, login_again=LOGIN, login_again_ready=LOGIN_READY)
+    app.backs_to["expired"] = "login_again"
+    app.types_to[("login_again", PASSWORD_FIELD)] = "login_again_ready"
+    app.taps_to[("login_again_ready", "Đăng nhập")] = second
+    return app
+
+
+def test_the_notice_that_the_old_session_expired_over_the_login_is_closed_and_login_sent_again(
+    caplog,
+):
+    caplog.set_level(logging.DEBUG, logger="court_booker")
+    app = expired_after_login(logged_out_app())
+    sink = MemorySink()
+
+    Booker(app, Config(), Reporter(sink), login_for=lambda: SAVED).prepare()
+
+    assert app.screen == "home"
+    assert app.taps == ["Đăng nhập", "Đăng nhập", ACCOUNT_TAB, HOME_TAB]
+    assert [typed[2] for typed in app.typed] == [SAVED.phone, SAVED.password] * 2
+    assert app.calls == ["app_stop", "app_start", "back", "back"]
+    assert EventKind.LOGGED_IN in [event.kind for event in sink.events]
+    assert "The notice that the session expired came after the login" in caplog.text
+
+
+def test_the_old_session_notice_closed_on_the_home_screen_needs_no_second_login():
+    app = expired_after_login(logged_out_app())
+    app.backs_to["expired"] = "home"  # the login sent before the notice went through
+
+    Booker(app, Config(), login_for=lambda: SAVED).prepare()
+
+    assert app.taps == ["Đăng nhập", ACCOUNT_TAB, HOME_TAB]
+    assert len(app.typed) == 2
+
+
+def test_the_old_session_notice_again_after_the_second_login_refuses_it():
+    app = expired_after_login(logged_out_app(), second="expired")
+
+    with pytest.raises(LoginFailedError, match="refused the saved login: Phiên đăng nhập"):
+        Booker(app, Config(), login_for=lambda: SAVED).prepare()
+
+    assert app.taps == ["Đăng nhập", "Đăng nhập"]  # never a third
 
 
 def test_a_login_button_that_stays_disabled_taps_nothing():

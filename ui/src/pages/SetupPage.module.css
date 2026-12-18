@@ -1,0 +1,204 @@
+/* Fills the window below the header as the other pages do, and scrolls inside it. */
+.page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.page > * {
+  width: 100%;
+  max-width: var(--page-width);
+  margin: 0 auto;
+}
+
+/* The title, then how far the steps are and the button that checks again. */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* As every page's title (PageHeader). */
+.title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.bar {
+  flex: 1 1 auto;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-hairline);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-stamp);
+}
+
+.check {
+  flex: none;
+}
+
+/* The steps on the left, the step shown beside them. */
+.columns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.steps {
+  flex: 0 0 280px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.step {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border) solid transparent;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.step:hover {
+  background: var(--color-tint);
+}
+
+/* The step shown, edged in blue as the machine shown on the Schedule page. */
+.step[aria-current="step"] {
+  border-color: var(--color-stamp);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-stamp);
+}
+
+/* The step's number, a tick once it is done. */
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--circle-compact);
+  height: var(--circle-compact);
+  border: var(--border) solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  box-sizing: border-box;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* Done: green, as everything ready. */
+.done {
+  border-color: var(--color-success-text);
+  background: var(--color-success-text);
+  color: var(--color-on-ink);
+}
+
+.stepText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stepTitle {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.stepState {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.detailHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.overline {
+  /* The small label of Overline (components/Overline.tsx). */
+  margin: 0;
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heavy);
+  letter-spacing: var(--tracking-heading);
+}
+
+.why {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.problem {
+  margin: 0;
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}
+
+/* Back and on, apart at the two ends. */
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-hairline);
+}

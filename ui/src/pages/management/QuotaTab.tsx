@@ -1,24 +1,33 @@
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
-import { useCustomers } from "../../api/queries";
-import type { Customer, CustomerAccount, QuotaReading } from "../../api/types";
+import { Link, useSearchParams } from "react-router";
+import { useCustomers, useMonthTickets } from "../../api/queries";
+import type {
+  Customer,
+  CustomerAccount,
+  MonthTicket,
+  QuotaReading,
+  TicketChange,
+} from "../../api/types";
+import { Button } from "../../components/Button";
+import { Icon } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
-import { EmptyState } from "../../components/States";
-import { useMachines } from "../../machines";
-import { leftOf, sportName, useBookingMonth } from "../../quota";
+import { EmptyState } from "../../components/EmptyState";
+import { paths } from "../../paths";
+import { FEW_LEFT, leftOf, lockOf, sportName, useBookingMonth } from "../../quota";
 import { useFormat } from "../../useFormat";
 import styles from "./Board.module.css";
 import layout from "./CustomersTab.module.css";
 import { CustomerList } from "./CustomerList";
 import { customerFound } from "./customerSearch";
-import { useQuotaRefresh } from "./quotaRefresh";
+import { QuotaBatch } from "./QuotaBatch";
+import { useQuotaProgress, useQuotaRun } from "./quotaRefresh";
 import own from "./QuotaTab.module.css";
-
-/** A customer is marked once an account has this few bookings left of a sport, or none. */
-const FEW_LEFT = 1;
+import { ChipGroup } from "../../components/ChipGroup";
+import { useManagement } from "./state";
 
 /** A sport's column: its key, the sport when known, else the app's words of its utility. */
 interface Column {
@@ -56,7 +65,10 @@ function runningOut(customer: Customer, month: string): boolean {
   );
 }
 
-/** One cell: the bookings made of a sport out of its limit, "Full" once none is left. */
+/**
+ * One cell: the bookings made of a sport out of its limit, and of them the ones that may still
+ * be cancelled; once none is left, how the month is locked (held, or used up for good).
+ */
 function Used({ reading }: { reading: QuotaReading | undefined }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -64,18 +76,119 @@ function Used({ reading }: { reading: QuotaReading | undefined }) {
     return <span className={styles.muted}>–</span>;
   }
   const used = Math.min(reading.used, reading.month_limit);
+  const read = t("pages.quota.readAt", {
+    time: f.time(reading.read_at),
+    day: f.date(reading.read_at, "short"),
+  });
+  const pending =
+    reading.pending === null || reading.pending === 0
+      ? ""
+      : ` · ${t("pages.quota.pending", { count: reading.pending })}`;
+  const lock = lockOf(reading);
+  if (lock !== null) {
+    const why = t(`pages.setup.account.${lock}Why`, {
+      used: reading.used,
+      limit: reading.month_limit,
+      month: `${reading.month.slice(5)}/${reading.month.slice(0, 4)}`,
+    });
+    return (
+      <span className={`${styles.chip} ${own[lock]}`} title={`${why} · ${read}`}>
+        <Icon name="lock" />
+        {t(`pages.setup.account.${lock}`)}
+        <span className="visually-hidden">
+          {" "}
+          ({why}. {read})
+        </span>
+      </span>
+    );
+  }
   return (
-    <span
-      className={styles.chip}
-      title={t("pages.quota.readAt", {
-        time: f.time(reading.read_at),
-        day: f.shortDate(reading.read_at),
-      })}
-    >
-      {leftOf(reading) === 0
-        ? t("pages.quota.full")
-        : t("pages.quota.used", { used, limit: reading.month_limit })}
+    <span className={styles.chip} title={`${read}${pending}`}>
+      {t("pages.quota.used", { used, limit: reading.month_limit })}
     </span>
+  );
+}
+
+/**
+ * When the account's history page was last read whole, or, after it, a read that failed: then
+ * its counts and tickets may be out of date.
+ */
+function ReadState({ account }: { account: CustomerAccount }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const failed = account.not_read_at ?? null;
+  if (failed !== null) {
+    const when = { time: f.time(failed), day: f.date(failed, "short") };
+    const reason = account.not_read_reason ?? "";
+    return (
+      <span className={own.notRead} title={reason}>
+        <Icon name="warn" />
+        {t("pages.quota.notRead", when)}
+        {reason !== "" && <span className="visually-hidden"> ({reason})</span>}
+      </span>
+    );
+  }
+  const read = account.read_at ?? null;
+  if (read === null) {
+    return null;
+  }
+  return (
+    <span className={styles.muted}>
+      {t("pages.quota.readWhole", { time: f.time(read), day: f.date(read, "short") })}
+    </span>
+  );
+}
+
+/** A ticket's status in the interface's words, the app's own for one not known here. */
+function statusText(t: TFunction, status: TicketChange["status"], text: string): string {
+  return status === "other" ? text : t(`pages.tickets.status.${status}`);
+}
+
+/** One ticket of the month: its day, slot and court, and each status its reads saw it take. */
+function MonthLine({ ticket }: { ticket: MonthTicket }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  return (
+    <li className={own.ticket}>
+      <span className={styles.mono}>{f.date(ticket.play_date, "short")}</span>
+      <span>
+        {ticket.slot} · {ticket.court}
+      </span>
+      <ol className={own.changes} aria-label={t("pages.quota.changes", { code: ticket.code })}>
+        {ticket.changes.map((change) => (
+          <li key={`${change.seen_at} ${change.status}`} className={own[change.status]}>
+            {statusText(t, change.status, change.status_text)}{" "}
+            <span className={styles.muted}>
+              {f.time(change.seen_at)} {f.date(change.seen_at, "short")}
+            </span>
+          </li>
+        ))}
+        {ticket.changes.length === 0 && (
+          <li className={own[ticket.status]}>{statusText(t, ticket.status, ticket.status_text)}</li>
+        )}
+      </ol>
+    </li>
+  );
+}
+
+/** The account's tickets played in `month`: what its quota of the month is counted from. */
+function MonthTickets({ account, month }: { account: CustomerAccount; month: string }) {
+  const { t } = useTranslation();
+  const tickets = useMonthTickets(account.id, month, true);
+  return (
+    <QueryView query={tickets}>
+      {(list) =>
+        list.length === 0 ? (
+          <p className={styles.muted}>{t("pages.quota.noTickets")}</p>
+        ) : (
+          <ul className={own.month} aria-label={t("pages.quota.monthTickets")}>
+            {list.map((ticket) => (
+              <MonthLine key={ticket.code} ticket={ticket} />
+            ))}
+          </ul>
+        )
+      }
+    </QueryView>
   );
 }
 
@@ -85,48 +198,67 @@ interface RowProps {
   month: string;
 }
 
-/** One account in a row: its name and number, what it booked of each sport, and a read again. */
+/**
+ * One account in a row: its name and number, what it booked of each sport, and a read again on
+ * the check machine (the first), whichever machine the account is on, or none.
+ */
 function Row({ account, columns, month }: RowProps) {
   const { t } = useTranslation();
-  const refresh = useQuotaRefresh(account.device);
-  const machine = useMachines().find((item) => item.mumuIndex === account.device);
-  const machineText =
-    machine === undefined
-      ? t("pages.quota.machine", { index: account.device })
-      : t("pages.ticket.instanceName", { number: machine.place + 1 });
+  const [open, setOpen] = useState(false);
+  const run = useQuotaRun();
+  const item = run.itemOf(account.id);
+  const text = item === undefined ? run.error : run.textOf(item);
+  const machineText = t("pages.ticket.instanceName", { number: 1 });
   return (
-    <tr>
-      <td>
-        {account.label}
-        {account.label !== "" && <br />}
-        <span className={`${styles.muted} ${styles.mono}`}>{account.phone ?? ""}</span>
-      </td>
-      {columns.map((column) => (
-        <td key={column.key}>
-          <Used
-            reading={account.quota.find(
-              (reading) =>
-                reading.month === month && (reading.sport ?? reading.utility) === column.key,
-            )}
-          />
+    <>
+      <tr>
+        <td>
+          {account.label}
+          {account.label !== "" && <br />}
+          <span className={`${styles.muted} ${styles.mono}`}>{account.phone ?? ""}</span>
+          <br />
+          <ReadState account={account} />
         </td>
-      ))}
-      <td>
-        {account.device !== null && (
+        {columns.map((column) => (
+          <td key={column.key}>
+            <Used
+              reading={account.quota.find(
+                (reading) =>
+                  reading.month === month && (reading.sport ?? reading.utility) === column.key,
+              )}
+            />
+          </td>
+        ))}
+        <td>
           <IconButton
-            icon="refresh"
-            label={t("pages.quota.readOn", { machine: machineText })}
-            disabled={refresh.running}
-            onClick={refresh.read}
+            icon="ticket"
+            label={t("pages.quota.monthTickets")}
+            aria-expanded={open}
+            onPress={() => setOpen(!open)}
           />
-        )}
-        {refresh.text !== null && (
-          <span role="status" className={styles.muted}>
-            {refresh.text}
-          </span>
-        )}
-      </td>
-    </tr>
+          {account.phone !== null && (
+            <IconButton
+              icon="refresh"
+              label={t("pages.quota.readOn", { machine: machineText })}
+              isDisabled={run.running}
+              onPress={() => run.read([account.id])}
+            />
+          )}
+          {text !== null && (
+            <span role="status" className={styles.muted}>
+              {text}
+            </span>
+          )}
+        </td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={columns.length + 2}>
+            <MonthTickets account={account} month={month} />
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
@@ -135,11 +267,17 @@ interface TableProps {
   month: string;
   months: string[];
   onMonth: (month: string) => void;
+  /** Open the read of several accounts in one go. */
+  onBatch: () => void;
 }
 
-/** The table of a customer's accounts and sports in one month, with the months to choose from. */
-function Table({ customer, month, months, onMonth }: TableProps) {
+/**
+ * The table of a customer's accounts and sports in one month, with the months to choose from and
+ * a link to the customer's tickets, which are what the quota counts.
+ */
+function Table({ customer, month, months, onMonth, onBatch }: TableProps) {
   const { t } = useTranslation();
+  const { onCustomer } = useManagement();
   const columns = columnsOf(customer.accounts, month);
   return (
     <section aria-label={customer.name} className={own.body}>
@@ -148,20 +286,23 @@ function Table({ customer, month, months, onMonth }: TableProps) {
           {t("pages.quota.month", { month: `${month.slice(5)}/${month.slice(0, 4)}` })}
         </h2>
         {months.length > 1 && (
-          <span role="group" aria-label={t("pages.quota.months")} className={styles.chips}>
-            {months.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={item === month}
-                className={`${styles.chip} ${item === month ? styles.good : ""}`}
-                onClick={() => onMonth(item)}
-              >
-                {`${item.slice(5)}/${item.slice(0, 4)}`}
-              </button>
-            ))}
-          </span>
+          <ChipGroup
+            label={t("pages.quota.months")}
+            hideLabel
+            items={months.map((item) => ({
+              id: item,
+              label: `${item.slice(5)}/${item.slice(0, 4)}`,
+            }))}
+            selected={[month]}
+            onChange={([item]) => item !== undefined && onMonth(item)}
+          />
         )}
+        <Link to={paths.tickets} className={own.tickets} onClick={() => onCustomer(customer.name)}>
+          {t("pages.quota.tickets")}
+        </Link>
+        <Button size="small" onPress={onBatch}>
+          {t("pages.quota.batch.open")}
+        </Button>
       </div>
       {customer.accounts.length === 0 ? (
         <p className={styles.muted}>{t("pages.customers.noAccounts")}</p>
@@ -202,10 +343,12 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
   const booking = useBookingMonth();
   const [query, setQuery] = useState("");
   const [chosenMonth, setChosenMonth] = useState<string | null>(null);
+  const [batch, setBatch] = useState(false);
+  const run = useQuotaRun();
   const months = monthsOf(customers);
   const month = chosenMonth ?? booking ?? months[0];
   if (month === undefined || customers.length === 0) {
-    return <EmptyState>{t("pages.quota.empty")}</EmptyState>;
+    return <EmptyState title={t("pages.quota.empty")} />;
   }
   const found = customers.filter((customer) => customerFound(customer, query));
   const shown = found.find((customer) => customer.id === chosen) ?? found[0];
@@ -220,12 +363,20 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
         marked={(customer) => runningOut(customer, month)}
       />
       <div className={layout.detail}>
-        {shown === undefined ? (
+        {batch || (run.running && run.items.length > 1) ? (
+          <QuotaBatch customers={customers} month={month} onClose={() => setBatch(false)} />
+        ) : shown === undefined ? (
           <div className={own.body}>
-            <EmptyState>{t("pages.customers.noMatch")}</EmptyState>
+            <EmptyState title={t("pages.customers.noMatch")} />
           </div>
         ) : (
-          <Table customer={shown} month={month} months={months} onMonth={setChosenMonth} />
+          <Table
+            customer={shown}
+            month={month}
+            months={months}
+            onMonth={setChosenMonth}
+            onBatch={() => setBatch(true)}
+          />
         )}
       </div>
     </div>
@@ -241,6 +392,7 @@ export function QuotaTab() {
   const { t } = useTranslation();
   const customers = useCustomers();
   const [params, setParams] = useSearchParams();
+  useQuotaProgress();
   return (
     <>
       <PageTitle>{t("pages.quota.title")}</PageTitle>

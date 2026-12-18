@@ -14,8 +14,15 @@ Details live in the docstrings; this page says where things are and what must st
   `Config`, adds the log file, measures the clock, and inside `power.keep_awake()` takes the run
   lock, connects the device and runs the rounds. Errors map to exit codes (`RequestError` 2,
   `DeviceError` 3, `AppNotReadyError` 4, `LockHeldError` 5, Ctrl+C 130; a failed round 1). On
-  every path it logs the summary, records the run, sends the optional Telegram summary and the
-  Windows notification (`notify.py`; a failure only logs a warning). After a real run with at
+  every path it logs the summary, records the run, sends the
+  Windows notification (`notify.py`) and, for a real run, the same words to the user's Zalo
+  (`zalo.py`); a failure of either only logs a warning. The report is short on purpose
+  (`format_notification`): a mark (✅ all, ⚠️ some, ❌ none, ⏹ stopped), the play day with its
+  weekday, the court booked and how many slots, then the slots booked or "nothing booked, see
+  Court Booker"; reasons, accounts and the rest are in the app. Discord gets one message for
+  the whole run instead, from the first machine's process once every machine is done and
+  saved (`send_run_summary`, see `discord.py`).
+  After a real run with at
   least one round, `close_emulator` shuts MuMu down.
 - Other MuMu instances (`[[instances]]` in the config, each with its own account and its own
   `mumu_index`, `slots`, `subdivision`, `sport`, `court`, `venue_keyword`;
@@ -24,8 +31,8 @@ Details live in the docstrings; this page says where things are and what must st
   entry (`start_instances`: the same command with `--instance N`, without `--slots`,
   `--device`; console output dropped) and waits for them, holding its lock. Each such process
   is a whole run of its own with its instance's settings: its lock `run-mumu<N>.lock`, its log file
-  `court-booker-<date>-mumu<N>.log`, its history run, its notification titled "MuMu N · …"
-  (the first instance's too, as "MuMu 0"); it never clears stale runs. So an instance that
+  `court-booker-<date>-mumu<N>.log`, its history run, its notification (its court tells it from
+  the others'); it never clears stale runs. So an instance that
   fails or freezes holds up no other. Several instances need `mumu_manager` and
   `device = "auto"`; otherwise, or for an entry repeating an instance, the run books with its
   own instance alone (warning). Each run's `run_started` names its instance as `device`.
@@ -49,7 +56,9 @@ Details live in the docstrings; this page says where things are and what must st
   answer in 10 s) from a lost connection; no answer restarts MuMu at once by ending its
   `MuMuNxDevice` process (`MuMu.kill`, found by its command line), as MuMuManager hangs on
   a frozen instance; another restart shuts it down through MuMuManager and ends the process
-  only if it still runs after 20 s. Once booted, MuMu is not asked again: the ping tells
+  only if it still runs after 20 s. A stalled login (`LoginStalledError`) ends the process
+  at once too: a MuMu that froze that way still answered reads of the same screen (field
+  notes). Once booted, MuMu is not asked again: the ping tells
   whether it answers. A layer failing `ESCALATE_AFTER` times in a row gets the one below repaired too.
   Failures no repair can change end the run at once (`PERMANENT_ERRORS`: config, MuMu or adb
   missing, the app not installed, a logout without a saved login, a refused login); limits
@@ -105,7 +114,11 @@ Details live in the docstrings; this page says where things are and what must st
   `LoggedOutError` at once. Else it types the phone and the password (`type_text`), taps the
   enabled login button, once more only if nothing changed for 20 s (the app locks an account after
   5 wrong passwords and was seen to take 11 s to answer), and waits for the home screen (`logged_in` step) or a refusal, a notice or a message inside
-  a field: `LoginFailedError`. Both are `AppNotReadyError` (exit 4). The masked phone is
+  a field: `LoginFailedError`. The one notice that is no refusal, that the old session
+  expired (`AppLanguage.session_expired`, Vietnamese only), is closed with Back and the login
+  typed in once more. Neither the home screen nor a message within 40 s is no refusal either:
+  `LoginStalledError`, which the supervisor repairs as a frozen MuMu (below), so the login is
+  sent again after the restart. All three are `AppNotReadyError` (exit 4). The masked phone is
   logged, never the phone or the password; `Node` keeps no field text.
 - `tickets.py`: after a real run that booked, once its result is recorded and notified, reads
   the app's history page (`TicketReader`, through the run's own `Booker`, which `run_booking`
@@ -115,9 +128,13 @@ Details live in the docstrings; this page says where things are and what must st
   running, 30 s later all the same (a killed run stays recorded so), and limits it to 90 s;
   the lock is held and MuMu stays open meanwhile. Nothing in it changes the run's result or
   exit code. A ticket that does not open costs no other ticket's picture, and what could not be
-  read is tried once more. `forget_expired` deletes the tickets whose day of play is over, whatever their
-  status, and their pictures: at the end of a real run, once every machine's has ended, and
-  when the backend starts. The runs in the history stay.
+  read is tried once more. `forget_expired` deletes the pictures of the tickets whose day of
+  play is over, and the tickets themselves once the month after their day of play is over
+  (`kept_since`), with their ledger: at the end of a real run, once every machine's has ended,
+  and when the backend starts. The runs in the history stay. The ledger (`ticket_changes`,
+  `History.save_tickets`) has a line for each ticket first seen and each status a read saw it
+  take, with when: what a month's quota came to and what became of each ticket (played,
+  unused, cancelled by hand or for rain the morning after).
   It taps two things only, the history icon (on a list that two reads show alike, as a
   ticket's cancel button is in the same place) and a card by its whole label; pages are
   recognised by their shape, not by captions, so in either language. A picture counts only if
@@ -128,32 +145,86 @@ Details live in the docstrings; this page says where things are and what must st
   its steps in the activity log (a failure as the task's own error step, with the reason). It
   brings MuMu, the driver and the app up as a run does, checks the account, does its work and
   shuts MuMu again if it started it. A machine switched off in the Setup is driven with the
-  first machine's settings (`machine_config`).
-- `cancel.py`: `court-booker cancel <code> [--instance N]` cancels a ticket in the app of its
-  machine (`ticket_cancelled`, or `ticket_not_cancelled`). `cancel_ticket` opens the history page, finds the card among the newest (3 swipes at most),
+  first machine's settings (`machine_config`). A task is a list of `Job`s (a quota read's accounts, a
+  cancel's tickets), each with the account it needs: with `--account ID` (repeated, 50 at most) it logs each customer's account
+  in in turn (`plan`: the machine's own first, then the others in the order named), the
+  history's holder being that account, and the machine's own once the work is over, done or
+  not (`log_in_own`, `Booker.switch_account`: the app restarted, the account read and
+  changed); the app logs the account out on its own machine or phone, whose next run logs it
+  in again. A job that fails is reported with its fields (the account's id, the ticket's code)
+  and the next one done, unless the device is lost; for several jobs the exit code is then 1.
+  A job the device failed (a `DeviceError` while it still connects, such as adb timing out on a
+  frozen MuMu) is done again once after `Supervisor.prepare` brings MuMu, ADB, the driver and
+  the app back (`Booker.use_login`, 2 repairs a task at most, `MAX_REPAIRS`); the job after it,
+  and the machine's own account at the end, come up the same way. A repair that fails ends the
+  task, the jobs left reported, without logging the own account in; a machine with none stays
+  logged in with the last account.
+  Between two jobs the task stops when the data folder holds `task.stop` (the jobs left
+  reported `Stopped by the user`). Refused (exit 2, every job reported) for an account
+  without a saved login, and for a machine without one of its own; a failed switch back only
+  logs, as the next run reads the account and changes it. The account check of a task names its machine
+  in the event, so `History.last_account` counts it: a run near the start never takes the
+  other account for the machine's own.
+- `cancel.py`: `court-booker cancel <code>... [--instance N] [--account ID]` cancels tickets
+  (20 at most) in the app of the machine, each a job (`ticket_cancelled`, or
+  `ticket_not_cancelled` with its `code`), with the account the history holds it of logged in
+  (`recorded`; `--account` for all; the machine's own for one it holds of none). `cancel_ticket` opens the history page, finds the card among the newest (3 swipes at most),
   opens the ticket, taps its cancel button on the page of that code only, and "Xác nhận" only
   in the dialog that asks the question (labels `cancel_ticket`, `cancel_question`); without the
-  question nothing is confirmed. The page the app shows after it still holds the old status,
+  question nothing is confirmed. A ticket's page that shows for `_BUTTON_WAIT` (3 s) without
+  the cancel button, as the app shows it a few hours before the slot, ends that ticket as too
+  late (`TicketTooLateError`, reason `TOO_LATE`), with nothing tapped. The page the app shows after it still holds the old status,
   so the ticket counts as cancelled once a page opened again shows it so; the tickets read
   then are saved, and the quota of the ticket's utility is read again (`moment` `cancel`,
-  with the account's id in the event, as no run holds it).
-- `quota_command.py`: `court-booker quota [--instance N]` reads the quota of the account on the
-  machine when asked: the history page once, back to the month of today + 2, and a `quota_read`
-  (`moment` `asked`, with the account's id) for the machine's own utility and each other one
-  with a ticket that month (`quota.read_quotas`); `quota_not_read` when the page was not read
-  far enough.
-- `money.py`: the charges of the tickets booked for customers (schema 8: `charges`, kept once
-  the ticket is gone; `prices` by sport and `money_settings` for the golden hours; the customers'
-  `free`). `History.save_tickets` makes a charge of each ticket of a chosen account still to play
-  (the ones played before are never charged) and cancels the charge of a ticket read cancelled.
-  `list_charges` prices them: the amount set by hand, else the price list's (golden for a slot
-  starting in the golden hours), nothing for a cancelled ticket or a customer booked for free.
-- `requests.py`: what each customer asks to book (schema 9: `requests`, the court, slots,
-  `days` and `machine` as JSON and columns). It books nothing itself: the UI applies one to its
-  machine's settings. A machine's `days` (config, `[[instances]]` each its own, `books_on`)
-  keep the daily task from booking for another day of play: `cli.main` returns before the run
+  with the account's id in the event, as no run holds it), once after the last of an
+  account's tickets of a utility and month, even when that last one fails.
+- `new_machine.py`: `court-booker new-machine` makes another machine's MuMu instance: the room
+  checked (`check_room`: 2 GB of RAM an instance besides 4 GB of the RAM installed, not the
+  RAM Windows may use, which is less; the copy's disk), the first
+  machine's instance shut if it runs (started again after), `MuMuManager clone` asked and the
+  copy waited for by its disk size (MuMu answers -502 while it goes on copying; an empty copy
+  is deleted), then `MACHINE_SETTINGS` written and read back. A task of the app's
+  (`POST /api/machines/new`), under the first machine's run lock.
+- `app_install.py`: `court-booker install-app FILE` installs the Vinhomes app from an APK or a
+  bundle of them (`.xapk`, `.apks`: a zip of the base and its splits, `unpack`) on every MuMu
+  instance on the PC, in turn: started if off and shut after, then `Adb.install_all`
+  (`install-multiple -r`, the app's data kept); a newer version there counts as installed. Every
+  APK must carry `VINHOMES_CERTIFICATE` in its v2 or v3 signature (`certificates` reads the APK
+  Signing Block; the app has no v1): a copy signed otherwise could keep the password a run types
+  in. A task of the app's (`POST /api/app/install`), under the first machine's run lock; the
+  upload waits in the data folder (`app-upload`) and is deleted once done.
+- `quota_command.py`: `court-booker quota [--instance N] [--account ID]...` reads the quota of
+  the account on the machine, or of each account it logs in, when asked: the history page once, for the day the next scheduled run books (the next
+  `start_at` + 2 days), and a `quota_read` (`moment` `asked`, with the account's id) for the
+  machine's own utility and each other one with a ticket that month (`quota.read_quotas`);
+  `quota_not_read` when the page was not read far enough. With `--evening` the `moment` is
+  `evening`, and a Windows notification (`cli.tell_short_quota`) says when the next run of
+  the machine the account is attached to (`machines_of`; none for an account on no machine)
+  books more slots than that machine's sport has left, with that machine's settings.
+  `court-booker evening`, the evening task's, runs one `quota --evening` on the check machine
+  alone, the config's first, with an `--account` for each account to read
+  (`evening_accounts`): each booking machine's (`machines`) in their order, a machine with
+  none only logged, then each other customer's account with a saved login not known to have
+  used the month of the next run up for good (`used_up`: every utility read that month has
+  none left and none `pending`; an account unread that month, or read before `pending` was
+  recorded, is read). Each pass is given 9 min plus 5 min an account. The accounts not read
+  (no `quota_read` since it began, `not_read`) are read again, once more on the check machine,
+  then on the second booking machine (`backup_machine`, `--instance`); it ends 1 when one was
+  still not read. It reads only within its hours (`evening_hours`): from 21:00, no pass starting
+  from 04:00 and each ending by 05:15 (`EVENING_LATEST`, `EVENING_END`), so a start caught up
+  after the PC was off never holds MuMu for the run; `--any-time` reads by hand whenever. Without
+  accounts it reads the check machine as it is logged in. A machine without an account of its
+  own reads and cancels for the customers all the same (`machine_task.plan`) and stays logged
+  in with the last one, as it books nothing (`cli.idle_machines`).
+- A machine's `days` (config only, `[[instances]]` each its own, `books_on`; no UI) keep the
+  daily task from booking for another day of play: `cli.main` returns before the run
   for an instance off that day, and the first machine off that day still starts the others and
   waits for them; `launch_after` leaves out the machines off that day.
+- A machine with no account chosen does the same in the daily task (`cli.idle_machines`,
+  `customers.without_account`): it would book with whichever account its app has logged in,
+  and the check machine logs customers' accounts in each evening. Only once some account has a
+  saved login (none at all: the config alone books, as from the command line), and not when
+  the accounts cannot be read (the run books as before). Runs started by hand are not held.
 - `opening.py`: the log of the opening of a timed run, to learn what the app's 06:00 is checked
   against before changing when the first tap comes. Android's clock is read through adb
   (`Adb.device_time`, `date +%s.%N`; the best of 3 reads) during the warm-up and again once the
@@ -162,25 +233,53 @@ Details live in the docstrings; this page says where things are and what must st
   ("Opening: ...") and an `opening_measured` event hold the PC clock's and Android's offsets
   from NTP time, the first tap by NTP and by Android's clock, when the calendar opened and the
   attempt that opened it.
-- `quota.py`: what the account used of the quota of the utility it books, for the day of play
-  (today + 2): the tickets of that month of play, and of that day, all but cancelled ones
+- `quota.py`: what the account used of the quota of the utility it books, for a day of play
+  (the run's, or the next run's): the tickets of that month of play, and of that day, all but cancelled ones
   (`count`; 8 a month, 2 a day, field notes "Dialogs"). `read_back` swipes the history page
   (`scroll_page`) down to its first card booked before the month could be (the 1st minus 2
-  days), or to its end (a swipe that brought no card, then one more); neither within 25 swipes
-  and 60 s, and it tells nothing, as cards left unread would show more left than there is.
-  `run_booking` reads it once the app is ready (`check_quota`, 05:46), unless less than 5 min
-  are left before the start: from 21:00 to 06:00 nothing can be booked, so it is what the app
-  checks at 06:00. `cli.read_tickets` reads it again after the tickets. Each read is a
-  `quota_read` event (`moment` before or after, the run's `sport`, what is used, what is left,
-  and before the rounds the slots wanted) and a log line, a warning when the slots wanted are more
-  than what is left. It only reports: a failure logs, then the home screen is checked as while
-  waiting (`check_home`, repaired until the deadline), and the rounds are the same. After the
-  tickets, `next_short` tells whether the next day's run has fewer left in the month than its
+  days; `read_since` goes back further at the start of a month, to the bookings of the tickets
+  still to play), or to its end (a swipe that brought no card, then one more); neither within
+  80 swipes and 150 s (a month may hold some 70 cards, most cancelled), and it tells nothing, as
+  cards left unread would show more left than there is. A read tells only when it is whole
+  (`checked`): no court's card on the page it could not read (`tickets.unreadable_cards`: a
+  card of a sport's tile with a booking code that `parse_card` does not take, as when the app
+  changes how it writes one), each ticket known of the account booked within the read seen again
+  (`History.known_codes`: tickets stay on the page, cancelled or not), and the cards recorded
+  (`History.seen_on` raises once the database failed); else it is a `quota_not_read` and the
+  last whole read stands. A status not known here is logged. `cli.read_tickets` reads it after the tickets, and the evening task the accounts at 21:05
+  (`quota_command.evening`), the day's cancels in: from 21:00 to 06:00 nothing can be booked,
+  so that is what the app checks at the next opening. Nothing is read before the rounds: the
+  app's own quota notice stops them (`QuotaFullError`, `RoundResult.quota_full`), and a run
+  with such a round reads the tickets and the quota after it as one that booked does, as the
+  account then holds more than was known. Each read is a `quota_read` event
+  (`moment` after, evening, cancel or asked; the run's `sport`, what is used, what is left, and
+  `pending`: the month's tickets counted that may still be cancelled, all but those played and
+  read from `SETTLED_FROM`, 18:00, the day after, as rain's cancels come that morning,
+  `quota.settled`) and a log line; events of older runs may also hold `moment` before and the slots wanted, from a read
+  at 05:46 dropped since. The cards each read swipes past go to the history (`seen`,
+  `History.seen_on`): a ticket cancelled in the app by hand, or by the management after rain,
+  shows cancelled in the tickets list from the next read on. It only reports: a failure logs.
+  After the tickets, `next_short` tells whether the next day's run has fewer left in the month than its
   slots (no booking can be made yet for its day; another month's quota is whole), and
   `cli.warn_short_quota` says so in the log and a Windows notification
   (`notify.format_quota_warning`, when notifications are on), naming whose account it is: the
-  user has the day to choose another. A run never changes the account by itself (logging in to
-  another one at 05:46 could cost the booking, and may log the customer's phone out).
+  user has the day to choose another. A run never puts another account on a machine by itself
+  (logging in to another one just before 06:00 could cost the booking, and may log the
+  customer's phone out). It only takes one off: when a read (after the tickets, in the evening,
+  or asked) finds the account a machine books with has every booking of the machine's sport
+  used in the month of its next run's day of play, for now or for good (`quota.lock_of`),
+  `quota_command.release_locked` detaches it (that month only: at the month's end the next run
+  books in the next one) with why (`CustomerBook.release`: a row of `releases` per machine,
+  whose account, the utility, month and lock, and when; gone once the machine is given an
+  account or let go of by hand, so the Today page says why a machine has none), logs it and
+  tells it in a Windows notification
+  (`notify.format_account_released`) in place of the warning; the machine then does not book
+  (`cli.idle_machines`) until the user chooses another. It is not put back when the month
+  opens again.
+- `customer_file.py`: the customers as an Excel file (openpyxl, imported by the backend only),
+  an account a row; `plan_import` tells what a file read back changes (a customer by name, an
+  account by phone number, a 9-digit number given back its 0, each row left out with a code),
+  `apply_import` makes it.
 - `customers.py` (`CustomerBook`): the customers and the Vinhomes accounts each one gave. The
   database holds names and notes only; an account's login is in the vault under its id.
   Attaching an account to a machine saves its login as that instance's, the one a run reads,
@@ -193,6 +292,36 @@ Details live in the docstrings; this page says where things are and what must st
   generic credential `CourtBooker/vinhomes/mumu-N`, kept for this Windows user on this PC,
   whom the daily task runs as); in memory where Windows is missing. `Login`'s repr hides the
   password. The run reads its own instance's (`cli` → `run_booking(login_for=...)`).
+  The link to the user's Zalo bot is kept there too (`ZALO`, `CourtBooker/zalo`), and their
+  Discord webhook (`DISCORD`, `CourtBooker/discord`).
+- `zalo.py`: the user's own Zalo Bot (bot.zapps.me, free; the token from the "Zalo Bot Creator"
+  mini app). Zalo lets a bot write only to someone who wrote to it, so linking reads who wrote
+  to the bot last (`getUpdates`, waiting up to 10 s), writes back, and only then keeps the token
+  and that chat together in the vault (`Link`; the token never in a log, the config or an
+  answer, and no address of the Bot API is logged, as each holds it). After a real run each
+  process sends its outcome (`send_report`), and after the tickets the picture of each one it
+  booked with a caption (`send_tickets`: court, day and slot; the picture shows the rest); a failure
+  skips that message only. `zalo_notification` switches it off; tests never reach the network
+  (`tests/conftest.py`).
+- `discord.py`: the run's one message, through a webhook of a channel on the user's own
+  Discord server (free, no identity check). A webhook posts whenever asked, so linking only checks the address
+  (`GET` the webhook, for its name), posts the test message and keeps the address in the vault
+  (`Link`; it holds the webhook's secret, so it is never logged, written to the config or
+  answered). Posts mention nobody, wait for Discord's answer (`?wait=true`), send a User-Agent
+  of their own (Discord turns away urllib's) and, when Discord answers 429, retry once after
+  the wait it gives (up to 10 s). The other machines' processes send nothing there: the first
+  machine's process, which starts and waits for them, reads the whole run back from the
+  history once all are done and its tickets saved (`cli.run_summary`:
+  `history_read.runs_since`, the newest real run of each machine since the run began, its
+  slots, account and tickets) and posts one message (`notify.format_summary`,
+  `send_summary`): a headline, all a phone's notification shows, with the play day and its
+  year to find it by search ("**Lịch sân T6, 12/12/2026** · Thành công **4/5** ca"), then a
+  card coloured by the outcome (green all, yellow some, red none) with a block per machine,
+  led by what a phone shows first ("**S6 · customer** · Máy N · account"), then a line per
+  slot, earliest first: its time and the ticket's code as inline code (a tap copies them), or
+  the few words of why not, as the app says them; and the tickets' pictures attached (10 at
+  most). A message refused with its pictures goes once more without them.
+  `discord_notification` switches it off.
 - `prepare()` makes sure of the account (`check_account`) when a login is saved for the machine:
   it opens the account tab, reads the phone number, and logs out and in with the saved login
   if it is another one, once a run; then the number must be right (`WrongAccountError`, not
@@ -212,7 +341,8 @@ Details live in the docstrings; this page says where things are and what must st
   while `target` still shows (a swallowed tap), never while the app loads (target gone).
   Closed loop everywhere: act on what the read shows, never on a fixed delay alone.
 - Round: `open_slot` (utility → calendar; a notice in its place, such as the closed-hours one,
-  is closed and the utility tapped again until `open_retry_seconds`; a date or slot not listed
+  is closed and the utility tapped again until `open_retry_seconds`, 15 s, whose old default
+  of 60 s, written into every saved config until 1.2.0, reads as 15; a date or slot not listed
   yet reloads the calendar) → `select_date` (the day tapped once clickable, again every
   0.5 s while the calendar's prompt stays) → `select_slot` (tapped once "Tiếp tục" shows
   enabled) → "Tiếp tục" → `_after_calendar` (court list, the venue page, the booking details
@@ -240,9 +370,18 @@ Details live in the docstrings; this page says where things are and what must st
 - Navigation back (`return_to_utilities`, `return_to_home`, `go_back`) presses the next Back as
   soon as the screen before shows; Back is never pressed on the home screen (it leaves the app).
   A promotion popup over the home screen (`dont_show_again` label) does not close with Back:
-  both close it with its unlabelled X (`close_popup`) and wait for the home screen.
+  both close it with its unlabelled X (`close_popup`) and wait for the home screen. The notice
+  of bills due is closed the same way with its "Bỏ qua" (`AppLanguage.skip`).
   `prepare()` also tells the language by the popup's label, and watches the home screen 2 s
   for it (`_POPUP_WAIT`), so it is closed before a round taps "Tiện ích".
+- Google Play's update screen, which the app opens when its version may no longer be used
+  (`Dismiss update dialog` or `Google Play` in the dump, at the start or over the home screen):
+  `prepare()` updates the app (`update_app`): taps the unlabelled "Update" (none while the
+  download already goes on), reads the installed version (`dumpsys package`, `app_version`)
+  every 5 s until it changes, opens the app's page in Google Play once after 45 s (a download
+  left "Pending..."), reports `app_updated` and raises `AppNotReadyError`, so `ready.py`
+  starts the updated app again; not updated within 10 min, the try fails as well. So the
+  evening reads and the getting ready from 05:45 update it, well before 06:00.
 - `book()` returns `Booked`: date, slot and court read on the confirmation page (a difference is
   a warning only) and the ticket's status, from reads the round makes anyway.
 - Pure modules (testable without a device): `geometry.py`, `screen.py`, `app_language.py`,
@@ -271,7 +410,7 @@ Details live in the docstrings; this page says where things are and what must st
   database error turns history off for the process.
   Schema changes only add columns, so an older runner still writes to a newer database.
 - `history_read.py`: read-only queries for the backend (runs, one run, events, the live feed's
-  `events_after`, `dry_run_passed`, `account_subdivisions`: the subdivision each
+  `events_after`, `account_subdivisions`: the subdivision each
   MuMu instance last told); it migrates an older database first.
 
 ## Configuration and data folder
@@ -283,19 +422,50 @@ Details live in the docstrings; this page says where things are and what must st
   refuses keys it does not know.
   New fields go into the dataclass and `config.example.toml`.
 - `paths.data_folder()`: `%LOCALAPPDATA%\CourtBooker` (`COURT_BOOKER_HOME` overrides) with
-  `booker.db`, `run.lock`, `logs/` and the app's `config.toml`. The CLI's config comes from
+  `booker.db`, `run.lock`, `logs/`, the app's `config.toml`, `power-plan.json` (the PC's own
+  power values while it is kept on) and `apps-seen.json` (whether the setup checks last saw the
+  Vinhomes app on each MuMu instance). The CLI's config comes from
   `--config`; a relative `log_dir` resolves beside it.
-- `device_setup.py`: checks (MuMu installed, MuMu screen settings, wake timers, app installed)
-  and `auto_setup` for the fixable ones (`court-booker setup [--auto]`; `GET /api/setup` only
-  checks). The screen and the app are checked on every instance (`[[instances]]` too) as one
+- `device_setup.py`: checks (MuMu installed, MuMu screen settings, MuMu cores and RAM, wake
+  timers, app installed)
+  and `auto_setup` for the fixable ones (`court-booker setup [--auto]`). `GET /api/setup`
+  only checks, each instance apart (`check_machine`): the app is read while the instance runs
+  and remembered in `apps-seen.json`, which the app install also writes, so an instance that
+  is off tells its app as last seen. The screen, the cores and RAM, and the app are checked on every instance (`[[instances]]` too) as one
   item: the worst status, each instance's detail ("MuMu 1: …"); auto setup sets each wrong
-  screen. Without a button: `ready.Supervisor` finds MuMuManager.exe when the configured
+  screen, and gives each instance 2 cores and 2 GB, exactly (`CPU_CORES`, `MEMORY_GB`, read
+  as `vm_cpu` and `vm_mem`). Without a button: `ready.Supervisor` finds MuMuManager.exe when the configured
   path is wrong (`find_manager`, the config is not rewritten) and calls `prepare_screen`
-  before starting each instance (a stopped MuMu gets 540x1600 at 220 DPI; a running one with
-  another screen is only logged, never restarted before the start); `schedule install` and
+  and `prepare_performance` before starting each instance (a stopped MuMu gets 540x1600 at 220
+  DPI and 2 cores and 2 GB exactly; a running one is only logged, never restarted before the
+  start); `schedule install` and
   `PUT /api/schedule` call `ensure_wake_timers` (`powercfg`).
 - `schedule.py`: the Windows task (`schtasks`) that wakes the PC at `wake_at` and runs the
-  engine of whatever installed it: the runner folder's Python, or the packaged app.
+  engine of whatever installed it: the runner folder's Python, or the packaged app. A start
+  missed (the PC did not wake) runs as soon as it can (`StartWhenAvailable`): before the start
+  time it still books, after it the run ends at once. With it, installed and removed together,
+  `court-booker-evening` wakes the PC at 21:05 (`EVENING_AT`) and runs `court-booker evening`;
+  a start it missed runs once the PC is on (`StartWhenAvailable`, up to 9 h), and the evening
+  itself reads only within its hours (`quota_command.evening_hours`). The installed app's backend installs the
+  task again when it starts (`server.refresh_daily_task`: only while it is on, never from the
+  sources, around the scheduled run or while a run goes on), so an update's task settings apply.
+- `time_sync.py`: the Windows clock set to NTP time before each wake, since Android takes the
+  PC clock only when MuMu starts and the app opens by Android's clock (field notes). Switched on,
+  `court-booker time-sync install` runs elevated (`ShellExecuteExW` "runas", so Windows asks;
+  No is `TimeSyncDeclinedError`): Windows Time takes `time.google.com` and starts with Windows,
+  and a SYSTEM task `court-booker-timesync` runs `w32tm /resync /force` a minute and half a
+  minute before `wake_at`, waking the PC. A standard user cannot read that task, so the times set
+  are kept in the data folder (`time-sync.json`). Off removes the task (elevated too); Windows
+  keeps its time server. A change of `wake_at` leaves the task where it was.
+- `keep_on.py`: the PC kept on while plugged in, in the active power plan's plugged-in values
+  (`powercfg /qh`, which shows the hidden ones too; a setting the PC lacks is left out): no
+  sleep, no hibernation, nothing on closing the lid, Wi-Fi power saving and USB selective
+  suspend off, and wake timers allowed. The screen timeout is the user's (`settings`): a dark
+  screen stops nothing, but with Modern Standby (`GetPwrCapabilities`' `AoAc`), where a dark
+  screen is standby, so there the screen never turns off. The values found first are saved in
+  the data folder (`power-plan.json`) and given back when switched off, else the Balanced
+  plan's; the values on battery stay. It is on only while every value it sets is the one
+  wanted, so such a value changed by hand shows it off.
 
 ## Desktop window (`desktop/`)
 
@@ -348,27 +518,37 @@ values 422 `invalid_request`.
 | Route | Does |
 |---|---|
 | `GET /api/health` | Version; no device access |
-| `GET /api/status` | The Overview in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on); never calls MuMu |
+| `GET /api/status` | The Today page in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on), `released` (each machine a quota read left without an account, whose it was and why, `history_read.releases`); never calls MuMu |
 | `GET /api/runs`, `/api/runs/{id}`, `/api/runs/months` | Runs newest first (filters, paging by id or by days) with whose account each booked with, one run with steps and log lines, months of real bookings |
 | `GET /api/events` | Activity steps newest first |
-| `GET`/`PUT /api/settings` | Booking settings without the hidden keys (`HIDDEN`: Telegram, the notification), with each `[[instances]]` entry in full; `PUT` validates, refuses added or removed instances, saves only on a change |
+| `GET`/`PUT /api/settings` | Booking settings without the hidden keys (`HIDDEN`: the notification), with each `[[instances]]` entry in full; `PUT` validates, refuses added or removed instances, saves only on a change |
 | `GET /api/mumu-instances` | The MuMu instances MuMuManager knows, lowest first (`emulator.instance_indexes`); empty when it is not found or fails |
 | `PUT /api/instances/{mumu_index}` | A machine beside the first on or off: adds its `[[instances]]` table (taking every setting from the top) or removes it; no `enabled` key, which an older runner would refuse |
 | `GET`/`PUT /api/notifications`, `POST .../test` | The Windows notification's switch and language; a sample notification |
-| `GET /api/setup` | Device checks; nothing is changed (auto setup is the command line's) |
-| `GET`/`PUT /api/schedule` | The task: state, times; switching on needs a passed dry run and allows wake timers. Never switch it on from a development backend: the task would run the development Python |
-| `POST /api/runs/dry-run` | Starts a dry run in its own process (refused in the quiet time or while a run holds the lock) |
-| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs last read them (`history_read.list_tickets`), with whose account each is of and the machine that can cancel it now (`machine`: the one its account is attached to, the one that read it when no chosen account did, empty when its account is on no machine), and a ticket's picture from the data folder's `tickets`, by its code alone |
-| `GET`, `PUT /api/money/prices`; `GET /api/money/charges?month=`; `PUT /api/money/charges/{code}`, `/api/money/paid`, `/api/money/customers/{id}/free` | The price list; the charges of a month of play, priced, with the months that have charges and the customers booked for free; a charge marked paid or its amount set by hand (`reset_amount` takes the price list's again); several marked paid at once; a customer booked for free or not (`court_booker.money`) |
-| `GET`, `POST /api/requests`, `PUT`, `DELETE /api/requests/{id}` | Each customer's requests (`court_booker.requests`): 404 for an unknown customer or request, 422 for no slot, more than two, or a day out of 0-6 |
+| `GET`/`PUT`/`DELETE /api/zalo`, `POST .../link`, `POST .../test` | Whether runs send to Zalo and the name of the chat (never the token), the switch, forgetting the link; linking a bot's token to whoever wrote to it last (400 `zalo_token`, 409 `zalo_no_message`, 503 `zalo`), a sample message (409 `zalo_unlinked`) |
+| `GET`/`PUT`/`DELETE /api/discord`, `POST .../link`, `POST .../test` | Whether runs post to Discord and the webhook's name (never its address), the switch, forgetting the link; linking a webhook's address after a test post through it (400 `discord_url` for no webhook or one Discord does not know, 503 `discord`), a sample message (409 `discord_unlinked`) |
+| `GET`/`PUT /api/time-sync` | Whether the clock is set to NTP time before each wake and when (`time_sync.py`); `PUT` switches it once Windows' question is answered, 409 `time_sync_declined` when it was not, 503 `time_sync` when setting up failed |
+| `GET`/`PUT /api/keep-on` | Whether the PC is kept on while plugged in (`keep_on.py`), and whether it has Modern Standby; `PUT` switches it, 503 `power` when `powercfg` fails |
+| `GET /api/setup` | What the PC has: MuMu Player, wake timers, and each MuMu instance's screen, cores and RAM, and app; nothing is changed (auto setup is the command line's). 409 `lock_held` around the scheduled run and while a run or a task uses MuMu |
+| `GET`/`PUT /api/schedule` | The task: state and times; switching on needs none and allows wake timers. Never switch it on from a development backend: the task would run the development Python |
+| `POST /api/runs/dry-run` | Starts a dry run in its own process (refused in the quiet time, before the start time and from 21:00 when the app is closed, or while a run holds the lock) |
+| `POST /api/runs/now` | Books for real in its own process, as by hand (`manual`): with `--at` the start time before it, at once from it; refused before the wake time and from 21:00 (`lock.check_booking_hours`), and as a dry run while something runs |
+| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`, without those taken off the list), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
+| `DELETE /api/tickets/{code}` | Take the ticket off the list for good (`hidden_at`, schema 12; a later read keeps it off); it stays as it is in the app |
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
-| `POST /api/tickets/{code}/cancel`, `GET /api/tickets/cancel` | Start `court-booker cancel` for the ticket on its `machine` (refused for a ticket cancelled already, 409 `ticket_cancelled`, or on no machine, 409 `no_machine`), and how the one started last goes (`running`, its `exit_code`) |
+| `GET /api/customer-accounts/{id}/tickets` | The account's tickets played in `month` (`YYYY-MM`, this one if left out), by day and slot, each with the statuses its reads saw it take from `ticket_changes` (`history_read.month_tickets`), hidden ones too: what its quota of the month is counted from; 404 for an unknown account |
+| `GET /api/tickets/photos` | The pictures of the tickets `code` (repeated) in one zip, stored, each named as the UI saves one (`photo_name`); those without a picture left out, 404 when none has one |
+| `POST /api/tickets/{code}/cancel`, `POST /api/tickets/cancel`, `GET /api/tickets/cancel`, `POST /api/tickets/cancel/stop` | Start `court-booker cancel` for one ticket, or for `codes` (1 to 20), on their `machine` (`start_cancels`: the engine finds each ticket's account in the history; refused for a ticket cancelled already, 409 `ticket_cancelled`, of a removed account, 404 `not_found`, for tickets of different machines, 409 `many_machines`, and as a quota read below is); how the one started last goes (`code` for one ticket's, `account_id`, each ticket an item in the order the task goes, the machine's own account's first, from the `ticket_cancelled` and `ticket_not_cancelled` events, `running`, its `exit_code`); and ask it to stop after the ticket it cancels (`task.stop`, `ask_stop`) |
 | `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused as a task is (no process of its own), 503 `device` without MuMuManager |
-| `POST /api/machines/{mumu_index}/quota`, `GET /api/machines/quota` | Start `court-booker quota` on the machine (refused for one without a chosen account, 409 `no_machine`), and how the one started last goes. Both are tasks (`api/tasks.py`): each in its own process like the dry run, one at a time, refused in the quiet time and while a run, a dry run or another task goes on (409 `lock_held`); `/api/status` shows one running (its kind as the trigger), and no dry run starts meanwhile |
-| `GET`, `POST /api/customers`, `PUT`, `DELETE /api/customers/{id}` | The customers with their accounts (phone numbers whole, never a password; logs and events still mask them), each with the last quota read of every utility and month from this one on (`quota`, from the `quota_read` events of the runs that knew the account, `history_read.quota_readings`; the app shows the month of the next booking); one with an attached account is not removed (409 `account_attached`) unless `detach` is asked for |
+| `POST /api/app/install`, `GET /api/app/install` | Start `court-booker install-app` with the file sent as it is (`application/octet-stream`, 400 for an empty one or one past 1 GB), and how the one started last goes (2: not the app's own file); a task as below |
+| `GET /api/machines/room` | Whether one more MuMu instance would fit (`check_room`), and why not (`ram`, `disk`); room is assumed where MuMu cannot be asked |
+| `POST /api/machines/new`, `GET /api/machines/new` | Start `court-booker new-machine` (409 `no_room` without the RAM or disk, 503 `device` without MuMuManager), and how the one started last goes; a task as below |
+| `POST /api/machines/quota`, `GET /api/machines/quota`, `POST /api/machines/quota/stop` | Start `court-booker quota` with an `--account` for each of `account_ids` (1 to 50) on the check machine, the config's first, whichever machine each is on or none, its own first (refused for an account without a saved login, 409 `no_login`; a check machine without an account of its own stays logged in with the last one); how the one started last goes, each account an item (`waiting`, `running`, `done`, `failed` with its reason) from the `quota_read` and `quota_not_read` events since it started (`history_read.task_outcomes`); and ask it to stop after the account it reads (`task.stop`). Both are tasks (`api/tasks.py`): each in its own process like the dry run, one at a time, refused in the quiet time and while a run, a dry run or another task goes on (409 `lock_held`); `/api/status` shows one running (its kind as the trigger), and no dry run starts meanwhile |
+| `GET`, `POST /api/customers`, `PUT`, `DELETE /api/customers/{id}` | The customers with their accounts (phone numbers whole, never a password; logs and events still mask them), each with the last quota read of every utility and month from this one on (`quota`, from the `quota_read` events of the runs that knew the account, `history_read.quota_readings`; the app shows the month of the next booking), when its history page was last read whole (`read_at`) and a read that failed after it (`not_read_at`, `not_read_reason`, from `quota_not_read`; `history_read.account_reads`); one with an attached account is not removed (409 `account_attached`) unless `detach` is asked for |
 | `POST /api/customers/{id}/accounts`, `PUT`, `DELETE /api/customer-accounts/{id}` | A customer's accounts; one phone number, one account (409 `phone_taken`); a new phone number or password is its machine's too, refused while a run goes on (409 `lock_held`) |
-| `GET /api/customer-accounts/{id}/login` | The saved phone number and password, whole, for the account's form; `no-store`, and only this PC reaches it (`local_only.py`). The only route that answers a password |
-| `PUT`, `DELETE /api/machines/{mumu_index}/account` | Attach an account to a machine (it moves from another one), or none; refused while a run goes on (409 `lock_held`) |
+| `GET /api/customer-accounts/{id}/login` | The saved phone number and password, whole, for the account's form; `no-store`, and only this PC reaches it (`local_only.py`). With the file below, the only routes that answer a password |
+| `GET /api/customers/file`, `GET /api/customers/file/template`, `POST /api/customers/file` | The customers as an .xlsx file (`customer_file.py`), the passwords with `passwords` (`no-store`); the columns alone; a file read back: what it changes (`apply` makes it), 400 for a file that is not a workbook of the columns, 409 `lock_held` to apply while a run goes on |
+| `PUT`, `DELETE /api/machines/{mumu_index}/account` | Attach an account to a machine (it moves from another one), or none; refused while a run goes on (409 `lock_held`), and for an account whose last read has every booking of the machine's sport used in the month of the next run's day of play, for now or for good (409 `account_locked`, `quota.sport_lock`) |
 | `GET /api/accounts` | The subdivision each MuMu instance's account told last (`history_read.account_subdivisions`); one the catalog no longer lists is left out |
 | `WS /api/live` | Pushes each new step |
 
@@ -382,10 +562,26 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   (jsdom). Version holds that need Node 22.22 (jsdom 30, React Router 8) are skipped by Dependabot.
 - `src/paths.ts` names the three pages and the old addresses that lead to them, keeping
   `?run=`; `routes.tsx` maps them to `pages/`. `i18n/` (Vietnamese
-  default, English; same keys, checked by a test). `styles/` holds the tokens (contrast checked
-  by `tokens.test.ts`); components use CSS Modules on them. Every icon is one of Lucide's,
-  named in `components/Icon.tsx`; a button of an icon alone is an `IconButton`, whose label is its
-  tooltip too.
+  default, English; same keys, checked by a test). `styles/` holds the tokens in three tiers, tiers 1 and 2 as
+  Tailwind CSS's theme (`index.css` loads Tailwind's theme and utilities, without its preflight,
+  then the tokens, Inter and `base.css`; rules in [design.md](design.md); tiers and contrast
+  checked by `tokens.test.ts`); the shell and the components use Tailwind classes, the pages
+  not yet moved CSS Modules on the same tokens. Every icon is one of Lucide's, named in
+  `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Tabs`,
+  `SegmentedControl`, `ChipGroup`, `Checkbox`, `Switch`, `Dialog`) are built on React Aria
+  Components, and with `StatusBadge`, `Stamp`, `Alert`, `EmptyState` and `PageHeader` make the
+  set [design.md](design.md#components) says when to use; the label over a value or a section is
+  the `Overline`'s (`OVERLINE` for a module-free label); the look of a button, also for a link,
+  is `buttonVariants`; pages draw none of their own. Each has stories
+  for Storybook (`.storybook/`, `npm run storybook`; CI builds it) and tests that run axe on it
+  (`test/axe.ts`, the WCAG 2.2 A and AA rules but contrast, which `tokens.test.ts` checks).
+- `src/mocks/`: a made-up backend (MSW): `data.ts` builds three machines, four customers, three
+  weeks of runs with their steps, tickets and quota reads, dated from the moment it runs;
+  `handlers.ts` answers every route from it (changes kept in memory, nothing started), and
+  `/api/health` answers `"mock"`. Only `vite --mode mock` (`npm run dev:mock`) starts it
+  (`main.tsx`) and serves its worker (`mocks-public/`); the release leaves it out.
+- `e2e/` (Playwright, `npm run e2e`, CI's `e2e` job): every page opens on the made-up backend,
+  shows its data and passes axe; a test fails if the page's backend is not the made-up one.
 - `src/api/`: types generated from `openapi.json` (`schema.d.ts`), a typed client, React Query
   hooks (`queries.ts`, `mutations.ts`) and the live feed (`live.ts`, one WebSocket, reconnects
   with `?after=`). Data is refreshed only at run boundaries (`staleKeysFor`): a run's own steps
@@ -393,78 +589,154 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `steps.ts` words each event kind (a new kind fails the type check); `reasons.ts` turns the
   engine's English reasons into a few words (`notify.REASONS` holds the same words; a test
   compares them).
-- Three pages, a press apart in the middle of the header: the booking, the guide
-  (`pages/GuidePage.tsx`: three steps to start, the user's ticks for each machine, the mornings and
-  the problems; the header counts the ticks left) and the management
-  (`pages/ManagementPage.tsx`, parts in `pages/management/`), whose sections each have an
-  address: `OverviewTab` (the index: this month's figures, the machines in a table, the tickets of
-  the next days and the alerts of `board.ts`), `MachinesTab` (a card per machine), `QuotaTab` (`CustomerList` with its search, a customer marked
-  when an account has one booking or none left of a sport; beside it the one in the address,
-  `?customer=`, else the first found: a row an account, a column a sport it was read for, what
-  was booked of the limit, "Full" at it, from the readings of the month chosen; the overview's
-  alert of a machine short of quota opens its customer there), `MoneyTab` (the month's sums, a card per customer
-  from `money.ts`, the price list), `StatsTab` (the scheduled runs of the last 30 days summed by
-  `stats.ts`: by machine, by slot, the reasons of the slots lost), `RequestsTab` (a card per
-  customer with their requests, the form, and "apply to the machine": `requests.ts` sets the
-  machine's court, slots and days in the settings, switching it on first), the first two from
-  `machineFacts.ts` (the settings, the customers and the newest scheduled run of each MuMu
-  instance, `useRuns` limited to 60) and styled by `Board.module.css`; `CustomersTab` (`CustomerList` with its search, `customerSearch.ts`: by name and facts without
-  Vietnamese marks, an account by its name or, for digits, its phone number; and `CustomerDetail`
-  beside it, the one in the address, `?customer=`, else the first found: who they are and their
-  accounts, each phone number whole with a copy button, those found marked; one form is open at a time, under what it changes,
-  an account's filled with its saved login, read then and kept nowhere else, a removal is beside each edit and
-  asks first over the page (`RemoveQuestion`), naming the accounts lost and the machines left without
-  one), `TicketsTab` (the tickets still to use by day of play, of one customer or
-  all, no cancelled ones; those whose holder is not known name the machine, picked in `tickets.ts` without a request; a press opens
-  `TicketDialog` with the picture, which a plain download link saves under `photoFileName`; read
-  again after `tickets_saved`. A ticket whose slot is still to come has a cancel button there:
-  a question over the picture first (`TicketCancel`; for a ticket on no machine, why it cannot),
-  then how it goes, read every 2 s (`cancelling.ts`), and how it ended; the customers' quotas are
-  read again once it is over, the tickets once its words are put away, as a cancelled ticket
-  leaves the list) and `HistoryTab` (runs ten days at a time, real bookings unless
-  dry runs are ticked; `?run=` shows one run's slots, steps and log beside the list). What a
-  section lists is kept while another shows (`state.ts`).
-- The booking page (`pages/HomePage.tsx`, parts in `pages/home/`): the ticket (`BookingTicket`:
-  on top what is set: the play day and court side by side, the slots
-  on a row of their own (fixed rows, whatever the court's name), and a line only while the
-  switch is off, for the machine chosen on its tabs on top (`MachineBar`, "Máy 1", "Máy 2",
-  "Máy 3": one per MuMu instance, by its index, always three at least: those the
-  `[[instances]]` lack are the lowest MuMu instances free (MuMu 1, MuMu 2), switched off and
-  pale, so each keeps its name whichever of the others is on; a red mark on a machine that
-  books with setup of its own left),
-  following each press as its save goes out; under the perforation, while that machine books,
-  its subdivision, sport, court and up to two slots, saved on each press;
-  or `LiveTicket` while a booking or a dry run goes on: one ticket per run of `running.runs`,
-  named "MuMu N" when several instances book side by side) and `SetupPanel` beside it:
-  `SetupSwitches.tsx` (the daily booking, the result notification and, for a machine beside the
-  first, its own, `PUT /api/instances/{mumu_index}`; the first and the last locked while a run
-  goes on), the account of the machine chosen on the ticket, which `HomePage` holds, and the dry run
-  (`DryRun`). `AccountPicker` shows the account in use under its title and, once pressed, the
-  customers who have accounts; a customer pressed, their accounts (back to the customers above
-  them, each opening starts from the customers); a press saves one, and one that another machine
-  books with moves only after a question.
-  On the machines' cards, `components/QuotaLine.tsx` shows what is left
-  of each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
-  `next_play_date`), as the last run read it ("Tennis còn 1/8", the sport in the interface's language, the app's words for a read without it), none left marked, when it was
-  read in the tooltip. The header's status line (`components/StatusLine.tsx`)
-  shows the run going on, else the one thing to do; `readiness.ts` finds the machines that book
-  without an account (while a customer has one to choose), the courts and slots that two would
-  book, and the machines whose account has fewer left in that month for their sport than their
-  slots (`shortOfQuota`), which only their tabs and the account picker show (set off as for
-  no account), not the status line. `machines.ts` lists the machines from the
-  settings and from the MuMu instances on the PC (`GET /api/mumu-instances`, read once): every
-  instance shows, three at least, those the settings lack switched off. `manualSteps.ts` keeps the user's ticks in `localStorage` (memory when storage
-  fails): MuMu's once, the app's and the login's for each machine; `setupState.ts` counts the
-  setup tasks left over the machines that book. `booking.ts` holds the slots and the two-slot limit, and reads
-  the subdivisions, sports and courts from `catalog.json`, written from `catalog.py`.
-  `useFormat`'s `courtLabel` tells a court from the others of its sport ("BE7 · tập ném 01",
-  in English "BE7 · shooting 01": the app keeps court names in Vietnamese in both languages,
-  so the kind's words are in `courtKinds` of the language files) and `court` adds the sport
-  ("Tennis S6"). The ticket's subdivision is the one the settings
+- Five pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
+  `paths.ts`; the addresses of the pages there were before redirect, keeping the query,
+  `OLD_PATHS`): Hôm nay `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`,
+  `/quota`), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
+  `/settings/setup`). The pages of a list beside its detail fill the window, each part
+  scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
+  wide (`--app-min-width`) and is at most 1360 wide beside the side bar, which keeps only its
+  icons below 1280 (the words stay the links' names). The side bar counts on "Hôm nay" what
+  stops the next 06:00 run and shows at its foot the run going on (`RunningStatus`) and the
+  update button; the language and the version are in the Settings.
+- `blockers.ts` (`useBlockers`) lists what stops the next 06:00 run or costs it a slot, each with
+  its fix beside it: the daily switch off (switched on in place), Windows keeping the PC from
+  waking, what the setup lacks for a machine that books (`setupProblem`: MuMu Player, its MuMu
+  instance, the Vinhomes app; the setup checks read when the app opens and every 15 minutes,
+  `useSetupSteps(true)`, never on focus, as they ask MuMu), and from `readiness.ts` a machine
+  that books without an account (while a customer has one to choose; why, when a quota read
+  took it off: `released` of `GET /api/status`), two machines that would
+  book the same court and slot, and an account with fewer bookings left that month for the
+  machine's sport than its slots (`shortOfQuota`), or whose last read failed or was read whole
+  more than 26 hours ago (`staleReads`: the evening reads every account each day, so what is
+  left may be old). The danger ones stop a booking, the warnings cost a slot.
+- `pages/TodayPage.tsx`, its parts in `pages/today/` (`model.ts` reads what they show once:
+  `useNextRun`, `useMorning`; `machineFacts.ts` gives the settings, the customers and the
+  newest scheduled run of each MuMu instance, `useRuns` limited to 60). First two figures at a
+  glance (`Summary.tsx`): the next 06:00 run (the machines ready of those that book that day,
+  how many will not, the time left by `useNow`, whether the daily booking is on) and the newest
+  06:00 run (this morning's, else the day's before: the slots booked of those tried, the
+  tickets not yet sent to their customer, a link to the Tickets page), each with a bar of one
+  segment per machine or slot in its colour. Then a table of each, a row group per machine
+  (`components/table.ts`): `NextRun.tsx` lists the machines switched on with their account,
+  court and slots and their state (`Không đặt` in grey for one whose days leave out the day of
+  play), each blocker under its machine in a few words (`Blocker.brief`, the whole sentence on
+  hover) beside its fix, and the blockers of the whole PC above as `Alert`s; `Morning.tsx`
+  lists each machine's slots booked or not with why in a few words (`failureReason`, the run's
+  error when it failed before any slot), the slots booked of those tried, and whether its
+  tickets went to their customer; the machine's name links to its run. While a booking or a dry
+  run goes on, `LiveTicket` shows it on top: one ticket per run of `running.runs`, named "MuMu
+  N" when several instances book side by side. A new PC with setup steps left and no run yet is
+  led to the steps first.
+- `pages/SchedulePage.tsx`: every machine as a card (`schedule/MachineCards.tsx`, "Máy 1",
+  "Máy 2", "Máy 3": one per MuMu instance, by its index, always three at least: those the
+  `[[instances]]` lack are the lowest MuMu instances free, switched off, so each keeps its name
+  whichever of the others is on; each card holds a button that names it and its state in
+  words, what stops it as the button's description; while its instance is there, a button that opens it,
+  `POST /api/machines/{mumu_index}/open`; on any but the first, which always books, its switch,
+  `PUT /api/instances/{mumu_index}` (switched on while its MuMu instance is not on the PC, it
+  leads to `/settings/setup?step=mumu` instead); both locked while a run goes on; and under
+  them, for a machine that books, `AccountPicker`), the ticket of the one pressed
+  (`?machine=N`) beside them (`BookingTicket`: on top what is set, the play day and court side by side and the
+  slots on a row of their own; under a rule its subdivision, sport, court and up to
+  two slots, saved on each press; a slot another machine books on the same court is marked on
+  the slot) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
+  the booking now (`BookNow`: after a question, from the wake time to 21:00 by `useNow`'s
+  clock), which use every machine switched on. `AccountPicker` shows the account in use (its
+  name, then its phone number) with what it has left of the sport the machine books in the
+  month of the next booking ("còn 1/8", from its last quota read, marked when fewer than the
+  machine's slots, with why); a press opens a dialog named for the machine ("Chọn tài khoản
+  cho Máy 1"): the customers with accounts on the left, under a search by name or phone number
+  (`customerSearch.ts`), the chosen one's accounts on the right, each with when it was read and
+  what it has left ("còn 2", "?" when not read), or locked with every booking used
+  (`quota.ts` `lockOf`, as `quota.lock_of`): "Tạm hết" in amber while a ticket may still be
+  cancelled, "Hết hẳn" in red for good, each with why in its tooltip, and not to be chosen
+  (the one in use stays pressed); a press saves one and closes, one that another machine books
+  with moves only after a question, and "Không chọn tài khoản" books with the one logged in. `components/QuotaLine.tsx` shows what is left of
+  each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
+  `next_play_date`), as the last run read it ("Tennis còn 1/8"), none left marked, when it was
+  read in the tooltip. `machines.ts` lists the machines from the settings and from the MuMu
+  instances on the PC (`GET /api/mumu-instances`, read once). `booking.ts` holds the slots and
+  the two-slot limit, and reads the subdivisions, sports and courts from `catalog.json`,
+  written from `catalog.py`. `useFormat`'s `courtLabel` tells a court from the others of its
+  sport ("BE7 · tập ném 01", in English "BE7 · shooting 01": the app keeps court names in
+  Vietnamese in both languages, so the kind's words are in `courtKinds` of the language files)
+  and `court` adds the sport ("Tennis S6"). The ticket's subdivision is the one the settings
   name, else the one the account told last (`GET /api/accounts`, refreshed when a run ends,
   "Theo tài khoản"), else Origami; pressing one saves it, keeps the sport if the subdivision
-  has it (else its first sport) and takes the first court. The UI never calls `GET /api/setup` or
-  `POST /api/notifications/test` (the routes stay for the command line and tools).
+  has it (else its first sport) and takes the first court.
+- `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
+  a switch of links beside its title; what the sections share (the customer shown, whether dry runs show,
+  `state.ts`) is kept while another shows. Vé và khách: `TicketsTab` (the tickets from today
+  on by day of play, filtered by customer, sport and "not sent" with `ChipGroup`s, as a list
+  or a week by a `SegmentedControl`; each day with how many tickets hold their slot, are not
+  sent and were cancelled; each account's tickets of a day on a card (`ticketGroups`, the
+  cancelled ones last), a ticket a row: the slot, the court, the stamp of its status
+  (`TicketStamp`, the app's words for `other`), a green edge, amber while still to send
+  (`toSend` in `tickets.ts`: not sent, its slot still to play), and for a cancelled one, faded,
+  past a rule a button that takes it off the list (`useHideTicket`); those whose holder is not
+  known name the machine; the week (`TicketWeek`) names each ticket's court, account and
+  customer, and its status, processing apart from registered. A press opens `TicketDialog` (a
+  `Dialog`: the ticket and its place in the list on top, the picture between the arrows to
+  the ones before and after, and at the foot, in words, a download link that saves it under
+  `photoFileName`, a copy, the sent mark and the cancel); read again after `tickets_saved`. A
+  ticket whose slot is still to come has a cancel button there: a question first
+  (`TicketCancel`, naming the machine that logs the account in), then how it goes, read every
+  2 s (`cancelling.ts`), and how it ended; the customers' quotas are read again once it is over.
+  A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last, a day's
+  box its tickets, "Chọn tất cả" every one shown, Escape clears; those filtered out count no
+  more); `TicketActions` at the foot then copies their details by customer or their codes,
+  saves their pictures in one zip (`photosUrl`), marks them sent or not and takes the cancelled
+  off the list, and cancels those still to come in one go: `TicketCancels`, an `alertdialog`,
+  asks first, naming each ticket, then shows how each goes (`useCancelRun`,
+  `useCancelProgress`), with a stop and a cancel again of those that failed (not of those the
+  app found too late to cancel, `TOO_LATE`, told "Quá giờ hủy"); Escape closes it
+  only while no cancel runs, and it shows by itself while one does), `CustomersTab`
+  (`CustomerList` with its search and a button that opens `CustomerFile` beside it, the export
+  and the import with what a file changes shown before it is applied; `customerSearch.ts`: by
+  name and facts without Vietnamese marks, an account by its name or, for digits, its phone
+  number; and `CustomerDetail` beside it, the one in the address, `?customer=`, else the first
+  found: who they are and their accounts, each phone number whole with a copy button; one form
+  is open at a time, under what it changes, an account's filled with its saved login, read then
+  and kept nowhere else; a removal asks first (`RemoveQuestion`, an `alertdialog`), naming the
+  accounts lost and the machines left without one) and `QuotaTab` (`CustomerList`, a customer
+  marked when an account has one booking or none left of a sport; beside it the one in the
+  address, else the first found: a row an account, a column a sport it was read for, what was
+  booked of the limit, at it locked "Full for now" or "Used up" (`lockOf`), for the month
+  chosen with a `ChipGroup`; under each account when its page was read whole, or that a read
+  failed since (with its reason); a button that opens the account's tickets of the month
+  under its row, each with the statuses it took (`useMonthTickets`); a read again on
+  machine 1 for each account with a saved login (`quotaRefresh.ts`), a button that opens
+  `QuotaBatch` (every customer's accounts ticked by hand or by a quick choice: all, not full,
+  on no machine; how each goes, a stop, the failed ones again; open by itself while a read of
+  several goes on) and a link to the customer's tickets; the Today page's blocker of a machine
+  short of quota opens its customer there). Lịch sử: `HistoryTab` (runs ten days at a time,
+  real bookings unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
+  the list, the newest listed while none is asked) and `StatsTab` (the scheduled runs of the
+  last 30 days summed by `stats.ts`: by machine, by slot, the reasons of the slots lost summed
+  by the words they show in, `byWords`).
+- `pages/SettingsPage.tsx`: what holds for the whole PC, set once in a while: the daily booking
+  (`DailyRow`, with when the PC wakes and books), the Windows, Zalo and Discord notification
+  (switches alone, the Zalo and Discord ones disabled until linked, `SetupSwitches.tsx`), the
+  setup steps each done or not and a link to its page, the language (`LanguageSwitch`, a
+  `SegmentedControl` that also gives the Windows notification that language), and the version
+  with `UpdateButton`. The UI never calls `POST /api/notifications/test` (the route stays for
+  the command line and tools).
+- `pages/SetupPage.tsx` (`/settings/setup`): the steps of a new PC (`setupSteps.ts`: Windows (the PC kept on
+  and its clock), MuMu Player with the machines, the Vinhomes app, Zalo and Discord (either
+  chat done once one of them is linked); the
+  dry run and the accounts are on the Schedule page, the daily switch in the Settings), each done once every machine the runs book with has what it needs, from
+  `GET /api/setup` (read on each visit and focus, never retried, as the backend refuses it
+  while MuMu is in use), the keep-on state, the clock sync and the Zalo and Discord links. The list on the
+  left ticks the steps done; the step shown (`?step=`, else the first not done, then kept in the
+  address so it stays put as its switch is pressed) holds its rows (`setup/StepBody.tsx`):
+  `KeepOnRow` and `TimeSyncRow` (the PC step is done once both are on), MuMu Player then
+  each machine (shown once MuMu is there, the step done once both are) with `NewMachineRow`,
+  `AppInstallRow`, `ZaloBody` (the steps to make a bot and its
+  token field, waiting on `POST /api/zalo/link`; once linked, the chat's name, a test message and
+  unlinking after a question), `DiscordBody` (the same for a webhook's URL, `POST
+  /api/discord/link`).
+  An install or a new machine that ends reads the checks again.
 
 ## Driver (`android/`)
 

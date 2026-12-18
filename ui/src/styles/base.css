@@ -1,4 +1,4 @@
-/* Page defaults on top of the tokens: paper ground, ink text, no stray margins. */
+/* Page defaults on top of the tokens: the grey ground, ink text, no stray margins. */
 *,
 *::before,
 *::after {
@@ -45,9 +45,11 @@ body {
   background: var(--color-ground);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-size: var(--text-body);
+  font-size: var(--text-md);
   line-height: var(--leading-body);
   font-synthesis: none;
+  /* Times, counts and codes line up in columns, in the one family. */
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 

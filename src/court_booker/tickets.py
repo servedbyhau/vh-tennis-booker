@@ -26,7 +26,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Callable
 
-from court_booker.config import DAYS_AHEAD
+from court_booker.app_language import ENGLISH_SPORTS
+from court_booker.config import DAYS_AHEAD, SPORTS
 from court_booker.errors import DeviceNotRespondingError, NavigationError
 from court_booker.flow import Booker
 from court_booker.geometry import is_inside
@@ -39,6 +40,10 @@ logger = logging.getLogger(__name__)
 REGISTERED = "registered"
 PROCESSING = "processing"
 CANCELLED = "cancelled"
+USED = "used"
+"""Played: its code was scanned at the court."""
+UNUSED = "unused"
+"""Its slot passed without its code being scanned; it counts in the quota all the same."""
 OTHER = "other"
 """A status the app showed in words not known here; its words are kept as well."""
 
@@ -96,7 +101,7 @@ class Ticket:
 
     @property
     def status(self) -> str:
-        """Return the status: registered, processing, cancelled or other."""
+        """Return the status: registered, processing, cancelled, used, unused or other."""
         return ticket_status(self.status_text)
 
 
@@ -137,6 +142,11 @@ def ticket_status(text: str) -> str:
         return PROCESSING
     if words in ("đã đăng ký", "registered"):
         return REGISTERED
+    # Read in Vietnamese only (2026-12-05); in English these stay in the app's own words.
+    if words == "đã sử dụng":
+        return USED
+    if words == "không sử dụng":
+        return UNUSED
     return OTHER
 
 
@@ -183,13 +193,36 @@ def parse_card(label: str) -> Ticket | None:
     )
 
 
-def cards(screen: Screen) -> list[tuple[Ticket, Node]]:
-    """Return the bookings ``screen`` lists, newest first, each with its card."""
+def cards(screen: Screen, moving: bool = False) -> list[tuple[Ticket, Node]]:
+    """Return the bookings ``screen`` lists, newest first, each with its card.
+
+    Only cards that can be tapped, unless ``moving``: while the list still moves after a swipe,
+    the app marks its cards not clickable, their labels whole all the same.
+    """
     found = []
     for node in screen.nodes:
-        ticket = parse_card(node.desc) if node.clickable else None
+        ticket = parse_card(node.desc) if moving or node.clickable else None
         if ticket is not None:
             found.append((ticket, node))
+    return found
+
+
+def unreadable_cards(screen: Screen) -> list[str]:
+    """Return the labels of the court bookings ``screen`` lists that :func:`parse_card` cannot
+    read.
+
+    A card of a court's tile (its first line one of the sports' names, in either language) with
+    a booking code, not read: the app changed how it writes one. Cards of other utilities
+    (a water park ticket) are not courts, and other elements hold no code.
+    """
+    courts = {name.casefold() for names in (SPORTS, ENGLISH_SPORTS) for name in names.values()}
+    found = []
+    for node in screen.nodes:
+        lines = [line.strip() for line in unicodedata.normalize("NFC", node.desc).split("\n")]
+        if lines[0].casefold() not in courts or parse_card(node.desc) is not None:
+            continue
+        if any(_CODE.fullmatch(line) for line in lines[1:]):
+            found.append(node.desc)
     return found
 
 
@@ -465,20 +498,40 @@ class TicketReader:
         return min(wait, left)
 
 
+def kept_since(today: date) -> date:
+    """Return the first day of play whose tickets are kept: the first of the month before.
+
+    A month's tickets tell what its quota came to and what became of each (played, unused,
+    cancelled for rain the morning after); they stay through the next month to be looked back
+    on.
+    """
+    return (today.replace(day=1) - timedelta(days=1)).replace(day=1)
+
+
 def forget_expired(data: DataFolder, today: date) -> None:
-    """Delete the tickets played before ``today`` and their pictures; a failure only logs.
+    """Delete the tickets played before :func:`kept_since`, and the pictures of those played
+    before ``today``; a failure only logs.
 
     A picture is taken on the day of the booking, :data:`~court_booker.config.DAYS_AHEAD`
     days before the day of play, so its own date tells when it expires, also one the database
-    does not know of (a run that ended before it recorded its tickets).
+    does not know of (a run that ended before it recorded its tickets). A ticket kept past its
+    day of play names no picture any more.
     """
     try:
         if data.database.exists():
             connection = connect(data.database)
             try:
                 with connection:
+                    oldest = (kept_since(today).isoformat(),)
                     connection.execute(
-                        "DELETE FROM tickets WHERE play_date < ?", (today.isoformat(),)
+                        "DELETE FROM ticket_changes WHERE code IN"
+                        " (SELECT code FROM tickets WHERE play_date < ?)",
+                        oldest,
+                    )
+                    connection.execute("DELETE FROM tickets WHERE play_date < ?", oldest)
+                    connection.execute(
+                        "UPDATE tickets SET photo = NULL WHERE play_date < ?",
+                        (today.isoformat(),),
                     )
             finally:
                 connection.close()

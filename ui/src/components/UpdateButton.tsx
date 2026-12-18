@@ -4,7 +4,7 @@ import { useOverview } from "../api/queries";
 import { inDesktopWindow, installUpdate, newerVersion } from "../desktop";
 import { inQuietTime, quietEnd } from "../quiet";
 import { Button } from "./Button";
-import styles from "./UpdateButton.module.css";
+import { Icon } from "./Icon";
 
 /** Asked once per opening of the window: a release comes about once a week. */
 const UPDATE_KEY = ["update"] as const;
@@ -38,16 +38,19 @@ export function UpdateButton({ now = () => new Date() }: { now?: () => Date }) {
   } else if (locked) {
     note = t("update.locked", { from: schedule.wake_at, to: quietEnd(schedule.start_at) });
   }
+  const label = install.isPending ? t("update.installing") : t("update.button", { version });
   return (
-    <div className={styles.update}>
+    <div className="flex flex-col gap-2">
       <Button
         variant="primary"
-        disabled={locked || install.isPending}
-        onClick={() => install.mutate()}
+        isDisabled={locked || install.isPending}
+        onPress={() => install.mutate()}
+        className="max-xl:px-0"
       >
-        {install.isPending ? t("update.installing") : t("update.button", { version })}
+        <Icon name="install" />
+        <span className="max-xl:sr-only">{label}</span>
       </Button>
-      {note && <span className={styles.note}>{note}</span>}
+      {note && <span className="text-xs text-muted max-xl:sr-only">{note}</span>}
     </div>
   );
 }

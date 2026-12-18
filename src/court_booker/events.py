@@ -34,6 +34,7 @@ class EventKind(str, Enum):
     TICKETS_SAVED = "tickets_saved"
     OPENING_MEASURED = "opening_measured"
     QUOTA_READ = "quota_read"
+    APP_UPDATED = "app_updated"
     # One round, i.e. one slot.
     SLOT_STARTED = "slot_started"
     CALENDAR_OPENED = "calendar_opened"

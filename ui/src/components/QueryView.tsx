@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { EmptyState, ErrorNotice, Loading } from "./States";
+import { EmptyState } from "./EmptyState";
+import { ErrorNotice, Loading } from "./States";
 
 interface QueryViewProps<T> {
   query: UseQueryResult<T>;
@@ -19,7 +20,7 @@ interface QueryViewProps<T> {
 export function QueryView<T>({ query, isEmpty, empty, children }: QueryViewProps<T>) {
   if (query.data !== undefined) {
     if (isEmpty?.(query.data)) {
-      return <EmptyState>{empty}</EmptyState>;
+      return <EmptyState title={empty} />;
     }
     return children(query.data);
   }

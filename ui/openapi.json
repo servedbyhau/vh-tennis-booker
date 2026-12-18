@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Court Booker",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "paths": {
     "/api/health": {
@@ -521,13 +521,68 @@
         }
       }
     },
+    "/api/tickets/photos": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Ticket Photos",
+        "description": "Answer with the pictures of the tickets ``code`` in a zip, those that have one.\n\n404 when none of them has a picture.",
+        "operationId": "ticket_photos_api_tickets_photos_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^\\d{1,20}$"
+              },
+              "minItems": 1,
+              "maxItems": 2000,
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pictures",
+            "content": {
+              "application/zip": {}
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tickets/cancel": {
       "get": {
         "tags": [
           "tickets"
         ],
         "summary": "Read Cancel",
-        "description": "Show the cancel started last: which ticket, on which machine, and how it ended.",
+        "description": "Show the cancel started last: of which tickets, on which machine, how each went (as\ntheir ``ticket_cancelled`` and ``ticket_not_cancelled`` events tell), and how it ended.",
         "operationId": "read_cancel_api_tickets_cancel_get",
         "responses": {
           "200": {
@@ -561,6 +616,91 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Start Cancel Many",
+        "description": "Cancel several tickets in the app in one go, about a minute each; refused as\n:func:`start_cancels` refuses.",
+        "operationId": "start_cancel_many_api_tickets_cancel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/cancel/stop": {
+      "post": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Stop Cancel",
+        "description": "Ask the cancel going on to stop once the ticket it cancels is done.\n\nIt then logs the check machine's own account in again, and tells each ticket left as not\ncancelled (``Stopped by the user``). Nothing is asked when no cancel goes on.",
+        "operationId": "stop_cancel_api_tickets_cancel_stop_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/tickets/{code}/cancel": {
@@ -569,7 +709,7 @@
           "tickets"
         ],
         "summary": "Start Cancel",
-        "description": "Cancel the ticket in the app of the machine its account is on; it takes about a minute.\n\nRefused when the ticket is not recorded (404 ``not_found``) or cancelled already (409\n``ticket_cancelled``), when its account is on no machine (409 ``no_machine``), and as\n:func:`court_booker.api.tasks.start` refuses (around the scheduled run, or another run or\ntask going on). The cancel checks again itself.",
+        "description": "Cancel the ticket in the app of its :attr:`Ticket.machine`; it takes about a minute.\n\nRefused as :func:`start_cancels` refuses.",
         "operationId": "start_cancel_api_tickets__code__cancel_post",
         "parameters": [
           {
@@ -593,6 +733,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tickets/{code}": {
+      "delete": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "Hide Ticket",
+        "description": "Take the ticket off the list for good, a cancelled one mostly; 404 for one not recorded.\n\nIt stays as it is in the app: a ticket to cancel there is cancelled first.",
+        "operationId": "hide_ticket_api_tickets__code__delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,20}$",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Invalid request values, one line per value",
@@ -650,6 +837,83 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customer-accounts/{account_id}/tickets": {
+      "get": {
+        "tags": [
+          "tickets"
+        ],
+        "summary": "List Month Tickets",
+        "description": "The account's tickets played in the month, by day and slot, each with the statuses its\nreads saw it take: what its quota of the month is counted from.\n\nKept from the first day of the month before (``tickets.kept_since``); a month before that\nis empty.",
+        "operationId": "list_month_tickets_api_customer_accounts__account_id__tickets_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "YYYY-MM; this month if left out",
+              "title": "Month"
+            },
+            "description": "YYYY-MM; this month if left out"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MonthTicket"
+                  },
+                  "title": "Response List Month Tickets Api Customer Accounts  Account Id  Tickets Get"
+                }
+              }
+            }
           },
           "422": {
             "description": "Invalid request values, one line per value",
@@ -1198,6 +1462,163 @@
         }
       }
     },
+    "/api/customers/file": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Export Customers",
+        "description": "The customers and their accounts as an Excel file, a row an account.\n\nWith ``passwords`` each account's saved password is written too, to move the logins to\nanother PC: only this PC reaches the backend (``local_only.py``), and no cache keeps it.",
+        "operationId": "export_customers_api_customers_file_get",
+        "parameters": [
+          {
+            "name": "passwords",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Whether the saved passwords are written",
+              "default": false,
+              "title": "Passwords"
+            },
+            "description": "Whether the saved passwords are written"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An Excel workbook",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Import Customers",
+        "description": "Read a customers' file and tell what it changes; with ``apply``, make the changes.\n\nA customer is found by name, an account by phone number: a known number gets the file's\nname and password, none is added twice. A row that cannot be used is told and left out.\nA file that is not a workbook of the columns answers 400 ``bad_request``. A new password of\nan account on a machine is the one the machine logs in with, so applying is refused (409\n``lock_held``) while a run goes on.",
+        "operationId": "import_customers_api_customers_file_post",
+        "parameters": [
+          {
+            "name": "apply",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Make the changes, not only tell them",
+              "default": false,
+              "title": "Apply"
+            },
+            "description": "Make the changes, not only tell them"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "description": "The .xlsx file",
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customers/file/template": {
+      "get": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Customers Template",
+        "description": "An empty customers' file: the columns alone, to fill and read back.",
+        "operationId": "customers_template_api_customers_file_template_get",
+        "responses": {
+          "200": {
+            "description": "An Excel workbook",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/customer-accounts/{account_id}/login": {
       "get": {
         "tags": [
@@ -1379,7 +1800,7 @@
           "customers"
         ],
         "summary": "Attach Account",
-        "description": "Let a machine book with an account from its next run on; answers the customer.\n\nThe run logs the machine's Vinhomes app in with it. An account on another machine moves.\nRefused while a run goes on (409 ``lock_held``).",
+        "description": "Let a machine book with an account from its next run on; answers the customer.\n\nThe run logs the machine's Vinhomes app in with it. An account on another machine moves.\nRefused while a run goes on (409 ``lock_held``), and for an account that has used the\nmonth's bookings of the machine's sport, for now or for good (409 ``account_locked``), the\nmonth of the next run's day of play.",
         "operationId": "attach_account_api_machines__mumu_index__account_put",
         "parameters": [
           {
@@ -1461,318 +1882,6 @@
             "description": "The MuMu instance"
           }
         ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Invalid request values, one line per value",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error with a stable code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/money/prices": {
-      "get": {
-        "tags": [
-          "money"
-        ],
-        "summary": "Read Prices",
-        "description": "Show the price list.",
-        "operationId": "read_prices_api_money_prices_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Prices"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request values, one line per value",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error with a stable code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "money"
-        ],
-        "summary": "Save Prices",
-        "description": "Replace the price list; the charges not set by hand follow it.",
-        "operationId": "save_prices_api_money_prices_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Prices"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Prices"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request values, one line per value",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error with a stable code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/money/charges": {
-      "get": {
-        "tags": [
-          "money"
-        ],
-        "summary": "List Charges",
-        "description": "List the charges of a month of play (every month when not given), priced; the tickets\nsaved before the money was there are charged first.",
-        "operationId": "list_charges_api_money_charges_get",
-        "parameters": [
-          {
-            "name": "month",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Month"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Charges"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request values, one line per value",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error with a stable code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/money/charges/{code}": {
-      "put": {
-        "tags": [
-          "money"
-        ],
-        "summary": "Change Charge",
-        "description": "Mark a charge paid or not, or set its amount; 404 for one not recorded.",
-        "operationId": "change_charge_api_money_charges__code__put",
-        "parameters": [
-          {
-            "name": "code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^\\d{1,20}$",
-              "title": "Code"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChargeChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Invalid request values, one line per value",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error with a stable code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/money/paid": {
-      "put": {
-        "tags": [
-          "money"
-        ],
-        "summary": "Mark Paid",
-        "description": "Mark several charges paid at once, or not paid (a customer's month, say).",
-        "operationId": "mark_paid_api_money_paid_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PaidMark"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Invalid request values, one line per value",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error with a stable code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/money/customers/{customer_id}/free": {
-      "put": {
-        "tags": [
-          "money"
-        ],
-        "summary": "Mark Free",
-        "description": "Book for a customer for free (their charges owe nothing), or not.",
-        "operationId": "mark_free_api_money_customers__customer_id__free_put",
-        "parameters": [
-          {
-            "name": "customer_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$",
-              "title": "Customer Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FreeMark"
-              }
-            }
-          }
-        },
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -1927,25 +2036,21 @@
         }
       }
     },
-    "/api/requests": {
+    "/api/zalo": {
       "get": {
         "tags": [
-          "requests"
+          "zalo"
         ],
-        "summary": "List Requests",
-        "description": "List every request, by customer.",
-        "operationId": "list_requests_api_requests_get",
+        "summary": "Read Zalo",
+        "description": "Read whether runs send to Zalo, and to whom.",
+        "operationId": "read_zalo_api_zalo_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/BookingRequest"
-                  },
-                  "type": "array",
-                  "title": "Response List Requests Api Requests Get"
+                  "$ref": "#/components/schemas/ZaloState"
                 }
               }
             }
@@ -1972,86 +2077,22 @@
           }
         }
       },
-      "post": {
+      "put": {
         "tags": [
-          "requests"
+          "zalo"
         ],
-        "summary": "Add Request",
-        "description": "Record a customer's request; 404 for an unknown customer.",
-        "operationId": "add_request_api_requests_post",
+        "summary": "Switch Zalo",
+        "description": "Switch sending to Zalo on or off; it applies from the next run.",
+        "operationId": "switch_zalo_api_zalo_put",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RequestFields"
+                "$ref": "#/components/schemas/ZaloSwitch"
               }
             }
           },
           "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BookingRequest"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Invalid request values, one line per value",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "An error with a stable code",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/requests/{request_id}": {
-      "put": {
-        "tags": [
-          "requests"
-        ],
-        "summary": "Change Request",
-        "description": "Replace what a request asks.",
-        "operationId": "change_request_api_requests__request_id__put",
-        "parameters": [
-          {
-            "name": "request_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$",
-              "title": "Request Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestFields"
-              }
-            }
-          }
         },
         "responses": {
           "200": {
@@ -2059,7 +2100,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BookingRequest"
+                  "$ref": "#/components/schemas/ZaloState"
                 }
               }
             }
@@ -2088,23 +2129,310 @@
       },
       "delete": {
         "tags": [
-          "requests"
+          "zalo"
         ],
-        "summary": "Remove Request",
-        "description": "Remove a request.",
-        "operationId": "remove_request_api_requests__request_id__delete",
-        "parameters": [
-          {
-            "name": "request_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{32}$",
-              "title": "Request Id"
+        "summary": "Unlink Zalo",
+        "description": "Forget the bot and the chat; nothing is sent to Zalo until linked again.",
+        "operationId": "unlink_zalo_api_zalo_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
             }
           }
+        }
+      }
+    },
+    "/api/zalo/link": {
+      "post": {
+        "tags": [
+          "zalo"
         ],
+        "summary": "Link Zalo",
+        "description": "Link the bot of ``token`` to whoever wrote to it last, and switch sending on.\n\nWaits up to :data:`WAIT_FOR_MESSAGE` for a message to the bot, then sends one back in the\nsaved language; only a link that sent it is saved. A token Zalo does not know answers\n400 ``zalo_token``, no message 409 ``zalo_no_message``, any other failure 503 ``zalo``.",
+        "operationId": "link_zalo_api_zalo_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZaloLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZaloState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zalo/test": {
+      "post": {
+        "tags": [
+          "zalo"
+        ],
+        "summary": "Test Zalo",
+        "description": "Send a sample message to the linked chat, whether sending is on or not.\n\nWithout a link 409 ``zalo_unlinked``; a message Zalo did not take 503 ``zalo``.",
+        "operationId": "test_zalo_api_zalo_test_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discord": {
+      "get": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Read Discord",
+        "description": "Read whether runs send to Discord, and through which webhook.",
+        "operationId": "read_discord_api_discord_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Switch Discord",
+        "description": "Switch sending to Discord on or off; it applies from the next run.",
+        "operationId": "switch_discord_api_discord_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Unlink Discord",
+        "description": "Forget the webhook; nothing is sent to Discord until linked again.",
+        "operationId": "unlink_discord_api_discord_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discord/link": {
+      "post": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Link Discord",
+        "description": "Link the webhook at ``url`` and switch sending on.\n\nPosts a message in the saved language first; only a webhook that posted it is saved. An\naddress that is no webhook, or one Discord does not know, answers 400 ``discord_url``; any\nother failure 503 ``discord``.",
+        "operationId": "link_discord_api_discord_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/discord/test": {
+      "post": {
+        "tags": [
+          "discord"
+        ],
+        "summary": "Test Discord",
+        "description": "Post a sample message through the linked webhook, whether sending is on or not.\n\nWithout a link 409 ``discord_unlinked``; a message Discord did not take 503 ``discord``,\nand 400 ``discord_url`` when the webhook was deleted since.",
+        "operationId": "test_discord_api_discord_test_post",
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -2138,7 +2466,7 @@
           "setup"
         ],
         "summary": "Check Setup",
-        "description": "Check every setup item; nothing is changed.",
+        "description": "Check the PC and every MuMu instance on it; nothing is changed.\n\nThe checks ask MuMu, so they are refused (409 ``lock_held``) around the scheduled run and\nwhile a run or a task uses MuMu.",
         "operationId": "check_setup_api_setup_get",
         "responses": {
           "200": {
@@ -2146,11 +2474,191 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SetupItem"
-                  },
-                  "type": "array",
-                  "title": "Response Check Setup Api Setup Get"
+                  "$ref": "#/components/schemas/SetupReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/keep-on": {
+      "get": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Read Keep On",
+        "description": "Read the power plan; ``on`` only while every plugged-in value it sets keeps the PC on,\nso such a value changed by hand shows it off. 503 ``power`` when ``powercfg`` cannot run.",
+        "operationId": "read_keep_on_api_keep_on_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeepOnState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Switch Keep On",
+        "description": "Keep the PC on while plugged in (no sleep, no hibernation, nothing on closing the lid,\nWi-Fi and USB at full power, wake timers allowed; with Modern Standby the screen stays on,\nelse its timeout is the user's), or give back the values it had before; the values on\nbattery stay. Records ``settings_saved``.\n503 ``power`` when ``powercfg`` fails.",
+        "operationId": "switch_keep_on_api_keep_on_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepOnSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeepOnState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/time-sync": {
+      "get": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Read Time Sync",
+        "description": "Tell whether the clock sync was set up from this app.",
+        "operationId": "read_time_sync_api_time_sync_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeSyncState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "setup"
+        ],
+        "summary": "Switch Time Sync",
+        "description": "Set the Windows clock to time.google.com a minute and half a minute before the wake time,\nwaking the PC for it, or remove that task. Windows asks for administrator rights first and\nthe answer waits for it. Records ``settings_saved``. 409 ``time_sync_declined`` when the\nrights were not given, 503 ``time_sync`` when setting it up failed.",
+        "operationId": "switch_time_sync_api_time_sync_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeSyncSwitch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeSyncState"
                 }
               }
             }
@@ -2224,7 +2732,7 @@
           "schedule"
         ],
         "summary": "Switch Schedule",
-        "description": "Switch the daily booking on or off.\n\nSwitching on needs a passed dry run (409 ``dry_run_required``) and a wake time before\nthe start time (400 ``bad_request``). It installs the task again each time, so a new\nwake time applies, and allows wake timers; ``wake_blocked`` in the Overview tells when\nWindows still keeps them off. The task runs the engine of this backend; in development, the\nrunner folder keeps its task through ``tools/setup_runner.py`` instead.",
+        "description": "Switch the daily booking on or off.\n\nSwitching on needs a wake time before the start time (400 ``bad_request``); a dry run\nis not required. It installs the task\nagain each time, so a new wake time applies, and allows wake timers; ``wake_blocked`` in\nthe Overview tells when Windows still keeps them off. The task runs the engine of this\nbackend; in development, the runner folder keeps its task through ``tools/setup_runner.py``\ninstead.",
         "operationId": "switch_schedule_api_schedule_put",
         "requestBody": {
           "content": {
@@ -2276,8 +2784,50 @@
           "runs"
         ],
         "summary": "Start Dry Run",
-        "description": "Start a dry run of the saved settings; it stops before \"Xác nhận\".\n\nRefused (400 ``bad_request``) from the wake time to 5 minutes after the start time and\n(409 ``lock_held``) while a run holds the lock, or while the dry run or a task on a machine\nstarted last is still running (they may not hold the lock yet, or hold another machine's).\nThe dry run checks again itself.",
+        "description": "Start a dry run of the saved settings; it stops before \"Xác nhận\".\n\nRefused (400 ``bad_request``) from the wake time to 5 minutes after the start time, and\nbefore the start time or from 21:00, when the app is closed (a dry run would only find it\nso); and (409 ``lock_held``) while a run holds the lock, or while the dry run or a task on\na machine started last is still running (they may not hold the lock yet, or hold another\nmachine's).\nThe dry run checks again itself.",
         "operationId": "start_dry_run_api_runs_dry_run_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRunStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/now": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "summary": "Start Booking",
+        "description": "Book for real now, as by hand (``manual``): before the start time the run gets ready\nand books at it (``--at``), as the scheduled run would; from it, at once.\n\nFor a morning the scheduled run missed (the PC did not wake) or one booked by hand. Refused\n(400 ``bad_request``) before the wake time and from 21:00, when the app is closed, and (409\n``lock_held``) while a run holds the lock, or while a run or a task started last from the\napp is still running. Every machine books, whatever its days.",
+        "operationId": "start_booking_api_runs_now_post",
         "responses": {
           "202": {
             "description": "Successful Response",
@@ -2318,7 +2868,7 @@
           "tasks"
         ],
         "summary": "Read Quota Task",
-        "description": "Show the quota read started last: on which machine, and how it ended.",
+        "description": "Show the quota read started last: of which accounts, how each went, and how it ended.",
         "operationId": "read_quota_task_api_machines_quota_get",
         "responses": {
           "200": {
@@ -2352,31 +2902,24 @@
             }
           }
         }
-      }
-    },
-    "/api/machines/{mumu_index}/quota": {
+      },
       "post": {
         "tags": [
           "tasks"
         ],
         "summary": "Start Quota",
-        "description": "Read the quota of the account on machine ``mumu_index`` again, in its app (about a minute).\n\nRefused for a machine without a chosen account (409 ``no_machine``), as the reading would be\nof no customer, and as :func:`start` refuses.",
-        "operationId": "start_quota_api_machines__mumu_index__quota_post",
-        "parameters": [
-          {
-            "name": "mumu_index",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "maximum": 63,
-              "minimum": 0,
-              "description": "The MuMu instance",
-              "title": "Mumu Index"
-            },
-            "description": "The MuMu instance"
-          }
-        ],
+        "description": "Read the quota of the accounts again, one after another on the check machine (about a\nminute each).\n\nThat machine logs each account in, logging it out wherever else it is (its own machine logs\nit in again at its next run), then logs its own account in again. Refused as\n:func:`checked_accounts` and :func:`start` refuse.",
+        "operationId": "start_quota_api_machines_quota_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotaRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "202": {
             "description": "Successful Response",
@@ -2387,6 +2930,41 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/machines/quota/stop": {
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Stop Quota",
+        "description": "Ask the quota read going on to stop once the account it reads is done.\n\nIt then logs the check machine's own account in again, and tells each account left as\nfailed (``Stopped by the user``). Nothing is asked when no quota read goes on.",
+        "operationId": "stop_quota_api_machines_quota_stop_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Invalid request values, one line per value",
@@ -2461,13 +3039,230 @@
         }
       }
     },
+    "/api/machines/room": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Read Room",
+        "description": "Tell whether a new machine's MuMu instance would fit, as making one checks first\n(2 GB of RAM an instance besides 4 GB for Windows, the disk of a copy); room is assumed\nwhere MuMu cannot be asked, as making one would tell then.",
+        "operationId": "read_room_api_machines_room_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Room"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/machines/new": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Read New Machine",
+        "description": "Show the machine's MuMu instance made last from the app: going on, or how it ended\n(0 made, 1 not, 2 refused, 3 MuMu failed, 5 a run went on).",
+        "operationId": "read_new_machine_api_machines_new_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Start New Machine",
+        "description": "Make another machine's MuMu instance, a copy of the first machine's set up to book\n(``court-booker new-machine``, a minute or a few).\n\nRefused (409 ``no_room``) when the PC lacks the RAM or the disk for it, (503 ``device``)\nwithout MuMuManager, and as :func:`start` refuses; the first machine is the one it uses.",
+        "operationId": "start_new_machine_api_machines_new_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/app/install": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Read App Install",
+        "description": "Show the Vinhomes app install started last from the app: going on, or how it ended\n(0 installed everywhere, 1 not on some instance, 2 not the Vinhomes app or refused,\n3 MuMu or adb failed, 5 a run went on).",
+        "operationId": "read_app_install_api_app_install_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Start App Install",
+        "description": "Install the Vinhomes app from the file sent (an .apk, .xapk or .apks, as it is) on every\nMuMu instance, once its signature is the app's (``court-booker install-app``, a minute a\nmachine or so).\n\nRefused (400 ``bad_request``) for an empty file or one past 1 GB, and as :func:`start`\nrefuses, before the file is read; a file not signed by the app ends the task with 2.",
+        "operationId": "start_app_install_api_app_install_post",
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request values, one line per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error with a stable code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
           "status"
         ],
         "summary": "Read Status",
-        "description": "Show what runs now, the schedule and next booking, the last run and the wake timers.",
+        "description": "Show what runs now, the schedule and next booking, the last run, the wake timers and\nthe machines a quota read left without an account.",
         "operationId": "read_status_api_status_get",
         "responses": {
           "200": {
@@ -2629,297 +3424,25 @@
         "title": "AttachedAccount",
         "description": "The account a machine books with from its next run on."
       },
-      "BookingRequest": {
+      "CancelRequest": {
         "properties": {
-          "customer_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{32}$",
-            "title": "Customer Id"
-          },
-          "subdivision": {
-            "type": "string",
-            "maxLength": 40,
-            "title": "Subdivision"
-          },
-          "sport": {
-            "type": "string",
-            "maxLength": 40,
-            "minLength": 1,
-            "title": "Sport"
-          },
-          "court": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Court"
-          },
-          "slots": {
+          "codes": {
             "items": {
               "type": "string",
-              "pattern": "^\\d{2}:\\d{2} - \\d{2}:\\d{2}$"
+              "pattern": "^\\d{1,20}$"
             },
             "type": "array",
-            "maxItems": 2,
+            "maxItems": 20,
             "minItems": 1,
-            "title": "Slots"
-          },
-          "days": {
-            "items": {
-              "type": "integer",
-              "maximum": 6.0,
-              "minimum": 0.0
-            },
-            "type": "array",
-            "maxItems": 7,
-            "title": "Days"
-          },
-          "machine": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 31.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Machine"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "title": "Note",
-            "default": ""
-          },
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "created_at": {
-            "type": "string",
-            "title": "Created At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "customer_id",
-          "subdivision",
-          "sport",
-          "court",
-          "slots",
-          "id",
-          "created_at"
-        ],
-        "title": "BookingRequest"
-      },
-      "Charge": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "customer_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Customer Id"
-          },
-          "customer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Customer"
-          },
-          "account": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Account"
-          },
-          "sport": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sport"
-          },
-          "court": {
-            "type": "string",
-            "title": "Court"
-          },
-          "play_date": {
-            "type": "string",
-            "title": "Play Date"
-          },
-          "slot": {
-            "type": "string",
-            "title": "Slot"
-          },
-          "golden": {
-            "type": "boolean",
-            "title": "Golden"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "set_by_hand": {
-            "type": "boolean",
-            "title": "Set By Hand"
-          },
-          "cancelled": {
-            "type": "boolean",
-            "title": "Cancelled"
-          },
-          "free": {
-            "type": "boolean",
-            "title": "Free"
-          },
-          "paid_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paid At"
+            "title": "Codes"
           }
         },
         "type": "object",
         "required": [
-          "code",
-          "customer_id",
-          "customer",
-          "account",
-          "sport",
-          "court",
-          "play_date",
-          "slot",
-          "golden",
-          "amount",
-          "set_by_hand",
-          "cancelled",
-          "free",
-          "paid_at"
+          "codes"
         ],
-        "title": "Charge",
-        "description": "What a ticket a customer's account booked costs, and whether it was paid."
-      },
-      "ChargeChange": {
-        "properties": {
-          "paid": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paid"
-          },
-          "amount": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 100000000.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount"
-          },
-          "reset_amount": {
-            "type": "boolean",
-            "title": "Reset Amount",
-            "default": false
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "ChargeChange",
-        "description": "Mark a charge paid or not, and set its amount by hand (``null`` takes the price list's)."
-      },
-      "Charges": {
-        "properties": {
-          "month": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Month"
-          },
-          "months": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Months"
-          },
-          "charges": {
-            "items": {
-              "$ref": "#/components/schemas/Charge"
-            },
-            "type": "array",
-            "title": "Charges"
-          },
-          "free_customers": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Free Customers"
-          }
-        },
-        "type": "object",
-        "required": [
-          "month",
-          "months",
-          "charges",
-          "free_customers"
-        ],
-        "title": "Charges"
+        "title": "CancelRequest",
+        "description": "The tickets to cancel in one go."
       },
       "CustomerAccount": {
         "properties": {
@@ -2959,6 +3482,39 @@
             },
             "type": "array",
             "title": "Quota"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "not_read_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Read At"
+          },
+          "not_read_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Read Reason"
           }
         },
         "type": "object",
@@ -3049,6 +3605,68 @@
         "title": "CustomerRecord",
         "description": "A customer with the accounts they gave."
       },
+      "DiscordLinkRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 8,
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "DiscordLinkRequest",
+        "description": "The address of the user's webhook, as Discord copied it."
+      },
+      "DiscordState": {
+        "properties": {
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linked",
+          "enabled"
+        ],
+        "title": "DiscordState",
+        "description": "Whether a run's outcome and tickets go to Discord, and through which webhook."
+      },
+      "DiscordSwitch": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "DiscordSwitch",
+        "description": "Sending to Discord on or off."
+      },
       "DryRunStarted": {
         "properties": {
           "pid": {
@@ -3066,7 +3684,7 @@
           "started_at"
         ],
         "title": "DryRunStarted",
-        "description": "A dry run has started; its steps show in the history as it goes."
+        "description": "A run has started (a dry run, or a booking now); its steps show in the history as it\ngoes."
       },
       "EventKind": {
         "type": "string",
@@ -3085,6 +3703,7 @@
           "tickets_saved",
           "opening_measured",
           "quota_read",
+          "app_updated",
           "slot_started",
           "calendar_opened",
           "date_selected",
@@ -3109,20 +3728,6 @@
         "title": "EventKind",
         "description": "What happened. The value is stable: it becomes a database value and a message key."
       },
-      "FreeMark": {
-        "properties": {
-          "free": {
-            "type": "boolean",
-            "title": "Free"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "free"
-        ],
-        "title": "FreeMark"
-      },
       "Health": {
         "properties": {
           "status": {
@@ -3141,6 +3746,89 @@
         ],
         "title": "Health",
         "description": "The backend answers and runs this version."
+      },
+      "ImportProblem": {
+        "properties": {
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "code",
+          "phone",
+          "owner"
+        ],
+        "title": "ImportProblem",
+        "description": "A row of the file left out, with why."
+      },
+      "ImportResult": {
+        "properties": {
+          "new_customers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Customers"
+          },
+          "changed_customers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Customers"
+          },
+          "new_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Accounts"
+          },
+          "changed_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Accounts"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ImportProblem"
+            },
+            "type": "array",
+            "title": "Problems"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new_customers",
+          "changed_customers",
+          "new_accounts",
+          "changed_accounts",
+          "problems",
+          "applied"
+        ],
+        "title": "ImportResult",
+        "description": "What a customers' file changes, or changed once applied."
       },
       "InstanceSettings": {
         "properties": {
@@ -3206,6 +3894,40 @@
         ],
         "title": "InstanceSwitch",
         "description": "Book with a MuMu instance, or not."
+      },
+      "KeepOnState": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "modern_standby": {
+            "type": "boolean",
+            "title": "Modern Standby"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "modern_standby"
+        ],
+        "title": "KeepOnState",
+        "description": "Whether the PC is kept on while plugged in, and whether it has Modern Standby (its\nscreen then stays on too)."
+      },
+      "KeepOnSwitch": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "KeepOnSwitch",
+        "description": "Keep the PC on while plugged in, or give back the values it had."
       },
       "LabelSettings": {
         "properties": {
@@ -3386,6 +4108,32 @@
         "title": "LogLine",
         "description": "One technical log line."
       },
+      "MachineSetup": {
+        "properties": {
+          "mumu_index": {
+            "type": "integer",
+            "title": "Mumu Index"
+          },
+          "screen": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "app": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mumu_index",
+          "screen",
+          "performance",
+          "app"
+        ],
+        "title": "MachineSetup",
+        "description": "The setup items of one MuMu instance on the PC; each status is a message key."
+      },
       "MonthSummary": {
         "properties": {
           "month": {
@@ -3409,6 +4157,83 @@
         ],
         "title": "MonthSummary",
         "description": "One month with real bookings: how many runs, how many slots they booked."
+      },
+      "MonthTicket": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "utility": {
+            "type": "string",
+            "title": "Utility"
+          },
+          "court": {
+            "type": "string",
+            "title": "Court"
+          },
+          "play_date": {
+            "type": "string",
+            "title": "Play Date"
+          },
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "processing",
+              "cancelled",
+              "used",
+              "unused",
+              "other"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "seen_at": {
+            "type": "string",
+            "title": "Seen At"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/TicketChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "utility",
+          "court",
+          "play_date",
+          "slot",
+          "status",
+          "status_text",
+          "created_at",
+          "seen_at",
+          "changes"
+        ],
+        "title": "MonthTicket",
+        "description": "A ticket of an account in a month of play, with the statuses it took."
       },
       "MumuInstances": {
         "properties": {
@@ -3514,6 +4339,14 @@
           "wake_blocked": {
             "type": "boolean",
             "title": "Wake Blocked"
+          },
+          "released": {
+            "items": {
+              "$ref": "#/components/schemas/Released"
+            },
+            "type": "array",
+            "title": "Released",
+            "default": []
           }
         },
         "type": "object",
@@ -3526,89 +4359,6 @@
         ],
         "title": "Overview",
         "description": "Everything the Overview shows, in one call."
-      },
-      "PaidMark": {
-        "properties": {
-          "codes": {
-            "items": {
-              "type": "string",
-              "pattern": "^\\d{1,20}$"
-            },
-            "type": "array",
-            "title": "Codes"
-          },
-          "paid": {
-            "type": "boolean",
-            "title": "Paid"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "codes",
-          "paid"
-        ],
-        "title": "PaidMark"
-      },
-      "Price": {
-        "properties": {
-          "sport": {
-            "type": "string",
-            "maxLength": 40,
-            "minLength": 1,
-            "title": "Sport"
-          },
-          "normal": {
-            "type": "integer",
-            "maximum": 100000000.0,
-            "minimum": 0.0,
-            "title": "Normal"
-          },
-          "golden": {
-            "type": "integer",
-            "maximum": 100000000.0,
-            "minimum": 0.0,
-            "title": "Golden"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "sport",
-          "normal",
-          "golden"
-        ],
-        "title": "Price"
-      },
-      "Prices": {
-        "properties": {
-          "golden_from": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Golden From"
-          },
-          "golden_to": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
-            "title": "Golden To"
-          },
-          "prices": {
-            "items": {
-              "$ref": "#/components/schemas/Price"
-            },
-            "type": "array",
-            "title": "Prices"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "golden_from",
-          "golden_to",
-          "prices"
-        ],
-        "title": "Prices",
-        "description": "The price list: the golden hours and a price per sport."
       },
       "Problem": {
         "properties": {
@@ -3672,6 +4422,17 @@
             "type": "integer",
             "title": "Month Limit"
           },
+          "pending": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending"
+          },
           "read_at": {
             "type": "string",
             "title": "Read At"
@@ -3684,91 +4445,105 @@
           "month",
           "used",
           "month_limit",
+          "pending",
           "read_at"
         ],
         "title": "QuotaReading",
         "description": "What an account used of a utility's quota in a month, as a run last read it."
       },
-      "RequestFields": {
+      "QuotaRequest": {
         "properties": {
-          "customer_id": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{32}$",
-            "title": "Customer Id"
-          },
-          "subdivision": {
-            "type": "string",
-            "maxLength": 40,
-            "title": "Subdivision"
-          },
-          "sport": {
-            "type": "string",
-            "maxLength": 40,
-            "minLength": 1,
-            "title": "Sport"
-          },
-          "court": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Court"
-          },
-          "slots": {
+          "account_ids": {
             "items": {
               "type": "string",
-              "pattern": "^\\d{2}:\\d{2} - \\d{2}:\\d{2}$"
+              "pattern": "^[0-9a-f]{32}$"
             },
             "type": "array",
-            "maxItems": 2,
+            "maxItems": 50,
             "minItems": 1,
-            "title": "Slots"
+            "title": "Account Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_ids"
+        ],
+        "title": "QuotaRequest",
+        "description": "The accounts whose quota to read again, in one go."
+      },
+      "Released": {
+        "properties": {
+          "device": {
+            "type": "integer",
+            "title": "Device"
           },
-          "days": {
-            "items": {
-              "type": "integer",
-              "maximum": 6.0,
-              "minimum": 0.0
-            },
-            "type": "array",
-            "maxItems": 7,
-            "title": "Days"
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
           },
-          "machine": {
+          "customer": {
+            "type": "string",
+            "title": "Customer"
+          },
+          "account": {
+            "type": "string",
+            "title": "Account"
+          },
+          "utility": {
+            "type": "string",
+            "title": "Utility"
+          },
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "lock": {
+            "type": "string",
+            "title": "Lock"
+          },
+          "released_at": {
+            "type": "string",
+            "title": "Released At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device",
+          "account_id",
+          "customer",
+          "account",
+          "utility",
+          "month",
+          "lock",
+          "released_at"
+        ],
+        "title": "Released",
+        "description": "An account a quota read took off machine ``device``, which has had none since."
+      },
+      "Room": {
+        "properties": {
+          "room": {
+            "type": "boolean",
+            "title": "Room"
+          },
+          "reason": {
             "anyOf": [
               {
-                "type": "integer",
-                "maximum": 31.0,
-                "minimum": 0.0
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Machine"
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "title": "Note",
-            "default": ""
+            "title": "Reason"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
-          "customer_id",
-          "subdivision",
-          "sport",
-          "court",
-          "slots"
+          "room"
         ],
-        "title": "RequestFields",
-        "description": "What a customer asks to book."
+        "title": "Room",
+        "description": "Whether this PC has the RAM and the disk for one more MuMu instance."
       },
       "RunDetail": {
         "properties": {
@@ -4128,10 +4903,6 @@
           "next_play_date": {
             "type": "string",
             "title": "Next Play Date"
-          },
-          "dry_run_passed": {
-            "type": "boolean",
-            "title": "Dry Run Passed"
           }
         },
         "type": "object",
@@ -4140,8 +4911,7 @@
           "wake_at",
           "start_at",
           "next_start",
-          "next_play_date",
-          "dry_run_passed"
+          "next_play_date"
         ],
         "title": "ScheduleState",
         "description": "The schedule and the next booking it makes."
@@ -4337,28 +5107,30 @@
         "title": "Settings",
         "description": "Every booking setting; the UI changes the slots, subdivision, sport and court, and sends\nthe rest back."
       },
-      "SetupItem": {
+      "SetupReport": {
         "properties": {
-          "item": {
-            "type": "string",
-            "title": "Item"
-          },
-          "status": {
+          "mumu": {
             "$ref": "#/components/schemas/Status"
           },
-          "detail": {
-            "type": "string",
-            "title": "Detail"
+          "wake_timers": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "machines": {
+            "items": {
+              "$ref": "#/components/schemas/MachineSetup"
+            },
+            "type": "array",
+            "title": "Machines"
           }
         },
         "type": "object",
         "required": [
-          "item",
-          "status",
-          "detail"
+          "mumu",
+          "wake_timers",
+          "machines"
         ],
-        "title": "SetupItem",
-        "description": "One setup item; ``item`` and ``status`` are message keys of the UI."
+        "title": "SetupReport",
+        "description": "What the PC has of what the booking needs."
       },
       "SlotResult": {
         "properties": {
@@ -4472,6 +5244,42 @@
         "title": "Step",
         "description": "One step of the activity log; ``kind`` is the message key, ``data`` its values.\n\n``kind`` and ``category`` are listed in the schema, so the UI's types name every step\nand a step without a message fails its type check."
       },
+      "TaskItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "state"
+        ],
+        "title": "TaskItem",
+        "description": "One job of a task: an account whose quota is read or a ticket cancelled, and how it goes."
+      },
       "TaskState": {
         "properties": {
           "code": {
@@ -4484,6 +5292,25 @@
               }
             ],
             "title": "Code"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
           },
           "machine": {
             "anyOf": [
@@ -4549,6 +5376,17 @@
             ],
             "title": "Customer"
           },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "account": {
             "anyOf": [
               {
@@ -4578,6 +5416,8 @@
               "registered",
               "processing",
               "cancelled",
+              "used",
+              "unused",
               "other"
             ],
             "title": "Status"
@@ -4628,14 +5468,7 @@
             "title": "Sent At"
           },
           "machine": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Machine"
           }
         },
@@ -4644,6 +5477,7 @@
           "code",
           "device",
           "customer",
+          "account_id",
           "account",
           "court",
           "play_date",
@@ -4659,6 +5493,157 @@
         ],
         "title": "Ticket",
         "description": "One ticket of an account, as the app's history page last showed it."
+      },
+      "TicketChange": {
+        "properties": {
+          "status_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "registered",
+                  "processing",
+                  "cancelled",
+                  "used",
+                  "unused",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status From"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "processing",
+              "cancelled",
+              "used",
+              "unused",
+              "other"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          },
+          "seen_at": {
+            "type": "string",
+            "title": "Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status_from",
+          "status",
+          "status_text",
+          "seen_at"
+        ],
+        "title": "TicketChange",
+        "description": "A status a read saw a ticket take."
+      },
+      "TimeSyncState": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          },
+          "times": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Times"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on",
+          "times"
+        ],
+        "title": "TimeSyncState",
+        "description": "Whether the clock is set to NTP time before each wake, and when (``HH:MM:SS``)."
+      },
+      "TimeSyncSwitch": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "TimeSyncSwitch",
+        "description": "Set the clock before each wake, or stop."
+      },
+      "ZaloLinkRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 8,
+            "title": "Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "ZaloLinkRequest",
+        "description": "The token of the user's bot, as the Zalo Bot Creator gave it."
+      },
+      "ZaloState": {
+        "properties": {
+          "linked": {
+            "type": "boolean",
+            "title": "Linked"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linked",
+          "enabled"
+        ],
+        "title": "ZaloState",
+        "description": "Whether a run's outcome and tickets go to Zalo, and to whom."
+      },
+      "ZaloSwitch": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "ZaloSwitch",
+        "description": "Sending to Zalo on or off."
       }
     }
   }

@@ -1,5 +1,10 @@
 dist
+storybook-static
 package-lock.json
 openapi.json
 src/api/schema.d.ts
 src/catalog.json
+dist-mock
+mocks-public
+test-results
+playwright-report

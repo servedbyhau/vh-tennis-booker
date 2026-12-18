@@ -58,14 +58,18 @@ class FakeMuMu:
 
     def __init__(self, settings=None, started=True, packages=("com.vinhomes.resident",), index=0):
         self.index = index
-        self.values = dict(
-            settings
-            or {
-                "resolution_width": "540.000000",
-                "resolution_height": "1600.000000",
-                "resolution_dpi": "220.000000",
-            }
-        )
+        self.values = {
+            "vm_cpu": "2",
+            "vm_mem": "2.000000",
+            **(
+                settings
+                or {
+                    "resolution_width": "540.000000",
+                    "resolution_height": "1600.000000",
+                    "resolution_dpi": "220.000000",
+                }
+            ),
+        }
         self.started = started
         self.packages = packages
         self.changed = []
@@ -225,6 +229,7 @@ def test_checks_cover_every_item(tmp_path):
     assert statuses(results) == {
         device_setup.MUMU_INSTALLED: Status.OK,
         device_setup.MUMU_SCREEN: Status.OK,
+        device_setup.MUMU_PERFORMANCE: Status.OK,
         device_setup.WAKE_TIMERS: Status.OK,
         device_setup.APP_INSTALLED: Status.OK,
     }
@@ -307,7 +312,7 @@ def test_every_instance_is_checked(tmp_path):
 
     results = device_setup.run_checks(config_for(tools), tools, FakePowercfg().run)
 
-    screen_check, app_check = results[1], results[3]
+    screen_check, app_check = results[1], results[4]
     assert screen_check.status is Status.FIXABLE
     assert screen_check.detail == (
         "MuMu 0: Screen 540x1600 at 220 DPI; "
@@ -356,7 +361,7 @@ def test_wake_timers_refused_by_windows_need_the_user(tmp_path):
 
     results = device_setup.auto_setup(config_for(tools), tmp_path / "c.toml", tools, run=run)
 
-    wake = results[2]
+    wake = results[3]
     assert wake.status is Status.USER
     assert "Access denied." in wake.detail
 
@@ -381,12 +386,12 @@ def test_run_auto_setup_holds_the_lock_and_reports_each_item(tmp_path):
         run=run,
     )
 
-    assert len(results) == 4
+    assert len(results) == 5
     assert all(seen)  # powercfg ran while the lock was held
     assert not lock_path.exists()
     assert sink.kinds == [
         EventKind.SETUP_STARTED,
-        *[EventKind.SETUP_ITEM] * 4,
+        *[EventKind.SETUP_ITEM] * 5,
         EventKind.SETUP_FINISHED,
     ]
     assert sink.events[-1].data == {"left": [], "error": None}
@@ -436,3 +441,67 @@ def test_wake_timers_are_allowed_unless_allowed_already():
     blocked = FakePowercfg(ac=0, dc=0)
     assert device_setup.ensure_wake_timers(blocked.run).status is Status.FIXED
     assert (blocked.ac, blocked.dc) == (1, 1)
+
+
+def test_performance_of_2_cores_and_2_gb_is_left_alone():
+    mumu = FakeMuMu(started=False)
+
+    assert device_setup.prepare_performance(mumu).status is Status.OK
+    assert mumu.changed == []
+
+
+@pytest.mark.parametrize(
+    ("cpu", "memory"),
+    [("1", "3.000000"), ("4", "2.000000"), ("2", "4.000000")],
+)
+def test_other_performance_is_set_to_2_cores_and_2_gb_before_a_run_starts_mumu(cpu, memory):
+    mumu = FakeMuMu({"vm_cpu": cpu, "vm_mem": memory}, started=False)
+
+    check = device_setup.prepare_performance(mumu)
+
+    assert check.status is Status.FIXED
+    assert mumu.changed == [
+        {
+            "performance_mode": "custom",
+            "performance_cpu.custom": "2",
+            "performance_mem.custom": "2",
+        }
+    ]
+
+
+def test_a_running_mumu_with_too_little_is_only_told():
+    mumu = FakeMuMu({"vm_cpu": "2", "vm_mem": "1.500000"}, started=True)
+
+    assert device_setup.prepare_performance(mumu).status is Status.FIXABLE
+    assert mumu.changed == []
+
+
+def test_a_running_machine_is_checked_and_remembered(tmp_path):
+    seen = tmp_path / "apps-seen.json"
+
+    checks = device_setup.check_machine(FakeMuMu(index=2), FakeAdb(), "com.vinhomes.resident", seen)
+
+    assert checks == device_setup.MachineChecks(2, Status.OK, Status.OK, Status.OK)
+    assert device_setup.read_apps_seen(seen) == {2: True}
+
+
+def test_a_machine_that_is_off_tells_its_app_as_last_seen(tmp_path):
+    seen = tmp_path / "apps-seen.json"
+    package = "com.vinhomes.resident"
+    off = FakeMuMu(started=False, index=1)
+
+    assert device_setup.check_machine(off, FakeAdb(), package, seen).app is Status.UNKNOWN
+
+    device_setup.check_machine(FakeMuMu(index=1), FakeAdb(()), package, seen)
+    assert device_setup.check_machine(off, FakeAdb(), package, seen).app is Status.USER
+
+    device_setup.save_app_seen(seen, 1, True)  # as the app install does
+    assert device_setup.check_machine(off, FakeAdb(), package, seen).app is Status.OK
+
+
+def test_an_unreadable_memory_of_apps_is_none(tmp_path):
+    seen = tmp_path / "apps-seen.json"
+    seen.write_text("[1, 2]", encoding="utf-8")
+
+    assert device_setup.read_apps_seen(seen) == {}
+    assert device_setup.read_apps_seen(tmp_path / "missing.json") == {}

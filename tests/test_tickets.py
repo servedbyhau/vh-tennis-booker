@@ -257,7 +257,9 @@ def test_a_card_without_its_creation_time_still_counts():
         ("Đã huỷ", tickets.CANCELLED),
         ("Đã hủy", tickets.CANCELLED),
         ("Cancelled", tickets.CANCELLED),
-        ("Đã sử dụng", tickets.OTHER),
+        ("Đã sử dụng", tickets.USED),
+        ("Không sử dụng", tickets.UNUSED),
+        ("Chờ hoàn tiền", tickets.OTHER),
     ],
 )
 def test_the_status_is_told_in_either_language(text, status):
@@ -553,18 +555,41 @@ def kept(data):
     return codes, sorted(path.stem for path in data.tickets.iterdir())
 
 
+ALL = ["20", "21", "22", "23"]
+
+
 @pytest.mark.parametrize(
-    ("today", "left"),
+    ("today", "codes", "pictures"),
     [
-        (date(2026, 11, 22), ["20", "21", "22", "23"]),  # booked the 20th, played today
-        (date(2026, 11, 23), ["21", "22", "23"]),
-        (date(2026, 11, 25), ["23"]),
-        (date(2026, 12, 25), []),
+        (date(2026, 11, 22), ALL, ALL),  # booked the 20th, played today
+        (date(2026, 11, 23), ALL, ["21", "22", "23"]),
+        (date(2026, 11, 25), ALL, ["23"]),
+        (date(2026, 12, 31), ALL, []),  # kept through the next month
+        (date(2027, 1, 1), [], []),
     ],
 )
-def test_a_ticket_and_its_picture_go_once_its_day_of_play_is_over(booked, today, left):
+def test_a_ticket_stays_the_month_after_its_picture_goes(booked, today, codes, pictures):
     tickets.forget_expired(booked, today)
-    assert kept(booked) == (left, left)
+    assert kept(booked) == (codes, pictures)
+
+
+def test_a_ticket_played_names_no_picture_and_its_changes_go_with_it(booked):
+    tickets.forget_expired(booked, date(2026, 11, 25))
+    connection = connect(booked.database)
+    photos = connection.execute("SELECT code, photo FROM tickets ORDER BY code").fetchall()
+    assert photos == [("20", None), ("21", None), ("22", None), ("23", "23.png")]
+
+    tickets.forget_expired(booked, date(2027, 1, 1))
+    assert connection.execute("SELECT COUNT(*) FROM ticket_changes").fetchone() == (0,)
+    connection.close()
+
+
+@pytest.mark.parametrize(
+    ("today", "since"),
+    [(date(2026, 12, 14), date(2026, 11, 1)), (date(2026, 1, 1), date(2025, 12, 1))],
+)
+def test_the_month_before_is_kept(today, since):
+    assert tickets.kept_since(today) == since
 
 
 def test_a_picture_no_ticket_names_goes_too(booked):
@@ -573,7 +598,7 @@ def test_a_picture_no_ticket_names_goes_too(booked):
         connection.execute("DELETE FROM tickets")
     connection.close()
     tickets.forget_expired(booked, date(2026, 11, 24))
-    assert kept(booked) == ([], ["22", "23"])
+    assert kept(booked) == ([], ["22", "23"])  # the pictures go by their own date
 
 
 def test_the_runs_stay_when_the_tickets_go(booked):

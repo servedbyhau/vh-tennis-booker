@@ -4,7 +4,7 @@ import json
 import logging
 import sqlite3
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -71,8 +71,17 @@ def tables(connection):
     return {name for (name,) in rows}
 
 
-TABLES = {"runs", "run_slots", "events", "log_lines", "tickets", "customers", "accounts"}
-TABLES |= {"charges", "prices", "money_settings", "requests"}
+TABLES = {
+    "runs",
+    "run_slots",
+    "events",
+    "log_lines",
+    "tickets",
+    "customers",
+    "accounts",
+    "ticket_changes",
+    "releases",
+}
 
 
 def test_connect_creates_the_tables(tmp_path):
@@ -449,6 +458,41 @@ def test_a_ticket_keeps_its_picture_and_takes_its_new_status(connection):
     assert rows == [("1234567", 2, "cancelled", "2026-11-23T06:01:12.000", "1234567.png")]
 
 
+def test_each_status_a_ticket_takes_is_in_its_ledger(connection):
+    store = history.History(connection)
+    store.save_tickets(1, [ticket()], {}, SEEN)
+    store.seen_on(1)([ticket()])  # the same status: no line
+    store.save_tickets(1, [ticket(status_text="Đã sử dụng")], {}, SEEN + timedelta(hours=14))
+    store.save_tickets(1, [ticket(status_text="Đã huỷ")], {}, SEEN + timedelta(days=1))
+
+    rows = connection.execute(
+        "SELECT code, status_from, status_to, status_text, seen_at FROM ticket_changes ORDER BY id"
+    ).fetchall()
+    assert rows == [
+        ("1234567", None, "registered", "Đã đăng ký", "2026-11-22T06:01:12.000"),
+        ("1234567", "registered", "used", "Đã sử dụng", "2026-11-22T20:01:12.000"),
+        ("1234567", "used", "cancelled", "Đã huỷ", "2026-11-23T06:01:12.000"),
+    ]
+
+
+def test_a_quota_read_records_the_cards_it_saw(connection):
+    store = history.History(connection)
+    store.save_tickets(1, [ticket()], {"1234567": "1234567.png"}, SEEN)
+    store.seen_on(1)([ticket(status_text="Đã huỷ")])
+    rows = connection.execute("SELECT status, photo FROM tickets").fetchall()
+    assert rows == [("cancelled", "1234567.png")]
+
+
+def test_a_ticket_taken_off_the_list_stays_off(connection):
+    store = history.History(connection)
+    store.save_tickets(1, [ticket(status_text="Đã huỷ")], {}, SEEN)
+    connection.execute("UPDATE tickets SET hidden_at = '2026-11-23T10:00:00'")
+    store.seen_on(1)([ticket(status_text="Đã huỷ")])
+    assert connection.execute("SELECT hidden_at FROM tickets").fetchall() == [
+        ("2026-11-23T10:00:00",)
+    ]
+
+
 def test_a_run_and_its_tickets_are_of_their_accounts_holder(connection):
     names = "account_id, customer, account"
     run = history.History(connection)
@@ -488,6 +532,19 @@ def test_the_account_last_seen_on_a_machine_is_told(connection):
     assert store.last_account(1) is None  # a database that cannot be read
 
 
+def test_an_account_a_task_logged_in_is_the_one_last_seen(connection):
+    """A quota read on the check machine logs a customer in: no run then takes it for its own."""
+    run = history.History(connection)
+    report = Reporter(run)
+    report(EventKind.RUN_STARTED, trigger="scheduled", dry_run=False, version="1", device=0)
+    report(EventKind.ACCOUNT_CHECKED, phone="09••••••11", switched=False, device=0)
+    task = Reporter(history.History(connection))  # no run: the event names the machine
+    task(EventKind.ACCOUNT_CHECKED, phone="09••••••22", switched=True, device=0)
+    task(EventKind.ACCOUNT_CHECKED, phone="09••••••33", switched=True, device=2)
+
+    assert run.last_account(0) == "09••••••22"
+
+
 def test_another_run_going_on_is_told(connection):
     first, second = history.History(connection), history.History(connection)
     Reporter(first)(EventKind.RUN_STARTED, trigger="scheduled", dry_run=False, version="1")
@@ -502,3 +559,34 @@ def test_a_database_that_cannot_be_read_tells_of_no_other_run(connection):
     store = history.History(connection)
     connection.close()
     assert not store.other_runs_going()
+
+
+def test_the_tickets_known_of_an_account_booked_from_a_day_on_are_told(connection):
+    store = history.History(connection)
+    store.set_holder(history.Holder("a1", "An", "Căn A"))
+    store.save_tickets(
+        1,
+        [
+            ticket("1", play_date="2026-11-26", created_at="2026-11-24T06:00"),
+            ticket("2", play_date="2026-11-03", created_at="2026-11-01T06:00"),  # before
+            ticket("3", play_date="2026-11-26", created_at=None),  # booked on or after the 23rd
+            ticket("4", play_date="2026-11-25", created_at=None),  # may be of the 23rd: left
+        ],
+        {},
+        SEEN,
+    )
+    other = history.History(connection)
+    other.set_holder(history.Holder("a2", "Bình", "Căn B"))
+    other.save_tickets(
+        1, [ticket("5", play_date="2026-11-26", created_at="2026-11-24T06:00")], {}, SEEN
+    )
+
+    assert sorted(store.known_codes("a1")(date(2026, 11, 23))) == ["1", "3"]
+
+
+def test_a_read_whose_cards_cannot_be_recorded_raises(connection):
+    store = history.History(connection)
+    connection.execute("DROP TABLE tickets")
+
+    with pytest.raises(sqlite3.Error):
+        store.seen_on(1)([ticket()])

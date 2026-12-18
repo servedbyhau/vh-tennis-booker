@@ -40,11 +40,13 @@ def running(
     dry_run: Any = None,
     recent: Sequence[dict[str, Any]] = (),
     task: Any = None,
+    booking: Any = None,
 ) -> Optional[Running]:
     """Return the run going on now, from the lock or from the dry run or task started last.
 
     ``dry_run`` is the process the backend started last; for its first moments it does not
     hold the lock yet. ``recent`` holds the newest runs, newest first, where its runs are.
+    ``booking`` is the booking started last from the app (``manual``), as ``dry_run``.
     ``task`` is the task on a machine still running (:mod:`court_booker.api.tasks`), which
     holds the lock of another machine than the first one, or none yet; its kind is the trigger.
     """
@@ -58,6 +60,8 @@ def running(
         )
     if dry_run is not None and dry_run.poll() is None:
         return Running(trigger="dry_run", pid=dry_run.pid, since=None)
+    if booking is not None and booking.poll() is None:
+        return Running(trigger="manual", pid=booking.pid, since=None)
     if task is not None and task.process.poll() is None:
         return Running(trigger=task.kind, pid=task.process.pid, since=None)
     return None
@@ -93,6 +97,21 @@ def wake_blocked(enabled: bool, running: Optional[Running]) -> bool:
     return device_setup.check_wake_timers().status is Status.FIXABLE
 
 
+class Released(BaseModel):
+    """An account a quota read took off machine ``device``, which has had none since."""
+
+    device: int
+    account_id: str
+    customer: str
+    account: str
+    """The names the account had then."""
+    utility: str
+    month: str
+    lock: str
+    """``held`` while a ticket counted may still be cancelled, ``used_up`` once none can."""
+    released_at: str
+
+
 class Overview(BaseModel):
     """Everything the Overview shows, in one call."""
 
@@ -103,19 +122,27 @@ class Overview(BaseModel):
     wake_blocked: bool
     """The schedule is on, but Windows does not allow wake timers (switching it on allows
     them; the power plan may have changed since)."""
+    released: list[Released] = []
+    """The machines left without an account by a quota read, and why."""
 
 
 @router.get("/status", response_model=Overview)
 def read_status(context: Context, request: Request) -> Overview:
-    """Show what runs now, the schedule and next booking, the last run and the wake timers."""
+    """Show what runs now, the schedule and next booking, the last run, the wake timers and
+    the machines a quota read left without an account."""
     connection = history_read.open_read_only(context.data.database)
     try:
         recent = history_read.list_runs(connection, limit=RECENT_RUNS)
+        released = history_read.releases(connection)
     finally:
         connection.close()
     last = recent[:1]
     now = running(
-        context, getattr(request.app.state, "dry_run", None), recent, running_task(request)
+        context,
+        getattr(request.app.state, "dry_run", None),
+        recent,
+        running_task(request),
+        getattr(request.app.state, "booking", None),
     )
     state = schedule_state(context)
     return Overview(
@@ -124,4 +151,5 @@ def read_status(context: Context, request: Request) -> Overview:
         schedule=state,
         last_run=RunSummary(**last[0]) if last else None,
         wake_blocked=wake_blocked(state.enabled, now),
+        released=[Released(**item) for item in released],
     )

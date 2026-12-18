@@ -40,8 +40,23 @@ function length(data: Data, key: string): number | undefined {
   return Array.isArray(value) ? value.length : undefined;
 }
 
-const TRIGGERS = ["scheduled", "dry_run", "manual", "setup", "cancel", "quota"] as const;
-const SETUP_ITEMS = ["mumu_installed", "mumu_screen", "wake_timers", "app_installed"] as const;
+const TRIGGERS = [
+  "scheduled",
+  "dry_run",
+  "manual",
+  "setup",
+  "cancel",
+  "quota",
+  "new_machine",
+  "install_app",
+] as const;
+const SETUP_ITEMS = [
+  "mumu_installed",
+  "mumu_screen",
+  "mumu_performance",
+  "wake_timers",
+  "app_installed",
+] as const;
 const SETUP_STATUSES = ["ok", "fixed", "fixable", "user", "unknown"] as const;
 
 /** The names of the subdivisions, the same in every language (catalog.py). */
@@ -107,6 +122,13 @@ const MESSAGES: Record<StepKind, Describe> = {
     };
   },
   // The file's path is the engine's own words: the technical details show it.
+  app_updated: ({ t }, data) => ({
+    text: t("steps.app_updated", {
+      from: text(data, "version_from") ?? "?",
+      to: text(data, "version_to") ?? "?",
+    }),
+    tone: "plain",
+  }),
   screen_saved: ({ t }, data) => ({
     text: t("steps.screen_saved"),
     detail: text(data, "path"),
@@ -171,7 +193,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       month: `${monthNumber}/${year}`,
       used,
       monthLimit,
-      day: f.shortDate(day),
+      day: f.date(day, "short"),
       dayUsed,
       dayLimit,
       left,
@@ -202,7 +224,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       text:
         date === undefined || court === undefined
           ? t("steps.booking_started.plain")
-          : t("steps.booking_started.full", { day: f.day(date), court: f.court(court) }),
+          : t("steps.booking_started.full", { day: f.date(date), court: f.court(court) }),
       tone: "moment",
     };
   },
@@ -234,7 +256,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       text:
         date === undefined
           ? t("steps.date_selected.plain")
-          : t("steps.date_selected.full", { day: f.day(date) }),
+          : t("steps.date_selected.full", { day: f.date(date) }),
       tone: "plain",
     };
   },
@@ -372,7 +394,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       text:
         code === undefined || day === undefined || slot === undefined
           ? t("steps.ticket_cancelled.plain")
-          : t("steps.ticket_cancelled.full", { code, slot: f.slot(slot), day: f.day(day) }),
+          : t("steps.ticket_cancelled.full", { code, slot: f.slot(slot), day: f.date(day) }),
       tone: "booked",
     };
   },

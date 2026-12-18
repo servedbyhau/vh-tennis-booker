@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { machinesOf } from "./machines";
 import type { QuotaReading } from "./api/types";
-import { clashes, shortOfQuota, withoutAccount } from "./readiness";
+import { clashes, shortOfQuota, staleReads, withoutAccount } from "./readiness";
 import { account, customer } from "./test/customers";
 import { settings } from "./test/settings";
 
@@ -81,7 +81,13 @@ describe("clashes", () => {
 
 describe("shortOfQuota", () => {
   const machines = machinesOf(TWO);
-  const read = { utility: "Sân Tennis", month: "2026-11", month_limit: 8, read_at: "" };
+  const read = {
+    utility: "Sân Tennis",
+    month: "2026-11",
+    month_limit: 8,
+    pending: null,
+    read_at: "",
+  };
 
   function reading(used: number, fields: Partial<QuotaReading> = {}): QuotaReading {
     return { ...read, sport: "tennis", used, ...fields };
@@ -113,5 +119,36 @@ describe("shortOfQuota", () => {
     expect(
       shortOfQuota(TWO, machines, holding([], [reading(8, { sport: null })]), "2026-11"),
     ).toEqual([]);
+  });
+});
+
+describe("staleReads", () => {
+  const machines = machinesOf(TWO);
+  const now = new Date("2026-10-16T06:00:00");
+
+  function on(fields: Parameters<typeof account>[1]) {
+    return [customer("a1", { accounts: [account("b1", { device: 1, ...fields })] })];
+  }
+
+  it("names a machine whose account was read in full more than a day and a margin ago", () => {
+    expect(staleReads(machines, on({ read_at: "2026-10-15T03:59:00.000" }), now)).toEqual([
+      { place: 1, customer: "a1", since: "2026-10-15T03:59:00.000" },
+    ]);
+    expect(staleReads(machines, on({ read_at: "2026-10-15T21:06:00.000" }), now)).toEqual([]);
+  });
+
+  it("names a machine whose account's read failed since, from its last read in full", () => {
+    const failed = { read_at: "2026-10-15T06:03:00.000", not_read_at: "2026-10-15T21:07:00.000" };
+    expect(staleReads(machines, on(failed), now)).toEqual([
+      { place: 1, customer: "a1", since: "2026-10-15T06:03:00.000" },
+    ]);
+    expect(staleReads(machines, on({ not_read_at: "2026-10-15T21:07:00.000" }), now)).toEqual([
+      { place: 1, customer: "a1", since: "2026-10-15T21:07:00.000" },
+    ]);
+  });
+
+  it("leaves out an account never read, and a machine without one", () => {
+    expect(staleReads(machines, on({}), now)).toEqual([]);
+    expect(staleReads(machines, [], now)).toEqual([]);
   });
 });

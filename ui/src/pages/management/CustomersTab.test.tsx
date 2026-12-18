@@ -4,8 +4,10 @@ import type { Customer } from "../../api/types";
 import i18n from "../../i18n";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
+import { expectNoAxeViolations } from "../../test/axe";
 import { type Reply, reply, requestsTo } from "../../test/backend";
 import { account, customer } from "../../test/customers";
+import { pressBeside } from "../../test/dialog";
 import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
 
@@ -24,8 +26,6 @@ async function openPage(customers: Customer[] = [AN, BINH], extra: Record<string
     "GET /api/customers": reply(customers),
     ...extra,
   });
-  // The line at the top reads the customers too.
-  await within(screen.getByRole("banner")).findByText(/●/);
   await screen.findByRole("button", { name: "Thêm khách" });
   return app;
 }
@@ -124,7 +124,7 @@ describe("Management customers", () => {
   it("goes back to the one shown when adding is given up", async () => {
     await openPage([AN]);
     press("Thêm khách");
-    press("Hủy");
+    press("Không lưu");
     expect(card("Anh An").getByRole("heading", { name: "Anh An" })).toBeVisible();
   });
 
@@ -148,8 +148,9 @@ describe("Management customers", () => {
     press("Xóa");
     const question = screen.getByRole("alertdialog", { name: "Xóa Anh An?" });
     // Over the page, with keeping it in focus: Enter removes nothing.
-    expect(question).toHaveAttribute("aria-modal", "true");
-    expect(within(question).getByRole("button", { name: "Giữ lại" })).toHaveFocus();
+    await waitFor(() =>
+      expect(within(question).getByRole("button", { name: "Giữ lại" })).toHaveFocus(),
+    );
     expect(question).toHaveTextContent("Sẽ mất 2 tài khoản:");
     expect(
       within(question)
@@ -171,7 +172,7 @@ describe("Management customers", () => {
     expect(new URL(request!.url).search).toBe("?detach=true");
   });
 
-  it("is kept with Escape, the keys staying in the question, and gives the focus back", async () => {
+  it("is kept with Escape, not a press beside it, and gives the focus back", async () => {
     const { fetch } = await openPage([BINH]);
     const trash = screen.getByRole("button", { name: "Xóa" });
     trash.focus();
@@ -179,17 +180,13 @@ describe("Management customers", () => {
     const question = screen.getByRole("alertdialog", { name: "Xóa Chị Bình?" });
     expect(question).toHaveTextContent("Thông tin của khách cũng mất, không lấy lại được.");
     const keep = within(question).getByRole("button", { name: "Giữ lại" });
-    const remove = within(question).getByRole("button", { name: "Xóa" });
-    fireEvent.keyDown(keep, { key: "Tab", shiftKey: true });
-    expect(remove).toHaveFocus();
-    fireEvent.keyDown(remove, { key: "Tab" });
-    expect(keep).toHaveFocus();
-    fireEvent.click(question.parentElement!); // beside it: nothing
+    pressBeside(question); // nothing
     expect(question).toBeVisible();
 
+    await waitFor(() => expect(keep).toHaveFocus());
     fireEvent.keyDown(keep, { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    expect(trash).toHaveFocus();
+    await waitFor(() => expect(trash).toHaveFocus());
     expect(fetch.mock.calls.every(([request]) => request.method === "GET")).toBe(true);
   });
 
@@ -200,7 +197,7 @@ describe("Management customers", () => {
     press("Xóa");
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Xóa" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Đang có một lần chạy khác. Hãy chờ nó xong rồi thử lại.",
+      "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
     );
   });
 
@@ -340,13 +337,16 @@ describe("the pages", () => {
   it("are a press apart in the header", async () => {
     await openPage();
     const pages = within(screen.getByRole("navigation", { name: "Trang" }));
-    expect(pages.getByRole("link", { name: "Quản lý" })).toHaveAttribute("aria-current", "page");
+    expect(pages.getByRole("link", { name: "Vé và khách" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
 
-    fireEvent.click(pages.getByRole("link", { name: "Đặt sân" }));
+    fireEvent.click(pages.getByRole("link", { name: "Lịch đặt" }));
 
     expect(await screen.findByRole("region", { name: "Lần đặt tiếp theo" })).toBeInTheDocument();
-    expect(pages.getByRole("link", { name: "Đặt sân" })).toHaveAttribute("aria-current", "page");
-    expect(pages.getByRole("link", { name: "Quản lý" })).not.toHaveAttribute("aria-current");
+    expect(pages.getByRole("link", { name: "Lịch đặt" })).toHaveAttribute("aria-current", "page");
+    expect(pages.getByRole("link", { name: "Vé và khách" })).not.toHaveAttribute("aria-current");
   });
 });
 
@@ -403,5 +403,65 @@ describe("An account's phone number", () => {
     expect(await row.findByText("Đã copy")).toBeVisible();
     expect(writeText).toHaveBeenCalledWith("0900000011");
     expect(row.queryByRole("button", { name: "Đọc lại hạn mức" })).not.toBeInTheDocument();
+  });
+});
+
+describe("The customers' file", () => {
+  const PLAN = {
+    new_customers: ["Anh Cường"],
+    changed_customers: [],
+    new_accounts: ["0900000055"],
+    changed_accounts: ["0900000011"],
+    problems: [{ line: 5, code: "taken", phone: "0900000022", owner: "Anh An" }],
+    applied: false,
+  };
+
+  it("downloads the customers, with the passwords once ticked", async () => {
+    await openPage();
+    press("Xuất / nhập file");
+
+    const download = screen.getByRole("link", { name: /Tải file$/ });
+    expect(download).toHaveAttribute("href", "/api/customers/file");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Kèm mật khẩu" }));
+
+    expect(download).toHaveAttribute("href", "/api/customers/file?passwords=true");
+    expect(screen.getByText(/^File có mật khẩu/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /Tải file mẫu/ })).toHaveAttribute(
+      "href",
+      "/api/customers/file/template",
+    );
+  });
+
+  it("shows what a file changes, then imports it once asked", async () => {
+    const { fetch } = await openPage([AN], { "POST /api/customers/file": reply(PLAN) });
+    press("Xuất / nhập file");
+    const file = new File(["x"], "khach.xlsx");
+
+    fireEvent.change(screen.getByLabelText("Chọn file…"), { target: { files: [file] } });
+
+    const plan = await screen.findByRole("status");
+    expect(plan).toHaveTextContent("Thêm 1 khách: Anh Cường");
+    expect(plan).toHaveTextContent("Cập nhật 1 tài khoản: 0900000011");
+    expect(plan).toHaveTextContent("Dòng 5: số 0900000022 đang là tài khoản của Anh An");
+    const first = fetch.mock.calls
+      .map(([request]) => request)
+      .find((request) => request.method === "POST");
+    expect(first?.url).toMatch(/\/api\/customers\/file\?apply=false$/);
+
+    press("Nhập");
+
+    await waitFor(() => expect(requestsTo(fetch, "POST /api/customers/file")).toBe(2));
+    const second = fetch.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.method === "POST")
+      .at(-1);
+    expect(second?.url).toMatch(/apply=true$/);
+  });
+});
+
+describe("Customers accessibility", () => {
+  it("breaks no rule", async () => {
+    await openPage();
+    await expectNoAxeViolations();
   });
 });

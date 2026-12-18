@@ -14,10 +14,11 @@ import threading
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
+from court_booker.config import DAYS_AHEAD
 from court_booker.events import Event, EventKind
 from court_booker.logging_setup import LOGGER_NAME
 
@@ -173,6 +174,52 @@ MIGRATIONS = (
     );
     CREATE INDEX requests_by_customer ON requests (customer_id);
     """,
+    # 10: the requests went with their section (1.2.1); none was kept.
+    """
+    DROP TABLE requests;
+    """,
+    # 11: the money went with its section (1.2.1): the charges, the prices and its settings; a
+    # customer's ``free`` stays, read by nothing (SQLite 3.31 of Python 3.9 cannot drop a column).
+    """
+    DROP TABLE charges;
+    DROP TABLE prices;
+    DROP TABLE money_settings;
+    """,
+    # 12: when the user took the ticket off the list (a cancelled one); a read keeps it off.
+    """
+    ALTER TABLE tickets ADD COLUMN hidden_at TEXT;
+    """,
+    # 13: the tickets are kept the month after their day of play, each status a read saw them
+    # take with when (``status_from`` NULL the first time): booked, played, cancelled by hand
+    # or for rain (court_booker.history.History.save_tickets).
+    """
+    CREATE TABLE ticket_changes (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL,
+        status_from TEXT,
+        status_to TEXT NOT NULL,
+        status_text TEXT NOT NULL,
+        seen_at TEXT NOT NULL
+    );
+    CREATE INDEX ticket_changes_by_code ON ticket_changes (code);
+    CREATE INDEX tickets_by_account ON tickets (account_id, play_date);
+    INSERT INTO ticket_changes (code, status_from, status_to, status_text, seen_at)
+        SELECT code, NULL, status, status_text, seen_at FROM tickets;
+    """,
+    # 14: the account a quota read took off a machine, with why, kept until the machine is
+    # given an account or let go of by hand (court_booker.customers.CustomerBook.release).
+    """
+    CREATE TABLE releases (
+        device INTEGER PRIMARY KEY,
+        account_id TEXT NOT NULL,
+        customer TEXT NOT NULL,
+        account TEXT NOT NULL,
+        utility TEXT NOT NULL,
+        month TEXT NOT NULL,
+        lock TEXT NOT NULL,
+        released_at TEXT NOT NULL
+    );
+    """,
 )
 """Schema changes in order; ``PRAGMA user_version`` counts the ones applied."""
 
@@ -239,6 +286,8 @@ def _stamp(moment: datetime) -> str:
 
 _SLOT_KINDS = frozenset({EventKind.SLOT_STARTED, EventKind.SLOT_BOOKED})
 _SETUP_KINDS = frozenset({EventKind.SETUP_STARTED, EventKind.SETUP_ITEM, EventKind.SETUP_FINISHED})
+_ACCOUNT_CHECKS_READ = 200
+"""The newest account checks looked through for a machine's: a few a day on each machine."""
 
 
 def category(event: Event) -> str:
@@ -367,15 +416,25 @@ class History:
         return row is not None
 
     def last_account(self, device: int) -> str | None:
-        """Return the masked phone number last seen logged in on MuMu instance ``device``."""
+        """Return the masked phone number last seen logged in on MuMu instance ``device``.
+
+        A run's checks name the machine in the run, a task's (a quota read or a cancel, which
+        may log another account in on the check machine) in the event itself, so a run near
+        the start never takes an account a task left logged in for the machine's own.
+        """
         with self._lock:
             try:
-                row = self.connection.execute(
-                    "SELECT events.data FROM events JOIN runs ON runs.id = events.run_id"
-                    " WHERE events.kind = ? AND runs.device = ? ORDER BY events.id DESC LIMIT 1",
-                    (EventKind.ACCOUNT_CHECKED.value, device),
-                ).fetchone()
-                return None if row is None else json.loads(row[0]).get("phone")
+                rows = self.connection.execute(
+                    "SELECT events.data, runs.device FROM events"
+                    " LEFT JOIN runs ON runs.id = events.run_id"
+                    " WHERE events.kind = ? ORDER BY events.id DESC LIMIT ?",
+                    (EventKind.ACCOUNT_CHECKED.value, _ACCOUNT_CHECKS_READ),
+                ).fetchall()
+                for data, run_device in rows:
+                    checked = json.loads(data)
+                    if (run_device if run_device is not None else checked.get("device")) == device:
+                        return checked.get("phone")
+                return None
             except (sqlite3.Error, ValueError):
                 return None
 
@@ -386,11 +445,8 @@ class History:
 
         A ticket recorded before takes its new status; one without a new picture in
         ``photos`` (booking code to file name) keeps the one it has, and its account's holder
-        while this run knows of none.
-
-        A ticket of a chosen account still to play becomes a charge of its customer
-        (:mod:`court_booker.money`), kept once the ticket is gone; a charge's ticket read
-        cancelled since is cancelled with it.
+        while this run knows of none. A ticket first seen, or seen with another status, adds a
+        line to ``ticket_changes``: the ledger of what became of each ticket, and when.
         """
         holder = self.holder
         names = (
@@ -415,8 +471,23 @@ class History:
             )
             for ticket in tickets
         ]
-        self._write(
-            lambda db: db.executemany(
+        stamp = _stamp(seen_at)
+
+        def write(db: sqlite3.Connection) -> None:
+            changes = []
+            for ticket in tickets:
+                row = db.execute(
+                    "SELECT status FROM tickets WHERE code = ?", (ticket.code,)
+                ).fetchone()
+                before = None if row is None else row[0]
+                if before != ticket.status:
+                    changes.append((ticket.code, before, ticket.status, ticket.status_text, stamp))
+            db.executemany(
+                "INSERT INTO ticket_changes (code, status_from, status_to, status_text, seen_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                changes,
+            )
+            db.executemany(
                 "INSERT INTO tickets (code, device, utility, court, play_date, slot, status,"
                 " status_text, created_at, seen_at, photo, account_id, customer, account)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -431,34 +502,44 @@ class History:
                 " account = COALESCE(excluded.account, tickets.account)",
                 rows,
             )
-        )
-        today = seen_at.date().isoformat()
-        stamp = _stamp(seen_at)
-        charges = [
-            (
-                ticket.code,
-                *names,
-                ticket.utility,
-                ticket.court,
-                ticket.play_date,
-                ticket.slot,
-                stamp,
-            )
-            for ticket in tickets
-            if holder is not None and ticket.status != "cancelled" and ticket.play_date >= today
-        ]
-        cancelled = [(ticket.code,) for ticket in tickets if ticket.status == "cancelled"]
 
-        def write_charges(db: sqlite3.Connection) -> None:
-            db.executemany(
-                "INSERT INTO charges (code, account_id, customer, account, utility, court,"
-                " play_date, slot, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-                " ON CONFLICT (code) DO NOTHING",
-                charges,
-            )
-            db.executemany("UPDATE charges SET cancelled = 1 WHERE code = ?", cancelled)
+        self._write(write)
 
-        self._write(write_charges)
+    def seen_on(self, device: int) -> Callable[[Sequence[Ticket]], None]:
+        """Return what records the cards a read of MuMu instance ``device``'s history page saw.
+
+        A quota read sees each ticket of the month in the app, its status changed by hand or by
+        the management (cancelled) too; recorded, the tickets list shows it as the app does. It
+        raises when the database failed, as the read is then not whole
+        (:func:`court_booker.quota.record`).
+        """
+
+        def seen(tickets: Sequence[Ticket]) -> None:
+            self.save_tickets(device, tickets, {}, datetime.now())
+            if self.failed:
+                raise sqlite3.Error("The history database failed")
+
+        return seen
+
+    def known_codes(self, account_id: str) -> Callable[[date], list[str]]:
+        """Return what gives the codes of ``account_id``'s tickets booked from a day on.
+
+        Those a read of its history page back to that day must show again
+        (:func:`court_booker.quota.checked`); a ticket without its booking time is taken when
+        its day of play is past the latest it could have been booked on that day.
+        """
+
+        def codes(since: date) -> list[str]:
+            latest = (since + timedelta(days=DAYS_AHEAD)).isoformat()
+            with self._lock:
+                rows = self.connection.execute(
+                    "SELECT code FROM tickets WHERE account_id = ? AND (created_at >= ?"
+                    " OR (created_at IS NULL AND play_date > ?))",
+                    (account_id, since.isoformat(), latest),
+                ).fetchall()
+            return [code for (code,) in rows]
+
+        return codes
 
     def hold(self) -> None:
         """Keep every write in memory until :meth:`release`.

@@ -1,29 +1,43 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Language } from "../i18n";
-import type { AccountChange, CustomerFields, NewAccount } from "./types";
+import type { AccountChange, CustomerFields, NewAccount, ZaloState, DiscordState } from "./types";
 import {
   addAccount,
   addCustomer,
   attachAccount,
-  changeCharge,
   cancelTicket,
+  cancelTickets,
+  stopCancel,
   changeAccount,
   changeCustomer,
   detachAccount,
   getNotifications,
-  markFree,
-  markPaid,
+  hideTicket,
   markSent,
   openMachine,
   removeAccount,
   readQuota,
+  stopQuota,
+  startNewMachine,
+  startAppInstall,
   removeCustomer,
   saveNotifications,
-  savePrices,
   saveSettings,
+  startBooking,
   startDryRun,
   switchInstance,
+  switchKeepOn,
   switchSchedule,
+  switchTimeSync,
+  importCustomers,
+  linkZalo,
+  switchZalo,
+  testZalo,
+  unlinkZalo,
+  linkDiscord,
+  switchDiscord,
+  testDiscord,
+  unlinkDiscord,
 } from "./endpoints";
 import { queryKeys } from "./queries";
 
@@ -42,10 +56,63 @@ export function useCancelTicket() {
   });
 }
 
-/** Start reading a machine's quota again; how it goes is read from then on (`useQuotaTask`). */
+/** The key of the cancels of several tickets started, which the tickets page sees started here. */
+export const CANCEL_TICKETS = ["cancelTickets"] as const;
+
+/** Start the cancel of several tickets in one go; how each goes is read from then on. */
+export function useCancelTickets() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationKey: CANCEL_TICKETS,
+    mutationFn: cancelTickets,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.cancel, state);
+      await cache.invalidateQueries({ queryKey: queryKeys.overview });
+    },
+  });
+}
+
+/** Ask the cancel going on to stop after its ticket; its state is read again. */
+export function useStopCancel() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: stopCancel,
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.cancel }),
+  });
+}
+
+/** Install the Vinhomes app from a file; how it goes is read from then on (`useAppInstallTask`). */
+export function useStartAppInstall() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: startAppInstall,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.appInstallTask, state);
+      await cache.invalidateQueries({ queryKey: queryKeys.overview });
+    },
+  });
+}
+
+/** Make another machine's MuMu instance; how it goes is read from then on (`useNewMachineTask`). */
+export function useStartNewMachine() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: startNewMachine,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.newMachineTask, state);
+      await cache.invalidateQueries({ queryKey: queryKeys.overview });
+    },
+  });
+}
+
+/** The key of the quota reads started, which any part of the page can see started here. */
+export const READ_QUOTA = ["readQuota"] as const;
+
+/** Read the quota of accounts again; the overview shows the task running. */
 export function useReadQuota() {
   const cache = useQueryClient();
   return useMutation({
+    mutationKey: READ_QUOTA,
     mutationFn: readQuota,
     onSuccess: async (state) => {
       cache.setQueryData(queryKeys.quotaTask, state);
@@ -54,40 +121,13 @@ export function useReadQuota() {
   });
 }
 
-/** Read the charges again once the money changed. */
-function useMoneyChange<T>(change: (value: T) => Promise<unknown>) {
+/** Ask the quota read going on to stop after its account; its state is read again. */
+export function useStopQuota() {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: change,
-    onSuccess: () => cache.invalidateQueries({ queryKey: ["charges"] }),
+    mutationFn: stopQuota,
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.quotaTask }),
   });
-}
-
-/** Replace the price list; the charges not set by hand follow it. */
-export function useSavePrices() {
-  const cache = useQueryClient();
-  return useMutation({
-    mutationFn: savePrices,
-    onSuccess: async (prices) => {
-      cache.setQueryData(queryKeys.prices, prices);
-      await cache.invalidateQueries({ queryKey: ["charges"] });
-    },
-  });
-}
-
-/** Mark a charge paid or not, or set its amount. */
-export function useChangeCharge() {
-  return useMoneyChange(changeCharge);
-}
-
-/** Mark several charges paid, or not. */
-export function useMarkPaid() {
-  return useMoneyChange(markPaid);
-}
-
-/** Book for a customer for free, or not. */
-export function useMarkFree() {
-  return useMoneyChange(markFree);
 }
 
 /** Mark a ticket sent to its customer, or not; the tickets are read again. */
@@ -96,6 +136,34 @@ export function useMarkSent() {
   return useMutation({
     mutationFn: markSent,
     onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
+  });
+}
+
+/** Take a ticket off the list (a cancelled one); the list is read again. */
+export function useHideTicket() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: hideTicket,
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
+  });
+}
+
+/** Mark several tickets sent to their customers, or not; the tickets are read again once. */
+export function useMarkManySent() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: ({ codes, sent }: { codes: string[]; sent: boolean }) =>
+      Promise.all(codes.map((code) => markSent({ code, sent }))),
+    onSettled: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
+  });
+}
+
+/** Take several tickets off the list (cancelled ones); the list is read again once. */
+export function useHideTickets() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (codes: string[]) => Promise.all(codes.map(hideTicket)),
+    onSettled: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
   });
 }
 
@@ -132,6 +200,30 @@ export function useSwitchInstance() {
   });
 }
 
+/** Keep the PC on while plugged in, or not; the activity log shows the change. */
+export function useSwitchKeepOn() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: switchKeepOn,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.keepOn, state);
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Set the clock before each wake, or stop, once Windows' question is answered. */
+export function useSwitchTimeSync() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: switchTimeSync,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.timeSync, state);
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
 /** Save the notification settings; the activity log shows the save. */
 export function useSaveNotifications() {
   const cache = useQueryClient();
@@ -142,6 +234,84 @@ export function useSaveNotifications() {
       await cache.invalidateQueries({ queryKey: ["events"] });
     },
   });
+}
+
+/** Link the user's Zalo bot, or switch sending there on or off; the activity log shows it. */
+function useZaloChange<Variables>(change: (variables: Variables) => Promise<ZaloState>) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.zalo, state);
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Link the bot of a token to whoever wrote to it last. */
+export function useLinkZalo() {
+  return useZaloChange(linkZalo);
+}
+
+/** Switch sending to Zalo on or off. */
+export function useSwitchZalo() {
+  return useZaloChange(switchZalo);
+}
+
+/** Forget the bot; the state is read again, whatever came of it. */
+export function useUnlinkZalo() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: unlinkZalo,
+    onSettled: async () => {
+      await cache.invalidateQueries({ queryKey: queryKeys.zalo });
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Send a sample message to the linked chat. */
+export function useTestZalo() {
+  return useMutation({ mutationFn: testZalo });
+}
+
+/** Link the user's Discord webhook, or switch sending there on or off; the activity log shows it. */
+function useDiscordChange<Variables>(change: (variables: Variables) => Promise<DiscordState>) {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: async (state) => {
+      cache.setQueryData(queryKeys.discord, state);
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Link the webhook at an address. */
+export function useLinkDiscord() {
+  return useDiscordChange(linkDiscord);
+}
+
+/** Switch sending to Discord on or off. */
+export function useSwitchDiscord() {
+  return useDiscordChange(switchDiscord);
+}
+
+/** Forget the webhook; the state is read again, whatever came of it. */
+export function useUnlinkDiscord() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: unlinkDiscord,
+    onSettled: async () => {
+      await cache.invalidateQueries({ queryKey: queryKeys.discord });
+      await cache.invalidateQueries({ queryKey: ["events"] });
+    },
+  });
+}
+
+/** Post a sample message through the linked webhook. */
+export function useTestDiscord() {
+  return useMutation({ mutationFn: testDiscord });
 }
 
 /**
@@ -174,6 +344,11 @@ function useCustomerChange<Variables, Result>(
     mutationFn,
     onSettled: () => cache.invalidateQueries({ queryKey: queryKeys.customers }),
   });
+}
+
+/** Read a customers' file, or apply it; the customers are read again after it. */
+export function useImportCustomers() {
+  return useCustomerChange(importCustomers);
 }
 
 /** Add a customer without accounts. */
@@ -235,6 +410,15 @@ export function useSwitchSchedule() {
         cache.invalidateQueries({ queryKey: ["events"] }),
       ]);
     },
+  });
+}
+
+/** Book for real now; the overview shows it running, the live feed brings its steps. */
+export function useStartBooking() {
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: startBooking,
+    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.overview }),
   });
 }
 

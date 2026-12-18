@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -114,6 +115,35 @@ def list_runs(
     )
     runs = [_run(row) for row in rows]
     _add_slots(db, runs)
+    return runs
+
+
+def runs_since(db: sqlite3.Connection, since: str, devices: Sequence[int]) -> list[dict[str, Any]]:
+    """Return the newest real run of each machine in ``devices`` started at ``since`` or later.
+
+    They come in the order of ``devices``, each with its slots, as :func:`list_runs` gives them,
+    and with ``tickets``: the codes and pictures of the tickets booked for its play date and
+    slots on that machine, by slot.
+    """
+    if not devices:
+        return []
+    marks = ", ".join("?" * len(devices))
+    rows = db.execute(
+        f"SELECT {_RUN_COLUMNS} FROM runs WHERE runs.started_at >= ? AND NOT runs.dry_run"
+        f" AND runs.device IN ({marks}) ORDER BY runs.id",
+        [since, *devices],
+    )
+    newest = {run["device"]: run for run in map(_run, rows)}
+    runs = [newest[device] for device in devices if device in newest]
+    _add_slots(db, runs)
+    for run in runs:
+        run["tickets"] = {}
+        for row in db.execute(
+            "SELECT code, slot, photo FROM tickets WHERE device = ? AND play_date = ?"
+            " AND status != 'cancelled' ORDER BY seen_at",
+            (run["device"], run["play_date"]),
+        ):
+            run["tickets"][row["slot"]] = {"code": row["code"], "photo": row["photo"]}
     return runs
 
 
@@ -234,10 +264,11 @@ def list_tickets(
 ) -> list[dict[str, Any]]:
     """Return every machine's tickets, the latest day of play first, by slot within a day.
 
-    ``since`` (``YYYY-MM-DD``) keeps the tickets played that day or later.
+    ``since`` (``YYYY-MM-DD``) keeps the tickets played that day or later; one the user took
+    off the list (:func:`hide_ticket`) is left out.
     """
     rows = db.execute(
-        f"SELECT {_TICKET_COLUMNS} FROM tickets WHERE play_date >= ?"
+        f"SELECT {_TICKET_COLUMNS} FROM tickets WHERE play_date >= ? AND hidden_at IS NULL"
         " ORDER BY play_date DESC, slot, device, code LIMIT ?",
         (since or "", limit),
     )
@@ -260,16 +291,52 @@ def mark_sent(db: sqlite3.Connection, code: str, at: str | None) -> bool:
     return cursor.rowcount > 0
 
 
+def hide_ticket(db: sqlite3.Connection, code: str, at: str) -> bool:
+    """Take ticket ``code`` off the list at ``at``; the app still has it as it was.
+
+    A later read of the app keeps it off. Returns whether the ticket is recorded.
+    """
+    with db:
+        cursor = db.execute(
+            "UPDATE tickets SET hidden_at = COALESCE(hidden_at, ?) WHERE code = ?", (at, code)
+        )
+    return cursor.rowcount > 0
+
+
 def ticket_photo(db: sqlite3.Connection, code: str) -> str | None:
     """Return the file name of the picture of ticket ``code``, if it has one."""
     row = db.execute("SELECT photo FROM tickets WHERE code = ?", (code,)).fetchone()
     return None if row is None else row["photo"]
 
 
-def dry_run_passed(db: sqlite3.Connection) -> bool:
-    """Return whether any dry run went through every slot; scheduling requires one."""
-    row = db.execute("SELECT 1 FROM runs WHERE trigger = 'dry_run' AND status = 'ok' LIMIT 1")
-    return row.fetchone() is not None
+def task_outcomes(
+    db: sqlite3.Connection, since: str, done: EventKind, failed: EventKind, key: str
+) -> dict[str, tuple[str, str | None]]:
+    """Return how each job of a task ended, by the field ``key`` of its events from ``since`` on.
+
+    ``("done", None)`` once a ``done`` event names it, ``("failed", reason)`` once a ``failed``
+    one does and no ``done`` one came after; a job not named is not in the answer. ``since`` is
+    when the task started, as an event's time (``YYYY-MM-DDTHH:MM:SS``).
+    """
+    found: dict[str, tuple[str, str | None]] = {}
+    rows = db.execute(
+        "SELECT kind, data FROM events WHERE time >= ? AND kind IN (?, ?) ORDER BY id",
+        (since, done.value, failed.value),
+    )
+    for kind, data in rows:
+        try:
+            fields = json.loads(data)
+        except ValueError:
+            continue
+        name = fields.get(key)
+        if not isinstance(name, str):
+            continue
+        if kind == done.value:
+            found[name] = ("done", None)
+        else:
+            reason = fields.get("reason")
+            found[name] = ("failed", reason if isinstance(reason, str) else None)
+    return found
 
 
 def quota_readings(db: sqlite3.Connection, since: str) -> dict[str, list[dict[str, Any]]]:
@@ -278,8 +345,8 @@ def quota_readings(db: sqlite3.Connection, since: str) -> dict[str, list[dict[st
     ``since`` is a month, ``YYYY-MM``; the app picks the month of the next booking, which may
     be the next one. From the ``quota_read`` events of the runs that knew whose account they
     booked with (:mod:`court_booker.quota`), and of a cancel, outside any run, that names it;
-    an event without its fields is left out, and ``sport`` is ``None`` in those read before it
-    was recorded.
+    an event without its fields is left out, and ``sport`` and ``pending`` (the tickets counted
+    that may still be cancelled) are ``None`` in those read before they were recorded.
     """
     newest: dict[tuple[str, str, str], dict[str, Any]] = {}
     rows = db.execute(
@@ -304,6 +371,8 @@ def quota_readings(db: sqlite3.Connection, since: str) -> dict[str, list[dict[st
             continue
         reading = {"utility": utility, "month": month, "used": used, "month_limit": limit}
         sport = sport if isinstance(sport, str) else None
+        pending = fields.get("pending")
+        reading["pending"] = pending if isinstance(pending, int) else None
         newest[(account_id, utility, month)] = {**reading, "sport": sport, "read_at": read_at}
     found: dict[str, list[dict[str, Any]]] = {}
     for (account_id, _, _), reading in newest.items():
@@ -344,3 +413,72 @@ def _event(row: sqlite3.Row) -> dict[str, Any]:
     event = dict(row)
     event["data"] = json.loads(event["data"])
     return event
+
+
+def account_reads(db: sqlite3.Connection) -> dict[str, dict[str, str | None]]:
+    """Return when each account's quota was last read whole, and the read that failed after it.
+
+    ``read_at`` from the newest ``quota_read`` naming it (a run's by the account it booked
+    with), ``not_read_at`` and ``not_read_reason`` from a ``quota_not_read`` newer than that,
+    else ``None``: a read that failed, so the counts shown are older than they look.
+    """
+    found: dict[str, dict[str, str | None]] = {}
+    rows = db.execute(
+        "SELECT events.kind, runs.account_id, events.time, events.data FROM events"
+        " LEFT JOIN runs ON runs.id = events.run_id"
+        " WHERE events.kind IN (?, ?) ORDER BY events.id",
+        (EventKind.QUOTA_READ.value, EventKind.QUOTA_NOT_READ.value),
+    )
+    for kind, run_account, time, data in rows:
+        try:
+            fields = json.loads(data)
+        except ValueError:
+            continue
+        account_id = run_account or fields.get("account_id")
+        if not isinstance(account_id, str):
+            continue
+        state = found.setdefault(
+            account_id, {"read_at": None, "not_read_at": None, "not_read_reason": None}
+        )
+        if kind == EventKind.QUOTA_READ.value:
+            state.update(read_at=time, not_read_at=None, not_read_reason=None)
+        else:
+            reason = fields.get("reason")
+            state.update(
+                not_read_at=time, not_read_reason=reason if isinstance(reason, str) else None
+            )
+    return found
+
+
+def releases(db: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Return the accounts a quota read took off a machine that has had none since, by
+    machine: whose it was, the utility and month it used up, how (``lock``) and when."""
+    rows = db.execute(
+        "SELECT device, account_id, customer, account, utility, month, lock, released_at"
+        " FROM releases ORDER BY device"
+    )
+    columns = [column[0] for column in rows.description]
+    return [dict(zip(columns, row)) for row in rows.fetchall()]
+
+
+def month_tickets(db: sqlite3.Connection, account_id: str, month: str) -> list[dict[str, Any]]:
+    """Return ``account_id``'s tickets played in ``month`` (``YYYY-MM``), by day and slot, each
+    with the statuses its reads saw it take (``changes``, the first one first)."""
+    rows = db.execute(
+        "SELECT code, utility, court, play_date, slot, status, status_text, created_at, seen_at"
+        " FROM tickets WHERE account_id = ? AND play_date >= ? AND play_date < ?"
+        " ORDER BY play_date, slot, code",
+        (account_id, f"{month}-01", f"{month}-32"),
+    )
+    columns = [column[0] for column in rows.description]
+    tickets = [dict(zip(columns, row)) for row in rows.fetchall()]
+    for ticket in tickets:
+        ticket["changes"] = [
+            {"status_from": before, "status": after, "status_text": text, "seen_at": seen}
+            for before, after, text, seen in db.execute(
+                "SELECT status_from, status_to, status_text, seen_at FROM ticket_changes"
+                " WHERE code = ? ORDER BY id",
+                (ticket["code"],),
+            )
+        ]
+    return tickets

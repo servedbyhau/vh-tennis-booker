@@ -1,3 +1,3 @@
 """UI automation of the tennis-court booking flow in the Vinhomes Resident app."""
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"

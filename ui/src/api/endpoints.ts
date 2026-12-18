@@ -3,26 +3,29 @@ import type {
   AccountChange,
   AccountLogin,
   AccountSubdivision,
-  BookingRequest,
   CancelState,
-  ChargeChange,
-  Charges,
   Customer,
   CustomerFields,
   DryRunStarted,
   Health,
   NewAccount,
+  KeepOnState,
+  MonthTicket,
+  TimeSyncState,
+  Room,
   NotificationSettings,
   Overview,
-  Prices,
-  RequestFields,
+  ImportResult,
   RunDetail,
   RunSummary,
   ScheduleState,
   Settings,
+  SetupReport,
   Step,
   TaskState,
   Ticket,
+  ZaloState,
+  DiscordState,
   paths,
 } from "./types";
 
@@ -56,68 +59,25 @@ export function listTickets(): Promise<Ticket[]> {
   return call(client.GET("/api/tickets"));
 }
 
-/** List every customer's requests. */
-export function listRequests(): Promise<BookingRequest[]> {
-  return call(client.GET("/api/requests"));
-}
-
-/** Record a customer's request. */
-export function addRequest(fields: RequestFields): Promise<BookingRequest> {
-  return call(client.POST("/api/requests", { body: fields }));
-}
-
-/** Replace what a request asks. */
-export function changeRequest({ id, fields }: { id: string; fields: RequestFields }) {
+/** Read a customers' .xlsx file and tell what it changes; with `apply`, make the changes. */
+export function importCustomers({
+  file,
+  apply,
+}: {
+  file: Blob;
+  apply: boolean;
+}): Promise<ImportResult> {
   return call(
-    client.PUT("/api/requests/{request_id}", {
-      params: { path: { request_id: id } },
-      body: fields,
+    client.POST("/api/customers/file", {
+      params: { query: { apply } },
+      // The workbook goes as it is: the schema calls its bytes a string.
+      body: "",
+      bodySerializer: () => file,
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      },
     }),
   );
-}
-
-/** Remove a request. */
-export function removeRequest(id: string): Promise<void> {
-  return call(
-    client.DELETE("/api/requests/{request_id}", { params: { path: { request_id: id } } }),
-  ).then(() => undefined);
-}
-
-/** Read the price list. */
-export function getPrices(): Promise<Prices> {
-  return call(client.GET("/api/money/prices"));
-}
-
-/** Replace the price list. */
-export function savePrices(prices: Prices): Promise<Prices> {
-  return call(client.PUT("/api/money/prices", { body: prices }));
-}
-
-/** Read the charges of a month of play (`YYYY-MM`), priced. */
-export function listCharges(month: string): Promise<Charges> {
-  return call(client.GET("/api/money/charges", { params: { query: { month } } }));
-}
-
-/** Mark a charge paid or not, or set its amount. */
-export function changeCharge({ code, change }: { code: string; change: ChargeChange }) {
-  return call(
-    client.PUT("/api/money/charges/{code}", { params: { path: { code } }, body: change }),
-  ).then(() => undefined);
-}
-
-/** Mark several charges paid, or not. */
-export function markPaid({ codes, paid }: { codes: string[]; paid: boolean }): Promise<void> {
-  return call(client.PUT("/api/money/paid", { body: { codes, paid } })).then(() => undefined);
-}
-
-/** Book for a customer for free, or not. */
-export function markFree({ id, free }: { id: string; free: boolean }): Promise<void> {
-  return call(
-    client.PUT("/api/money/customers/{customer_id}/free", {
-      params: { path: { customer_id: id } },
-      body: { free },
-    }),
-  ).then(() => undefined);
 }
 
 /** Mark ticket `code` sent to its customer, or not sent. */
@@ -127,9 +87,29 @@ export function markSent({ code, sent }: { code: string; sent: boolean }): Promi
   ).then(() => undefined);
 }
 
-/** Cancel ticket `code` in the app of the machine its account is on; it takes about a minute. */
+/** Take ticket `code` off the list for good; the app keeps it as it is. */
+export function hideTicket(code: string): Promise<void> {
+  return call(client.DELETE("/api/tickets/{code}", { params: { path: { code } } })).then(
+    () => undefined,
+  );
+}
+
+/** Cancel ticket `code` in the app of its `machine`, which logs its account in; about a minute. */
 export function cancelTicket(code: string): Promise<CancelState> {
   return call(client.POST("/api/tickets/{code}/cancel", { params: { path: { code } } }));
+}
+
+/**
+ * Cancel tickets `codes` one after another in the app of their machine, each account's together;
+ * about a minute each.
+ */
+export function cancelTickets(codes: string[]): Promise<CancelState> {
+  return call(client.POST("/api/tickets/cancel", { body: { codes } }));
+}
+
+/** Ask the cancel going on to stop once the ticket it cancels is done. */
+export function stopCancel(): Promise<void> {
+  return call(client.POST("/api/tickets/cancel/stop")).then(() => undefined);
 }
 
 /** Read how the ticket cancel started last goes. */
@@ -137,13 +117,17 @@ export function getCancel(): Promise<CancelState> {
   return call(client.GET("/api/tickets/cancel"));
 }
 
-/** Read the quota of the account on MuMu instance `mumuIndex` again, in its app. */
-export function readQuota(mumuIndex: number): Promise<TaskState> {
-  return call(
-    client.POST("/api/machines/{mumu_index}/quota", {
-      params: { path: { mumu_index: mumuIndex } },
-    }),
-  );
+/**
+ * Read the quota of accounts `accountIds` again, one after another on the check machine (the
+ * first): it logs each account in, then its own account again.
+ */
+export function readQuota(accountIds: string[]): Promise<TaskState> {
+  return call(client.POST("/api/machines/quota", { body: { account_ids: accountIds } }));
+}
+
+/** Ask the quota read going on to stop once the account it reads is done. */
+export function stopQuota(): Promise<void> {
+  return call(client.POST("/api/machines/quota/stop")).then(() => undefined);
 }
 
 /** Launch the MuMu instance `mumuIndex`, or bring its window to the front if it runs. */
@@ -158,6 +142,38 @@ export function openMachine(mumuIndex: number): Promise<void> {
 /** Read how the quota read started last goes. */
 export function getQuotaTask(): Promise<TaskState> {
   return call(client.GET("/api/machines/quota"));
+}
+
+/** Install the Vinhomes app from `file` (an APK or XAPK, sent as it is) on every MuMu instance. */
+export function startAppInstall(file: Blob): Promise<TaskState> {
+  return call(
+    client.POST("/api/app/install", {
+      // The file goes as it is: the schema calls its bytes a string.
+      body: "",
+      bodySerializer: () => file,
+      headers: { "Content-Type": "application/octet-stream" },
+    }),
+  );
+}
+
+/** Read how the app install started last from the app goes, or how it ended. */
+export function getAppInstallTask(): Promise<TaskState> {
+  return call(client.GET("/api/app/install"));
+}
+
+/** Read whether this PC has the RAM and the disk for one more MuMu instance. */
+export function getRoom(): Promise<Room> {
+  return call(client.GET("/api/machines/room"));
+}
+
+/** Make another machine's MuMu instance, a copy of the first machine's. */
+export function startNewMachine(): Promise<TaskState> {
+  return call(client.POST("/api/machines/new"));
+}
+
+/** Read how the MuMu instance made last from the app goes, or how it ended. */
+export function getNewMachineTask(): Promise<TaskState> {
+  return call(client.GET("/api/machines/new"));
 }
 
 /** List activity log steps newest first. */
@@ -201,6 +217,15 @@ export function getAccounts(): Promise<AccountSubdivision[]> {
 /** Read the customers, each with their accounts. */
 export function listCustomers(): Promise<Customer[]> {
   return call(client.GET("/api/customers"));
+}
+
+/** Read an account's tickets played in `month` ("2026-12"), each with the statuses it took. */
+export function listMonthTickets(accountId: string, month: string): Promise<MonthTicket[]> {
+  return call(
+    client.GET("/api/customer-accounts/{account_id}/tickets", {
+      params: { path: { account_id: accountId }, query: { month } },
+    }),
+  );
 }
 
 /** Add a customer without accounts. */
@@ -284,6 +309,31 @@ export async function detachAccount(mumuIndex: number): Promise<void> {
   );
 }
 
+/** Check what the PC has of what the booking needs, each MuMu instance apart. */
+export function getSetup(): Promise<SetupReport> {
+  return call(client.GET("/api/setup"));
+}
+
+/** Read whether the PC is kept on while plugged in. */
+export function getKeepOn(): Promise<KeepOnState> {
+  return call(client.GET("/api/keep-on"));
+}
+
+/** Keep the PC on while plugged in, or give back the power values it had. */
+export function switchKeepOn(on: boolean): Promise<KeepOnState> {
+  return call(client.PUT("/api/keep-on", { body: { on } }));
+}
+
+/** Read whether the Windows clock is set to NTP time before each wake. */
+export function getTimeSync(): Promise<TimeSyncState> {
+  return call(client.GET("/api/time-sync"));
+}
+
+/** Set the clock before each wake, or stop; Windows asks for administrator rights first. */
+export function switchTimeSync(on: boolean): Promise<TimeSyncState> {
+  return call(client.PUT("/api/time-sync", { body: { on } }));
+}
+
 /** Read whether every run ends with a Windows notification, and its language. */
 export function getNotifications(): Promise<NotificationSettings> {
   return call(client.GET("/api/notifications"));
@@ -294,9 +344,64 @@ export function saveNotifications(settings: NotificationSettings): Promise<Notif
   return call(client.PUT("/api/notifications", { body: settings }));
 }
 
+/** Read whether runs send to Zalo, and the name of the chat they send to. */
+export function getZalo(): Promise<ZaloState> {
+  return call(client.GET("/api/zalo"));
+}
+
+/** Link the bot of `token` to whoever wrote to it last; the backend waits for a message. */
+export function linkZalo(token: string): Promise<ZaloState> {
+  return call(client.POST("/api/zalo/link", { body: { token } }));
+}
+
+/** Switch sending to Zalo on or off. */
+export function switchZalo(enabled: boolean): Promise<ZaloState> {
+  return call(client.PUT("/api/zalo", { body: { enabled } }));
+}
+
+/** Forget the bot and the chat. */
+export function unlinkZalo(): Promise<void> {
+  return call(client.DELETE("/api/zalo"));
+}
+
+/** Send a sample message to the linked chat. */
+export function testZalo(): Promise<void> {
+  return call(client.POST("/api/zalo/test"));
+}
+
+/** Read whether runs send to Discord, and the name of the webhook they post through. */
+export function getDiscord(): Promise<DiscordState> {
+  return call(client.GET("/api/discord"));
+}
+
+/** Link the webhook at `url`; the backend posts a message through it first. */
+export function linkDiscord(url: string): Promise<DiscordState> {
+  return call(client.POST("/api/discord/link", { body: { url } }));
+}
+
+/** Switch sending to Discord on or off. */
+export function switchDiscord(enabled: boolean): Promise<DiscordState> {
+  return call(client.PUT("/api/discord", { body: { enabled } }));
+}
+
+/** Forget the webhook. */
+export function unlinkDiscord(): Promise<void> {
+  return call(client.DELETE("/api/discord"));
+}
+
+/** Post a sample message through the linked webhook. */
+export function testDiscord(): Promise<void> {
+  return call(client.POST("/api/discord/test"));
+}
+
 /** Switch the daily schedule on (needs a passed dry run) or off. */
 export function switchSchedule(enabled: boolean): Promise<ScheduleState> {
   return call(client.PUT("/api/schedule", { body: { enabled } }));
+}
+
+/** Book for real now: before the start time it gets ready and books at it. */
+export function startBooking(): Promise<DryRunStarted> {
+  return call(client.POST("/api/runs/now"));
 }
 
 /** Start a dry run in its own process; its steps arrive through the live feed. */

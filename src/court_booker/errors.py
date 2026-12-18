@@ -53,6 +53,10 @@ class TicketNotCancelledError(BookingError):
     """The app still shows the ticket as booked after its cancel was confirmed."""
 
 
+class TicketTooLateError(TicketNotCancelledError):
+    """The ticket's page offers no cancel: the app takes none a few hours before the slot."""
+
+
 class RequestError(CourtBookerError):
     """Invalid arguments or configuration; nothing was sent to the device."""
 
@@ -113,6 +117,15 @@ class LoggedOutError(AppNotReadyError):
 
 class LoginFailedError(AppNotReadyError):
     """The saved login was typed in once and the app did not take it; never tried again."""
+
+
+class LoginStalledError(AppNotReadyError):
+    """The login screen stayed as it was after the login was sent, with no message.
+
+    No refusal, so the login may be sent again: on 2026-12-10 MuMu had frozen this way, still
+    answering reads of an unchanged screen while it took no screenshot. Restarting MuMu repairs
+    it (``ready.py``).
+    """
 
 
 class WrongAccountError(AppNotReadyError):

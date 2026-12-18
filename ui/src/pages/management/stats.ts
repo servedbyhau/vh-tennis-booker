@@ -79,3 +79,21 @@ export function statsOf(runs: readonly RunSummary[], since: string, first: numbe
     runs: kept.length,
   };
 }
+
+/**
+ * Sum `reasons` by the few words each is shown in, most often first: the engine writes one
+ * reason a slot, "Slot 18:00 - 19:00 is fully booked", which all read "Hết chỗ".
+ */
+export function byWords(
+  reasons: readonly { reason: string | null; count: number }[],
+  words: (reason: string | null) => string,
+): { words: string; count: number }[] {
+  const sums = new Map<string, number>();
+  for (const { reason, count } of reasons) {
+    const text = words(reason);
+    sums.set(text, (sums.get(text) ?? 0) + count);
+  }
+  return [...sums.entries()]
+    .map(([text, count]) => ({ words: text, count }))
+    .sort((a, b) => b.count - a.count);
+}

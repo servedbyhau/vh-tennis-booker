@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Button } from "../../components/Button";
 import type { Ticket } from "../../api/types";
 import { useMachines } from "../../machines";
 import { useFormat } from "../../useFormat";
@@ -21,18 +22,6 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
   if (phase.kind === "idle") {
     return null;
   }
-  if (phase.kind === "asking" && ticket.machine === null) {
-    return (
-      <section className={styles.cancel} aria-label={t("pages.tickets.cancel.button")}>
-        <p>{t("pages.tickets.cancel.noMachine")}</p>
-        <div className={styles.answers}>
-          <button type="button" className={styles.answer} onClick={onDismiss}>
-            {t("pages.tickets.close")}
-          </button>
-        </div>
-      </section>
-    );
-  }
   if (phase.kind === "asking") {
     const name = t("pages.tickets.row", {
       slot: f.slot(ticket.slot),
@@ -43,17 +32,15 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
         <p>
           {t("pages.tickets.cancel.question", {
             name,
-            day: f.day(ticket.play_date),
-            machine: machineName(t, machines, ticket.machine ?? ticket.device),
+            day: f.date(ticket.play_date),
+            machine: machineName(t, machines, ticket.machine),
           })}
         </p>
         <div className={styles.answers}>
-          <button type="button" className={styles.answer} onClick={onDismiss}>
-            {t("pages.tickets.cancel.no")}
-          </button>
-          <button type="button" className={`${styles.answer} ${styles.danger}`} onClick={onConfirm}>
+          <Button onPress={onDismiss}>{t("pages.tickets.cancel.no")}</Button>
+          <Button variant="danger" onPress={onConfirm}>
             {t("pages.tickets.cancel.yes")}
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -69,9 +56,7 @@ export function TicketCancel({ ticket, phase, onConfirm, onDismiss }: TicketCanc
       </p>
       {phase.kind !== "running" && (
         <div className={styles.answers}>
-          <button type="button" className={styles.answer} onClick={onDismiss}>
-            {t("pages.tickets.close")}
-          </button>
+          <Button onPress={onDismiss}>{t("pages.tickets.close")}</Button>
         </div>
       )}
     </section>

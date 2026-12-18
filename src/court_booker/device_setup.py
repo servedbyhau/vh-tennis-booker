@@ -6,11 +6,14 @@ to 540x1600 at 220 DPI (:func:`prepare_screen`), and switching the schedule on a
 timers (:func:`ensure_wake_timers`). ``court-booker setup`` checks every item, and
 ``--auto`` fixes them by hand (also saving the MuMu path). Whether the app is logged in shows
 in the dry run (exit code 4), which the schedule requires anyway, so it is not checked here.
+The Setup page checks each instance apart (:func:`check_machine`); the app can be read only
+while the instance runs, so it is otherwise as last seen (``apps-seen.json``).
 """
 
 from __future__ import annotations
 
 import itertools
+import json
 import logging
 import re
 import subprocess
@@ -34,6 +37,7 @@ logger = logging.getLogger(__name__)
 # Item keys are stable: the app uses them as message keys.
 MUMU_INSTALLED = "mumu_installed"
 MUMU_SCREEN = "mumu_screen"
+MUMU_PERFORMANCE = "mumu_performance"
 WAKE_TIMERS = "wake_timers"
 APP_INSTALLED = "app_installed"
 
@@ -46,6 +50,14 @@ SCREEN_SETTINGS = {
     "resolution_dpi.custom": "220",
 }
 """The MuMu settings that give :data:`SCREEN`."""
+CPU_CORES = 2
+"""The cores of every instance, no more and no fewer: with 1 a screen read took 610 ms instead
+of 270 (field notes), and each machine books alike."""
+MEMORY_GB = 2
+"""The RAM of every instance, no more and no less: Android used 1.1-1.3 GB of it while booking,
+and three instances fit an 8 GB PC beside Windows."""
+PERFORMANCE = ("vm_cpu", "vm_mem")
+"""The cores and GB the instance runs with, whichever performance mode gives them."""
 
 WAKE_SETTING = ("SCHEME_CURRENT", "SUB_SLEEP", "RTCWAKE")
 """``powercfg`` names of "Allow wake timers" in the active power plan."""
@@ -73,7 +85,7 @@ class Status(str, Enum):
     FIXABLE = "fixable"
     """Not right; auto setup can fix it."""
     USER = "user"
-    """Only the user can fix it (install, log in); the app shows a guide."""
+    """Only the user can fix it (install, log in)."""
     UNKNOWN = "unknown"
     """Cannot be told now, e.g. while MuMu is not running."""
 
@@ -180,6 +192,27 @@ def wake_timer_indexes(output: str) -> tuple[int, int] | None:
     return int(values[-2], 16), int(values[-1], 16)
 
 
+def check_performance(mumu: MuMu | None) -> Check:
+    """Check that the MuMu instance has :data:`CPU_CORES` cores and :data:`MEMORY_GB`, exactly;
+    readable while MuMu is off."""
+    if mumu is None:
+        return Check(MUMU_PERFORMANCE, Status.UNKNOWN, "MuMu not found")
+    try:
+        values = mumu.settings(*PERFORMANCE)
+        cpu, memory = float(values["vm_cpu"]), float(values["vm_mem"])
+    except (EmulatorError, KeyError, ValueError) as exc:
+        detail = f"Could not read the MuMu performance: {exc}"
+        return Check(MUMU_PERFORMANCE, Status.UNKNOWN, detail)
+    shown = f"{cpu:g} cores, {memory:g} GB"
+    if cpu == CPU_CORES and memory == MEMORY_GB:
+        return Check(MUMU_PERFORMANCE, Status.OK, shown)
+    return Check(
+        MUMU_PERFORMANCE,
+        Status.FIXABLE,
+        f"{shown}; booking uses {CPU_CORES} cores and {MEMORY_GB} GB",
+    )
+
+
 def check_wake_timers(run: Run = run_command) -> Check:
     """Check that wake timers may wake the PC, plugged in and on battery."""
     try:
@@ -213,6 +246,48 @@ def check_app(mumu: MuMu | None, adb: Adb | None, package: str) -> Check:
     if "package:" in output:
         return Check(APP_INSTALLED, Status.OK, f"{package} installed")
     return Check(APP_INSTALLED, Status.USER, f"{package} is not installed in MuMu")
+
+
+def read_apps_seen(path: Path) -> dict[int, bool]:
+    """Return whether the checks last saw the app on each MuMu instance, by its index."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {int(index): bool(installed) for index, installed in data.items()}
+    except (OSError, ValueError, AttributeError):  # none yet, or not readable
+        return {}
+
+
+def save_app_seen(path: Path, index: int, installed: bool) -> None:
+    """Remember whether instance ``index`` has the app; a failed write is only logged."""
+    seen = read_apps_seen(path)
+    seen[index] = installed
+    try:
+        path.write_text(json.dumps({str(i): seen[i] for i in sorted(seen)}), encoding="utf-8")
+    except OSError:
+        logger.warning("Could not save whether MuMu %d has the app", index, exc_info=True)
+
+
+@dataclass(frozen=True)
+class MachineChecks:
+    """The setup items of one MuMu instance."""
+
+    index: int
+    screen: Status
+    performance: Status
+    app: Status
+
+
+def check_machine(mumu: MuMu, adb: Adb | None, package: str, seen: Path) -> MachineChecks:
+    """Check one instance. Its app can be read only while it runs: otherwise the app is as last
+    seen (``seen``, also written by the app install), so a machine that is off still tells."""
+    app = check_app(mumu, adb, package).status
+    if app is Status.UNKNOWN:
+        last = read_apps_seen(seen).get(mumu.index)
+        if last is not None:
+            app = Status.OK if last else Status.USER
+    else:
+        save_app_seen(seen, mumu.index, app is Status.OK)
+    return MachineChecks(mumu.index, check_screen(mumu).status, check_performance(mumu).status, app)
 
 
 @dataclass(frozen=True)
@@ -254,6 +329,7 @@ def run_checks(config: Config, tools: Tools, run: Run = run_command) -> list[Che
     return [
         check_mumu(tools.manager, config.mumu_manager),
         _on_each(tools, check_screen),
+        _on_each(tools, check_performance),
         check_wake_timers(run),
         _on_each(tools, lambda mumu: check_app(mumu, tools.adb, config.package)),
     ]
@@ -296,6 +372,8 @@ def auto_setup(
                 check = _save_mumu_path(config, config_path, tools)
             elif check.item == MUMU_SCREEN:
                 check = _on_each(tools, lambda mumu: _set_screen(mumu, restart_mumu))
+            elif check.item == MUMU_PERFORMANCE:
+                check = _on_each(tools, lambda mumu: _set_performance(mumu, restart_mumu))
             elif check.item == WAKE_TIMERS:
                 check = _allow_wake_timers(run)
         logger.info("Setup %s: %s (%s)", check.item, check.status.value, check.detail)
@@ -375,6 +453,51 @@ def _set_screen(mumu: MuMu | None, restart_mumu: bool) -> Check:
         return Check(MUMU_SCREEN, Status.USER, f"MuMu kept its screen settings: {written}")
     when = "MuMu restarted" if running else "applies when MuMu starts"
     return Check(MUMU_SCREEN, Status.FIXED, f"Screen set to 540x1600 at 220 DPI; {when}")
+
+
+def _set_performance(mumu: MuMu | None, restart_mumu: bool) -> Check:
+    """Give ``mumu`` :data:`CPU_CORES` cores and :data:`MEMORY_GB`, as custom values, whatever
+    it had; a running MuMu takes them when it starts next."""
+    if mumu is None:
+        return Check(MUMU_PERFORMANCE, Status.UNKNOWN, "MuMu not found")
+    check = check_performance(mumu)
+    if check.status is not Status.FIXABLE:
+        return check
+    try:
+        wanted = {
+            "performance_mode": "custom",
+            "performance_cpu.custom": str(CPU_CORES),
+            "performance_mem.custom": str(MEMORY_GB),
+        }
+        running = mumu.is_started()
+        if running and not restart_mumu:
+            return Check(
+                MUMU_PERFORMANCE,
+                Status.FIXABLE,
+                f"MuMu is running; allow a restart to give it {CPU_CORES} cores and {MEMORY_GB} GB",
+            )
+        mumu.change_settings(wanted)
+        written = mumu.settings(*wanted)
+        if running:
+            mumu.restart()
+    except (EmulatorError, KeyError, ValueError) as exc:
+        return Check(MUMU_PERFORMANCE, Status.USER, f"Could not set the MuMu performance: {exc}")
+    if not all(_same(written.get(key), value) for key, value in wanted.items()):
+        return Check(MUMU_PERFORMANCE, Status.USER, f"MuMu kept its performance: {written}")
+    when = "MuMu restarted" if running else "applies when MuMu starts"
+    shown = f"{wanted['performance_cpu.custom']} cores, {wanted['performance_mem.custom']} GB"
+    return Check(MUMU_PERFORMANCE, Status.FIXED, f"Set to {shown}; {when}")
+
+
+def prepare_performance(mumu: MuMu) -> Check:
+    """Give ``mumu`` the cores and RAM a run needs before the run starts it; a running MuMu is
+    only checked, as for its screen (:func:`prepare_screen`)."""
+    check = _set_performance(mumu, restart_mumu=False)
+    if check.status in (Status.OK, Status.FIXED):
+        logger.info("MuMu %d: %s", mumu.index, check.detail)
+    else:
+        logger.warning("MuMu %d: %s", mumu.index, check.detail)
+    return check
 
 
 def prepare_screen(mumu: MuMu) -> Check:

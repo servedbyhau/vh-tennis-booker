@@ -1,4 +1,4 @@
-"""Report the outcome of a run: a Windows notification, and a Telegram summary if set up."""
+"""Report the outcome of a run: a Windows notification, and its words for Zalo and Discord."""
 
 from __future__ import annotations
 
@@ -7,14 +7,12 @@ import logging
 import re
 import subprocess
 import sys
-import urllib.parse
-import urllib.request
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Callable
 from xml.sax.saxutils import escape
 
-from court_booker import catalog
 from court_booker.app_language import ENGLISH_SPORTS
 from court_booker.config import SPORTS
 from court_booker.processes import powershell
@@ -22,11 +20,8 @@ from court_booker.runner import RoundResult
 
 logger = logging.getLogger(__name__)
 
-Post = Callable[[str, bytes], None]
 Run = Callable[..., "subprocess.CompletedProcess[bytes]"]
 
-_API_URL = "https://api.telegram.org/bot{token}/sendMessage"
-_TIMEOUT = 10.0
 
 APP_ID = "CourtBooker"
 """AppUserModelID the notifications come from; Windows shows its ``DisplayName``."""
@@ -58,32 +53,42 @@ $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
 DEFAULT_LANGUAGE = "vi"
 TEXTS = {
     "vi": {
-        "title": "Đặt sân {day}: {outcome}",
-        "booked": "{booked}/{total} thành công",
-        "not_booked": "không đặt được",
+        "not_booked": "Không đặt được, xem Court Booker",
         "stopped": "đã dừng",
         "dry_run": " (chạy thử)",
-        "otherSubdivision": "⚠️ Tài khoản thuộc {subdivision}, sân {court} không thuộc phân khu này",
-        "repaired": "🔧 Đã tự sửa {count} lỗi khi chuẩn bị",
         "quota_title": "Lần đặt tới thiếu hạn mức",
         "quota_body": "{account}{utility} còn {left}/{limit} của tháng {month}, mà đã chọn"
         " {slots} khung giờ. Đổi tài khoản trong Thiết lập.",
+        "released_title": "Đã gỡ tài khoản khỏi máy",
+        "released_body": "{account}{utility} đã dùng hết {limit} lượt tháng {month} ({state})."
+        " Máy không đặt cho tới khi chọn tài khoản khác.",
+        "held": "tạm hết, có thể được hoàn",
+        "used_up": "hết hẳn",
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
+        "chat_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
+        "summary": "**Lịch sân {day}** · Thành công **{booked}/{total}** ca",
+        "machine": "Máy {number}",
+        "ticket": "Vé",
     },
     "en": {
-        "title": "Courts for {day}: {outcome}",
-        "booked": "{booked}/{total} booked",
-        "not_booked": "not booked",
+        "not_booked": "Nothing booked, see Court Booker",
         "stopped": "stopped",
         "dry_run": " (dry run)",
-        "otherSubdivision": "⚠️ The account is in {subdivision}; court {court} is not",
-        "repaired": "🔧 Repaired {count} problem(s) while getting ready",
         "quota_title": "Next booking short of quota",
         "quota_body": "{account}{utility}: {left}/{limit} left in {month}, {slots} slots chosen."
         " Choose another account in the Setup.",
+        "released_title": "Account taken off the machine",
+        "released_body": "{account}{utility}: all {limit} used in {month} ({state})."
+        " The machine books nothing until another account is chosen.",
+        "held": "full for now, may be refunded",
+        "used_up": "used up",
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
+        "chat_test": "Court Booker is linked. Each booking and its tickets will come here.",
+        "summary": "**Court schedule {day}** · Booked **{booked}/{total}** slots",
+        "machine": "Machine {number}",
+        "ticket": "Ticket",
     },
 }
 """Words of the notification, per language of the app's interface."""
@@ -98,7 +103,7 @@ REASONS = {
         "unknown": "Không rõ đã đặt được chưa, xem app Vinhomes",
         "notOpen": "Ngày chưa mở đặt",
         "stuck": "App không chuyển màn hình",
-        "busy": "Đang có lần chạy khác",
+        "busy": "Đang có lượt chạy khác",
         "loggedOut": "App Vinhomes bị đăng xuất, chưa lưu tài khoản để tự đăng nhập",
         "loginRefused": "App từ chối tài khoản đã lưu: {message}",
         "loginFailed": "Chưa tự đăng nhập lại được",
@@ -161,45 +166,10 @@ _PATTERNS = [
 """The engine's reasons as it writes them, as in ``ui/src/reasons.ts``."""
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
-
-def format_summary(
-    results: Sequence[RoundResult],
-    error: str | None = None,
-    dry_run: bool = False,
-    instance: int | None = None,
-) -> str:
-    """Return a short plain-text summary of the run; ``instance`` names its MuMu instance."""
-    booked = sum(result.ok for result in results)
-    name = "court-booker" if instance is None else f"court-booker (MuMu {instance})"
-    title = f"{name}: {booked}/{len(results)} ok"
-    if dry_run:
-        title += " (dry run)"
-    lines = [title]
-    for result in results:
-        lines.append(f"{'OK' if result.ok else 'FAIL'} {result.slot}: {result.detail}")
-    if error:
-        lines.append(f"Error: {error}")
-    return "\n".join(lines)
-
-
-def http_post(url: str, data: bytes) -> None:
-    """POST form data to ``url``."""
-    with urllib.request.urlopen(url, data=data, timeout=_TIMEOUT) as response:
-        response.read()
-
-
-def send_telegram(token: str, chat_id: str, text: str, post: Post = http_post) -> bool:
-    """Send ``text`` to ``chat_id``; log and return ``False`` on failure, never raise."""
-    data = urllib.parse.urlencode({"chat_id": chat_id, "text": text}).encode()
-    try:
-        post(_API_URL.format(token=token), data)
-    except (OSError, ValueError) as exc:  # URLError and HTTPError are OSErrors
-        # The URL holds the bot token, so only the error itself is logged.
-        logger.warning("Telegram message not sent: %s", exc)
-        return False
-    logger.info("Telegram summary sent")
-    return True
+_WEEKDAYS = {
+    "vi": ("T2", "T3", "T4", "T5", "T6", "T7", "CN"),
+    "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+}
 
 
 def court_name(court: str) -> str:
@@ -244,54 +214,42 @@ def format_notification(
     target: date,
     court: str,
     language: str = DEFAULT_LANGUAGE,
-    instance: int | None = None,
-    account: str | None = None,
-    repairs: int = 0,
 ) -> tuple[str, str]:
-    """Return the title and the text of the notification for a finished run.
+    """Return the title and the text of a finished run's report, the same on Windows and the chats.
 
-    The text has one line per round: the slot and the court the app booked (``court``
-    if the round did not read it), or why it failed. A run that failed before its rounds
-    has one line for its error instead. The title names the MuMu ``instance`` if given, as
-    each instance of a run with several reports on its own. A last line warns when the
-    catalog lists ``court`` outside ``account``, the subdivision the home screen told, and
-    one says how many ``repairs`` the run made while getting ready.
+    Short on purpose: the outcome's mark, the play day, the court and how many slots were
+    booked, then the slots booked (or that none was). Why a slot failed, whose account and the
+    rest are in the app. The court is the one the app booked when a round read it, else
+    ``court``: it tells the reports of the machines apart.
     """
     if language not in TEXTS:  # the config is not validated when loaded
         language = DEFAULT_LANGUAGE
     texts = TEXTS[language]
+    booked = [result for result in results if result.ok]
     if interrupted:
-        outcome = texts["stopped"]
-    elif results:
-        booked = sum(result.ok for result in results)
-        outcome = texts["booked"].format(booked=booked, total=len(results))
+        mark, count = "⏹", texts["stopped"]
     else:
-        outcome = texts["not_booked"]
-    day = (
-        f"{target.day}/{target.month}"
-        if language == DEFAULT_LANGUAGE
-        else f"{target.day} {_MONTHS[target.month - 1]}"
-    )
-    title = texts["title"].format(day=day, outcome=outcome)
+        total = len(results)
+        count = f"{len(booked)}/{total}" if total else ""
+        mark = "✅" if total and len(booked) == total else "⚠️" if booked else "❌"
+    read = next((result.court for result in booked if result.court), None)
+    parts = [_day(target, language), court_name(read or court), count]
+    title = f"{mark} {' · '.join(part for part in parts if part)}"
     if dry_run:
         title += texts["dry_run"]
-    if instance is not None:
-        title = f"MuMu {instance} · {title}"
-    lines = [
-        f"✅ {result.slot} · {court_name(result.court or court)}"
-        if result.ok
-        else f"❌ {result.slot} · {failure_reason(result.detail, language)}"
-        for result in results
-    ]
-    if not results and not interrupted:
-        lines.append(failure_reason(error, language))
-    chosen = None if account is None else catalog.subdivision(account)
-    if chosen is not None and catalog.court_outside(account, court):
-        warning = texts["otherSubdivision"].format(subdivision=chosen.name, court=court_name(court))
-        lines.append(warning)
-    if repairs:
-        lines.append(texts["repaired"].format(count=repairs))
-    return title, "\n".join(lines)
+    if booked:
+        body = ", ".join(slot_text(result.slot) for result in booked)
+    elif interrupted:
+        body = ""
+    else:
+        body = texts["not_booked"]
+    return title, body
+
+
+def slot_text(slot: str) -> str:
+    """Return a slot as a report writes it: ``18:00–19:00`` for ``18:00 - 19:00``."""
+    start, separator, end = slot.partition(" - ")
+    return f"{start}–{end}" if separator else slot
 
 
 def format_quota_warning(
@@ -330,6 +288,70 @@ def format_quota_warning(
         slots=slots,
     )
     return title, body
+
+
+def format_account_released(
+    *,
+    utility: str,
+    month: str,
+    limit: int,
+    lock: str,
+    account: str | None = None,
+    language: str = DEFAULT_LANGUAGE,
+    instance: int | None = None,
+    sport: str | None = None,
+) -> tuple[str, str]:
+    """Return the title and the text of the notice that a locked account was taken off its
+    machine; ``lock`` is ``quota.HELD`` or ``quota.USED_UP``, the rest as
+    :func:`format_quota_warning` takes them."""
+    if language not in TEXTS:
+        language = DEFAULT_LANGUAGE
+    names = SPORTS if language == DEFAULT_LANGUAGE else ENGLISH_SPORTS
+    utility = names.get(sport or "", utility)
+    texts = TEXTS[language]
+    year, number = (int(part) for part in month.split("-"))
+    shown = f"{number}/{year}" if language == DEFAULT_LANGUAGE else f"{_MONTHS[number - 1]} {year}"
+    title = texts["released_title"]
+    if instance is not None:
+        title = f"MuMu {instance} · {title}"
+    body = texts["released_body"].format(
+        account="" if account is None else f"{account}: ",
+        utility=utility,
+        limit=limit,
+        month=shown,
+        state=texts[lock],
+    )
+    return title, body
+
+
+def _day(day: date, language: str) -> str:
+    """Return ``day`` as a report writes it: ``T3 01/12``, or ``Tue 1 Dec`` in English."""
+    weekday = _WEEKDAYS[language][day.weekday()]
+    if language == DEFAULT_LANGUAGE:
+        return f"{weekday} {day.day:02d}/{day.month:02d}"
+    return f"{weekday} {day.day} {_MONTHS[day.month - 1]}"
+
+
+def format_chat_report(title: str, body: str) -> str:
+    """Return a run's Zalo or Discord message: the report's title, then its text."""
+    return f"{title}\n{body}" if body else title
+
+
+def format_ticket_caption(
+    *, court: str, play_date: date, slot: str, language: str = DEFAULT_LANGUAGE
+) -> str:
+    """Return the caption of a ticket's picture: the court, day and slot, as the chat lists it.
+
+    The picture shows the rest, the ticket's code included.
+    """
+    if language not in TEXTS:  # the config is not validated when loaded
+        language = DEFAULT_LANGUAGE
+    return f"{court_name(court)} · {_day(play_date, language)} · {slot_text(slot)}"
+
+
+def format_chat_test(language: str = DEFAULT_LANGUAGE) -> str:
+    """Return the message sent to Zalo or Discord once linked, and on request."""
+    return TEXTS.get(language, TEXTS[DEFAULT_LANGUAGE])["chat_test"]
 
 
 def format_test_notification(language: str = DEFAULT_LANGUAGE) -> tuple[str, str]:
@@ -384,3 +406,84 @@ def _toast_xml(title: str, body: str) -> str:
         f"<text>{escape(title, entities)}</text><text>{escape(body, entities)}</text>"
         "</binding></visual></toast>"
     )
+
+
+@dataclass(frozen=True)
+class SlotOutcome:
+    """One slot a machine tried: booked with its ticket's code once read, or why it failed."""
+
+    slot: str
+    ok: bool
+    reason: str | None = None
+    code: str | None = None
+
+
+@dataclass(frozen=True)
+class MachineOutcome:
+    """What one machine of a run did, as the history holds it once the run is over."""
+
+    number: int
+    """The machine's number as the app shows it, from 1."""
+    court: str | None
+    customer: str | None
+    """The customer whose account it booked with, if known."""
+    account: str | None
+    """That account's name, if known."""
+    slots: tuple[SlotOutcome, ...]
+    status: str
+    """The run's status: ``ok``, ``partial``, ``failed`` or ``interrupted``."""
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class Summary:
+    """The one message of a whole run: a headline (all a phone shows), the text and a tone."""
+
+    headline: str
+    text: str
+    tone: str
+    """``ok`` when every slot was booked, ``partial`` when some were, else ``failed``."""
+
+
+def format_summary(
+    machines: Sequence[MachineOutcome], target: date, language: str = DEFAULT_LANGUAGE
+) -> Summary:
+    """Return the one message of a run of several machines, sent once all is over and saved.
+
+    The headline holds the play day with its year, to find it again by search, and how many
+    slots were booked of all the machines'. Then a block per machine, led by what a phone's
+    notification shows first: the court and the customer, then the machine and the account;
+    then a line per slot, earliest first, its time and the ticket's code as code (a tap copies
+    it on a phone), or the few words of why it was not booked.
+    """
+    if language not in TEXTS:  # the config is not validated when loaded
+        language = DEFAULT_LANGUAGE
+    texts = TEXTS[language]
+    slots = [slot for machine in machines for slot in machine.slots]
+    booked = sum(slot.ok for slot in slots)
+    tone = "ok" if slots and booked == len(slots) else "partial" if booked else "failed"
+    day = f"{_WEEKDAYS[language][target.weekday()]}, {target.strftime('%d/%m/%Y')}"
+    headline = texts["summary"].format(day=day, booked=booked, total=len(slots))
+    blocks = []
+    for machine in machines:
+        name = texts["machine"].format(number=machine.number)
+        lead = [
+            part for part in (machine.court and court_name(machine.court), machine.customer) if part
+        ]
+        rest = [name, *([machine.account] if machine.account else [])]
+        if not lead:
+            lead, rest = [name], rest[1:]
+        lines = [" · ".join([f"**{' · '.join(lead)}**", *rest])]
+        for slot in sorted(machine.slots, key=lambda slot: slot.slot):
+            time = f"`{slot_text(slot.slot)}`"
+            if slot.ok:
+                ticket = f" · {texts['ticket']} `{slot.code}`" if slot.code else ""
+                lines.append(f"✅ {time}{ticket}")
+            else:
+                lines.append(f"❌ {time} · {failure_reason(slot.reason, language)}")
+        if machine.status == "interrupted":
+            lines.append(f"⏹ {texts['stopped']}")
+        elif not machine.slots:
+            lines.append(f"❌ {failure_reason(machine.error, language)}")
+        blocks.append("\n".join(lines))
+    return Summary(headline, "\n\n".join(blocks), tone)

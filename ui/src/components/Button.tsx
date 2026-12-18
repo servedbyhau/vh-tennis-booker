@@ -1,24 +1,32 @@
-import type { ComponentPropsWithRef } from "react";
-import styles from "./Button.module.css";
+import type { Ref } from "react";
+import { Button as AriaButton, type ButtonProps as AriaButtonProps } from "react-aria-components";
+import { cn } from "../cn";
+import { buttonVariants } from "./buttonVariants";
 
-interface ButtonProps extends ComponentPropsWithRef<"button"> {
-  /**
-   * `primary`: the one main action of a screen, filled with ink; `secondary`: outlined;
-   * `danger`: outlined in red, for what cannot be taken back.
-   */
-  variant?: "primary" | "secondary" | "danger";
-  /** `large` for the action a whole section is about, such as "Chạy thử". */
-  size?: "normal" | "large";
+export interface ButtonProps extends Omit<AriaButtonProps, "className" | "style"> {
+  variant?: "primary" | "secondary" | "danger" | "quiet";
+  size?: "small" | "normal" | "large";
+  className?: string;
+  ref?: Ref<HTMLButtonElement>;
 }
 
-/** A button of the paper design; it never submits a form unless `type` says so. */
+/**
+ * A button on React Aria's: pressed by mouse, touch, Enter or Space alike, `onPress` once each
+ * time. It never submits a form unless `type` says so. `data-variant` and `data-size` name its
+ * look for tests and styles around it.
+ */
 export function Button({
   variant = "secondary",
   size = "normal",
-  type = "button",
   className,
   ...props
 }: ButtonProps) {
-  const classes = [styles.button, styles[variant], styles[size], className].filter(Boolean);
-  return <button type={type} className={classes.join(" ")} {...props} />;
+  return (
+    <AriaButton
+      {...props}
+      data-variant={variant}
+      data-size={size}
+      className={cn(buttonVariants({ variant, size }), className)}
+    />
+  );
 }

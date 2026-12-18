@@ -12,7 +12,12 @@ import pytest
 from court_booker import cancel, cli, machine_task
 from court_booker.cancel import cancel_ticket
 from court_booker.config import Config
-from court_booker.errors import LockHeldError, NavigationError, TicketNotCancelledError
+from court_booker.errors import (
+    LockHeldError,
+    NavigationError,
+    TicketNotCancelledError,
+    TicketTooLateError,
+)
 from court_booker.flow import Booker
 from court_booker.history import Holder
 from court_booker.machine_task import machine_config
@@ -45,16 +50,18 @@ class CancelApp:
 
     ``codes`` are the cards of the history page, newest first, four to a screen; a swipe shows
     the next four. After "Xác nhận" the page shows again with the card's old status until it
-    is opened again, as the app does; ``refuse`` keeps the ticket booked, and without ``ask``
-    the cancel button opens no question.
+    is opened again, as the app does; ``refuse`` keeps the ticket booked, without ``ask`` the
+    cancel button opens no question, and ``late`` shows the ticket without it, as the app does a
+    few hours before its slot.
     """
 
-    def __init__(self, *codes, cancelled=(), refuse=False, ask=True):
+    def __init__(self, *codes, cancelled=(), refuse=False, ask=True, late=False):
         self.codes = list(codes)
         self.status = {code: "Đã huỷ" if code in cancelled else "Đã đăng ký" for code in codes}
         self.shown = dict(self.status)
         self.refuse = refuse
         self.ask = ask
+        self.late = late
         self.screen = "list"
         self.ticket = None
         self.top = 0
@@ -81,7 +88,7 @@ class CancelApp:
                 ("Xác nhận", (276, 827, 471, 921), True),
             ]
         details = f"Sân cầu lông\nMã đặt lịch\n{self.ticket}\nMã giao dịch\n7654321"
-        return [
+        page = [
             ("", (6, 38, 72, 104), True),
             ("Chi tiết đặt lịch", (99, 52, 311, 89), False),
             (CANCEL, (376, 38, 528, 104), True),
@@ -89,6 +96,7 @@ class CancelApp:
             (details, (0, 642, 540, 1463), False),
             ("Đặt lịch khác", (35, 1490, 505, 1584), True),
         ]
+        return [node for node in page if not (self.late and node[0] == CANCEL)]
 
     def dump_hierarchy(self, compressed=False):
         children = "".join(
@@ -207,6 +215,17 @@ def test_without_the_question_nothing_is_confirmed(monkeypatch):
     with pytest.raises(NavigationError, match="question"):
         run(app, "2546028")
     assert "Xác nhận" not in app.taps
+    assert app.status["2546028"] == "Đã đăng ký"
+
+
+def test_a_ticket_too_close_to_its_slot_is_told_too_late_and_never_tapped(monkeypatch):
+    monkeypatch.setattr(cancel, "_BUTTON_WAIT", 0.05)
+    app = CancelApp("2546028", late=True)
+
+    with pytest.raises(TicketTooLateError) as raised:
+        run(app, "2546028")
+    assert str(raised.value) == cancel.TOO_LATE  # the words the UI knows it by
+    assert app.taps == ["history", "2546028"]
     assert app.status["2546028"] == "Đã đăng ký"
 
 
@@ -364,9 +383,123 @@ def test_a_machine_busy_with_a_run_cancels_nothing(command, data_home, monkeypat
 
 def test_the_quota_read_after_a_cancel_counts_for_the_account(command, data_home, monkeypatch):
     holder = Holder("acc-1", "An", "Căn A")
-    monkeypatch.setattr(cli, "note_holder", lambda history, device: history.set_holder(holder))
+    monkeypatch.setattr(machine_task, "holder_on", lambda path, store, device: holder)
 
     assert command("2546028", "--instance", "0") == cli.EXIT_OK
 
     ((_, kw),) = command.reads
     assert kw["account_id"] == "acc-1"
+
+
+@pytest.fixture
+def accounts(data_home, saved_logins):
+    """The machine's own account on MuMu 0 and a customer's on no machine: (own, guest) ids."""
+    from court_booker.credentials import Login
+    from court_booker.customers import CustomerBook
+    from court_booker.history import connect
+
+    data_home.mkdir(parents=True, exist_ok=True)
+    db = connect(data_home / "booker.db")
+    book = CustomerBook(db, saved_logins)
+    own = book.add_account(book.add_customer("An").id, Login("0900000011", "x"), "Căn A")
+    book.attach(own.id, 0)
+    guest = book.add_account(book.add_customer("Bình").id, Login("0900000022", "y"), "Căn B")
+    db.close()
+    return own.id, guest.id
+
+
+def booked(data_home, holder, *codes):
+    """Record ``codes`` as booked badminton tickets of ``holder``'s account, as a run does."""
+    from court_booker.history import History, connect
+
+    store = History(connect(data_home / "booker.db"))
+    store.set_holder(holder)
+    tickets = [replace(TICKET, code=code, status_text="Đã đăng ký") for code in codes]
+    store.save_tickets(0, tickets, {}, datetime(2026, 11, 24, 6, 1))
+    store.close()
+
+
+@pytest.fixture
+def several(command, accounts, data_home, monkeypatch):
+    """Tickets 1 and 3 of the guest's account, 2 of the machine's own; the cancels and logins."""
+    own, guest = accounts
+    booked(data_home, Holder(guest, "Bình", "Căn B"), "1000001", "1000003")
+    booked(data_home, Holder(own, "An", "Căn A"), "1000002")
+    done = []
+
+    def cancel_one(booker, code, deadline):
+        done.append(code)
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+    logins = []
+    monkeypatch.setattr(
+        machine_task.Booker, "switch_account", lambda booker, login_for: logins.append(login_for())
+    )
+    command.done, command.logins = done, logins
+    return command
+
+
+def test_several_tickets_are_cancelled_each_account_s_together(several):
+    assert several("1000001", "1000002", "1000003") == cli.EXIT_OK
+
+    # The machine's own account's first, then the guest's, logged in once for both.
+    assert several.done == ["1000002", "1000001", "1000003"]
+    assert [login.phone for login in several.logins] == ["0900000022", "0900000011"]
+    # The quota read once an account's last ticket of the utility is cancelled.
+    assert len(several.reads) == 2
+
+
+def test_a_ticket_not_cancelled_is_told_and_the_next_one_cancelled(several, data_home, monkeypatch):
+    def cancel_one(booker, code, deadline):
+        several.done.append(code)
+        if code == "1000003":
+            raise TicketNotCancelledError(f"Ticket {code} still reads 'Đã đăng ký'")
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+
+    assert several("1000003", "1000001", "1000002") == cli.EXIT_ROUND_FAILED
+
+    assert several.done == ["1000002", "1000003", "1000001"]
+    told = [(kind, data["code"]) for kind, data in events(data_home) if "cancelled" in kind]
+    assert told == [
+        ("ticket_cancelled", "1000002"),
+        ("ticket_not_cancelled", "1000003"),
+        ("ticket_cancelled", "1000001"),
+    ]
+    assert len(several.reads) == 2
+
+
+def test_a_ticket_too_late_to_cancel_is_told_so(several, data_home, monkeypatch):
+    def cancel_one(booker, code, deadline):
+        if code == "1000003":
+            raise TicketTooLateError(cancel.TOO_LATE)
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+
+    assert several("1000001", "1000003") == cli.EXIT_ROUND_FAILED
+
+    told = [data for kind, data in events(data_home) if kind == "ticket_not_cancelled"]
+    assert [(data["code"], data["reason"]) for data in told] == [("1000003", cancel.TOO_LATE)]
+
+
+def test_the_quota_given_back_is_read_even_when_the_last_ticket_fails(several, monkeypatch):
+    def cancel_one(booker, code, deadline):
+        if code == "1000003":
+            raise TicketNotCancelledError(f"Ticket {code} still reads 'Đã đăng ký'")
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+
+    assert several("1000001", "1000003") == cli.EXIT_ROUND_FAILED
+
+    assert len(several.reads) == 1  # ticket 1000001 gave its slot back
+
+
+def test_too_many_tickets_are_not_cancelled_in_one_go(command):
+    with pytest.raises(SystemExit):
+        command(*(str(1000000 + n) for n in range(cancel.MAX_CANCELS + 1)))
+
+    assert made == []

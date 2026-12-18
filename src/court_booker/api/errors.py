@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from court_booker.credentials import CredentialError
 from court_booker.customers import AccountAttachedError, PhoneTakenError, UnknownRecordError
+from court_booker.discord import DiscordError, DiscordUrlError
 from court_booker.errors import (
     AppNotReadyError,
     CourtBookerError,
@@ -18,26 +19,42 @@ from court_booker.errors import (
     RequestError,
     ScheduleError,
 )
+from court_booker.keep_on import PowerPlanError
+from court_booker.new_machine import NoRoomError
+from court_booker.time_sync import TimeSyncDeclinedError, TimeSyncError
+from court_booker.zalo import NoMessageError, ZaloError, ZaloTokenError
 
 
 class NotFoundError(CourtBookerError):
     """The record asked for does not exist."""
 
 
-class DryRunRequiredError(CourtBookerError):
-    """The schedule cannot be switched on before a dry run has passed."""
-
-
 class NotificationError(CourtBookerError):
     """Windows did not show the notification (PowerShell failed, or not on Windows)."""
 
 
-class NoMachineError(CourtBookerError):
-    """The ticket's account is attached to no machine, so none can cancel it."""
+class NoLoginError(CourtBookerError):
+    """The account has no saved login, so the check machine cannot log it in."""
+
+
+class AccountLockedError(CourtBookerError):
+    """The account has used the month's bookings of the machine's sport, for now or for good."""
 
 
 class TicketCancelledError(CourtBookerError):
     """The ticket is cancelled already."""
+
+
+class ManyMachinesError(CourtBookerError):
+    """Tickets asked to be cancelled in one go that only different machines can cancel."""
+
+
+class DiscordUnlinkedError(CourtBookerError):
+    """No Discord webhook is linked, so there is nothing to send with."""
+
+
+class ZaloUnlinkedError(CourtBookerError):
+    """No Zalo bot is linked, so there is nothing to send with."""
 
 
 class InvalidSettingsError(CourtBookerError):
@@ -63,17 +80,29 @@ _STATUSES: tuple[tuple[type[CourtBookerError], int, str], ...] = (
     (NotFoundError, 404, "not_found"),
     (UnknownRecordError, 404, "not_found"),
     (LockHeldError, 409, "lock_held"),
-    (DryRunRequiredError, 409, "dry_run_required"),
     (PhoneTakenError, 409, "phone_taken"),
     (AccountAttachedError, 409, "account_attached"),
-    (NoMachineError, 409, "no_machine"),
+    (NoLoginError, 409, "no_login"),
+    (AccountLockedError, 409, "account_locked"),
     (TicketCancelledError, 409, "ticket_cancelled"),
+    (ManyMachinesError, 409, "many_machines"),
+    (NoRoomError, 409, "no_room"),
+    (TimeSyncDeclinedError, 409, "time_sync_declined"),
+    (NoMessageError, 409, "zalo_no_message"),
+    (ZaloUnlinkedError, 409, "zalo_unlinked"),
+    (ZaloTokenError, 400, "zalo_token"),
+    (DiscordUnlinkedError, 409, "discord_unlinked"),
+    (DiscordUrlError, 400, "discord_url"),
     (RequestError, 400, "bad_request"),
     (DeviceError, 503, "device"),
     (AppNotReadyError, 503, "app_not_ready"),
     (ScheduleError, 503, "schedule"),
     (NotificationError, 503, "notification"),
+    (PowerPlanError, 503, "power"),
+    (TimeSyncError, 503, "time_sync"),
     (CredentialError, 503, "credentials"),
+    (ZaloError, 503, "zalo"),
+    (DiscordError, 503, "discord"),
 )
 """First match wins: HTTP status and code per error class."""
 

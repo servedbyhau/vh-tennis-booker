@@ -105,6 +105,9 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   reached) and loads as it is scrolled; a swipe of 0.7 of the height moves it about three cards.
   Cards are in the order they were booked, the play day at most two days later, so a month's
   cards end at the first one booked more than two days before the month.
+- While the list still moves after a swipe (1.1-1.4 s after it on 2026-12-02), its cards are
+  **not clickable**, their labels whole; they read clickable again once it stops. A read that
+  keeps only clickable cards sees none then, so two such reads look alike mid-swipe.
 - The filter button opens a sheet, `Bộ lọc`, of three: `Tên tiện ích` (a long list, with the
   tickets of VinWonders and others; several may be chosen), `Trạng thái tiện ích` (several) and
   `Thời gian đặt tiện ích`, a calendar of **one day of play**, no range. `Đặt lại` clears it, its
@@ -113,7 +116,12 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   `Đã sử dụng`, `Không sử dụng` (the slot passed without its code being scanned), `Đã huỷ`,
   `Chờ hoàn tiền`, `Đã hoàn tiền`, `Từ chối hoàn tiền`. Of the courts, which cost nothing, only
   `Đã đăng ký`, `Đã sử dụng`, `Không sử dụng` and `Đã huỷ` were seen (`Đang xử lý` right after a
-  booking).
+  booking). On 2026-12-05 the cards of two accounts (268, back to 2024-06) read `Đã sử dụng`
+  183 times, `Đã huỷ` 71, `Không sử dụng` 13, `Đã đăng ký` once (a water park ticket); no
+  `Đang sử dụng`.
+- A ticket's page shows two statuses: under `qr code`, and under `Thông tin dịch vụ` the card's.
+  The first reads `Hết hạn` for a cancelled or unused ticket, `Đã sử dụng` for a used one; the
+  card's status is the one to go by.
 - **Rain**: the management cancels the ticket the morning after (08:52 and 10:51 on the two days
   seen), so it reads `Đã huỷ` like one the resident cancelled; neither its card nor its page
   tells them apart. The app's notifications (the bell on the home screen) do: "Tiện ích Sân
@@ -131,8 +139,17 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   `Xác nhận` shows "Huỷ tiện ích thành công" for about a second over the history page, whose
   card still reads `Đã đăng ký`; the page opened again reads `Đã huỷ`. The cancelled slot's
   quota came back at once (0/8 of badminton read right after). Not seen in English.
+- **Too late to cancel** (the user, 2026-12-18): a few hours before the slot (about 4-5, not
+  measured) the ticket's page no longer shows `Hủy tiện ích`; the cancel cannot be done in the
+  app then.
 - The ticket moves its lower half while its description loads: the place of `Chỉ đường` read
   0.5 s after the ticket showed was 232 px too low by the time of the picture.
+- Layout of a ticket once still (2026-12-09, four tickets alike, 540x1600): the QR code
+  `[133,165][408,440]` on grey (247) from y 107 to 478; then dark text at 510-533 (service),
+  591-612 (fee), 678-780 (description, three lines); `Xem thêm` in orange; the rows, dark
+  text 30 px apart: 916-930, 965-979, 1013-1030, 1061-1077; `Chỉ đường` (green) 1091-1140.
+  A chat that shows several pictures as a grid cuts each to a square, so a picture of the
+  whole page showed only the lower half of the QR code and the fee there.
 - The app does not block screenshots of these pages. Reading the page and two tickets took
   5-6 s, one ticket 4 s. How long after 06:00 a ticket turns from `Đang xử lý` to `Đã đăng ký`
   is not known yet.
@@ -144,10 +161,13 @@ clickable "Đóng"; the page beneath leaves the dump.
 
 - **Closed hours** (a tap on "Sân Tennis" before 06:00 or after 21:00): "Ban quản lý BQL Grand
   Park chỉ nhận đăng ký Sân Tennis từ 06:00 đến 21:00 mỗi ngày". Back closes it and the list
-  shows 0.1 s later. The app most likely checks the MuMu clock: on 2026-10-24, with MuMu 0.71 s
-  behind NTP time, taps every 0.35 s still opened the calendar at 21:00:00.73 NTP (21:00:00.02
-  on MuMu) and got the notice from 21:00:01.14 NTP on, 0.05 s after the tap like the calendar.
-  The flow closes it and taps again until `open_retry_seconds`.
+  shows 0.1 s later. The app checks Android's own clock, to the millisecond, not NTP time nor
+  the server: of 39 first taps at 06:00:00.100 NTP (2026-11-03 to 11-29), the 19 that came
+  while Android still read 05:59:59.795-.992 all got the notice, the 18 at 06:00:00.015-.111
+  none; on 2026-11-22 and 11-26 the PC clock was 3-4.5 s slow but Android right, and the
+  calendar opened. At 21:00 likewise (2026-10-24, MuMu 0.71 s behind NTP: the calendar still
+  opened at 21:00:00.73 NTP, 21:00:00.02 on MuMu). The notice comes about 0.08 s after the tap;
+  closing it and tapping again cost 0.4-0.6 s. The flow does so until `open_retry_seconds`.
 - **Quota**: each apartment may book 2 slots a day and 8 a month; once either is used the app
   shows "Căn hộ đã hết hạn mức đăng ký tiện ích cho phép." (the same message for the day and the
   month), usually after the calendar's "Tiếp tục" (0.9 s after the tap, 2026-10-24), once after
@@ -192,6 +212,17 @@ limit, and no apartment to choose after a login (the user, 2026-11-18).
 - The login screen stays as it was while the server checks the login, its button enabled:
   the home screen showed 7-11 s after the tap (5 logins on 2026-11-22, two with a single tap),
   so a tap repeated sooner sends the password again.
+- A login that stood still meant MuMu froze (2026-12-10, instance 1, 05:46): after two taps
+  20 s apart, the dump kept answering the same login screen, with no message, for 60 s, and
+  then a screenshot did not end in 20 s. Instance 2 logged in within 5 s at the same time,
+  and the PC had memory to spare, so the freeze was that instance's own. The evening quota
+  read of 2026-12-09 stalled the same way on instance 0, which stopped answering adb a minute
+  later. The run now restarts MuMu by ending its process after 40 s without an answer.
+- That notice may also come **after "Đăng nhập" is tapped**: about 1.7 s after the login
+  screen showed, 0.6-0.9 s after the tap (21:06 on 2026-12-01, 21:07 on 2026-12-02, the
+  account logged out during the day on another device), too soon for the answer to the
+  login (8.6 s that morning, without a notice). The run closes it with Back and types the
+  login once more. Its English text is not seen.
 - The home screen may show although the session is over: it came from the app's store after a
   restart, and the notice that the session expired some seconds later (2026-11-22).
 
@@ -235,6 +266,39 @@ unlabelled tick box `[331,1096][375,1140]`. The home screen's labels leave the d
   popup left to show during the wait, as at 05:59 that day, the warm-up closed it and was on
   the utilities list 0.47 s later, without a Back.
 - The English caption is not seen yet; `app_language.py` guesses "Don't show again".
+
+### Google Play's update screen
+
+Seen first on 2026-12-14 at 21:06 (app 1.6.0, all three instances that evening): the app opens
+Google Play's screen "Vinhomes Resident needs an update" (download 126 MB, "To use this app,
+download the latest version") at its start or about 1 s after the home screen, and cannot be
+used until updated. It is Play's, in Android's language (English on MuMu), not the app's: the
+dump holds three elements, the X `Dismiss update dialog` `[485,55][518,88]`, the "Update"
+button without a label `[55,908][485,963]`, and `Google Play` at the foot `[0,1526][540,1567]`.
+A smaller form, "Update available" with "Learn more" and "Update" side by side, was seen in the
+MuMu window the same evening; its dump is not read yet.
+
+- After "Update" Play showed "Pending..." for 10 min; opening the app's page
+  (`market://details?id=com.vinhomes.resident`) started the download at once, and 1.6.2
+  (versionCode 1989) was installed within a minute. The app then opened on its home screen,
+  logged in, with the same labels.
+- The other two instances had 1.6.2 later that evening (installed 21:42 and 21:58), not by a
+  run.
+
+### Notice of bills due over the home screen
+
+Seen first on 2026-12-06 (one account, bills due). Not a "Thông báo" dialog: its title
+"Thông báo thanh toán" `[58,758][367,795]` is a label of its own, not a node spanning the
+dialog, then the message "Bạn đang có 5 hóa đơn tới hạn thanh toán" and two buttons, `Bỏ qua`
+`[58,879][264,974]` and `Thanh toán` `[276,879][482,974]`. The home screen's labels leave the
+dump.
+
+- It shows 0.6 s after the home screen once the app starts (home read at 2.9 s, the notice at
+  3.5 s), after each restart while the bills are due.
+- `Bỏ qua` closes it, and so does Back; once closed it did not show again in that session
+  (the utilities list and back, then 8 s on the home screen).
+- The run closes it with `Bỏ qua` (`AppLanguage.skip`); the English button is not seen yet,
+  `app_language.py` guesses "Skip".
 
 ## Other sports (Origami)
 
@@ -383,6 +447,7 @@ slots and the booked date and time read the same.
 | `log_out_yes` | Đồng ý | Agree (2026-11-22) |
 | `login` | Đăng nhập | Login (2026-11-18) |
 | (dialog button) | Đóng | Close |
+| (`AppLanguage.skip`) | Bỏ qua | Skip (a guess, not seen) |
 
 - A day reads `21, Wednesday, October 21, 2026`.
 - Quota notice: "The apartment has reached the allowed utility registration quota."
@@ -393,6 +458,12 @@ slots and the booked date and time read the same.
 
 ## Emulator (MuMu)
 
+- The app as Google Play installs it (1.6.0, 2026-11-26) is four APKs: `base.apk` and the
+  splits `config.en`, `config.tvdpi` and `config.x86_64`, about 175 MB in all, signed with v2 and
+  v3 only by Google Play's app signing key for it (one certificate, valid 2023-2053; its SHA-256
+  is `app_install.VINHOMES_CERTIFICATE`). `adb install-multiple -r` of the four over the app took
+  16 s and kept its login. APKPure's download links answer 403 to a program (2026-11-26).
+
 - Screen: custom resolution **540x1600**, 220 DPI. In tablet mode `window_size()` reports the
   landscape size, so the screen size is read from the dump; no stored coordinates.
   `MuMuManager setting` reads and writes it while the instance is off; a running instance
@@ -400,8 +471,14 @@ slots and the booked date and time read the same.
 - A screen read (dump) costs 60-75 ms with uiautomator2, 13 ms with the driver (8-31 ms; parsing
   1.2 ms). A uiautomator2 `click(x, y)` holds the touch about 100 ms (151-165 ms a tap); touch
   down + up takes 83-91 ms and the app takes every such tap.
-- The MuMu clock follows the PC clock (+15 ms). One NTP answer can be off by half its round trip
-  (a 0.57 s check read 0.12 s wrong). Windows Time sets the PC clock on its own schedule: at
+- Android takes the PC clock when its MuMu instance starts (within 3 ms) and then keeps its
+  own: a later change of the PC clock (`Set-Date` +2 s, `w32tm /resync`) does not reach it
+  until the instance starts again (2026-11-29). Both run at the same rate, so they stay
+  together; here the PC clock lost about 0.38 s a day between Windows Time's syncs (default
+  time.windows.com, rare polls), and Android 0.16-0.24 s behind at 06:00 on such days.
+  `adb shell date` reads Android's clock at about 89% of adb's round trip (r = 0.997 over 10
+  reads), so the round trip's middle shows Android 10-60 ms ahead of what it is. One NTP
+  answer can be off by half its round trip (a 0.57 s check read 0.12 s wrong). Windows Time sets the PC clock on its own schedule: at
   05:50:21 on 2026-10-19, after the run had measured it 0.757 s slow, so a wait on the PC clock
   tapped up to 0.76 s early. The run waits on `perf_counter` instead.
 - MuMu can freeze (twice on 2026-10-13 in dry runs, around the court list): device calls hang,
@@ -436,6 +513,12 @@ slots and the booked date and time read the same.
   Both boot side by side in about 35 s. The clone holds instance 0's app session: its app data
   was cleared (`pm clear com.vinhomes.resident`) before the app ever opened there, then the
   second account logged in, and instance 0 stayed logged in.
+- `court-booker new-machine` (2026-11-25): the same copy of 6.8 GB took 78 s, the command again
+  answering -502 after 13 s; the copy got its own IMEI and phone model (Galaxy S21 Ultra beside
+  instance 0's Galaxy A55), the settings copied, and booted in 29 s with the app. Earlier, with
+  MuMu's main process running for two days, the copy stayed an empty instance (`disk_size_bytes`
+  0) and `delete` answered `not handle cmd`, until `MuMuManager main close` and `main launch`
+  started that process again; the empty instance was then deleted.
 - Two instances side by side (timed dry run, 2026-10-25 04:01, one process each): both booted
   from cold in 23-26 s, connected the driver in 4-5 s and were ready on the home screen in
   6 s, as one alone; both tapped the utility 0.06 s after the start, and both retapped through

@@ -1,41 +1,71 @@
 import {
   AlarmClock,
-  AppWindow,
   ArrowRight,
   Bell,
+  CalendarDays,
   CalendarX,
   Check,
   ChevronsUpDown,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
+  CircleX,
+  CircleDashed,
   Clock,
   Copy,
   Download,
+  HardDriveDownload,
+  History,
+  House,
+  Hourglass,
+  Info,
   Image,
   KeyRound,
   LifeBuoy,
+  MapPin,
   ListChecks,
   Lock,
+  Minus,
   RotateCw,
   Search,
+  Send,
+  Settings,
   MonitorSmartphone,
   Pencil,
   Phone,
   Play,
+  Plug,
   Plus,
+  Power,
   StickyNote,
+  Sun,
+  Ticket,
   Trash2,
+  Upload,
   UserRound,
   UserRoundX,
   X,
   type LucideIcon,
 } from "lucide-react";
-import styles from "./Icon.module.css";
 
 /** The drawings the app uses, all of one set (Lucide), by what they stand for here. */
 const DRAWINGS = {
+  /** The pages: Today, the runs that went, the settings. */
+  today: House,
+  history: History,
+  settings: Settings,
   /** A time set ahead, such as the wake time or a run on schedule. */
   clock: Clock,
+  /** Something the booking lacks. */
+  warn: CircleAlert,
+  /** Something that failed, or blocks the 06:00 run. */
+  failed: CircleX,
+  /** Something to know, nothing to do. */
+  info: Info,
+  /** Over, nothing more to do: a ticket cancelled or used. */
+  minus: Minus,
+  /** Something not known yet. */
+  unknown: CircleDashed,
   /** Someone: a customer, who speaks for them, or a run started by hand. */
   person: UserRound,
   /** How to reach someone. */
@@ -52,8 +82,24 @@ const DRAWINGS = {
   tasks: ListChecks,
   /** What happens by itself every morning. */
   alarm: AlarmClock,
+  /** This morning, the 06:00 run that went. */
+  morning: Sun,
+  /** The day of play. */
+  day: CalendarDays,
+  /** The time left until something starts. */
+  left: Hourglass,
+  /** A court. */
+  court: MapPin,
   /** The Windows notification. */
   bell: Bell,
+  /** A message sent to Zalo or Discord. */
+  send: Send,
+  /** The Vinhomes app installed from a file. */
+  install: HardDriveDownload,
+  /** A file to choose and send. */
+  upload: Upload,
+  /** The PC kept on while plugged in. */
+  power: Plug,
   /** A MuMu instance. */
   machine: MonitorSmartphone,
   /** Start something now. */
@@ -65,10 +111,12 @@ const DRAWINGS = {
   remove: Trash2,
   /** A ticket to cancel. */
   cancel: CalendarX,
+  /** A ticket of the app, none of which there is yet. */
+  ticket: Ticket,
   /** Read again in the app. */
   refresh: RotateCw,
-  /** A machine's MuMu window. */
-  window: AppWindow,
+  /** Start a machine's MuMu, or bring its window to the front. */
+  start: Power,
   /** Agree, keep what was typed. */
   check: Check,
   /** Close what is open, give it up. */
@@ -98,5 +146,11 @@ export type IconName = keyof typeof DRAWINGS;
  */
 export function Icon({ name }: { name: IconName }) {
   const Drawing = DRAWINGS[name];
-  return <Drawing className={styles.icon} aria-hidden="true" focusable="false" />;
+  return (
+    <Drawing
+      className="size-[1.15em] flex-none stroke-[1.75]"
+      aria-hidden="true"
+      focusable="false"
+    />
+  );
 }

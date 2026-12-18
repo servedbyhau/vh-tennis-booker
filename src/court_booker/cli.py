@@ -5,18 +5,20 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import sqlite3
 import subprocess
 import sys
 import time
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, NoReturn
 
-from court_booker import __version__, credentials, device_setup, schedule
+from court_booker import __version__, credentials, device_setup, discord, history_read, schedule
 from court_booker.adb import AUTO
 from court_booker.clock import NtpClock, ntp_offset, resolve_start, wait_until
 from court_booker.config import DAYS_AHEAD, Config, books_on, instance_config, load_config
-from court_booker.customers import holder_on
+from court_booker.customers import holder_on, without_account
 from court_booker.device_setup import Check, Status, Tools, find_tools, run_checks
 from court_booker.emulator import CALL_ATTEMPTS, MuMu
 from court_booker.engine import engine_command
@@ -29,16 +31,20 @@ from court_booker.errors import (
     LockHeldError,
     RequestError,
 )
-from court_booker.events import Event, EventKind, LogSink, MultiSink, Reporter
+from court_booker.events import EventKind, LogSink, MultiSink, Reporter
 from court_booker.flow import Booker
 from court_booker.history import History, Holder, close_history, open_history
 from court_booker.lock import TAKE_OVER_AHEAD, RunLock, check_quiet_time
 from court_booker.logging_setup import LOGGER_NAME, add_file_handler, configure_logging
 from court_booker.notify import (
+    MachineOutcome,
+    SlotOutcome,
+    Summary,
+    format_chat_report,
     format_notification,
     format_quota_warning,
     format_summary,
-    send_telegram,
+    format_ticket_caption,
     send_windows,
 )
 from court_booker.paths import data_folder
@@ -46,7 +52,8 @@ from court_booker.power import keep_awake
 from court_booker.quota import AFTER, MONTH_LIMIT, Quota, next_short, read_quota
 from court_booker.ready import AUTO_DRIVER, DRIVERS, Supervisor
 from court_booker.runner import RoundResult, run_booking
-from court_booker.tickets import TicketReader, Wanted, forget_expired
+from court_booker.tickets import Ticket, TicketReader, Wanted, forget_expired
+from court_booker.zalo import Link, read_link, send_report, send_tickets
 
 logger = logging.getLogger(LOGGER_NAME)
 
@@ -204,6 +211,19 @@ def note_holder(history: History, device: int) -> None:
         history.set_holder(holder)
 
 
+def idle_machines(devices: list[int]) -> list[int]:
+    """Return the machines of ``devices`` that book with no account chosen, so do not book.
+
+    Without a saved login at all, none (:func:`court_booker.customers.without_account`). When
+    the accounts cannot be read, none either: the run books as it did.
+    """
+    try:
+        return without_account(data_folder().database, credentials.default_store(), devices)
+    except (sqlite3.Error, CourtBookerError, OSError) as exc:
+        logger.warning("The machines' accounts could not be read: %s", exc)
+        return []
+
+
 def wait_for_instances(processes: list[tuple[int, subprocess.Popen[bytes]]]) -> None:
     """Wait for the other instances' processes, so a scheduled task ends after them too."""
     for index, process in processes:
@@ -280,8 +300,10 @@ def read_tickets(
 ) -> None:
     """Record the account's tickets, with a picture of each one booked, then its quota.
 
-    A quota too short for the next day's slots is told by a Windows notification
-    (:func:`warn_short_quota`), under ``instance`` if given.
+    An account that has used the month of the next run up is taken off the machine
+    (:func:`court_booker.quota_command.release_locked`); else a quota too short for the next
+    day's slots is told by a Windows notification (:func:`warn_short_quota`), under
+    ``instance`` if given.
 
     Waits until every machine is done booking, a timed run until :data:`TICKETS_AFTER` the
     start at least, so this takes nothing from the rounds still going on. Raises only
@@ -311,15 +333,146 @@ def read_tickets(
                 booker.config.mumu_index, found.tickets, found.photos, datetime.now()
             )
             report(EventKind.TICKETS_SAVED, tickets=len(found.tickets), photos=len(found.photos))
+        send_ticket_pictures(booker.config, found.tickets, found.photos, folder)
     try:
-        quota = read_quota(booker, play_date, AFTER, report)
+        holder = history.holder
+        quota = read_quota(
+            booker,
+            play_date,
+            AFTER,
+            report,
+            seen=history.seen_on(booker.config.mumu_index),
+            expected=None if holder is None else history.known_codes(holder.account_id),
+        )
     except DeviceNotRespondingError:
         raise
     except Exception as exc:  # the tickets are saved: this only logs
         logger.warning("Quota not read after the tickets: %s", exc)
         return
-    if quota is not None:
-        warn_short_quota(booker.config, quota, history.holder, instance)
+    if quota is None:
+        return
+    if holder is not None:
+        from court_booker.quota_command import release_locked  # it imports this module
+
+        if release_locked(booker.config, holder.account_id, [quota], datetime.now()):
+            return  # the next run does not book: nothing short to tell
+    warn_short_quota(booker.config, quota, holder, instance)
+
+
+def holder_name(holder: Holder | None) -> str | None:
+    """Return whose account a run books with, as the user reads it: ``customer · account``."""
+    return None if holder is None else f"{holder.customer} · {holder.account}"
+
+
+def zalo_link(config: Config) -> Link | None:
+    """Return the user's Zalo link when sending there is on; a failure only logs."""
+    if not config.zalo_notification:
+        return None
+    try:
+        return read_link(credentials.default_store())
+    except Exception:  # reporting never costs anything
+        logger.warning("Zalo link not read", exc_info=True)
+        return None
+
+
+def discord_link(config: Config) -> discord.Link | None:
+    """Return the user's Discord link when sending there is on; a failure only logs."""
+    if not config.discord_notification:
+        return None
+    try:
+        return discord.read_link(credentials.default_store())
+    except Exception:  # reporting never costs anything
+        logger.warning("Discord link not read", exc_info=True)
+        return None
+
+
+def send_ticket_pictures(
+    config: Config,
+    tickets: Sequence[Ticket],
+    photos: Mapping[str, str],
+    folder: Path,
+) -> None:
+    """Send the picture of each ticket just booked to the user's Zalo, if linked.
+
+    Discord gets them in the run's one message instead (:func:`send_run_summary`).
+    """
+    if not photos:
+        return
+    link = zalo_link(config)
+    if link is None:
+        return
+    pictures = []
+    for ticket in tickets:
+        name = photos.get(ticket.code)
+        if name is None:
+            continue
+        caption = format_ticket_caption(
+            court=ticket.court,
+            play_date=date.fromisoformat(ticket.play_date),
+            slot=ticket.slot,
+            language=config.notification_language,
+        )
+        pictures.append((folder / name, caption))
+    send_tickets(link, pictures)
+
+
+def send_run_summary(config: Config, order: Sequence[int], since: datetime) -> None:
+    """Send a run's one message to Discord once all its machines are done and saved.
+
+    Nothing when Discord is not linked or no machine ran; a failure only logs.
+    """
+    link = discord_link(config)
+    if link is None:
+        return
+    try:
+        built = run_summary(order, since, config.notification_language)
+    except Exception:  # reporting never costs anything
+        logger.warning("The run's Discord message not written", exc_info=True)
+        return
+    if built is not None:
+        summary, pictures = built
+        discord.send_summary(link, summary.headline, summary.text, summary.tone, pictures)
+
+
+def run_summary(
+    order: Sequence[int], since: datetime, language: str
+) -> tuple[Summary, list[Path]] | None:
+    """Return a run's one message and its tickets' pictures, read back from the history.
+
+    The newest real run of each machine of ``order`` started at ``since`` or later, with its
+    slots, account and the tickets booked; ``None`` when no machine ran.
+    """
+    folder = data_folder()
+    db = history_read.open_read_only(folder.database)
+    try:
+        runs = history_read.runs_since(db, since.isoformat(timespec="milliseconds"), order)
+    finally:
+        db.close()
+    days = [run["play_date"] for run in runs if run["play_date"]]
+    if not days:
+        return None
+    machines = []
+    pictures = []
+    for run in runs:
+        slots = []
+        for slot in run["slots"]:
+            ticket = run["tickets"].get(slot["slot"]) if slot["ok"] else None
+            code = None if ticket is None else ticket["code"]
+            slots.append(SlotOutcome(slot["slot"], slot["ok"], slot["reason"], code))
+            if ticket is not None and ticket["photo"]:
+                pictures.append(folder.tickets / ticket["photo"])
+        machines.append(
+            MachineOutcome(
+                number=list(order).index(run["device"]) + 1,
+                court=run["court"],
+                customer=run["customer"] or None,
+                account=run["account"] or None,
+                slots=tuple(slots),
+                status=run["status"],
+                error=run["error"],
+            )
+        )
+    return format_summary(machines, date.fromisoformat(days[0]), language), pictures
 
 
 def warn_short_quota(
@@ -327,12 +480,18 @@ def warn_short_quota(
 ) -> None:
     """Tell the user when the next day's run has fewer left than the slots it books.
 
-    They have the day to choose another account; a run never changes it by itself. Only
+    They have the day to choose another account; a run never puts one on by itself. Only
     when Windows notifications are on; a failure only logs.
     """
     left = next_short(quota, len(config.slots))
-    if left is None:
-        return
+    if left is not None:
+        tell_short_quota(config, quota, left, holder, instance)
+
+
+def tell_short_quota(
+    config: Config, quota: Quota, left: int, holder: Holder | None, instance: int | None
+) -> None:
+    """Tell the user the next run has ``left`` of ``quota``'s utility, fewer than its slots."""
     logger.warning(
         "The next run has %d of %s left for %d slot(s): choose another account",
         left,
@@ -348,7 +507,7 @@ def warn_short_quota(
             left=left,
             limit=MONTH_LIMIT,
             slots=len(config.slots),
-            account=None if holder is None else f"{holder.customer} · {holder.account}",
+            account=holder_name(holder),
             language=config.notification_language,
             instance=instance,
             sport=config.sport,
@@ -375,18 +534,7 @@ def run_status(results: list[RoundResult], error: str | None, interrupted: bool)
     return "partial" if booked else "failed"
 
 
-class AccountSink:
-    """Keep the account's subdivision the run read on the home screen, for the notification."""
-
-    def __init__(self) -> None:
-        self.subdivision: str | None = None
-
-    def emit(self, event: Event) -> None:
-        if event.kind is EventKind.ACCOUNT_SUBDIVISION:
-            self.subdivision = event.data.get("subdivision")
-
-
-def notify_windows(
+def notify_outcome(
     config: Config,
     results: list[RoundResult],
     error: str | None,
@@ -394,12 +542,15 @@ def notify_windows(
     dry_run: bool,
     interrupted: bool,
     target: date,
-    instance: int | None = None,
-    account: str | None = None,
-    repairs: int = 0,
 ) -> None:
-    """Show the outcome as a Windows notification if it is on; a failure only logs."""
-    if not config.windows_notification:
+    """Show the outcome as a Windows notification and send it to Zalo, each if it is on.
+
+    Both get the same short report. Only a real run goes to Zalo; a dry run is watched at the
+    PC. Discord gets the whole run's one message at its end instead (:func:`send_run_summary`).
+    A failure only logs.
+    """
+    link = None if dry_run else zalo_link(config)
+    if not config.windows_notification and link is None:
         return
     try:
         title, body = format_notification(
@@ -410,13 +561,17 @@ def notify_windows(
             target=target,
             court=config.court,
             language=config.notification_language,
-            instance=instance,
-            account=account,
-            repairs=repairs,
         )
-        send_windows(title, body)
     except Exception:  # reporting never costs a booking
-        logger.warning("Windows notification not shown", exc_info=True)
+        logger.warning("Notification not written", exc_info=True)
+        return
+    if config.windows_notification:
+        try:
+            send_windows(title, body)
+        except Exception:  # reporting never costs a booking
+            logger.warning("Windows notification not shown", exc_info=True)
+    if link is not None:
+        send_report(link, format_chat_report(title, body))
 
 
 def setup_main(argv: list[str]) -> int:
@@ -502,11 +657,26 @@ def main(argv: list[str] | None = None) -> int:
         from court_booker import quota_command
 
         return quota_command.main(argv[1:])
+    if argv[:1] == ["evening"]:
+        from court_booker import quota_command
+
+        return quota_command.evening(argv[1:])
+    if argv[:1] == ["time-sync"]:
+        from court_booker import time_sync
+
+        return time_sync.main(argv[1:])
+    if argv[:1] == ["install-app"]:
+        from court_booker import app_install
+
+        return app_install.main(argv[1:])
+    if argv[:1] == ["new-machine"]:
+        from court_booker import new_machine
+
+        return new_machine.main(argv[1:])
     args = build_parser().parse_args(argv)
     configure_logging(verbose=args.verbose)
     trigger = run_trigger(args)
-    account = AccountSink()
-    report = Reporter(MultiSink(LogSink(), account))
+    report = Reporter(MultiSink(LogSink()))
     history: History | None = None
     lock: RunLock | None = None
     started = False
@@ -521,6 +691,11 @@ def main(argv: list[str] | None = None) -> int:
     bookers: list[Booker] = []
     clock: NtpClock | None = None
     off_day = False
+    idle = False
+    full: Config | None = None
+    order: list[int] = []
+    # Before any run of this one is recorded: the runs of its machines start at this or later.
+    since = datetime.now()
     try:
         config = apply_overrides(load_config(args.config), args)
         full = config
@@ -538,7 +713,7 @@ def main(argv: list[str] | None = None) -> int:
         # Opened after the log file, so a database that cannot be opened is in the log.
         history = open_history(data_folder().database)
         if history is not None:
-            report = Reporter(MultiSink(LogSink(), account, history))
+            report = Reporter(MultiSink(LogSink(), history))
         logger.info("court-booker %s", __version__)
         # Shows whether the scheduled task ran the runner folder or a development checkout.
         logger.debug("Python %s, code in %s", sys.executable, Path(__file__).resolve().parent)
@@ -549,9 +724,16 @@ def main(argv: list[str] | None = None) -> int:
         start = resolve_start(start_text, now) if start_text else None
         play_day = (start or now).date() + timedelta(days=DAYS_AHEAD)
         if args.scheduled:
-            # A machine off that day neither books nor boots: the ones after it need not wait.
-            launch_after = [i for i in launch_after if books_on(machine_of(full, i), play_day)]
+            # A machine off that day, or with no account chosen, neither books nor boots: the
+            # ones after it need not wait.
+            no_account = idle_machines([i for i in order if isinstance(i, int)])
+            launch_after = [
+                i
+                for i in launch_after
+                if books_on(machine_of(full, i), play_day) and i not in no_account
+            ]
             off_day = not books_on(config, play_day)
+            idle = off_day or config.mumu_index in no_account
         if off_day:
             logger.info(
                 "MuMu %d books for %s only, not for %s",
@@ -559,11 +741,13 @@ def main(argv: list[str] | None = None) -> int:
                 ", ".join(WEEKDAYS[day] for day in sorted(config.days)),
                 play_day.isoformat(),
             )
-        if off_day and args.instance is not None:
+        elif idle:
+            logger.warning("MuMu %d has no account chosen: it does not book", config.mumu_index)
+        if idle and args.instance is not None:
             if history is not None:
                 close_history(history)
             return EXIT_OK
-        if not off_day:
+        if not idle:
             report(
                 EventKind.RUN_STARTED,
                 trigger=trigger,
@@ -573,7 +757,7 @@ def main(argv: list[str] | None = None) -> int:
                 version=__version__,
                 device=config.mumu_index,
             )
-        started = not off_day
+        started = not idle
         folder = data_folder()
         lock = RunLock(
             folder.lock if args.instance is None else folder.instance_lock(args.instance), report
@@ -589,12 +773,12 @@ def main(argv: list[str] | None = None) -> int:
                     history.interrupt_stale_runs()
                 # Only now: the cleanup above would take the instances' runs for stale ones.
                 instances = start_instances(args, config)
-            if off_day:
+            if idle:
                 wait_for_instances(instances)
                 instances = []
             elif history is not None:
                 note_holder(history, config.mumu_index)
-            if not off_day:
+            if not idle:
                 clock = NtpClock(config.ntp_server, ntp_offset)
                 if start is not None:
                     clock.measure()
@@ -633,14 +817,16 @@ def main(argv: list[str] | None = None) -> int:
     if history is not None:  # the rounds are over: what they held is written now
         history.release()
 
-    # The driver stays for the tickets, read once all the rest is done and reported.
+    # The driver stays for the tickets, read once all the rest is done and reported. A round
+    # the app refused for the quota reads them too: what the account holds is not what was
+    # known, and the quota read after them tells it at once (a locked account comes off).
     tickets = (
         bool(bookers)
         and clock is not None
         and history is not None
         and error is None
         and not args.dry_run
-        and any(result.ok for result in results)
+        and any(result.ok or result.quota_full for result in results)
     )
     if device is not None and not frozen and not tickets:
         close_device(device)
@@ -656,22 +842,14 @@ def main(argv: list[str] | None = None) -> int:
     # Each instance of a run with several reports on its own, under its number.
     shown = config or Config()  # also after a config that did not load: the defaults
     instance = shown.mumu_index if args.instance is not None or instances else None
-    if off_day:
-        pass  # nothing was booked or tried: nothing to tell
-    elif config is not None and config.telegram_token and config.telegram_chat_id:
-        text = format_summary(results, error, dry_run=args.dry_run, instance=instance)
-        send_telegram(config.telegram_token, config.telegram_chat_id, text)
-    if not off_day:
-        notify_windows(
+    if not idle:  # else nothing was booked or tried: nothing to tell
+        notify_outcome(
             shown,
             results,
             error,
             dry_run=args.dry_run,
             interrupted=code == EXIT_INTERRUPTED,
             target=(start or datetime.now()).date() + timedelta(days=DAYS_AHEAD),
-            instance=instance,
-            account=account.subdivision,
-            repairs=0 if supervisor is None else supervisor.repairs,
         )
     tickets_froze = False
     if tickets and clock is not None and history is not None:
@@ -706,6 +884,11 @@ def main(argv: list[str] | None = None) -> int:
         wait_for_instances(instances)
         if args.instance is None and not args.dry_run:
             forget_expired(data_folder(), datetime.now().date())
+    if args.instance is None and not args.dry_run and full is not None:
+        if frozen:  # the other machines may still book: their outcome belongs in the message
+            wait_for_instances(instances)
+        # Once every machine is done and saved: the run's one message, all its machines in it.
+        send_run_summary(full, [index for index in order if isinstance(index, int)], since)
     if lock is not None:
         lock.release()
     if history is not None:

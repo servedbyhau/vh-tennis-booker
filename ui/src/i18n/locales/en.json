@@ -5,7 +5,8 @@
   "common": {
     "loading": "Loading…",
     "retry": "Try again",
-    "more": "Show more"
+    "more": "Show more",
+    "close": "Close"
   },
   "language": {
     "label": "Language",
@@ -23,23 +24,129 @@
   },
   "nav": {
     "label": "Pages",
-    "booking": "Booking",
-    "management": "Management",
-    "guide": "Guide",
-    "left": ", {{count}} left"
+    "today": "Today",
+    "schedule": "Schedule",
+    "tickets": "Tickets and customers",
+    "history": "History",
+    "settings": "Settings",
+    "blocking_one": ", {{count}} thing stops the 06:00 run",
+    "blocking_other": ", {{count}} things stop the 06:00 run"
+  },
+  "blockers": {
+    "scheduleOff": "Auto-book is off: nothing is booked tomorrow morning.",
+    "wakeBlocked": "Windows does not let the PC wake at {{wake}}: turn Auto-book off and on.",
+    "noMumu": "MuMu Player is not installed on the PC.",
+    "noMachine": "This machine has no MuMu instance yet.",
+    "noApp": "Its MuMu instance has no Vinhomes app.",
+    "noAccount": "No account chosen: this machine books nothing.",
+    "released": {
+      "held": "{{account}} is full for now in {{month}} (a cancelled ticket opens it again): taken off the machine at {{time}} {{day}}.",
+      "usedUp": "{{account}} has used up {{month}}: taken off the machine at {{time}} {{day}}."
+    },
+    "clash": "Machines {{machines}} book {{court}} at {{start}}: one gets it at most.",
+    "short": "Its account has {{left}} bookings left, fewer than its {{slots}} slots.",
+    "staleRead": "The account's quota has not been read again since {{time}} {{day}}: what is left may be out of date.",
+    "brief": {
+      "noMachine": "No instance",
+      "noApp": "No app",
+      "noAccount": "No account",
+      "clash": "{{start}} also on machine {{machines}}",
+      "short": "{{left}} left, {{slots}} needed",
+      "staleRead": "Quota not read again",
+      "released": {
+        "held": "Full for now, {{month}}",
+        "usedUp": "Used up, {{month}}"
+      }
+    },
+    "fix": {
+      "switchOn": "Turn Auto-book on",
+      "settings": "Open Settings",
+      "installMumu": "Install MuMu",
+      "makeMachine": "Make the instance",
+      "installApp": "Install the app",
+      "chooseAccount": "Choose an account",
+      "changeSlots": "Change the slots",
+      "quota": "See the quota"
+    }
   },
   "pages": {
-    "overview": {
-      "title": "Overview",
-      "status": {
-        "setupLeft": "Setup: {{count}} left, see the Guide",
-        "noDryRun": "No dry run passed yet · press Dry run",
-        "scheduleOff": "Dry run passed · turn on Auto-book",
-        "wakeBlocked": "Windows does not let the PC wake at {{wake}} · turn Auto-book off and on",
-        "noAccount": "Machine {{machines}}: no account chosen",
-        "clash": "Machine {{machines}}: same {{court}} at {{start}}",
-        "ready": "Ready for {{time}} {{when}}"
+    "today": {
+      "title": "Today",
+      "morning": {
+        "title": "This morning",
+        "before": "Morning of {{day}}",
+        "booked": "Booked",
+        "failed": "Not booked",
+        "none": "No 06:00 run yet.",
+        "slots": "{{booked}}/{{total}} slots booked",
+        "unsent_one": "{{count}} ticket not sent to its customer",
+        "unsent_other": "{{count}} tickets not sent to their customers",
+        "allSent": "All tickets sent",
+        "history": "See the history"
       },
+      "next": {
+        "title": "{{time}} {{when}}",
+        "left": "Time left",
+        "ready": "{{ready}}/{{total}} machines ready",
+        "stopped_one": "{{count}} machine will not book",
+        "stopped_other": "{{count}} machines will not book",
+        "on": "Auto-book: on",
+        "off": "Auto-book: off",
+        "none": "No machine books that day.",
+        "skip": "Not booking {{day}}"
+      },
+      "leftHours": "{{hours}} h {{minutes}} min",
+      "leftMinutes": "{{minutes}} min",
+      "state": {
+        "ready": "Ready",
+        "check": "To check",
+        "blocked": "Not ready"
+      },
+      "editSchedule": "Edit the schedule",
+      "live": "Run in progress",
+      "first": {
+        "title": "Getting started: {{count}} setup steps left",
+        "text": "Take them one by one. Then the app books at 06:00 every morning, without being open.",
+        "action": "Continue the setup"
+      },
+      "playOn": "play {{day}}",
+      "column": {
+        "machine": "Machine",
+        "account": "Account",
+        "booking": "Court · slots",
+        "state": "State",
+        "result": "Result",
+        "tickets": "Tickets"
+      },
+      "tickets": {
+        "sent": "Sent",
+        "unsent": "Not sent",
+        "send": "Send",
+        "none": "No ticket"
+      },
+      "mumuAccount": "MuMu's own"
+    },
+    "schedule": {
+      "title": "Schedule",
+      "description": "What each machine books at 06:00, and with which account.",
+      "tryTitle": "Try it first",
+      "tryText": "Dry run and Book now use every machine switched on, like the 06:00 run."
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "What holds for the whole PC, seldom changed.",
+      "dailyTitle": "Booking every morning",
+      "dailyHint": "The PC wakes at {{wake}} and books at {{start}}.",
+      "notifyTitle": "Notifications",
+      "notifyHint": "The result after each run.",
+      "setupTitle": "PC setup",
+      "setupHint": "Done once on a new PC. Press a step to open it.",
+      "done": "Done",
+      "notDone": "Not done",
+      "versionTitle": "Version",
+      "installed": "Installed: {{version}}"
+    },
+    "overview": {
       "live": {
         "banner": {
           "scheduled": "Booking on schedule at {{start}}",
@@ -48,7 +155,9 @@
           "setup": "Auto setup in progress",
           "cancel": "Cancelling a ticket in the Vinhomes app",
           "quota": "Reading a quota in the Vinhomes app",
-          "other": "A run is in progress"
+          "other": "A run is in progress",
+          "new_machine": "Making a MuMu instance",
+          "install_app": "Installing the Vinhomes app"
         },
         "locked": "Dry run is locked until it ends"
       }
@@ -59,10 +168,9 @@
       "chosenSlots": "Slots",
       "offTitle": "Off",
       "offLine": "No booking {{when}}.",
-      "instance": "Instance",
+      "instance": "Machines",
       "instanceName": "Machine {{number}}",
       "mumuName": "MuMu {{index}}",
-      "instanceLeft": "setup left",
       "instanceClash": "same court and slot as another machine",
       "instanceNoAccount": "no account chosen",
       "instanceQuota": "account short of quota",
@@ -73,7 +181,7 @@
       "sport": "Sport",
       "court": "Court",
       "slots": "Slots · booked in the order pressed, {{max}} at most",
-      "slot": "{{slot}}, turn {{order}}",
+      "slotOrder": ", order {{order}}",
       "pressToSave": "Saved on each press",
       "saving": "Saving…",
       "saved": "✓ Saved",
@@ -85,13 +193,14 @@
         "dryRun": "Dry run for {{day}} · court {{court}}",
         "preparing": "Getting ready",
         "instance": "MuMu {{index}} · {{text}}",
-        "round": "ROUND {{round}}/{{rounds}}",
+        "round": "Slot {{round}}/{{rounds}}",
         "booked": "slots booked",
         "through": "slots through",
         "running": "running",
         "waiting": "{{slot}} · waiting for its turn",
         "locked": "Court, slots and dry run open again when this ends. You can close this window."
-      }
+      },
+      "slotOrderClash": ", order {{order}}, same as machine {{machines}}"
     },
     "history": {
       "title": "History",
@@ -107,16 +216,16 @@
       "booked": "booked {{when}} · {{by}}",
       "dry": "dry run {{when}}",
       "slot": {
-        "booked": "BOOKED",
-        "failed": "NOT BOOKED",
-        "through": "REACHED CONFIRM",
-        "notThrough": "DID NOT PASS"
+        "booked": "Booked",
+        "failed": "Not booked",
+        "through": "Reached confirm",
+        "notThrough": "Did not pass"
       },
       "done": "Done at {{time}} · took {{seconds}}",
       "through": "Stopped before \"Confirm\", nothing booked",
       "steps": "Every step",
       "technical": "Technical details",
-      "choose": "Choose a run on the left to see it."
+      "runsTitle": "Runs"
     },
     "tickets": {
       "title": "Tickets",
@@ -126,11 +235,13 @@
       "count": "Tickets: {{count}}",
       "row": "{{slot}} · {{court}}",
       "noPhoto": "no picture",
-      "empty": "No tickets yet. A booked ticket shows here until its day of play is over.",
+      "empty": "No tickets yet.",
       "status": {
-        "registered": "REGISTERED",
-        "processing": "PROCESSING",
-        "cancelled": "CANCELLED"
+        "registered": "Registered",
+        "processing": "Processing",
+        "cancelled": "Cancelled",
+        "used": "Used",
+        "unused": "Not used"
       },
       "photo": "Picture of ticket {{name}}",
       "photoNone": "No picture of this ticket. Only a ticket just booked by a run is pictured.",
@@ -145,19 +256,19 @@
       "close": "Close",
       "cancel": {
         "button": "Cancel ticket",
-        "question": "Cancel {{name}}, {{day}}? The Vinhomes app on {{machine}} cancels it and gives the quota back.",
+        "question": "Cancel {{name}}, {{day}}? The Vinhomes app on {{machine}} logs the ticket's account in, cancels it to give the quota back, then logs the machine's own account in again.",
         "yes": "Yes, cancel it",
         "no": "No",
         "running": "Cancelling the ticket in the Vinhomes app, about a minute…",
         "done": "Ticket cancelled, the quota is given back.",
-        "noMachine": "The account of this ticket is on no machine, so it cannot be cancelled here. Choose it for a machine, or cancel it in the Vinhomes app.",
         "failed": {
           "1": "The Vinhomes app did not cancel this ticket. The activity log tells why.",
           "2": "No cancel during the morning booking.",
           "3": "This machine's MuMu did not open.",
           "4": "The Vinhomes app on this machine is not ready; it may be logged out.",
           "5": "This machine is busy with another run. Try again later.",
-          "other": "Something went wrong with the cancel. See the activity log."
+          "other": "Something went wrong with the cancel. See the activity log.",
+          "tooLate": "Too late to cancel: the Vinhomes app no longer lets this ticket be cancelled this close to its time."
         }
       },
       "open": "View ticket",
@@ -174,64 +285,102 @@
       "sent": "Sent to the customer",
       "markSent": "Mark sent to the customer",
       "slot": "Slot",
-      "noneKept": "No ticket matches the choices."
+      "noneKept": "No ticket matches the choices.",
+      "unsentCount": "{{count}} not sent",
+      "cancelledCount": "{{count}} cancelled",
+      "remove": "Remove",
+      "removeFor": "Remove from the list: {{row}}",
+      "removeHint": "Take the cancelled ticket off the list; nothing changes in the Vinhomes app",
+      "near": {
+        "today": "Today",
+        "tomorrow": "Tomorrow"
+      },
+      "select": {
+        "actions": "Selected tickets",
+        "one": "Select {{row}}",
+        "day": "Select every ticket of {{day}}",
+        "all": "Select all",
+        "count": "{{count}} ticket(s) selected · {{customers}} customer(s)",
+        "hint": "Shift + click selects a range, Esc clears the selection",
+        "copy": "Copy details",
+        "copyCodes": "Copy codes",
+        "copied": "{{count}} ticket(s) copied, paste them in Zalo",
+        "copyFailed": "Could not copy, try again",
+        "line": "{{day}} · {{slot}} · {{court}} · Code {{code}}",
+        "photos": "Download pictures ({{count}})",
+        "markSent": "Mark sent ({{count}})",
+        "markUnsent": "Mark not sent ({{count}})",
+        "remove": "Remove {{count}} cancelled",
+        "cancel": "Cancel {{count}} ticket(s)",
+        "clear": "Clear selection"
+      },
+      "cancels": {
+        "title": "Cancel {{count}} ticket(s)",
+        "question": "{{machine}} logs each ticket's account in in turn (the app logs that account out on another machine or phone), cancels the ticket to give the quota back, then logs its own account in again. About a minute a ticket.",
+        "warning": "A cancelled ticket cannot be brought back.",
+        "many": "These tickets belong to different machines, so they cannot be cancelled together. Cancel them one by one.",
+        "yes": "Yes, cancel {{count}} ticket(s)",
+        "no": "No",
+        "progress": "{{done}}/{{count}} tickets done",
+        "stop": "Stop",
+        "stopping": "Stops after the ticket being cancelled…",
+        "ended": "Done: {{done}} cancelled, {{failed}} not cancelled",
+        "again": "Cancel the {{count}} failed again",
+        "close": "Close",
+        "state": {
+          "waiting": "Waiting",
+          "running": "Cancelling…",
+          "done": "Cancelled",
+          "failed": "Not cancelled",
+          "stopped": "Stopped",
+          "tooLate": "Too late to cancel"
+        }
+      },
+      "emptyHint": "Tickets show here after each booking and each quota read, until their day is over."
     },
     "quota": {
       "title": "Quota",
       "month": "{{month}}",
       "months": "Months",
       "account": "Account",
-      "machine": "MuMu {{index}}",
       "readAt": "Read at {{time}} on {{day}}",
       "empty": "No account's quota has been read yet. It is read at each 06:00 run, or when asked.",
       "used": "{{used}}/{{limit}}",
-      "full": "Full",
-      "readOn": "Read the quota again on {{machine}}",
-      "runningOut": "An account is running out"
-    },
-    "money": {
-      "title": "Money",
-      "months": "Month of play",
-      "month": "{{month}}",
-      "owed": "owed",
-      "paidSum": "paid",
-      "left": "left to pay",
-      "none": "No customer's ticket this month. Each ticket booked with a customer's account becomes a charge.",
-      "leftToPay": "{{left}} to pay",
-      "allPaid": "all paid",
-      "freeLabel": "Booked for free (your own account, say)",
-      "day": "Day",
-      "court": "Court",
-      "amount": "Amount",
-      "paid": "Paid",
-      "golden": "golden",
-      "cancelled": "cancelled",
-      "free": "free",
-      "noPrice": "no price",
-      "byHand": "set by hand",
-      "editAmount": "Change the amount",
-      "save": "Save",
-      "markPaid": "Paid for the ticket of {{day}}",
-      "unpaid": "not paid",
-      "paidMark": "paid",
-      "sums": "{{count}} tickets · {{owed}} owed · {{paid}} paid",
-      "unpriced": "{{count}} tickets without a price",
-      "unpricedHint": "{{count}} tickets without a price are not in the sums yet: type their prices in the price list and save it.",
-      "payAll": "All paid",
-      "copy": "Copy the statement",
-      "copied": "Copied, paste it in the chat",
-      "copyFailed": "Could not copy",
-      "statementTitle": "Statement of {{month}} · {{name}}",
-      "statementSums": "Total {{owed}} · paid {{paid}} · left {{left}}",
-      "pricesTitle": "Prices",
-      "goldenHours": "Golden hours",
-      "sport": "Sport",
-      "normal": "Normal",
-      "goldenPrice": "Golden",
-      "savePrices": "Save the prices",
-      "saved": "Saved",
-      "goldenFrom": "Golden hours from",
-      "goldenTo": "Golden hours to"
+      "pending_one": "{{count}} ticket may still be cancelled",
+      "pending_other": "{{count}} tickets may still be cancelled",
+      "readWhole": "Read in full at {{time}} {{day}}",
+      "notRead": "Not read since {{time}} {{day}}",
+      "monthTickets": "Tickets of the month",
+      "noTickets": "This account has no tickets this month.",
+      "changes": "Statuses of ticket {{code}}",
+      "readOn": "Read the quota again on {{machine}}: it logs this account in (the app logs it out on another machine or phone), then its own account again",
+      "runningOut": "An account is running out",
+      "tickets": "See the tickets",
+      "batch": {
+        "open": "Read several accounts",
+        "title": "Read the quota of several accounts on Machine 1",
+        "how": "Machine 1 logs each chosen account in, reads its quota, then logs its own account in again; about a minute an account. The Vinhomes app logs these accounts out on another machine or phone.",
+        "close": "Close",
+        "pick": "Quick choice",
+        "picks": {
+          "all": "All ({{count}})",
+          "notFull": "Not full ({{count}})",
+          "noMachine": "On no machine ({{count}})",
+          "none": "None"
+        },
+        "choose": "Choose",
+        "machine": "Machine",
+        "state": "State",
+        "noLogin": "no saved password",
+        "unread": "not read",
+        "chosen": "{{count}} account(s) chosen, about {{count}} min",
+        "start": "Read the quota ({{count}})",
+        "progress": "{{done}}/{{count}} accounts read",
+        "stop": "Stop",
+        "stopping": "Stops after the account being read…",
+        "ended": "Done: {{done}} read, {{failed}} failed",
+        "again": "Read the {{count}} failed account(s) again"
+      }
     },
     "stats": {
       "title": "Statistics",
@@ -253,46 +402,15 @@
       "sections": "Management sections"
     },
     "board": {
-      "title": "Overview",
-      "booked": "slots booked at 06:00 this month ({{rate}}%)",
-      "toPlay": "tickets to play",
-      "machinesOn": "machines booking",
-      "alertsTitle": "To look at",
-      "allWell": "All is ready for the next 06:00 run.",
-      "machinesTitle": "Machines",
-      "upcomingTitle": "Tickets of the next days",
-      "seeAll": "See all",
       "machine": "Machine",
-      "customer": "Customer",
+      "machinesTitle": "Machines",
       "books": "Books",
-      "last": "Last 06:00 run",
-      "alerts": {
-        "scheduleOff": "The daily booking is off: nothing is booked tomorrow.",
-        "noAccount": "{{machine}} has no account chosen, so it books nothing.",
-        "clash": "Machines {{machines}} book the same court and slot: one gets it at most.",
-        "short": "{{machine}}: its account has {{left}} left, fewer than its {{slots}} slots.",
-        "failed": "{{machine}}: its last booking failed. See the History.",
-        "unsent": "{{count}} tickets of today and tomorrow not sent to their customer yet."
-      },
-      "toCollect": "left to collect this month"
+      "account": "Account"
     },
     "machines": {
-      "title": "Machines",
-      "on": "Booking",
       "off": "Off",
-      "account": "Account",
-      "noAccount": "None chosen",
-      "books": "Books",
-      "booksNothing": "Nothing (the machine is off)",
-      "quota": "Quota",
-      "quotaUnknown": "Not read yet",
-      "last": "Last 06:00 run",
-      "never": "None yet",
       "noSlots": "No slot",
-      "runFor": "{{when}} · for {{day}}",
-      "open": "Open MuMu",
-      "change": "Change the court, slots or account on the Booking page",
-      "days": "Days"
+      "runFor": "{{when}} · for {{day}}"
     },
     "customers": {
       "title": "Customers",
@@ -314,7 +432,7 @@
       "password": "Password",
       "noLogin": "password lost, edit to type it again",
       "save": "Save",
-      "cancel": "Cancel",
+      "cancel": "Discard",
       "remove": "Remove",
       "keep": "Keep",
       "inUse": "{{machines}} would have no account to book with.",
@@ -327,113 +445,102 @@
       "noMatch": "No customer matches.",
       "copyPhone": "Copy the phone number",
       "copied": "Copied",
-      "copyFailed": "Could not copy"
-    },
-    "requests": {
-      "title": "Requests",
-      "hint": "What each customer wants: the court, the slots, the days. Applied to a machine, it books exactly that from the next 06:00 run (with the account chosen for it).",
-      "add": "Add a request",
-      "edit": "Change the request",
-      "remove": "Remove the request",
-      "customer": "Customer",
-      "subdivision": "Subdivision",
-      "sport": "Sport",
-      "court": "Court",
-      "slots": "Slots (two at most)",
-      "days": "Days of play",
-      "machine": "Machine",
-      "noMachine": "No machine chosen",
-      "note": "Note",
-      "active": "In use",
-      "paused": "paused",
-      "save": "Save",
-      "cancel": "Cancel",
-      "apply": "Apply to the machine",
-      "applied": "Applied: the machine books it from the next 06:00 run.",
-      "otherAccount": "This machine books with another customer's account: choose the account on the Booking page.",
-      "none": "No request yet.",
-      "noCustomer": "Add a customer in Customers first."
-    },
-    "guide": {
-      "title": "Guide",
-      "start": {
-        "title": "Court Booker books for you at {{start}} every morning, even while you sleep",
-        "steps": {
-          "1": "Do the setup tasks below, once.",
-          "2": "On the Booking page, choose the account, sport, court and slots of each machine.",
-          "3": "Press \"{{dryRun}}\"; once it passes, turn on \"{{daily}}\"."
-        }
-      },
-      "prepare": {
-        "title": "Getting ready",
-        "note": "Yours to do, once. Tick when done.",
-        "step": "Task",
-        "off": "off",
-        "box": "{{title}}, {{machine}}",
-        "mumu": {
-          "title": "MuMu Player is installed",
-          "hint": "Download it from mumuplayer.com and install it like any program."
+      "copyFailed": "Could not copy",
+      "file": {
+        "title": "Export / import a file",
+        "close": "Close",
+        "exportTitle": "Export to Excel",
+        "exportHint": "An account a row; it opens in Excel or Google Sheets. To keep a copy, or to move the customers to another PC.",
+        "withPasswords": "With the passwords",
+        "passwordsWarning": "The file holds the accounts' passwords: keep it safe and send it to nobody.",
+        "download": "Download",
+        "importTitle": "Import a file",
+        "importHint": "Use an exported file or the template. A customer is found by name, an account by phone number: a known number gets the file's name and password, none is added twice. An empty cell keeps what is there. A new account needs its password.",
+        "template": "Download the template",
+        "choose": "Choose a file…",
+        "reading": "Reading the file…",
+        "nothing": "Nothing new in the file.",
+        "newCustomers": "{{count}} customers added:",
+        "changedCustomers": "{{count}} customers changed:",
+        "newAccounts": "{{count}} accounts added:",
+        "changedAccounts": "{{count}} accounts changed:",
+        "left": "{{count}} rows left out:",
+        "line": "Row {{line}}:",
+        "problems": {
+          "no_name": "no customer name",
+          "bad_phone": "phone number {{phone}} is not 10 digits from 0",
+          "twice": "{{phone}} is twice in the file",
+          "taken": "{{phone}} is {{owner}}'s account",
+          "no_password": "the new account {{phone}} has no password"
         },
-        "app": {
-          "title": "Vinhomes Resident is installed in MuMu",
-          "hint": "Open the Play Store in MuMu and look for Vinhomes Resident."
-        },
-        "login": {
-          "title": "The Vinhomes app is logged in",
-          "hint": "A resident account. Choose one on the Booking page so the app logs in by itself."
-        }
-      },
-      "morning": {
-        "title": "Every morning",
-        "wake": "The PC wakes and opens MuMu and the Vinhomes app. An account logged in that is not the chosen one is changed.",
-        "start": "The slots chosen are booked, usually within 15 seconds.",
-        "afterTime": "Then",
-        "after": "The tickets' pictures are in Management, under Tickets.",
-        "needs": "The PC needs to",
-        "needsText": "sleep rather than shut down, stay signed in to Windows, and be plugged in if it is a laptop."
-      },
-      "trouble": {
-        "title": "When something goes wrong",
-        "notRunning": {
-          "question": "Nothing ran this morning",
-          "answer": "The PC was shut down instead of asleep, or signed out of Windows."
-        },
-        "slotFull": {
-          "question": "It says \"{{slotFull}}\"",
-          "answer": "Someone booked that slot first. Choose another on the Booking page."
-        },
-        "quota": {
-          "question": "The flat used up its bookings",
-          "answer": "8 slots a month at most. Cancel the ones not needed in the Tickets (Cancel ticket): the quota comes back at once."
-        },
-        "loggedOut": {
-          "question": "The app was logged out",
-          "answer": "Choose the machine's account on the Booking page so a run logs in by itself. If the app says the password is wrong, change it on the Management page: the app locks an account after 5 wrong ones."
-        }
+        "apply": "Import",
+        "cancel": "Not now",
+        "applied": "Imported."
       }
-    },
-    "panel": {
-      "setup": "Setup"
     },
     "setup": {
       "daily": {
-        "title": "Auto-book",
-        "times": "Daily at {{start}}, PC wakes {{wake}}",
-        "locked": "It turns on once a dry run has passed"
+        "title": "Auto-book"
       },
-      "notify": "Result notifications",
+      "notify": "Windows notification",
+      "zalo": "Zalo notification",
+      "discord": "Discord notification",
+      "keepOn": {
+        "title": "Keep the PC on",
+        "on": "Plugged in: no sleep, no hibernation, closing the lid does nothing; the screen turns off as you set it",
+        "standby": "Plugged in: no sleep, closing the lid does nothing; the screen stays on, as this PC sleeps when it turns off (close the lid to darken it)",
+        "off": "The PC may sleep; the app wakes it every morning, and at 21:05 to read the quota"
+      },
+      "timeSync": {
+        "title": "Sync to standard time",
+        "on": "Set to time.google.com at {{times}}",
+        "off": "Windows asks for administrator rights once",
+        "asking": "Waiting for your answer in Windows' dialog…"
+      },
+      "app": {
+        "title": "Vinhomes app",
+        "choose": "Install the Vinhomes app from an APK or XAPK file",
+        "file": "The Vinhomes app's APK or XAPK file",
+        "running": "Installing on the MuMu instances, about a minute each…",
+        "done": "The Vinhomes app is installed on every MuMu instance.",
+        "failed": {
+          "1": "Some MuMu instance did not get it. The log folder tells why.",
+          "2": "This file is not the Vinhomes app's own, or the booking is near.",
+          "3": "MuMu could not start an instance. Close MuMu Player and try again.",
+          "5": "Another run is in progress. Wait for it to finish and try again.",
+          "other": "The Vinhomes app was not installed."
+        }
+      },
       "useLabel": "Book with machine {{number}} (MuMu {{index}})",
       "open": "Open MuMu {{index}} to see its screen",
       "account": {
         "title": "Account",
         "emptyHint": "Books with the one logged in on MuMu",
-        "none": "None",
         "onMachine": "on {{machine}}",
         "move": "Move it from {{from}} to {{to}}?",
         "moveYes": "Move",
         "moveNo": "No",
         "manage": "Manage customers",
-        "otherCustomer": "Another customer"
+        "left": "{{count}} left",
+        "leftOf": "{{left}}/{{limit}} left",
+        "unread": "{{sport}} quota for {{month}} not read yet",
+        "held": "Full for now",
+        "usedUp": "Used up",
+        "heldWhy": "{{used}}/{{limit}} used, but a ticket may still be cancelled or refunded for rain: it opens again then",
+        "usedUpWhy": "All {{limit}} used and none can be refunded: locked until the end of {{month}}",
+        "readAt": "read {{time}} {{day}}",
+        "short": "Books {{count}}, {{left}} left: choose another account",
+        "dialogTitle": "Choose the account for {{machine}}",
+        "noneButton": "No account",
+        "noCustomers": "No customer has an account yet. Add one on the Customers page.",
+        "customers": "Customers",
+        "inUse": "in use",
+        "count_one": "{{count}} account",
+        "count_other": "{{count}} accounts",
+        "accountsOf": "Accounts of {{name}}",
+        "emptyName": "No account chosen",
+        "quotaMeta": "Left: {{sport}}, {{month}}",
+        "search": "Find a customer or phone"
       },
       "dryRun": {
         "button": "Dry run",
@@ -443,12 +550,110 @@
         "passed": "passed",
         "failed": "did not pass: {{reason}}",
         "stopped": "stopped halfway",
-        "quiet": "No dry run from {{from}} to {{to}}, so the booking is not disturbed."
+        "hours": "A dry run works from {{from}} to {{to}}, while the Vinhomes app takes bookings."
+      },
+      "bookNow": {
+        "button": "Book now",
+        "ask": "Book for real now? Before {{start}} it gets ready and books at {{start}}.",
+        "yes": "Book",
+        "no": "Not now",
+        "hours": "Book now works from {{from}} to {{to}}, while the Vinhomes app takes bookings."
+      },
+      "machine": {
+        "missing": "No MuMu instance yet",
+        "noRoom": {
+          "ram": "This PC lacks the RAM for this machine: 2 GB a MuMu instance, 4 GB for Windows",
+          "disk": "The disk lacks room for this machine: about 9 GB free are needed"
+        },
+        "create": "Make it",
+        "ask": "A copy of Machine 1's MuMu instance, with the Vinhomes app, in about 2 minutes. Machine 1's instance is shut while it is copied.",
+        "yes": "Make",
+        "no": "Not now",
+        "running": "Making the MuMu instance, about 2 minutes…",
+        "done": "The MuMu instance is made. Switch this machine on, then choose its account.",
+        "failed": {
+          "1": "The MuMu instance was not made. The log folder tells why.",
+          "2": "Not now: the booking is near, or the PC has no room.",
+          "3": "MuMu did not make the instance. Close MuMu Player and try again.",
+          "5": "Another run is in progress. Wait for it to finish and try again.",
+          "other": "The MuMu instance was not made."
+        }
+      }
+    },
+    "setupPage": {
+      "title": "Setup",
+      "progress": "{{done}}/{{total}} steps done",
+      "check": "Check again",
+      "checking": "Checking…",
+      "steps": "Steps",
+      "stepOf": "Step {{number}} of {{total}}",
+      "done": "Done",
+      "todo": "To do",
+      "previous": "Back",
+      "next": "Next step",
+      "finish": "Done, to Today",
+      "power": {
+        "title": "Windows",
+        "why": "The PC wakes at 05:45 on standard time and runs until the booking is done."
+      },
+      "mumu": {
+        "title": "MuMu Player",
+        "why": "You install MuMu Player; the app makes and sets up the machines, each booking with an account of its own.",
+        "found": "MuMu Player is installed",
+        "missing": "MuMu Player is not installed",
+        "how": "Download it from mumuplayer.com, install it as it comes, then press Check again."
+      },
+      "machines": {
+        "ready": "2 cores · 2 GB · 540×1600",
+        "later": "Set to 2 cores, 2 GB, 540×1600 when it runs",
+        "off": "switched off",
+        "first": "MuMu has no instance yet"
+      },
+      "app": {
+        "title": "Vinhomes app",
+        "why": "Choose the APK or XAPK file; its signature is checked, then it goes on every machine.",
+        "ok": "Has the app",
+        "missing": "No app",
+        "unknown": "Not known · open the machine to check"
+      },
+      "zalo": {
+        "title": "Send to Zalo",
+        "why": "Each real run's outcome and ticket pictures come to your Zalo, through a bot of your own. Zalo or Discord is enough.",
+        "to": "Sends to {{name}}",
+        "sent": "Test message sent",
+        "link": "Link",
+        "linking": "Looking for your message…",
+        "step1": "In Zalo, find Zalo Bot Manager and press Create bot (its name starts with Bot). Zalo sends you its token.",
+        "step2": "Send the bot any message.",
+        "step3": "Paste the token here and press Link.",
+        "token": "The bot's token",
+        "test": "Send a test message to Zalo",
+        "unlink": "Unlink Zalo",
+        "ask": "Unlink? Linking again needs the token.",
+        "yes": "Unlink",
+        "no": "Keep"
+      },
+      "discord": {
+        "title": "Send to Discord",
+        "why": "Each real run's outcome and ticket pictures come to a Discord channel of yours, through the channel's webhook. Zalo or Discord is enough.",
+        "to": "Posts through webhook {{name}}",
+        "sent": "Test message sent",
+        "link": "Link",
+        "linking": "Sending a test message…",
+        "step1": "In Discord, create a server of your own (the + button on the left).",
+        "step2": "On a channel, press Edit Channel → Integrations → Webhooks → New Webhook, then Copy Webhook URL.",
+        "step3": "Paste the URL here and press Link. Install the Discord app on your phone to get the messages.",
+        "url": "Webhook URL",
+        "test": "Send a test message to Discord",
+        "unlink": "Unlink Discord",
+        "ask": "Unlink? Linking again needs the webhook URL.",
+        "yes": "Unlink",
+        "no": "Keep"
       }
     },
     "notFound": {
       "title": "Page not found",
-      "back": "Back to the overview"
+      "back": "Back to Today"
     },
     "error": {
       "title": "Something went wrong",
@@ -495,12 +700,15 @@
     "setup": "auto setup",
     "cancel": "ticket cancel",
     "quota": "quota read",
+    "new_machine": "new machine",
+    "install_app": "app install",
     "unknown": "unknown"
   },
   "setup": {
     "items": {
       "mumu_installed": "MuMu Player",
       "mumu_screen": "MuMu screen 540x1600",
+      "mumu_performance": "MuMu with 2 cores, 2 GB",
       "wake_timers": "Wake timers",
       "app_installed": "Vinhomes app in MuMu"
     },
@@ -517,14 +725,17 @@
     "read": "{{used}}/{{limit}} of {{month}} used, read at {{time}} {{day}}",
     "refresh": {
       "button": "Read the quota again",
+      "waiting": "Waiting",
       "running": "Reading the quota in the Vinhomes app, about a minute…",
       "done": "Quota read again.",
+      "stopped": "Stopped, not read",
       "failed": {
         "1": "The quota was not read in the app. See the activity log.",
         "2": "No quota read during the morning booking.",
         "3": "This machine's MuMu did not open.",
         "4": "The Vinhomes app on this machine is not ready; it may be logged out.",
         "5": "This machine is busy with another run. Try again later.",
+        "account": "This account's quota was not read. See the activity log.",
         "other": "Something went wrong reading the quota. See the activity log."
       }
     }
@@ -552,6 +763,7 @@
       "restart_app": "Something failed while getting ready; reopened the Vinhomes app",
       "other": "Something failed while getting ready; repaired it"
     },
+    "app_updated": "Updated the Vinhomes app {{from}} → {{to}}",
     "screen_saved": "Saved the screen at the failure, in the logs\\screens folder",
     "opening_measured": {
       "full": "Opening: the calendar opened after {{seconds}} s, tap {{attempt}}",
@@ -572,8 +784,8 @@
       "plain": "Booking started"
     },
     "slot_started": {
-      "full": "Round {{round}} of {{rounds}}: {{slot}}",
-      "plain": "Round started"
+      "full": "Slot {{round}} of {{rounds}}: {{slot}}",
+      "plain": "Booking a slot"
     },
     "calendar_opened": {
       "first": "Opened the calendar",
@@ -644,24 +856,24 @@
   },
   "runs": {
     "stamp": {
-      "booked": "BOOKED {{booked}}/{{total}}",
-      "partial": "BOOKED {{booked}}/{{total}}",
-      "none": "NOT BOOKED {{booked}}/{{total}}",
-      "failed": "NOT BOOKED",
-      "dry": "DRY RUN PASSED",
-      "dryPartial": "DRY RUN {{booked}}/{{total}}",
-      "dryFailed": "DRY RUN FAILED",
-      "interrupted": "STOPPED",
-      "running": "RUNNING"
+      "booked": "Booked {{booked}}/{{total}}",
+      "partial": "Booked {{booked}}/{{total}}",
+      "none": "Not booked {{booked}}/{{total}}",
+      "failed": "Not booked",
+      "dry": "Dry run passed",
+      "dryPartial": "Dry run {{booked}}/{{total}}",
+      "dryFailed": "Dry run failed",
+      "interrupted": "Stopped",
+      "running": "Running"
     },
     "mark": {
       "count": "{{booked}}/{{total}}",
       "failed": "✕",
-      "dry": "DRY",
-      "dryCount": "DRY {{booked}}/{{total}}",
-      "dryFailed": "DRY ✕",
-      "interrupted": "STOPPED",
-      "running": "RUNNING"
+      "dry": "Dry",
+      "dryCount": "Dry {{booked}}/{{total}}",
+      "dryFailed": "Dry ✕",
+      "interrupted": "Stopped",
+      "running": "Running"
     },
     "by": {
       "scheduled": "on schedule",
@@ -691,7 +903,6 @@
   "errors": {
     "not_found": "This record does not exist.",
     "lock_held": "Another run is in progress. Try again when it has finished.",
-    "dry_run_required": "A dry run must pass once before the schedule can be switched on.",
     "bad_request": "This cannot be done right now.",
     "device": "MuMu cannot be reached.",
     "app_not_ready": "The Vinhomes app is not ready. It may have been logged out.",
@@ -700,13 +911,26 @@
     "credentials": "Windows could not keep the password. Try again.",
     "phone_taken": "A customer already has this number.",
     "account_attached": "A machine books with it. Choose another one on the Booking page to remove it.",
-    "no_machine": "The account of this ticket is on no machine.",
+    "no_login": "This account has no saved password, so no machine can log it in.",
+    "account_locked": "This account has used that month's bookings of the machine's sport. Choose another one.",
     "ticket_cancelled": "This ticket is cancelled already.",
+    "many_machines": "These tickets belong to different machines: a ticket read while its machine had no chosen account can only be cancelled by that machine. Cancel them one by one.",
     "engine": "Court Booker hit an error.",
     "invalid_settings": "Some settings are not valid.",
     "invalid_request": "The request has values that are not valid.",
     "unreachable": "Court Booker's background service cannot be reached.",
-    "http": "The background service gave an unexpected answer."
+    "http": "The background service gave an unexpected answer.",
+    "no_room": "This PC lacks the RAM (2 GB a MuMu instance, 4 GB for Windows) or the disk (about 9 GB) for another MuMu instance.",
+    "zalo_token": "Zalo knows no bot with this token. Copy again the token Zalo sent you.",
+    "zalo_no_message": "No message to the bot yet. Send the bot a message, then press Link again.",
+    "zalo_unlinked": "No Zalo bot is linked.",
+    "zalo": "Zalo did not take the message. Check the network and try again.",
+    "discord_url": "This is not a Discord webhook URL, or the webhook was deleted. Copy the webhook URL again.",
+    "discord_unlinked": "No Discord webhook is linked.",
+    "discord": "Discord did not take the message. Check the network and try again.",
+    "power": "The Windows power settings could not be changed. The log folder tells why.",
+    "time_sync_declined": "Windows was not given administrator rights, so nothing changed. Switch it on again and answer Yes.",
+    "time_sync": "The sync to standard time could not be set up. The log folder tells why."
   },
   "days": {
     "0": "Mon",

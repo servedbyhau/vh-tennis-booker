@@ -5,19 +5,25 @@ import {
   type EventsQuery,
   getAccountLogin,
   getAccounts,
+  getAppInstallTask,
   getCancel,
+  getKeepOn,
+  getTimeSync,
   getMumuInstances,
-  getPrices,
+  getNewMachineTask,
   getQuotaTask,
+  getRoom,
   getOverview,
   getRun,
   getNotifications,
+  getZalo,
+  getDiscord,
   getSettings,
+  getSetup,
   listEvents,
   listRuns,
-  listCharges,
   listCustomers,
-  listRequests,
+  listMonthTickets,
   listTickets,
   type RunsQuery,
 } from "./endpoints";
@@ -35,13 +41,21 @@ export const queryKeys = {
   settings: ["settings"] as const,
   mumuInstances: ["mumuInstances"] as const,
   notifications: ["notifications"] as const,
+  zalo: ["zalo"] as const,
+  discord: ["discord"] as const,
+  keepOn: ["keepOn"] as const,
+  timeSync: ["timeSync"] as const,
+  setup: ["setup"] as const,
   accounts: ["accounts"] as const,
   tickets: ["tickets"] as const,
+  /** Under `tickets`, so what reads the tickets again reads these too. */
+  monthTickets: (accountId: string, month: string) =>
+    ["tickets", "month", accountId, month] as const,
   cancel: ["cancel"] as const,
   quotaTask: ["quotaTask"] as const,
-  prices: ["prices"] as const,
-  requests: ["requests"] as const,
-  charges: (month: string) => ["charges", month] as const,
+  newMachineTask: ["newMachineTask"] as const,
+  room: ["room"] as const,
+  appInstallTask: ["appInstallTask"] as const,
   customers: ["customers"] as const,
   accountLogin: (id: string) => ["accountLogin", id] as const,
 };
@@ -84,28 +98,36 @@ export function useCancelState() {
   });
 }
 
-/** Read the quota read started last, again every 2 s while it goes on. */
+/** Read whether this PC has room for one more MuMu instance. */
+export function useRoom(enabled: boolean) {
+  return useQuery({ queryKey: queryKeys.room, queryFn: getRoom, enabled });
+}
+
+/** Read the app install started last from the app, every 2 s while it goes on. */
+export function useAppInstallTask() {
+  return useQuery({
+    queryKey: queryKeys.appInstallTask,
+    queryFn: getAppInstallTask,
+    refetchInterval: (query) => (query.state.data?.running === true ? CANCEL_POLL_MS : false),
+  });
+}
+
+/** Read the new machine made last from the app, every 2 s while it is made. */
+export function useNewMachineTask() {
+  return useQuery({
+    queryKey: queryKeys.newMachineTask,
+    queryFn: getNewMachineTask,
+    refetchInterval: (query) => (query.state.data?.running === true ? CANCEL_POLL_MS : false),
+  });
+}
+
+/** Read the quota read started last from the app, every 2 s while it runs. */
 export function useQuotaTask() {
   return useQuery({
     queryKey: queryKeys.quotaTask,
     queryFn: getQuotaTask,
     refetchInterval: (query) => (query.state.data?.running === true ? CANCEL_POLL_MS : false),
   });
-}
-
-/** Read every customer's requests. */
-export function useRequests() {
-  return useQuery({ queryKey: queryKeys.requests, queryFn: listRequests });
-}
-
-/** Read the price list. */
-export function usePrices() {
-  return useQuery({ queryKey: queryKeys.prices, queryFn: getPrices });
-}
-
-/** Read the charges of a month of play, priced. */
-export function useCharges(month: string) {
-  return useQuery({ queryKey: queryKeys.charges(month), queryFn: () => listCharges(month) });
 }
 
 /** Read everything the Overview shows. */
@@ -177,9 +199,50 @@ export function useMumuInstances() {
   });
 }
 
+/** How often the header checks the PC and its MuMu instances again. */
+export const SETUP_POLL_MS = 15 * 60_000;
+
+/**
+ * Check the PC and its MuMu instances, never retried: the checks ask MuMu, and the backend
+ * refuses them while a run uses it. The Setup page reads them again on each mount and focus;
+ * the header (`background`) when the app opens and every 15 minutes.
+ */
+export function useSetupReport(background = false) {
+  return useQuery({
+    queryKey: queryKeys.setup,
+    queryFn: getSetup,
+    retry: false,
+    ...(background && {
+      staleTime: SETUP_POLL_MS,
+      refetchOnWindowFocus: false,
+      refetchInterval: SETUP_POLL_MS,
+    }),
+  });
+}
+
+/** Read whether the PC is kept on while plugged in; Windows is read again on each mount. */
+export function useKeepOn() {
+  return useQuery({ queryKey: queryKeys.keepOn, queryFn: getKeepOn });
+}
+
+/** Read whether the Windows clock is set to NTP time before each wake. */
+export function useTimeSync() {
+  return useQuery({ queryKey: queryKeys.timeSync, queryFn: getTimeSync });
+}
+
 /** Read the notification settings. */
 export function useNotifications() {
   return useQuery({ queryKey: queryKeys.notifications, queryFn: getNotifications });
+}
+
+/** Read whether runs send to Zalo, and to whom. */
+export function useZalo() {
+  return useQuery({ queryKey: queryKeys.zalo, queryFn: getZalo });
+}
+
+/** Read whether runs send to Discord, and through which webhook. */
+export function useDiscord() {
+  return useQuery({ queryKey: queryKeys.discord, queryFn: getDiscord });
 }
 
 /** Read the subdivision each MuMu instance's account told last. */
@@ -199,6 +262,15 @@ export function useAccountLogin(id: string) {
     queryFn: () => getAccountLogin(id),
     staleTime: 0,
     gcTime: 0,
+  });
+}
+
+/** Read an account's tickets of `month`, with their statuses, while `enabled` (shown). */
+export function useMonthTickets(accountId: string, month: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.monthTickets(accountId, month),
+    queryFn: () => listMonthTickets(accountId, month),
+    enabled,
   });
 }
 

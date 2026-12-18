@@ -32,7 +32,7 @@ Edit `config.toml`, or use the UI. The keys you usually change:
 | Key | Example | Meaning |
 |---|---|---|
 | `slots` | `["18:00 - 19:00", "19:00 - 20:00"]` | Slots to book, one round each, in this order: put the most wanted first |
-| `days` | `[]` | The days of the week the day of play may fall on for the daily task to book with this machine, 0 Monday to 6 Sunday; empty books every day. Each `[[instances]]` table has its own (every day unless given). A machine off that day neither boots nor books, and the machines after it do not wait for it; the first machine still starts the others. Runs started by hand book whatever the day |
+| `days` | `[]` | The days of the week the day of play may fall on for the daily task to book with this machine, 0 Monday to 6 Sunday; empty books every day. Each `[[instances]]` table has its own (every day unless given). A machine off that day neither boots nor books, and the machines after it do not wait for it; the first machine still starts the others. Runs started by hand book whatever the day. A machine with no account chosen in the app, once any account has a saved login, is held the same way |
 | `sport` | `"tennis"` | What to book: `tennis`, `multi`, `volleyball`, `table-tennis`, `basketball`, `football`, `pickleball` or `badminton` |
 | `court` | `"S10 - Sân tennis"` | The court, as the app names it (S6, S8, S9 or S10 for tennis at Origami; BE7 or BCX3/CX2 01-02 at BS) |
 | `subdivision` | `""` | The account's subdivision, `origami` or `bs`; empty follows the account. The run books by `court` either way |
@@ -59,8 +59,9 @@ court-booker setup --auto --restart-mumu   # also restart a running MuMu to appl
 
 Nothing here is needed before a run: each run finds MuMu when `mumu_manager` points
 elsewhere (without rewriting `config.toml`) and sets the screen of a stopped MuMu to
-540x1600 at 220 DPI before starting it (the whole slot list then fits without scrolling; a
-running MuMu with another screen is only logged). Switching the schedule on allows wake
+540x1600 at 220 DPI before starting it (the whole slot list then fits without scrolling), with
+2 cores and 2 GB, no more and no less (a running MuMu with another screen or other ones is only
+logged). Switching the schedule on allows wake
 timers on mains and battery. `setup --auto` also saves the MuMu folder to `config.toml`.
 
 ## Try a dry run
@@ -81,7 +82,9 @@ court-booker schedule install   # daily task at wake_at; it books for real at st
 court-booker schedule status    # the task, its last and next run
 ```
 
-The ticket's "Auto-book" switch does the same, once a dry run has passed.
+The ticket's "Auto-book" switch does the same. A start the PC missed runs as soon as it is on
+(after the start time it ends at once), and the installed app installs the task again when it
+opens, so a new version's task settings apply.
 `court-booker schedule remove` deletes the task. The task runs the engine of whatever
 installed it: on a PC that books with the installed app, do not install it from a clone. A
 real run closes MuMu once its rounds are done; the next run starts it again. A dry run leaves
@@ -111,9 +114,13 @@ are dropped); the next run reads it.
 | `court-booker --verbose` | Also print every screen read and every tap |
 | `court-booker --driver instrumentation` / `--driver uiautomator2` | Use only that driver; the default `auto` tries instrumentation, then falls back to uiautomator2 |
 | `court-booker setup [--auto]` | Check the PC and the emulator, or fix them |
-| `court-booker quota [--instance N]` | Read what is left of the quota of MuMu instance N's account in its app, for each sport it plays in the month of today + 2; exit 0 once read, 1 if not, 2 around the scheduled run, 5 if a run uses the machine |
-| `court-booker cancel <code> [--instance N]` | Cancel ticket `<code>` (its "Mã đặt") in the app of MuMu instance N (default: the config's first), then read that sport's quota again; exit 0 once the app shows it cancelled, 1 if not, 2 around the scheduled run, 5 if a run uses the machine |
-| `court-booker schedule install` / `status` / `remove` | The daily task |
+| `court-booker new-machine` | Make another MuMu instance, a copy of the first machine's with its app, set up to book (540x1600 at 220 DPI, 2 cores, 2 GB, Vulkan); refused without the RAM (2 GB an instance besides 4 GB for Windows) or the disk for it; exit 0 once made, 1 if not, 2 refused, 3 MuMu failed, 5 if a run goes on |
+| `court-booker install-app FILE` | Install the Vinhomes app from an `.apk`, `.xapk` or `.apks` on every MuMu instance, once each APK is signed by the app's own key; exit 0 once on every instance, 1 if not on some, 2 refused (another file, or around the scheduled run), 3 MuMu or adb failed, 5 if a run goes on |
+| `court-booker quota [--instance N] [--account ID]... [--evening]` | Read what is left of the quota of MuMu instance N's account in its app (with `--account`, repeated up to 50 times, of each of those customers' accounts, logged in there in turn, the machine's own first; the machine's own is logged in again after, or the last one stays when it has none, and the app logs each account out on its other machine or phone; one not read is told and the next one read, exit 1), for each sport it plays in the month the next scheduled run books for; `--evening` also notifies when that run books more slots than are left; exit 0 once read, 1 if not, 2 around the scheduled run, 5 if a run uses the machine |
+| `court-booker evening` | What the evening task runs at 21:05: one `quota --evening` on the config's first machine alone, logging in each booking machine's account in turn, then each customer's account not known to have used the month up for good (none of its tickets can still be cancelled); those not read are read again, then on the second machine; it reads from 21:00 to 04:00 only (a start missed is caught up then), each pass ending by 05:15, unless `--any-time`; exit 0 once all were read, 1 if one was not |
+| `court-booker cancel <code>... [--instance N] [--account ID]` | Cancel tickets `<code>` (each its "Mã đặt", 20 at most) in the app of MuMu instance N (default: the config's first), each with the account the history holds it of logged in first, as for `quota` (`--account`: that account for all; none known: the machine's own), each account's together; then read the quota they gave back; exit 0 once the app shows them cancelled, 1 if one is not (the others are still cancelled), 2 around the scheduled run, 5 if a run uses the machine |
+| `court-booker schedule install` / `status` / `remove` | The daily task, and the evening's quota read with it |
+| `court-booker time-sync install HH:MM:SS...` / `remove` | As administrator only (the Setup's switch runs it elevated): Windows takes its time from time.google.com and a SYSTEM task sets the clock daily at the times given, waking the PC; `remove` deletes that task; exit 0 once done, 1 if not |
 | `court-booker serve --config config.toml` | The backend of the UI |
 
 Every command takes `--config` (default: `config.toml` in the current folder; for `serve`,
@@ -133,7 +140,8 @@ the one in the data folder).
   with every screen it read and every tap; each other MuMu instance to its own
   `…-mumuN.log`.
 - **Data folder**: the history database `booker.db`, the ticket pictures (`tickets`, personal
-  data) and the run lock `run.lock` (and
+  data), the power values the PC had before the Setup kept it on (`power-plan.json`) and the run
+  lock `run.lock` (and
   `run-mumuN.lock` for each other instance) are in `%LOCALAPPDATA%\CourtBooker`, where the
   installed app also keeps its `config.toml` and `logs`; set `COURT_BOOKER_HOME` to move them.
 - **One run at a time**: a second run is refused (exit code 5), and the scheduled run waits

@@ -2,9 +2,9 @@
 
 The app answered taps a moment after 06:00 by NTP time with "chỉ nhận đăng ký từ 06:00" on
 about half the days since 2026-11-04, each costing 0.5-1 s, while the PC clock ran behind NTP
-time. The app most likely checks the opening against Android's clock (field notes, "Dialogs"),
-which follows the PC clock. Before changing when the first tap comes, a few days of these
-facts are gathered: how far the PC clock and Android's are from NTP time, when the first tap
+time. The app checks the opening against Android's clock (field notes, "Dialogs"), which MuMu
+takes from the PC clock when it starts. Before changing when the first tap comes, a few days of
+these facts are gathered: how far the PC clock and Android's are from NTP time, when the first tap
 came and when the calendar opened, and how many taps the notice took.
 
 Nothing here costs the booking: Android's clock is read through adb during the warm-up and
