@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
 ### Added
 - `npm run dev:mock` shows the UI on a made-up backend in the page (MSW: three machines, four
   customers, three weeks of runs, tickets and quota reads), and `npm run e2e` opens every page
