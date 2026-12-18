@@ -6,7 +6,7 @@ import { useMachines } from "../../machines";
 import { ticketCustomer } from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
-import type { useCancelRun } from "./cancelling";
+import { tooLate, type useCancelRun } from "./cancelling";
 import own from "./QuotaTab.module.css";
 import styles from "./TicketsTab.module.css";
 
@@ -50,7 +50,9 @@ export function TicketCancels(props: TicketCancelsProps) {
         }))
       : asked.map((ticket) => ({ code: ticket.code, ticket, item: undefined }));
   const over = run.items.filter((item) => item.state === "done" || item.state === "failed");
-  const failed = run.items.filter((item) => item.state === "failed").map((item) => item.key);
+  const failed = run.items.filter((item) => item.state === "failed");
+  // Those too late to cancel stay as they are: a cancel again would fail as well.
+  const again = failed.filter((item) => !tooLate(item)).map((item) => item.key);
   const places = new Set(asked.map((ticket) => ticket.machine));
   const machine = asked[0]?.machine;
 
@@ -101,9 +103,9 @@ export function TicketCancels(props: TicketCancelsProps) {
                   failed: failed.length,
                 })}
               </span>
-              {failed.length > 0 && (
-                <Button onPress={() => run.cancel(failed)}>
-                  {t("pages.tickets.cancels.again", { count: failed.length })}
+              {again.length > 0 && (
+                <Button onPress={() => run.cancel(again)}>
+                  {t("pages.tickets.cancels.again", { count: again.length })}
                 </Button>
               )}
               <Button variant="primary" onPress={onClose}>

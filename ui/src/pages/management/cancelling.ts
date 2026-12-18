@@ -17,6 +17,18 @@ import { localToday, slotStart } from "../../format";
 const FAILURES = ["1", "2", "3", "4", "5"] as const;
 
 /**
+ * The reason of a ticket the Vinhomes app no longer lets cancel, a few hours before its slot: its
+ * page shows no cancel button (`TOO_LATE` in src/court_booker/cancel.py). A cancel again cannot
+ * help it.
+ */
+export const TOO_LATE = "The app no longer offers to cancel this ticket";
+
+/** Tell whether the cancel of `item` failed for good, as too late. */
+export function tooLate(item: TaskItem): boolean {
+  return item.state === "failed" && item.reason === TOO_LATE;
+}
+
+/**
  * Tell whether `ticket` may still be cancelled: booked or being booked, and its slot not begun
  * (`now` is this PC's time). Only the day of play is listed until it is over.
  */
@@ -74,15 +86,13 @@ export function useTicketCancel(ticket: Ticket | undefined) {
     phase = { kind: "running" };
   } else if (ended) {
     const exit = String(mine.exit_code);
+    const failure = mine.items.some(tooLate)
+      ? "tooLate"
+      : (FAILURES.find((known) => known === exit) ?? "other");
     phase =
       mine.exit_code === 0
         ? { kind: "done" }
-        : {
-            kind: "failed",
-            text: t(
-              `pages.tickets.cancel.failed.${FAILURES.find((known) => known === exit) ?? "other"}`,
-            ),
-          };
+        : { kind: "failed", text: t(`pages.tickets.cancel.failed.${failure}`) };
   } else if (asking !== null && asking === code) {
     phase = { kind: "asking" };
   }
@@ -133,7 +143,12 @@ export function useCancelRun() {
     stopping: running && (stop.isPending || stop.isSuccess),
     /** Say how the ticket of `item` goes. */
     textOf(item: TaskItem): string {
-      const state = item.state === "failed" && item.reason === STOPPED ? "stopped" : item.state;
+      const state =
+        item.state === "failed" && item.reason === STOPPED
+          ? "stopped"
+          : tooLate(item)
+            ? "tooLate"
+            : item.state;
       return t(`pages.tickets.cancels.state.${state}`);
     },
     cancel(codes: string[]) {

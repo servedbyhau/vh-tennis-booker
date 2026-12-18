@@ -171,7 +171,9 @@ Details live in the docstrings; this page says where things are and what must st
   (`recorded`; `--account` for all; the machine's own for one it holds of none). `cancel_ticket` opens the history page, finds the card among the newest (3 swipes at most),
   opens the ticket, taps its cancel button on the page of that code only, and "Xác nhận" only
   in the dialog that asks the question (labels `cancel_ticket`, `cancel_question`); without the
-  question nothing is confirmed. The page the app shows after it still holds the old status,
+  question nothing is confirmed. A ticket's page that shows for `_BUTTON_WAIT` (3 s) without
+  the cancel button, as the app shows it a few hours before the slot, ends that ticket as too
+  late (`TicketTooLateError`, reason `TOO_LATE`), with nothing tapped. The page the app shows after it still holds the old status,
   so the ticket counts as cancelled once a page opened again shows it so; the tickets read
   then are saved, and the quota of the ticket's utility is read again (`moment` `cancel`,
   with the account's id in the event, as no run holds it), once after the last of an
@@ -687,7 +689,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   saves their pictures in one zip (`photosUrl`), marks them sent or not and takes the cancelled
   off the list, and cancels those still to come in one go: `TicketCancels`, an `alertdialog`,
   asks first, naming each ticket, then shows how each goes (`useCancelRun`,
-  `useCancelProgress`), with a stop and a cancel again of those that failed; Escape closes it
+  `useCancelProgress`), with a stop and a cancel again of those that failed (not of those the
+  app found too late to cancel, `TOO_LATE`, told "Quá giờ hủy"); Escape closes it
   only while no cancel runs, and it shows by itself while one does), `CustomersTab`
   (`CustomerList` with its search and a button that opens `CustomerFile` beside it, the export
   and the import with what a file changes shown before it is applied; `customerSearch.ts`: by

@@ -12,6 +12,7 @@ import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
 import { pressBeside } from "../../test/dialog";
 import { ticket } from "../../test/tickets";
+import { TOO_LATE } from "./cancelling";
 
 const AN = { customer: "Anh An", account: "Căn A" };
 const BINH = { customer: "Chị Bình", account: "0900000044" };
@@ -412,6 +413,7 @@ describe("Cancelling a ticket", () => {
     started_at: "2026-10-15T09:30:00",
     running: true,
     exit_code: null,
+    items: [{ key: "1000002", state: "running", reason: null }],
   };
 
   /** Open the 18:00 ticket of Anh An, with the cancel answering `extra`. */
@@ -445,6 +447,31 @@ describe("Cancelling a ticket", () => {
       await within(dialog).findByText("Đã hủy vé, hạn mức đã được hoàn.", {}, { timeout: 4000 }),
     ).toBeVisible();
     expect(requestsTo(app.fetch, "POST /api/tickets/1000002/cancel")).toBe(1);
+  });
+
+  it("says when the app no longer lets the ticket be cancelled, this close to its time", async () => {
+    const { dialog } = await openWith({
+      "POST /api/tickets/1000002/cancel": reply(RUNNING, 202),
+      "GET /api/tickets/cancel": reply({
+        ...RUNNING,
+        running: false,
+        exit_code: 1,
+        items: [{ key: "1000002", state: "failed", reason: TOO_LATE }],
+      }),
+    });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Hủy vé" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Có, hủy vé" }));
+
+    expect(
+      await within(dialog).findByText(
+        /^Đã quá giờ hủy: app Vinhomes không còn cho hủy vé này/,
+        {},
+        {
+          timeout: 4000,
+        },
+      ),
+    ).toBeVisible();
   });
 
   it("sends nothing when the answer is no", async () => {
@@ -782,6 +809,35 @@ describe("Selecting several tickets", () => {
       { codes: ["1000002", "1000003", "1000004"] },
       { codes: ["1000004"] },
     ]);
+  });
+
+  it("offers no cancel again of a ticket too late to cancel", async () => {
+    const app = await openTab(TICKETS, {
+      "POST /api/tickets/cancel": reply(cancels([["1000002", "running"]]), 202),
+      "GET /api/tickets/cancel": reply(
+        cancels(
+          [
+            ["1000002", "failed", TOO_LATE],
+            ["1000003", "failed", "Ticket 1000003 still reads 'Đã đăng ký'"],
+          ],
+          1,
+        ),
+      ),
+    });
+    await days();
+    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+    fireEvent.click(within(actions()).getByRole("button", { name: "Hủy 3 vé" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Hủy 3 vé" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Có, hủy 3 vé" }));
+
+    expect(await within(dialog).findByText("Quá giờ hủy", {}, { timeout: 4000 })).toBeVisible();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Hủy lại 1 vé lỗi" }));
+    await waitFor(() => expect(requestsTo(app.fetch, "POST /api/tickets/cancel")).toBe(2));
+    const last = app.fetch.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.method === "POST")
+      .at(-1);
+    expect(await last?.clone().json()).toEqual({ codes: ["1000003"] });
   });
 
   it("cancels nothing together that different machines hold", async () => {

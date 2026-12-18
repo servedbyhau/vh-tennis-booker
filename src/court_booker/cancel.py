@@ -6,8 +6,10 @@ that asks "Bạn chắc chắn muốn hủy tiện ích?". The app says "Huỷ t
 the history page again, its card still with the old status until the page is opened again
 (field notes, "History page"). So a ticket counts as cancelled only once a page opened after
 the tap shows it so; the history then takes its status, and the quota of its utility is read
-again (a cancelled ticket counts no more). Several tickets are cancelled in one go, each
-account's together; the quota is read once after the last of an account's tickets of a utility.
+again (a cancelled ticket counts no more). A few hours before its slot the ticket's page shows
+no "Hủy tiện ích" any more: the cancel then ends at once as too late (:data:`TOO_LATE`).
+Several tickets are cancelled in one go, each account's together; the quota is read once after
+the last of an account's tickets of a utility.
 
 It is a task on the machine's app (:mod:`court_booker.machine_task`): no run in the history,
 its steps in the activity log, the machine's run lock held, refused around the scheduled run.
@@ -33,6 +35,7 @@ from court_booker.errors import (
     DeviceNotRespondingError,
     NavigationError,
     TicketNotCancelledError,
+    TicketTooLateError,
 )
 from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker
@@ -50,6 +53,11 @@ CANCEL_SECONDS = 60.0
 _CARD_PAGES = 3
 """Swipes down the history page to find the card: a ticket still to be played was booked at
 most two days before, so it is among the newest."""
+_BUTTON_WAIT = 3.0
+"""How long the ticket's page may show without its cancel button before the cancel is taken
+as too late: the button sits in the page's top bar, which shows with the page."""
+TOO_LATE = "The app no longer offers to cancel this ticket"
+"""The reason of a ticket too close to its slot to cancel; the UI tells it by these words."""
 _DIALOG_WAIT = 5.0
 _GONE_WAIT = 10.0
 """How long the question may stay after "Xác nhận"."""
@@ -71,8 +79,9 @@ def cancel_ticket(
 
     Those are the cards of a history page opened after the cancel, which show it cancelled.
     One cancelled already is left as it is. Raises :class:`NavigationError` when a screen of
-    the way does not show (nothing was confirmed then) and :class:`TicketNotCancelledError`
-    when the ticket still reads as before after "Xác nhận".
+    the way does not show (nothing was confirmed then), :class:`TicketTooLateError` when the
+    ticket's page offers no cancel, and :class:`TicketNotCancelledError` when the ticket still
+    reads as before after "Xác nhận".
     """
     reader = TicketReader(booker, Path(), deadline, clock, sleep)
     ticket, card, listed = _find(booker, reader, code, clock, sleep)
@@ -85,11 +94,25 @@ def cancel_ticket(
         return max(0.0, deadline - clock())
 
     booker.tap(card)
-    shown = booker.wait_for(
-        lambda screen: _cancel_button(screen, code, labels.cancel_ticket), left()
-    )
+    page_seen: list[float] = []
+
+    def button(screen: Screen) -> Node | bool | None:
+        """The cancel button; ``False`` once the ticket's page has long shown without it."""
+        if ticket_details(screen, code) is None:
+            return None
+        found = screen.find(Match(desc=labels.cancel_ticket, clickable=True))
+        if found is not None:
+            return found
+        if not page_seen:
+            page_seen.append(time.monotonic())
+        return False if time.monotonic() - page_seen[0] >= _BUTTON_WAIT else None
+
+    shown = booker.wait_for(button, left())
     if shown is None:
-        raise NavigationError(f"Ticket {code} did not show its cancel button")
+        raise NavigationError(f"Ticket {code} did not show its page")
+    if not isinstance(shown[0], Node):
+        logger.info("Ticket %s shows no cancel button: too late to cancel", code)
+        raise TicketTooLateError(TOO_LATE)
     booker.tap(shown[0])
     asked = booker.wait_for(
         lambda screen: _confirm_button(screen, labels.cancel_question, labels.confirm),
@@ -143,13 +166,6 @@ def _find(
         booker.scroll_page(screen)
         screen = settled_page(booker, clock, sleep)
     raise NavigationError(f"Ticket {code} is not among the newest on the history page")
-
-
-def _cancel_button(screen: Screen, code: str, label: str) -> Node | None:
-    """Return the cancel button if ``screen`` is the page of ticket ``code``."""
-    if ticket_details(screen, code) is None:
-        return None
-    return screen.find(Match(desc=label, clickable=True))
 
 
 def _confirm_button(screen: Screen, question: str, confirm: str) -> Node | None:

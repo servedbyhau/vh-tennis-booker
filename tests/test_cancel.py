@@ -12,7 +12,12 @@ import pytest
 from court_booker import cancel, cli, machine_task
 from court_booker.cancel import cancel_ticket
 from court_booker.config import Config
-from court_booker.errors import LockHeldError, NavigationError, TicketNotCancelledError
+from court_booker.errors import (
+    LockHeldError,
+    NavigationError,
+    TicketNotCancelledError,
+    TicketTooLateError,
+)
 from court_booker.flow import Booker
 from court_booker.history import Holder
 from court_booker.machine_task import machine_config
@@ -45,16 +50,18 @@ class CancelApp:
 
     ``codes`` are the cards of the history page, newest first, four to a screen; a swipe shows
     the next four. After "Xác nhận" the page shows again with the card's old status until it
-    is opened again, as the app does; ``refuse`` keeps the ticket booked, and without ``ask``
-    the cancel button opens no question.
+    is opened again, as the app does; ``refuse`` keeps the ticket booked, without ``ask`` the
+    cancel button opens no question, and ``late`` shows the ticket without it, as the app does a
+    few hours before its slot.
     """
 
-    def __init__(self, *codes, cancelled=(), refuse=False, ask=True):
+    def __init__(self, *codes, cancelled=(), refuse=False, ask=True, late=False):
         self.codes = list(codes)
         self.status = {code: "Đã huỷ" if code in cancelled else "Đã đăng ký" for code in codes}
         self.shown = dict(self.status)
         self.refuse = refuse
         self.ask = ask
+        self.late = late
         self.screen = "list"
         self.ticket = None
         self.top = 0
@@ -81,7 +88,7 @@ class CancelApp:
                 ("Xác nhận", (276, 827, 471, 921), True),
             ]
         details = f"Sân cầu lông\nMã đặt lịch\n{self.ticket}\nMã giao dịch\n7654321"
-        return [
+        page = [
             ("", (6, 38, 72, 104), True),
             ("Chi tiết đặt lịch", (99, 52, 311, 89), False),
             (CANCEL, (376, 38, 528, 104), True),
@@ -89,6 +96,7 @@ class CancelApp:
             (details, (0, 642, 540, 1463), False),
             ("Đặt lịch khác", (35, 1490, 505, 1584), True),
         ]
+        return [node for node in page if not (self.late and node[0] == CANCEL)]
 
     def dump_hierarchy(self, compressed=False):
         children = "".join(
@@ -207,6 +215,17 @@ def test_without_the_question_nothing_is_confirmed(monkeypatch):
     with pytest.raises(NavigationError, match="question"):
         run(app, "2546028")
     assert "Xác nhận" not in app.taps
+    assert app.status["2546028"] == "Đã đăng ký"
+
+
+def test_a_ticket_too_close_to_its_slot_is_told_too_late_and_never_tapped(monkeypatch):
+    monkeypatch.setattr(cancel, "_BUTTON_WAIT", 0.05)
+    app = CancelApp("2546028", late=True)
+
+    with pytest.raises(TicketTooLateError) as raised:
+        run(app, "2546028")
+    assert str(raised.value) == cancel.TOO_LATE  # the words the UI knows it by
+    assert app.taps == ["history", "2546028"]
     assert app.status["2546028"] == "Đã đăng ký"
 
 
@@ -450,6 +469,20 @@ def test_a_ticket_not_cancelled_is_told_and_the_next_one_cancelled(several, data
         ("ticket_cancelled", "1000001"),
     ]
     assert len(several.reads) == 2
+
+
+def test_a_ticket_too_late_to_cancel_is_told_so(several, data_home, monkeypatch):
+    def cancel_one(booker, code, deadline):
+        if code == "1000003":
+            raise TicketTooLateError(cancel.TOO_LATE)
+        return [replace(TICKET, code=code)]
+
+    monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
+
+    assert several("1000001", "1000003") == cli.EXIT_ROUND_FAILED
+
+    told = [data for kind, data in events(data_home) if kind == "ticket_not_cancelled"]
+    assert [(data["code"], data["reason"]) for data in told] == [("1000003", cancel.TOO_LATE)]
 
 
 def test_the_quota_given_back_is_read_even_when_the_last_ticket_fails(several, monkeypatch):

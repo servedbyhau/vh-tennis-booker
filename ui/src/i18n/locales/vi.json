@@ -267,7 +267,8 @@
           "3": "Không mở được MuMu của máy này.",
           "4": "App Vinhomes trên máy này chưa sẵn sàng, có thể đã bị đăng xuất.",
           "5": "Máy này đang có một lượt chạy khác. Hãy thử lại sau.",
-          "other": "Có lỗi khi hủy vé. Xem nhật ký."
+          "other": "Có lỗi khi hủy vé. Xem nhật ký.",
+          "tooLate": "Đã quá giờ hủy: app Vinhomes không còn cho hủy vé này khi gần đến giờ chơi."
         }
       },
       "open": "Xem vé",
@@ -331,7 +332,8 @@
           "running": "Đang hủy…",
           "done": "Đã hủy",
           "failed": "Chưa hủy được",
-          "stopped": "Đã dừng"
+          "stopped": "Đã dừng",
+          "tooLate": "Quá giờ hủy"
         }
       },
       "emptyHint": "Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức, đến hết ngày chơi."
