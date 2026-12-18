@@ -41,7 +41,7 @@ uses [Semantic Versioning](https://semver.org/).
   cancels those still to play in one go on machine 1, each account's together, showing how
   each goes, with a stop and a cancel again of those that failed (`POST /api/tickets/cancel`,
   `POST /api/tickets/cancel/stop`, `court-booker cancel <code>...`).
-- "Check several accounts" on the quota page reads the quota of the accounts ticked (by hand,
+- "Read several accounts" on the quota page reads the quota of the accounts ticked (by hand,
   all, those not full or those on no machine) in one go on machine 1, showing how each goes,
   with a stop after the account being read and a read again of those that failed.
 - Every ticket on the tickets page shows its status as the Vinhomes app last showed it, registered
@@ -59,8 +59,8 @@ uses [Semantic Versioning](https://semver.org/).
   status of the tickets it reads in the app, so one cancelled there by hand or by the
   management shows cancelled in the tickets list; `DELETE /api/tickets/{code}` takes a ticket
   off the list for good.
-- The tickets page shows each account's tickets of a day on a card, the slot large and a yellow
-  edge on those not sent yet (marked sent from the picture); a cancelled ticket shows faded with a
+- The tickets page shows each account's tickets of a day on a card, the slot large, its edge
+  amber while not sent yet (marked sent from the picture) and green once sent; a cancelled ticket shows faded with a
   button that takes it off the list, and the quota section links to a customer's tickets.
 - "Sync to standard time" in the Setup's first step sets the Windows clock to time.google.com a
   minute and half a minute before the wake time, waking the PC, so MuMu starts with the right
@@ -124,11 +124,10 @@ uses [Semantic Versioning](https://semver.org/).
   its account, court, slots and state, and under it what to set right beside the button that
   does it; then each slot booked or not with why in a few words, and whether its tickets went
   to their customer. A machine whose days leave out the next day of play says it will not book.
-- The Schedule page has its title in view, the machine shown edged in blue and each choice
+- The Schedule page shows the machine chosen edged in blue and each choice
   chosen in blue with a tick; the booking's card and the run as it goes are plain cards.
 - The Tickets and customers page shows its sections as one switch; a ticket's edge is green,
-  amber while still to send; "Check several accounts" is now "Read several accounts" ("Đọc
-  nhiều tài khoản"). A ticket, a slot and a machine are named by the words they show, so voice
+  amber while still to send. A ticket, a slot and a machine are named by the words they show, so voice
   control finds them (WCAG 2.5.3).
 - The History opens on the newest run in place of an empty half.
 - The Setup page's title matches the other pages; the step shown is edged in blue, a step done
@@ -153,8 +152,8 @@ uses [Semantic Versioning](https://semver.org/).
   customers** (tickets, customers, quota), **History** (runs, statistics) and **Settings** (the
   daily switch, notifications, the setup's steps, the language, the version). The Setup page is
   at `/settings/setup`; every old address leads to the page that now holds it. A number on Today
-  in the header counts what stops the next run.
-- The Schedule page has no title in view. Each machine's card holds its state, its switch, the
+  in the bar on the left counts what stops the next run.
+- On the Schedule page each machine's card holds its state, its switch, the
   button that opens its MuMu and the account it books with (its name, phone number and what it
   has left); a press on the account opens a window named for the machine, with the customers
   and a search on the left and the chosen one's accounts on the right, in place of the list
@@ -193,8 +192,8 @@ uses [Semantic Versioning](https://semver.org/).
 - Buttons follow one design on every page: the small ones inside a row are one size, and
   cancelling a ticket or unlinking the Zalo bot answers in red, as removing a customer does.
 - Filters, section names and round icons look alike on every page: a chosen filter (a month, a
-  sport) takes an ink edge, a tint and a tick like the booking's choices, section names are the
-  ticket's small capitals, and the section tabs are one height.
+  sport) takes a blue edge, a tint and a tick like the booking's choices, and the section tabs
+  are one height.
 - Keeping the PC on, installing the app and making a machine moved to the Setup page, where
   switching on a machine without its MuMu instance leads. The button that opens a machine's
   MuMu is a power button, also on each machine in the Setup.
@@ -264,7 +263,7 @@ uses [Semantic Versioning](https://semver.org/).
   taskbar on a screen Windows scales (1280 x 900 was taller than a 1080p screen at 125 %).
 - The RAM a new machine needs is checked against the RAM installed, not the less Windows may
   use: a PC of 8 GB was refused a second machine.
-- While a MuMu instance is made, the header says so instead of "a run is in progress".
+- While a MuMu instance is made, the bar on the left says so instead of "a run is in progress".
 
 ## [1.2.0] - 2026-11-25
 
