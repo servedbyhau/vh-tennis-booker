@@ -139,6 +139,9 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   `Xác nhận` shows "Huỷ tiện ích thành công" for about a second over the history page, whose
   card still reads `Đã đăng ký`; the page opened again reads `Đã huỷ`. The cancelled slot's
   quota came back at once (0/8 of badminton read right after). Not seen in English.
+- **Too late to cancel** (the user, 2026-12-18): a few hours before the slot (about 4-5, not
+  measured) the ticket's page no longer shows `Hủy tiện ích`; the cancel cannot be done in the
+  app then.
 - The ticket moves its lower half while its description loads: the place of `Chỉ đường` read
   0.5 s after the ticket showed was 232 px too low by the time of the picture.
 - Layout of a ticket once still (2026-12-09, four tickets alike, 540x1600): the QR code

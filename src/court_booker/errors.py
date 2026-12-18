@@ -53,6 +53,10 @@ class TicketNotCancelledError(BookingError):
     """The app still shows the ticket as booked after its cancel was confirmed."""
 
 
+class TicketTooLateError(TicketNotCancelledError):
+    """The ticket's page offers no cancel: the app takes none a few hours before the slot."""
+
+
 class RequestError(CourtBookerError):
     """Invalid arguments or configuration; nothing was sent to the device."""
 

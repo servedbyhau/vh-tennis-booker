@@ -267,7 +267,8 @@
           "3": "This machine's MuMu did not open.",
           "4": "The Vinhomes app on this machine is not ready; it may be logged out.",
           "5": "This machine is busy with another run. Try again later.",
-          "other": "Something went wrong with the cancel. See the activity log."
+          "other": "Something went wrong with the cancel. See the activity log.",
+          "tooLate": "Too late to cancel: the Vinhomes app no longer lets this ticket be cancelled this close to its time."
         }
       },
       "open": "View ticket",
@@ -331,7 +332,8 @@
           "running": "Cancelling…",
           "done": "Cancelled",
           "failed": "Not cancelled",
-          "stopped": "Stopped"
+          "stopped": "Stopped",
+          "tooLate": "Too late to cancel"
         }
       },
       "emptyHint": "Tickets show here after each booking and each quota read, until their day is over."

@@ -224,6 +224,9 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the app no longer asks for one.
 
 ### Fixed
+- A ticket too close to its slot to cancel (the Vinhomes app no longer shows "Hủy tiện ích" a
+  few hours before) now fails at once, after 3 s instead of about a minute, told "Too late to
+  cancel" ("Quá giờ hủy"); a cancel of several offers no cancel again of it.
 - The statistics list each reason a slot was lost once, its counts summed ("Hết chỗ" was
   listed once per slot).
 - A run the app refused for the quota ("hết hạn mức") reads the account's tickets and quota
