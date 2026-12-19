@@ -6,6 +6,11 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The installer is built again: uiautomator2 3.8 and later no longer ship `u2.jar`, which the
+  build checks for, so 1.3.0 got a tag but no installer; uiautomator2 stays below 3.8, the
+  release the daily runs use.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
