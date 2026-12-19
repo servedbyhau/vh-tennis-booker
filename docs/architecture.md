@@ -685,7 +685,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   2 s (`cancelling.ts`), and how it ended; the customers' quotas are read again once it is over.
   A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last, a day's
   box its tickets, "Chọn tất cả" every one shown, Escape clears; those filtered out count no
-  more); `TicketActions` at the foot then copies their details by customer or their codes,
+  more); `TicketActions` at the foot then copies their details by customer or their codes, copies
+  their pictures one after another, the last first, `PICTURE_GAP_MS` apart, so Windows'
+  clipboard history (Win+V) lists each in the list's order (`copyPictures`),
   saves their pictures in one zip (`photosUrl`), marks them sent or not and takes the cancelled
   off the list, and cancels those still to come in one go: `TicketCancels`, an `alertdialog`,
   asks first, naming each ticket, then shows how each goes (`useCancelRun`,

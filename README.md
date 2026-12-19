@@ -300,7 +300,8 @@ On the **Tickets and customers** page, three sections:
   quota comes back; the app logs that account out on its other machine or phone, whose next run
   logs it in again. A box on each ticket ticks it (Shift ticks a range, a day's box the whole
   day, Escape clears); a bar at the foot then copies the tickets ticked, by customer or their
-  codes alone, to paste in Zalo, saves their pictures in one zip, marks them sent, takes the
+  codes alone, to paste in Zalo, copies their pictures one after another (with Windows'
+  clipboard history on, Win+V in Zalo pastes each), saves their pictures in one zip, marks them sent, takes the
   cancelled ones off the list, or cancels those still to play in one go, after a question that
   names each, showing how each goes, with a stop and a cancel again of those that failed. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
   once every machine has booked, and stay on this PC, the pictures in

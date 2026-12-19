@@ -318,6 +318,34 @@ describe("Ticket dialog", () => {
       expect(await within(dialog).findByText("Không copy được ảnh, hãy dùng Lưu vé")).toBeVisible();
     });
 
+    it("copies the pictures of the tickets ticked one after another, for Win+V", async () => {
+      await openTab(TICKETS, {
+        "GET /api/tickets/1000002/photo": reply("picture 2"),
+        "GET /api/tickets/1000004/photo": reply("picture 4"),
+      });
+      await days();
+      write.mockResolvedValue();
+      fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+
+      const bar = screen.getByRole("region", { name: "Vé đã chọn" });
+      fireEvent.click(within(bar).getByRole("button", { name: "Copy ảnh (2)" }));
+
+      expect(
+        await within(bar).findByText(
+          /^Đã copy 2 ảnh\. Trong Zalo bấm Win\+V/,
+          {},
+          {
+            timeout: 4000,
+          },
+        ),
+      ).toBeVisible();
+      const copied = await Promise.all(
+        write.mock.calls.map(async ([items]) => (await items[0]!.parts["image/png"]!).text()),
+      );
+      // The last first, so the clipboard history lists them in the list's order.
+      expect(copied).toEqual(['"picture 4"', '"picture 2"']);
+    });
+
     it("is not offered without a picture", async () => {
       await openTab();
       const dialog = await openTicket(/^19:00–20:00 Tennis/);
