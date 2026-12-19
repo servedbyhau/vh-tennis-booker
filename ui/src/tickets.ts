@@ -111,6 +111,29 @@ export async function copyPicture(url: string): Promise<void> {
   await Promise.all([written, picture]);
 }
 
+/**
+ * The pause between pictures copied one after another: Windows keeps each in its clipboard
+ * history (Win+V) only when they do not come too close together.
+ */
+export const PICTURE_GAP_MS = 600;
+
+/**
+ * Copy the pictures at `urls` one after another, `gap` ms apart, the last first: with Windows'
+ * clipboard history on (Win+V) each can then be pasted, listed in the order of `urls`, and the
+ * first is the one a plain paste gives. Throws when one cannot be copied.
+ */
+export async function copyPictures(
+  urls: readonly string[],
+  gap: number = PICTURE_GAP_MS,
+): Promise<void> {
+  for (const [index, url] of [...urls].reverse().entries()) {
+    if (index > 0) {
+      await new Promise((resolve) => setTimeout(resolve, gap));
+    }
+    await copyPicture(url);
+  }
+}
+
 /** Characters Windows allows in no file name. */
 const NOT_IN_FILE_NAMES = /[\\/:*?"<>|]/g;
 

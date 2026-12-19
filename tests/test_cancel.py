@@ -27,6 +27,12 @@ WIDTH, HEIGHT = 540, 1600
 ICON = (472, 42, 528, 100)
 CANCEL = "Hủy tiện ích"
 QUESTION = "Bạn chắc chắn muốn hủy tiện ích?"
+PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00"
+    b"\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18"
+    b"\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+"""A screenshot: one pixel."""
 LIST = [
     ("", (6, 38, 72, 104), True),
     ("Danh sách tiện ích", (141, 52, 399, 89), False),
@@ -138,6 +144,10 @@ class CancelApp:
         else:
             self.taps.append(desc or box)
 
+    def screenshot(self, filename):
+        with open(filename, "wb") as file:
+            file.write(PNG)
+
     def press(self, key):
         self.screen = {"history": "list", "list": "list", "dialog": "ticket"}.get(
             self.screen, "history"
@@ -161,10 +171,12 @@ class Clock:
         self.now += seconds
 
 
-def run(app, code, seconds=60.0):
+def run(app, code, seconds=60.0, folder=None):
+    """Cancel ``code`` on ``app``; return the cards read after (and the picture's name)."""
     clock = Clock()
     booker = Booker(app, Config(sport="badminton", timeout=0.2))
-    return cancel_ticket(booker, code, seconds, clock, clock.sleep)
+    listed, picture = cancel_ticket(booker, code, seconds, clock, clock.sleep, folder)
+    return listed if folder is None else (listed, picture)
 
 
 def test_a_ticket_is_cancelled_through_its_page_and_the_question():
@@ -176,6 +188,28 @@ def test_a_ticket_is_cancelled_through_its_page_and_the_question():
     (ticket,) = [shown for shown in listed if shown.code == "2546028"]
     assert ticket.status == CANCELLED
     assert {shown.code for shown in listed} == {"2546028", "1111111"}
+
+
+def test_a_ticket_cancelled_is_pictured_again_as_it_now_reads(tmp_path):
+    app = CancelApp("2546028", "1111111")
+
+    listed, picture = run(app, "2546028", folder=tmp_path)
+
+    # Once the page opened again shows it cancelled, the ticket is opened and pictured.
+    assert app.taps == ["history", "2546028", CANCEL, "Xác nhận", "history", "2546028"]
+    assert picture == "2546028.png"
+    assert (tmp_path / picture).read_bytes() == PNG
+    assert next(t for t in listed if t.code == "2546028").status == CANCELLED
+
+
+def test_a_picture_that_fails_leaves_the_cancel_done(tmp_path):
+    app = CancelApp("2546028")
+    app.screenshot = lambda filename: (_ for _ in ()).throw(OSError("disk full"))
+
+    listed, picture = run(app, "2546028", folder=tmp_path)
+
+    assert picture is None
+    assert listed[0].status == CANCELLED
 
 
 def test_one_cancelled_already_is_left_as_it_is(caplog):
@@ -294,6 +328,7 @@ class FakeSupervisor:
 
 
 made = []
+PICTURE = "2546028.png"
 TICKET = Ticket(
     "2546028", "Sân cầu lông", "S6 - Sân cầu lông", "2026-11-26", "10:00 - 11:00", "Đã huỷ", None
 )
@@ -306,7 +341,9 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(machine_task, "datetime", At)
     monkeypatch.setattr(machine_task, "Supervisor", FakeSupervisor)
     monkeypatch.setattr(machine_task, "_mumu_off", lambda config: False)
-    monkeypatch.setattr(cancel, "cancel_ticket", lambda booker, code, deadline: [TICKET])
+    monkeypatch.setattr(
+        cancel, "cancel_ticket", lambda booker, code, deadline, folder=None: ([TICKET], PICTURE)
+    )
     reads = []
     monkeypatch.setattr(
         cancel, "read_quota", lambda booker, day, moment, report, **kw: reads.append((day, kw))
@@ -338,8 +375,9 @@ def test_the_command_cancels_records_the_ticket_and_reads_its_quota(command, dat
         "slot": "10:00 - 11:00",
     }
     with sqlite3.connect(data_home / "booker.db") as db:
-        rows = db.execute("SELECT code, device, status FROM tickets").fetchall()
-    assert rows == [("2546028", 0, "cancelled")]
+        rows = db.execute("SELECT code, device, status, photo FROM tickets").fetchall()
+    # The picture taken once cancelled is the ticket's picture from now on.
+    assert rows == [("2546028", 0, "cancelled", PICTURE)]
     ((day, kw),) = command.reads
     assert day.isoformat() == "2026-11-26"
     assert (kw["utility"], kw["sport"]) == ("Sân cầu lông", "badminton")
@@ -359,7 +397,7 @@ def test_no_cancel_in_the_quiet_time(command, data_home, monkeypatch):
 
 
 def test_a_ticket_the_app_keeps_fails_the_command(command, data_home, monkeypatch):
-    def refuse(booker, code, deadline):
+    def refuse(booker, code, deadline, folder=None):
         raise TicketNotCancelledError("Ticket 2546028 still reads 'Đã đăng ký' after the cancel")
 
     monkeypatch.setattr(cancel, "cancel_ticket", refuse)
@@ -427,9 +465,9 @@ def several(command, accounts, data_home, monkeypatch):
     booked(data_home, Holder(own, "An", "Căn A"), "1000002")
     done = []
 
-    def cancel_one(booker, code, deadline):
+    def cancel_one(booker, code, deadline, folder=None):
         done.append(code)
-        return [replace(TICKET, code=code)]
+        return [replace(TICKET, code=code)], None
 
     monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
     logins = []
@@ -451,11 +489,11 @@ def test_several_tickets_are_cancelled_each_account_s_together(several):
 
 
 def test_a_ticket_not_cancelled_is_told_and_the_next_one_cancelled(several, data_home, monkeypatch):
-    def cancel_one(booker, code, deadline):
+    def cancel_one(booker, code, deadline, folder=None):
         several.done.append(code)
         if code == "1000003":
             raise TicketNotCancelledError(f"Ticket {code} still reads 'Đã đăng ký'")
-        return [replace(TICKET, code=code)]
+        return [replace(TICKET, code=code)], None
 
     monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
 
@@ -472,10 +510,10 @@ def test_a_ticket_not_cancelled_is_told_and_the_next_one_cancelled(several, data
 
 
 def test_a_ticket_too_late_to_cancel_is_told_so(several, data_home, monkeypatch):
-    def cancel_one(booker, code, deadline):
+    def cancel_one(booker, code, deadline, folder=None):
         if code == "1000003":
             raise TicketTooLateError(cancel.TOO_LATE)
-        return [replace(TICKET, code=code)]
+        return [replace(TICKET, code=code)], None
 
     monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
 
@@ -486,10 +524,10 @@ def test_a_ticket_too_late_to_cancel_is_told_so(several, data_home, monkeypatch)
 
 
 def test_the_quota_given_back_is_read_even_when_the_last_ticket_fails(several, monkeypatch):
-    def cancel_one(booker, code, deadline):
+    def cancel_one(booker, code, deadline, folder=None):
         if code == "1000003":
             raise TicketNotCancelledError(f"Ticket {code} still reads 'Đã đăng ký'")
-        return [replace(TICKET, code=code)]
+        return [replace(TICKET, code=code)], None
 
     monkeypatch.setattr(cancel, "cancel_ticket", cancel_one)
 

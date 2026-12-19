@@ -6,13 +6,23 @@ import type { Ticket } from "../../api/types";
 import { Button } from "../../components/Button";
 import { buttonVariants } from "../../components/buttonVariants";
 import { Icon } from "../../components/Icon";
-import { holdsSlot, photosUrl, ticketCustomer, ticketsText, toSend } from "../../tickets";
+import {
+  copyPictures,
+  holdsSlot,
+  photosUrl,
+  photoUrl,
+  ticketCustomer,
+  ticketsText,
+  toSend,
+} from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { cancellable } from "./cancelling";
 import styles from "./TicketsTab.module.css";
 
 /** How long it shows how a copy went. */
 const NOTICE_MS = 2500;
+/** How long it shows how to paste the pictures copied, a longer sentence. */
+const PICTURES_NOTICE_MS = 8000;
 /** A link that looks like a small button. */
 const LINK = buttonVariants({ variant: "secondary", size: "small" });
 
@@ -36,15 +46,21 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
   const f = useFormat();
   const mark = useMarkManySent();
   const hide = useHideTickets();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; ms: number } | null>(null);
+  const [copying, setCopying] = useState(false);
 
   useEffect(() => {
-    const timer = notice === null ? undefined : setTimeout(() => setNotice(null), NOTICE_MS);
+    const timer = notice === null ? undefined : setTimeout(() => setNotice(null), notice.ms);
     return () => clearTimeout(timer);
   }, [notice]);
 
+  function tell(text: string, ms = NOTICE_MS) {
+    setNotice({ text, ms });
+  }
+
   const customers = new Set(tickets.map(ticketCustomer)).size;
-  const photos = tickets.filter((ticket) => ticket.has_photo).map((ticket) => ticket.code);
+  const pictured = tickets.filter((ticket) => ticket.has_photo);
+  const photos = pictured.map((ticket) => ticket.code);
   const unsent = tickets.filter(toSend).map((ticket) => ticket.code);
   const sent = tickets.filter((ticket) => ticket.sent_at !== null).map((ticket) => ticket.code);
   const gone = tickets.filter((ticket) => !holdsSlot(ticket)).map((ticket) => ticket.code);
@@ -53,9 +69,25 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
 
   function copy(text: string) {
     navigator.clipboard.writeText(text).then(
-      () => setNotice(t("pages.tickets.select.copied", { count: tickets.length })),
-      () => setNotice(t("pages.tickets.select.copyFailed")),
+      () => tell(t("pages.tickets.select.copied", { count: tickets.length })),
+      () => tell(t("pages.tickets.select.copyFailed")),
     );
+  }
+
+  /** Copy the pictures one after another, for Windows' clipboard history (Win+V). */
+  function copyPhotos() {
+    setCopying(true);
+    tell(t("pages.tickets.select.copyingPhotos", { count: pictured.length }), 60_000);
+    copyPictures(pictured.map(photoUrl))
+      .then(
+        () =>
+          tell(
+            t("pages.tickets.select.copiedPhotos", { count: pictured.length }),
+            PICTURES_NOTICE_MS,
+          ),
+        () => tell(t("pages.tickets.select.copyFailed")),
+      )
+      .finally(() => setCopying(false));
   }
 
   function details(): string {
@@ -84,6 +116,12 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
       <Button size="small" onPress={() => copy(tickets.map((ticket) => ticket.code).join("\n"))}>
         {t("pages.tickets.select.copyCodes")}
       </Button>
+      {photos.length > 0 && (
+        <Button size="small" isDisabled={copying} onPress={copyPhotos}>
+          <Icon name="copy" />
+          {t("pages.tickets.select.copyPhotos", { count: photos.length })}
+        </Button>
+      )}
       {photos.length > 0 && (
         <a href={photosUrl(photos)} download className={LINK}>
           <Icon name="save" />
@@ -134,7 +172,7 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
         </Button>
       </span>
       <p role="status" className={styles.notice}>
-        {failed !== null ? errorMessage(t, failed) : notice}
+        {failed !== null ? errorMessage(t, failed) : notice?.text}
       </p>
     </div>
   );
