@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-19
+
 ### Added
 - "Copy pictures" on the tickets ticked copies each ticket's picture in turn, so with Windows'
   clipboard history on, Win+V in Zalo pastes them one by one, in the list's order.
