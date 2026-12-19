@@ -6,6 +6,10 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- "Copy pictures" on the tickets ticked copies each ticket's picture in turn, so with Windows'
+  clipboard history on, Win+V in Zalo pastes them one by one, in the list's order.
+
 ### Fixed
 - The installer is built again: uiautomator2 3.8 and later no longer ship `u2.jar`, which the
   build checks for, so 1.3.0 got a tag but no installer; uiautomator2 stays below 3.8, the
