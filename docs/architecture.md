@@ -175,7 +175,9 @@ Details live in the docstrings; this page says where things are and what must st
   the cancel button, as the app shows it a few hours before the slot, ends that ticket as too
   late (`TicketTooLateError`, reason `TOO_LATE`), with nothing tapped. The page the app shows after it still holds the old status,
   so the ticket counts as cancelled once a page opened again shows it so; the tickets read
-  then are saved, and the quota of the ticket's utility is read again (`moment` `cancel`,
+  then are saved, the ticket opened from them and pictured again (`TicketReader.take_picture`
+  into the tickets folder: its page then reads "Đã huỷ"; the picture takes the booked one's
+  place, and one that fails only logs), and the quota of the ticket's utility is read again (`moment` `cancel`,
   with the account's id in the event, as no run holds it), once after the last of an
   account's tickets of a utility and month, even when that last one fails.
 - `new_machine.py`: `court-booker new-machine` makes another machine's MuMu instance: the room

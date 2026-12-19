@@ -8,6 +8,8 @@ the history page again, its card still with the old status until the page is ope
 the tap shows it so; the history then takes its status, and the quota of its utility is read
 again (a cancelled ticket counts no more). A few hours before its slot the ticket's page shows
 no "Hủy tiện ích" any more: the cancel then ends at once as too late (:data:`TOO_LATE`).
+Once cancelled, the ticket is pictured again, its page reading "Đã huỷ", and that picture takes
+the place of the one taken when it was booked, so the user sees it cancelled.
 Several tickets are cancelled in one go, each account's together; the quota is read once after
 the last of an account's tickets of a utility.
 
@@ -48,8 +50,8 @@ from court_booker.tickets import CANCELLED, Ticket, TicketReader, cards, ticket_
 
 logger = logging.getLogger(__name__)
 
-CANCEL_SECONDS = 60.0
-"""Longest time from the history page to the ticket shown cancelled."""
+CANCEL_SECONDS = 75.0
+"""Longest time from the history page to the ticket shown cancelled and pictured again."""
 _CARD_PAGES = 3
 """Swipes down the history page to find the card: a ticket still to be played was booked at
 most two days before, so it is among the newest."""
@@ -74,20 +76,23 @@ def cancel_ticket(
     deadline: float,
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
-) -> list[Ticket]:
+    folder: Path | None = None,
+) -> tuple[list[Ticket], str | None]:
     """Cancel ticket ``code`` before ``deadline`` on ``clock``; return the cards read after.
 
-    Those are the cards of a history page opened after the cancel, which show it cancelled.
-    One cancelled already is left as it is. Raises :class:`NavigationError` when a screen of
+    Those are the cards of a history page opened after the cancel, which show it cancelled,
+    with the name of the picture of the ticket then saved in ``folder`` (``None`` without a
+    folder, or when it could not be taken: the cancel stands all the same). One cancelled
+    already is left as it is. Raises :class:`NavigationError` when a screen of
     the way does not show (nothing was confirmed then), :class:`TicketTooLateError` when the
     ticket's page offers no cancel, and :class:`TicketNotCancelledError` when the ticket still
     reads as before after "Xác nhận".
     """
-    reader = TicketReader(booker, Path(), deadline, clock, sleep)
+    reader = TicketReader(booker, folder or Path(), deadline, clock, sleep)
     ticket, card, listed = _find(booker, reader, code, clock, sleep)
     if ticket.status == CANCELLED:
         logger.info("Ticket %s is cancelled already", code)
-        return listed
+        return listed, None
     labels = booker.labels
 
     def left() -> float:
@@ -140,11 +145,22 @@ def cancel_ticket(
             status = now.status_text
             if now.status == CANCELLED:
                 logger.info("Ticket %s cancelled: %s", code, status)
-                return listed
+                return listed, None if folder is None else _picture(reader, now)
         if clock() >= deadline:
             break
         sleep(_CHECK_PAUSE)
     raise TicketNotCancelledError(f"Ticket {code} still reads {status!r} after the cancel")
+
+
+def _picture(reader: TicketReader, ticket: Ticket) -> str | None:
+    """Take the picture of ``ticket``, cancelled, from the history page; ``None`` if it fails."""
+    try:
+        reader.take_picture(ticket)
+    except DeviceNotRespondingError:
+        raise
+    except CourtBookerError as exc:  # the ticket is cancelled: this only logs
+        logger.warning("No picture of cancelled ticket %s: %s", ticket.code, exc)
+    return reader.collected.photos.get(ticket.code)
 
 
 def _find(
@@ -269,7 +285,9 @@ def _cancel(
     booker: Booker, config: Config, history: History | None, report: Reporter, code: str
 ) -> Ticket:
     """Cancel ticket ``code``, tell it and record the cards read after; return the ticket."""
-    listed = cancel_ticket(booker, code, time.monotonic() + CANCEL_SECONDS)
+    listed, picture = cancel_ticket(
+        booker, code, time.monotonic() + CANCEL_SECONDS, folder=data_folder().tickets
+    )
     ticket = next(shown for shown in listed if shown.code == code)
     report(
         EventKind.TICKET_CANCELLED,
@@ -280,7 +298,8 @@ def _cancel(
         slot=ticket.slot,
     )
     if history is not None:
-        history.save_tickets(config.mumu_index, listed, {}, datetime.now())
+        photos = {} if picture is None else {code: picture}
+        history.save_tickets(config.mumu_index, listed, photos, datetime.now())
     return ticket
 
 

@@ -384,7 +384,7 @@ class TicketReader:
                 logger.warning("No ticket for %s %s on the history page", want.play_date, want.slot)
             elif ticket.code not in self.collected.photos:
                 try:
-                    self._take_picture(ticket)
+                    self.take_picture(ticket)
                 except NavigationError as exc:
                     logger.warning("No picture of ticket %s: %s", ticket.code, exc)
                     opened = opened and ticket.code in self.collected.photos
@@ -425,7 +425,7 @@ class TicketReader:
             if self._clock() >= until:
                 raise NavigationError("The utilities list shows no history icon")
 
-    def _take_picture(self, ticket: Ticket) -> None:
+    def take_picture(self, ticket: Ticket) -> None:
         """Open ``ticket`` from the history page, save its picture and go back to the page."""
         booker = self.booker
         listed = {shown.code: node for shown, node in cards(booker.snapshot())}

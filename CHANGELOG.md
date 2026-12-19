@@ -9,6 +9,9 @@ uses [Semantic Versioning](https://semver.org/).
 ### Added
 - "Copy pictures" on the tickets ticked copies each ticket's picture in turn, so with Windows'
   clipboard history on, Win+V in Zalo pastes them one by one, in the list's order.
+- A ticket cancelled is pictured again once the app shows it cancelled, its page reading
+  "Đã huỷ", and that picture replaces the one taken when it was booked, so it is plain that
+  the cancel went through.
 
 ### Fixed
 - The installer is built again: uiautomator2 3.8 and later no longer ship `u2.jar`, which the
