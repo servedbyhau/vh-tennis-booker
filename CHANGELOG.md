@@ -6,7 +6,7 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.3.1] - 2026-12-19
+## [1.3.0] - 2026-12-19
 
 ### Added
 - "Copy pictures" on the tickets ticked copies each ticket's picture in turn, so with Windows'
@@ -14,15 +14,6 @@ uses [Semantic Versioning](https://semver.org/).
 - A ticket cancelled is pictured again once the app shows it cancelled, its page reading
   "Đã huỷ", and that picture replaces the one taken when it was booked, so it is plain that
   the cancel went through.
-
-### Fixed
-- The installer is built again: uiautomator2 3.8 and later no longer ship `u2.jar`, which the
-  build checks for, so 1.3.0 got a tag but no installer; uiautomator2 stays below 3.8, the
-  release the daily runs use.
-
-## [1.3.0] - 2026-12-18
-
-### Added
 - `npm run dev:mock` shows the UI on a made-up backend in the page (MSW: three machines, four
   customers, three weeks of runs, tickets and quota reads), and `npm run e2e` opens every page
   on it in a browser (Playwright) and checks it with axe; CI runs it as the `e2e` job.
@@ -240,6 +231,8 @@ uses [Semantic Versioning](https://semver.org/).
   wanted, and the app no longer asks for one.
 
 ### Fixed
+- The installer is built with uiautomator2 below 3.8: later releases lack `u2.jar`, which the
+  build checks for.
 - A ticket too close to its slot to cancel (the Vinhomes app no longer shows "Hủy tiện ích" a
   few hours before) now fails at once, after 3 s instead of about a minute, told "Too late to
   cancel" ("Quá giờ hủy"); a cancel of several offers no cancel again of it.
