@@ -12,7 +12,7 @@ import { SchedulePage } from "./pages/SchedulePage";
 import { SectionsPage } from "./pages/SectionsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SetupPage } from "./pages/SetupPage";
-import { TodayPage } from "./pages/TodayPage";
+import { OverviewPage } from "./pages/OverviewPage";
 import { OLD_PATHS, paths } from "./paths";
 
 /** The sections of "Vé và khách", one address each. */
@@ -31,11 +31,11 @@ const HISTORY_SECTIONS = [
 /** Every screen under the app's layout; shared by the browser router and the tests. */
 export const routes: RouteObject[] = [
   {
-    path: paths.today,
+    path: paths.overview,
     element: <App />,
     errorElement: <ErrorPage />,
     children: [
-      { index: true, element: <TodayPage /> },
+      { index: true, element: <OverviewPage /> },
       { path: paths.schedule, element: <SchedulePage /> },
       {
         element: <SectionsPage title="nav.tickets" sections={TICKET_SECTIONS} />,

@@ -269,7 +269,7 @@ Details live in the docstrings; this page says where things are and what must st
   `quota_command.release_locked` detaches it (that month only: at the month's end the next run
   books in the next one) with why (`CustomerBook.release`: a row of `releases` per machine,
   whose account, the utility, month and lock, and when; gone once the machine is given an
-  account or let go of by hand, so the Today page says why a machine has none), logs it and
+  account or let go of by hand, so the Schedule page says why a machine has none), logs it and
   tells it in a Windows notification
   (`notify.format_account_released`) in place of the warning; the machine then does not book
   (`cli.idle_machines`) until the user chooses another. It is not put back when the month
@@ -516,7 +516,7 @@ values 422 `invalid_request`.
 | Route | Does |
 |---|---|
 | `GET /api/health` | Version; no device access |
-| `GET /api/status` | The Today page in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on), `released` (each machine a quota read left without an account, whose it was and why, `history_read.releases`); never calls MuMu |
+| `GET /api/status` | The Overview in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on), `released` (each machine a quota read left without an account, whose it was and why, `history_read.releases`); never calls MuMu |
 | `GET /api/runs`, `/api/runs/{id}`, `/api/runs/months` | Runs newest first (filters, paging by id or by days) with whose account each booked with, one run with steps and log lines, months of real bookings |
 | `GET /api/events` | Activity steps newest first |
 | `GET`/`PUT /api/settings` | Booking settings without the hidden keys (`HIDDEN`: the notification), with each `[[instances]]` entry in full; `PUT` validates, refuses added or removed instances, saves only on a change |
@@ -589,16 +589,16 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   compares them).
 - Five pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
   `paths.ts`; the addresses of the pages there were before redirect, keeping the query,
-  `OLD_PATHS`): Hôm nay `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`,
+  `OLD_PATHS`): Tổng quan `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`,
   `/quota`), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
   `/settings/setup`). The pages of a list beside its detail fill the window, each part
   scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
   wide (`--app-min-width`) and is at most 1360 wide beside the side bar, which keeps only its
-  icons below 1280 (the words stay the links' names). The side bar counts on "Hôm nay" what
+  icons below 1280 (the words stay the links' names). The side bar counts on "Tổng quan" what
   stops the next 06:00 run and shows at its foot the run going on (`RunningStatus`) and the
   update button; the language and the version are in the Settings.
 - `blockers.ts` (`useBlockers`) lists what stops the next 06:00 run or costs it a slot, each with
-  its fix beside it: the daily switch off (switched on in place), Windows keeping the PC from
+  the page that sets it right (`Blocker.to`): the daily switch off, Windows keeping the PC from
   waking, what the setup lacks for a machine that books (`setupProblem`: MuMu Player, its MuMu
   instance, the Vinhomes app; the setup checks read when the app opens and every 15 minutes,
   `useSetupSteps(true)`, never on focus, as they ask MuMu), and from `readiness.ts` a machine
@@ -608,21 +608,20 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   what is left may be old). The danger ones stop a booking, the warnings cost a slot. Two
   machines on one court and slot, and more slots than an account has left, are not told: the
   user arranges them, one falling back on the other.
-- `pages/TodayPage.tsx`, its parts in `pages/today/` (`model.ts` reads what they show once:
-  `useNextRun`, `useMorning`; `machineFacts.ts` gives the settings, the customers and the
-  newest scheduled run of each MuMu instance, `useRuns` limited to 60). First two figures at a
-  glance (`Summary.tsx`): the next 06:00 run (the machines ready of those that book that day,
-  how many will not, the time left by `useNow`, whether the daily booking is on) and the newest
-  06:00 run (this morning's, else the day's before: the slots booked of those tried, the
-  tickets not yet sent to their customer, a link to the Tickets page), each with a bar of one
-  segment per machine or slot in its colour. Then a table of each, a row group per machine
-  (`components/table.ts`): `NextRun.tsx` lists the machines switched on with their account,
-  court and slots and their state (`Không đặt` in grey for one whose days leave out the day of
-  play), each blocker under its machine in a few words (`Blocker.brief`, the whole sentence on
-  hover) beside its fix, and the blockers of the whole PC above as `Alert`s; `Morning.tsx`
-  lists each machine's slots booked or not with why in a few words (`failureReason`, the run's
-  error when it failed before any slot), the slots booked of those tried, and whether its
-  tickets went to their customer; the machine's name links to its run. While a booking or a dry
+- `pages/OverviewPage.tsx`, its parts in `pages/overview/` (`model.ts` reads what they show
+  once: `useMorning`, `useNextRun`; `machineFacts.ts` gives the settings, the customers and the
+  newest scheduled run of each MuMu instance, `useRuns` limited to 60), only to look at: what
+  is changed is changed on its own page. Two tables of the same columns (`MachineTable.tsx`, a
+  row group per machine, `components/table.ts`), each named for when its run goes
+  (`useFormat().when`: "Sáng nay", "Sáng mai", "Sáng hôm qua") with its day of play beside:
+  `Morning.tsx`, the newest 06:00 run (none before the first), each machine's slots booked or
+  not as marks, why one failed on hover (`failureReason`, the run's error when it failed before
+  any slot), the machine's name linking to its run; `NextRun.tsx`, the machines switched on with
+  their account, court and slots and their state as a mark before the name (ready, to check,
+  not ready, or not booking for one whose days leave out the day of play), the blockers' words
+  on hover only, the name linking to the machine on the Schedule page, the blockers of the whole
+  PC above as one line each leading to the page that sets them right, and one button to the
+  Schedule page. While a booking or a dry
   run goes on, `LiveTicket` shows it on top: one ticket per run of `running.runs`, named "MuMu
   N" when several instances book side by side. A new PC with setup steps left and no run yet is
   led to the steps first.
@@ -630,7 +629,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   "Máy 2", "Máy 3": one per MuMu instance, by its index, always three at least: those the
   `[[instances]]` lack are the lowest MuMu instances free, switched off, so each keeps its name
   whichever of the others is on; each card holds a button that names it and its state in
-  words, what stops it as the button's description; while its instance is there, a button that opens it,
+  words, under it what stops it, each leading to the page that sets it right when that is another
+  (the button's description; a machine without an account is told by its empty `AccountPicker`
+  alone, `Blocker.told`); while its instance is there, a button that opens it,
   `POST /api/machines/{mumu_index}/open`; on any but the first, which always books, its switch,
   `PUT /api/instances/{mumu_index}` (switched on while its MuMu instance is not on the PC, it
   leads to `/settings/setup?step=mumu` instead); both locked while a run goes on; and under

@@ -23,7 +23,7 @@ export function ErrorPage() {
       <p>{describeError(error)}</p>
       <p>
         {/* A full reload starts the app afresh. */}
-        <a href={paths.today}>{t("pages.error.reload")}</a>
+        <a href={paths.overview}>{t("pages.error.reload")}</a>
       </p>
     </main>
   );

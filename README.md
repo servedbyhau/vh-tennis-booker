@@ -32,12 +32,11 @@ itself with one button.
 > [!IMPORTANT]
 > An educational, personal project, not affiliated with or endorsed by Vinhomes.
 
-![The Today page: two figures, 2 of 3 machines ready for tomorrow's 06:00 run and 4 of 5
-slots booked this morning; below, a table of the next run, each machine with its account,
-court, slots and state, what to set right on the two not ready beside the button that does
-it, then this morning's results](docs/img/today.png)
+![The Overview: this morning's 06:00 run, each machine with its account, court and every slot
+booked or not, then tomorrow morning's, each machine with its account, court and slots marked
+ready or not](docs/img/today.png)
 
-<sub>The Today page. All screenshots show made-up data.</sub>
+<sub>The Overview. All screenshots show made-up data.</sub>
 
 ## Highlights
 
@@ -190,30 +189,29 @@ has no administrator rights to remove the clock task (it is harmless if left).
 
 ## Using the app
 
-The app has five pages, one per task, in the bar on the left: **Hôm nay / Today**, **Lịch đặt /
-Schedule**, **Vé và khách / Tickets and customers**, **Lịch sử / History** and **Cài đặt /
-Settings**. On a window under 1280 wide the bar keeps only their icons. A number in red on
-**Today** counts what would stop the next 06:00 run.
+The app has five pages, one per task, in the bar on the left: **Tổng quan / Overview**,
+**Lịch đặt / Schedule**, **Vé và khách / Tickets and customers**, **Lịch sử / History** and
+**Cài đặt / Settings**. On a window under 1280 wide the bar keeps only their icons. A number in
+red on **Overview** counts what would stop the next 06:00 run.
 
-- **Hôm nay / Today**, shown first, answers two questions. On a new PC it opens with how many
-  setup steps are left and a button to the next one. Two figures come first: how many machines
-  are ready for **the next 06:00 run** (for which day, the time left, whether the daily booking
-  is on) and how many slots **this morning** booked (or the last 06:00 run), with how many
-  tickets are not sent yet. Below, a table for each. The next run: on each machine its account,
-  court and slots with a mark (ready, to check, or stopped); what to set right shows in a few
-  words with a button that does it or leads where it is done: the daily booking off, what the
-  setup lacks for a machine that books (MuMu Player, its MuMu instance or the Vinhomes app), a
-  machine that books with no account chosen (or whose account was taken off for its month used
-  up, with whose it was and when), or one whose quota could not be read again lately. How the
-  slots are spread is yours to arrange: two machines on the same court and slot, or more slots
-  than an account has left, are not warned of, as one falls back on the other. This morning: on
-  each machine its account, every slot booked or not with why in a few words, the result, and
-  whether its tickets were sent, with a button to send them; the machine's name opens its run.
+- **Tổng quan / Overview**, shown first, is only to look at. On a new PC it opens with how many
+  setup steps are left and a button to the next one. Then two tables, named for when the run
+  goes, with its day of play beside: **this morning** (or the last 06:00 run), on each machine
+  its account, court and every slot booked or not (why on hover), the machine's name opening
+  its run; then **tomorrow morning**, on each machine its account, court and slots with a mark:
+  ready, to check, not ready (why on hover), or not booking that day. What stops the whole PC
+  (the daily booking off, Windows keeping the PC from waking, no MuMu Player) shows above it in
+  one line that leads where it is set right; the rest is set right on the Schedule page (**Edit
+  the schedule**). How the slots are spread is yours to arrange: two machines on the same court
+  and slot, or more slots than an account has left, are not warned of, as one falls back on the
+  other.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the
   PC, three at least: its name and state, a button that opens its MuMu to see its screen, its
   switch (whether it books; the first always does; switching on one whose MuMu instance is not
-  on the PC yet leads to the setup, where it is made), and under them the account it books with
-  (its name and phone number, and how many slots it has left this month). A press on the
+  on the PC yet leads to the setup, where it is made), then what stops it (its MuMu instance or
+  the Vinhomes app missing, why its account was taken off, its quota not read again lately),
+  leading to the page that sets it right when that is another, and under them the account it
+  books with (its name and phone number, and how many slots it has left this month). A press on the
   account opens a window named for the machine: the customers on the left, with a search by
   name or phone number, the chosen customer's accounts on the right, each with when it was
   read and what it has left; one press books with it (an account another machine uses moves
@@ -233,8 +231,8 @@ Settings**. On a window under 1280 wide the bar keeps only their icons. A number
   Zalo and Discord notifications (switches alone; each waits for its link in the setup), the
   setup's steps with whether each is done, the language (Vietnamese or English) and the version.
 
-The **Thiết lập / Setup** page, opened from Settings or from Today, holds what a new PC needs
-once, in five steps from top to bottom, each checked by the app (a tick once done, and how
+The **Thiết lập / Setup** page, opened from Settings or from the Overview, holds what a new PC
+needs once, in five steps from top to bottom, each checked by the app (a tick once done, and how
 many are; **Check again** reads them anew). It opens on the first step not done:
 
 1. **Windows**: **Keep the PC on**: plugged in, no sleep, no hibernation, closing the lid does

@@ -122,8 +122,50 @@ describe("SchedulePage machines", () => {
     const machines = await cards();
     const first = await machines.findByRole("button", { name: "Máy 1, Chưa sẵn sàng" });
     expect(first).toBeVisible();
-    expect(first).toHaveAccessibleDescription("Chưa chọn tài khoản: máy này sẽ không đặt.");
+    // The empty account picker under it says what is missing.
+    expect(first).not.toHaveAccessibleDescription();
     expect(machines.getByRole("button", { name: "Máy 2, Đang tắt" })).toBeVisible();
+  });
+
+  it("says under a machine why a quota read took its account off", async () => {
+    const an = customer("a1", { accounts: [account("b1"), account("b2")] });
+    const released = {
+      device: 0,
+      account_id: "b1",
+      customer: "Nhóm An",
+      account: "Căn A",
+      utility: "Sân Tennis",
+      month: "2026-10",
+      lock: "used_up",
+      released_at: "2026-10-15T06:03:00",
+    };
+    await openSchedule({
+      status: overview({ released: [released] }),
+      extra: { "GET /api/customers": reply([an]) },
+    });
+
+    const why = "Nhóm An · Căn A đã hết hẳn lượt tháng 10/2026: đã gỡ khỏi máy lúc 06:03 T5 15/10.";
+    const first = await (await cards()).findByRole("button", { name: "Máy 1, Chưa sẵn sàng" });
+    expect(first).toHaveAccessibleDescription(why);
+    expect(screen.getByText(why)).toBeVisible();
+  });
+
+  it("leads from a machine's problem to the page that fixes it", async () => {
+    const an = customer("a1", {
+      accounts: [
+        account("b1", {
+          device: 0,
+          read_at: "2026-10-14T06:03:00.000",
+          not_read_at: "2026-10-14T21:07:00.000",
+        }),
+      ],
+    });
+    await openSchedule({ extra: { "GET /api/customers": reply([an]) } });
+
+    const link = await screen.findByRole("link", {
+      name: "Hạn mức của tài khoản chưa đọc lại được từ 06:03 T4 14/10: số còn lại có thể đã cũ.",
+    });
+    expect(link).toHaveAttribute("href", "/quota?customer=a1");
   });
 
   it("lets two machines choose the same court and slot without a word", async () => {

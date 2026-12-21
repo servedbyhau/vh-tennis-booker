@@ -1,8 +1,7 @@
 /**
- * What stands between the next 06:00 run and a booking, each with the fix beside it: the
- * Today page lists them, the header counts the ones that stop it. Only what would cost a
- * booking is here; how the last run went and the tickets to send are told on the Today page
- * on their own.
+ * What stands between the next 06:00 run and a booking, each with the page that fixes it: the
+ * Overview marks each machine's state by them, the side bar counts the ones that stop it, the
+ * Schedule page tells each machine's. Only what would cost a booking is here.
  */
 import { useTranslation } from "react-i18next";
 import type { StatusTone } from "./components/tone";
@@ -15,9 +14,6 @@ import { setupProblem } from "./setupSteps";
 import { useFormat } from "./useFormat";
 import { useSetupSteps } from "./useSetupSteps";
 
-/** What fixes a blocker: a page to open, or the daily booking switched on right here. */
-export type BlockerFix = { label: string; to: string } | { label: string; switchOn: true };
-
 export interface Blocker {
   /** Stable among renders: the kind, and the machine for a machine's own. */
   id: string;
@@ -27,9 +23,10 @@ export interface Blocker {
   places: number[];
   /** What is wrong, in one short sentence. */
   text: string;
-  /** The same in a few words, under its machine on the Today page; `text` for the whole PC. */
-  brief: string;
-  fix: BlockerFix;
+  /** The page where it is fixed. */
+  to: string;
+  /** That page already tells it on its own: it need not be said there again. */
+  told?: true;
 }
 
 /** Return the places of the machines on MuMu instances `indexes`. */
@@ -67,8 +64,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [],
       text: t("blockers.scheduleOff"),
-      brief: t("blockers.scheduleOff"),
-      fix: { label: t("blockers.fix.switchOn"), switchOn: true },
+      to: paths.settings,
     });
   } else if (data.wake_blocked) {
     blockers.push({
@@ -76,8 +72,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [],
       text: t("blockers.wakeBlocked", { wake: data.schedule.wake_at }),
-      brief: t("blockers.wakeBlocked", { wake: data.schedule.wake_at }),
-      fix: { label: t("blockers.fix.settings"), to: paths.settings },
+      to: paths.settings,
     });
   }
   const problem = setupProblem(setup.facts);
@@ -87,8 +82,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [],
       text: t("blockers.noMumu"),
-      brief: t("blockers.noMumu"),
-      fix: { label: t("blockers.fix.installMumu"), to: `${paths.setup}?step=mumu` },
+      to: `${paths.setup}?step=mumu`,
     });
   } else if (problem !== null) {
     for (const place of placesOf(machines, problem.indexes)) {
@@ -99,16 +93,14 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
               tone: "danger",
               places: [place],
               text: t("blockers.noMachine"),
-              brief: t("blockers.brief.noMachine"),
-              fix: { label: t("blockers.fix.makeMachine"), to: `${paths.setup}?step=mumu` },
+              to: `${paths.setup}?step=mumu`,
             }
           : {
               id: `no-app-${place}`,
               tone: "danger",
               places: [place],
               text: t("blockers.noApp"),
-              brief: t("blockers.brief.noApp"),
-              fix: { label: t("blockers.fix.installApp"), to: `${paths.setup}?step=app` },
+              to: `${paths.setup}?step=app`,
             },
       );
     }
@@ -131,11 +123,9 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "danger",
       places: [place],
       text: words === undefined ? t("blockers.noAccount") : t(`blockers.released.${lock}`, words),
-      brief:
-        words === undefined
-          ? t("blockers.brief.noAccount")
-          : t(`blockers.brief.released.${lock}`, words),
-      fix: { label: t("blockers.fix.chooseAccount"), to: machinePath(place) },
+      to: machinePath(place),
+      // The empty account picker says it; only why it was taken off is news there.
+      ...(words === undefined && { told: true as const }),
     });
   }
   for (const item of stale) {
@@ -144,8 +134,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "warning",
       places: [item.place],
       text: t("blockers.staleRead", { time: f.time(item.since), day: f.date(item.since, "short") }),
-      brief: t("blockers.brief.staleRead"),
-      fix: { label: t("blockers.fix.quota"), to: `${paths.quota}?customer=${item.customer}` },
+      to: `${paths.quota}?customer=${item.customer}`,
     });
   }
   return { loaded: true, blockers };
@@ -164,13 +153,13 @@ export function sharedBlockers(blockers: readonly Blocker[]): Blocker[] {
 /** A machine's state in words, worst first: what stops it, what costs a slot, else ready. */
 export function stateOf(blockers: readonly Blocker[]): {
   tone: StatusTone;
-  key: "pages.today.state.blocked" | "pages.today.state.check" | "pages.today.state.ready";
+  key: "pages.overview.state.blocked" | "pages.overview.state.check" | "pages.overview.state.ready";
 } {
   if (blockers.some(({ tone }) => tone === "danger")) {
-    return { tone: "danger", key: "pages.today.state.blocked" };
+    return { tone: "danger", key: "pages.overview.state.blocked" };
   }
   if (blockers.length > 0) {
-    return { tone: "warning", key: "pages.today.state.check" };
+    return { tone: "warning", key: "pages.overview.state.check" };
   }
-  return { tone: "success", key: "pages.today.state.ready" };
+  return { tone: "success", key: "pages.overview.state.ready" };
 }

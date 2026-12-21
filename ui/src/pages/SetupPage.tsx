@@ -125,7 +125,7 @@ export function SetupPage() {
                   <Icon name="forward" />
                 </Button>
               ) : (
-                <LinkButton to={paths.today} variant="primary">
+                <LinkButton to={paths.overview} variant="primary">
                   {t("pages.setupPage.finish")}
                   <Icon name="go" />
                 </LinkButton>

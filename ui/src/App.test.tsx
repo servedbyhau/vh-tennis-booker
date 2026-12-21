@@ -16,7 +16,7 @@ function renderAt(path: string) {
   const router = createMemoryRouter(
     [
       {
-        path: paths.today,
+        path: paths.overview,
         element: <App />,
         children: [{ index: true, element: <p>Home screen</p> }],
       },
@@ -32,13 +32,13 @@ function renderAt(path: string) {
 
 describe("App", () => {
   it("shows the current screen inside the main area", () => {
-    renderAt(paths.today);
+    renderAt(paths.overview);
 
     expect(within(screen.getByRole("main")).getByText("Home screen")).toBeInTheDocument();
   });
 
   it("shows the name and the pages by task in the side bar, the first one current", () => {
-    renderAt(paths.today);
+    renderAt(paths.overview);
 
     const header = screen.getByRole("banner");
     expect(header).toHaveTextContent("Court Booker");
@@ -48,15 +48,15 @@ describe("App", () => {
       within(pages)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Hôm nay", "Lịch đặt", "Vé và khách", "Lịch sử", "Cài đặt"]);
-    expect(within(pages).getByRole("link", { name: "Hôm nay" })).toHaveAttribute(
+    ).toEqual(["Tổng quan", "Lịch đặt", "Vé và khách", "Lịch sử", "Cài đặt"]);
+    expect(within(pages).getByRole("link", { name: "Tổng quan" })).toHaveAttribute(
       "aria-current",
       "page",
     );
   });
 
   it("starts with a link that skips to the main area", () => {
-    renderAt(paths.today);
+    renderAt(paths.overview);
 
     const [first] = screen.getAllByRole("link");
     expect(first).toHaveTextContent("Bỏ qua tới nội dung");

@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
  * look at the design.
  */
 const PAGES = [
-  { path: "/", name: "today", heading: "Hôm nay" },
+  { path: "/", name: "overview", heading: "Tổng quan" },
   { path: "/schedule", name: "schedule", heading: "Lịch đặt" },
   { path: "/tickets", name: "tickets", heading: "Vé và khách" },
   { path: "/customers", name: "customers", heading: "Vé và khách" },
@@ -54,14 +54,14 @@ for (const { path, name, heading } of PAGES) {
 
 test("the side bar keeps only its icons in the narrowest window", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  // Today: the widest tables.
+  // The Overview: the widest tables.
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Hôm nay" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Tổng quan" })).toBeVisible();
   await expect(page.getByText(/Đang tải/)).toHaveCount(0, { timeout: 30_000 });
   const pages = page.getByRole("navigation", { name: "Trang" });
   // The words are out of sight, yet still each link's name.
-  await expect(pages.getByText("Hôm nay")).not.toBeInViewport();
-  await expect(pages.getByRole("link", { name: /^Hôm nay/ })).toHaveAttribute(
+  await expect(pages.getByText("Tổng quan")).not.toBeInViewport();
+  await expect(pages.getByRole("link", { name: /^Tổng quan/ })).toHaveAttribute(
     "aria-current",
     "page",
   );

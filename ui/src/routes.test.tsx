@@ -15,11 +15,11 @@ afterEach(() => {
 });
 
 describe("routes", () => {
-  it("opens / on the Today page and names the window", async () => {
-    renderAt(paths.today);
+  it("opens / on the Overview and names the window", async () => {
+    renderAt(paths.overview);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Hôm nay" })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe("Hôm nay · Court Booker"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Tổng quan" })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe("Tổng quan · Court Booker"));
   });
 
   it.each([
@@ -37,8 +37,8 @@ describe("routes", () => {
   });
 
   it.each([
-    ["/management", paths.today],
-    ["/management/money", paths.today],
+    ["/management", paths.overview],
+    ["/management/money", paths.overview],
     ["/management/customers?customer=c1", `${paths.customers}?customer=c1`],
     ["/management/tickets", paths.tickets],
     ["/management/quota", paths.quota],
@@ -50,8 +50,8 @@ describe("routes", () => {
     ["/activity?run=25", `${paths.history}?run=25`],
     ["/settings/booking", paths.settings],
     ["/settings/notifications", paths.settings],
-    ["/welcome?step=2", `${paths.today}?step=2`],
-    ["/guide", paths.today],
+    ["/welcome?step=2", `${paths.overview}?step=2`],
+    ["/guide", paths.overview],
   ])("sends the old address %s on to %s", async (path, to) => {
     const router = renderAt(path);
 
@@ -68,7 +68,10 @@ describe("routes", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Không tìm thấy trang" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Về Hôm nay" })).toHaveAttribute("href", paths.today);
+    expect(screen.getByRole("link", { name: "Về Tổng quan" })).toHaveAttribute(
+      "href",
+      paths.overview,
+    );
   });
 
   it("replaces a screen that throws with the error page", async () => {
@@ -85,7 +88,7 @@ describe("routes", () => {
       { ...root, children: [{ index: true, element: <BrokenScreen /> }] },
     ];
 
-    renderAt(paths.today, table);
+    renderAt(paths.overview, table);
 
     expect(
       await screen.findByRole("heading", { level: 1, name: "Có lỗi xảy ra" }),

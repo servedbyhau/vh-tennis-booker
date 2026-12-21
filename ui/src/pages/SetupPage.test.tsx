@@ -100,7 +100,7 @@ describe("SetupPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Gửi về Discord/ }));
     const discord = await stepNamed("Gửi về Discord");
-    expect(discord.getByRole("link", { name: "Xong, về Hôm nay" })).toHaveAttribute("href", "/");
+    expect(discord.getByRole("link", { name: "Xong, về Tổng quan" })).toHaveAttribute("href", "/");
   });
 
   it("checks again on demand, and says why the checks waited", async () => {
@@ -386,21 +386,18 @@ describe("SetupPage steps", () => {
   });
 });
 
-describe("SetupPage from the Today page", () => {
-  it("counts a step a booking lacks in the header, and the Today page leads to it", async () => {
-    const { router } = await openPage("/", {
+describe("SetupPage from the Overview", () => {
+  it("counts a step a booking lacks in the header, and the Overview marks its machine", async () => {
+    await openPage("/", {
       setup: reply(report({ machines: [machine(0, { app: "user" }), machine(1)] })),
       keepOn: false,
     });
 
-    const link = await screen.findByRole("link", { name: "Hôm nay, 1 việc chặn lượt 06:00" });
+    const link = await screen.findByRole("link", { name: "Tổng quan, 1 việc chặn lượt 06:00" });
     expect(link).toHaveTextContent("1");
-    expect(await screen.findByText("Chưa có app")).toBeVisible();
-    expect(screen.getByTitle("Máy ảo chưa có app Vinhomes.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("link", { name: "Cài app" }));
-
-    await waitFor(() => expect(router.state.location.search).toBe("?step=app"));
-    expect(router.state.location.pathname).toBe("/settings/setup");
+    expect(
+      await screen.findByRole("img", { name: "Chưa sẵn sàng: Máy ảo chưa có app Vinhomes." }),
+    ).toBeVisible();
   });
 
   it("checks no more on each focus outside the Setup page", async () => {

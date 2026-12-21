@@ -9,7 +9,7 @@ import { overview } from "../test/overview";
 import { createTestQueryClient, withQueryClient } from "../test/queries";
 import { Sidebar } from "./Sidebar";
 
-function renderSidebar(path: string = paths.today, status: Overview = overview()) {
+function renderSidebar(path: string = paths.overview, status: Overview = overview()) {
   stubBackend({ "GET /api/status": reply(status) });
   const Wrapper = withQueryClient(createTestQueryClient());
   return render(
@@ -44,16 +44,16 @@ describe("Sidebar", () => {
     renderSidebar(path);
 
     expect(pages().getByRole("link", { name })).toHaveAttribute("aria-current", "page");
-    expect(pages().getByRole("link", { name: "Hôm nay" })).not.toHaveAttribute("aria-current");
+    expect(pages().getByRole("link", { name: "Tổng quan" })).not.toHaveAttribute("aria-current");
   });
 
-  it("counts what stops the next 06:00 run on the Today link", async () => {
+  it("counts what stops the next 06:00 run on the Overview link", async () => {
     const status = overview();
     renderSidebar(paths.schedule, { ...status, schedule: { ...status.schedule, enabled: false } });
 
     expect(
-      await pages().findByRole("link", { name: "Hôm nay, 1 việc chặn lượt 06:00" }),
-    ).toHaveAttribute("href", paths.today);
+      await pages().findByRole("link", { name: "Tổng quan, 1 việc chặn lượt 06:00" }),
+    ).toHaveAttribute("href", paths.overview);
   });
 
   it("has no accessibility violations", async () => {
