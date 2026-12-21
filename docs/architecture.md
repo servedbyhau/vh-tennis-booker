@@ -637,13 +637,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   them, for a machine that books, `AccountPicker`), the ticket of the one pressed
   (`?machine=N`) beside them (`BookingTicket`: on top what is set, the play day and court side by side and the
   slots on a row of their own; under a rule its subdivision, sport, court and up to
-  two slots, saved on each press; a slot another machine books on the same court is marked on
-  the slot) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
+  two slots, saved on each press) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
   the booking now (`BookNow`: after a question, from the wake time to 21:00 by `useNow`'s
   clock), which use every machine switched on. `AccountPicker` shows the account in use (its
   name, then its phone number) with what it has left of the sport the machine books in the
-  month of the next booking ("còn 1/8", from its last quota read, marked when fewer than the
-  machine's slots, with why); a press opens a dialog named for the machine ("Chọn tài khoản
+  month of the next booking ("còn 1/8", from its last quota read); a press opens a dialog named for the machine ("Chọn tài khoản
   cho Máy 1"): the customers with accounts on the left, under a search by name or phone number
   (`customerSearch.ts`), the chosen one's accounts on the right, each with when it was read and
   what it has left ("còn 2", "?" when not read), or locked with every booking used
