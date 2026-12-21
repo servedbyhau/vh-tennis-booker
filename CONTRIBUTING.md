@@ -203,8 +203,8 @@ creates a task named `court-booker`, so never run it on a PC that books.
 The window lives in `desktop/` (Tauri, Rust). The `Desktop` workflow builds the NSIS installer on
 a Windows runner, which has Rust and the MSVC tools, for `main` and `feat/desktop-*`; fetch it with
 `gh run download <run> -n court-booker-installer`. Building it locally needs both, and the
-PyInstaller folder first: `npm ci`, then `npx tauri build` in `desktop/`. The icon is committed;
-`tools/build_icon.py` draws it again.
+PyInstaller folder first: `npm ci`, then `npx tauri build` in `desktop/`. The icon (the logo's clock at 06:00,
+`ui/src/components/Logo.tsx`) is committed; `tools/build_icon.py` draws it again.
 
 ## Runner folder
 

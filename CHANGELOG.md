@@ -7,6 +7,9 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- A logo of its own: "courtbooker", its "o" a clock at 06:00, with the version installed beside
+  it at the top of the side bar; the narrow side bar and the app's icon show the clock alone, on
+  blue.
 - How the slots are spread is the user's to arrange: two machines on the same court and slot,
   or more slots than an account has left, are no longer warned of (on the Today and Schedule
   pages, by the account, or by a Windows notification after the run or at 21:05), as each falls

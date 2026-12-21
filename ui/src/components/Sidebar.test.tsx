@@ -27,10 +27,16 @@ function pages() {
 }
 
 describe("Sidebar", () => {
-  it("leaves the version and the language to the Settings", () => {
+  it("opens with the logo, named Court Booker, and the version installed", async () => {
     renderSidebar();
 
-    expect(screen.queryByText(/^v\d/)).not.toBeInTheDocument();
+    expect(screen.getByText("Court Booker")).toBeInTheDocument();
+    expect(await screen.findByText("v0.6.0")).toBeInTheDocument();
+  });
+
+  it("leaves the language to the Settings", () => {
+    renderSidebar();
+
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
