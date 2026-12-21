@@ -48,6 +48,12 @@
   "pages": {
     "overview": {
       "title": "Tổng quan",
+      "last": {
+        "title": "Lượt trước"
+      },
+      "next": {
+        "title": "Lượt tới"
+      },
       "live": {
         "title": "Lượt đang chạy",
         "banner": {
@@ -70,7 +76,6 @@
       },
       "editSchedule": "Sửa lịch đặt",
       "history": "Xem lịch sử",
-      "playOn": "chơi {{day}}",
       "state": {
         "ready": "Sẵn sàng",
         "check": "Cần xem",
@@ -79,13 +84,15 @@
       },
       "slot": {
         "booked": "Đã đặt",
-        "failed": "Không đặt được"
+        "failed": "Không đặt được",
+        "count": "{{booked}}/{{total}} ca đã đặt"
       },
       "column": {
         "machine": "Máy",
         "account": "Tài khoản",
         "booking": "Sân · khung giờ",
-        "state": "Trạng thái"
+        "state": "Trạng thái",
+        "date": "Ngày"
       },
       "mumuAccount": "Theo MuMu"
     },

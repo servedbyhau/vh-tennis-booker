@@ -12,10 +12,11 @@ uses [Semantic Versioning](https://semver.org/).
   pages, by the account, or by a Windows notification after the run or at 21:05), as each falls
   back on the other; the run books them as before.
 - The Today page is now the Overview ("Tổng quan"), only to look at: no date under its title and
-  no summary figures, then this morning's run and tomorrow morning's ("Sáng nay", "Sáng mai"),
-  each a table of the machines, a slot's result and a machine's state as a mark with why on
-  hover; no fix buttons and no tickets column. What stops the whole PC shows in one line leading
-  to where it is set right; the rest is set right from "Edit the schedule".
+  no summary figures, then two tables alike, "Last run" and "Next run", a row per machine with
+  a mark before its name (its slots booked, or its state), its account, court and slots, and the
+  day of play; why a slot failed or a machine is not ready shows on hover; no fix buttons and no
+  tickets column, one button each ("See the history", "Edit the schedule"). What stops the whole
+  PC shows in one line leading to where it is set right.
 - On the Schedule page, what stops a machine shows under its name, leading to the page that sets
   it right when that is another.
 

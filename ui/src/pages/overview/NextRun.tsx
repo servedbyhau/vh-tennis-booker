@@ -7,15 +7,16 @@ import { Icon } from "../../components/Icon";
 import { LinkButton } from "../../components/LinkButton";
 import { Loading } from "../../components/States";
 import { TONE_ICONS } from "../../components/toneIcons";
-import { capitalized, localToday } from "../../format";
 import { paths } from "../../paths";
 import { useFormat } from "../../useFormat";
-import { useNow } from "../../useNow";
 import { MachineRow, MachineTable, Mark } from "./MachineTable";
 import { type NextRow, useNextRun } from "./model";
 import { PartHead } from "./PartHead";
 
-/** A machine of the next run: its state as a mark (why on hover), its account, what it books. */
+/**
+ * A machine of the next run: its state as a mark (why on hover), its account, what it books and
+ * for which day.
+ */
 function Machine({ row, playDate }: { row: NextRow; playDate: string }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -37,6 +38,8 @@ function Machine({ row, playDate }: { row: NextRow; playDate: string }) {
       name={t("pages.ticket.instanceName", { number: machine.place + 1 })}
       to={machinePath(machine.place)}
       mark={<Mark tone={row.tone} label={state} why={row.books ? row.why : undefined} />}
+      date={f.date(playDate, "short")}
+      dropped={dropped}
       account={attached === null ? t("pages.overview.mumuAccount") : attached.account.label || null}
       customer={attached?.customer.name ?? null}
     >
@@ -66,22 +69,16 @@ function Machine({ row, playDate }: { row: NextRow; playDate: string }) {
  */
 export function NextRun() {
   const { t } = useTranslation();
-  const f = useFormat();
-  const now = useNow();
   const overview = useOverview();
   const { rows, shared } = useNextRun();
   const schedule = overview.data?.schedule;
   if (schedule === undefined) {
     return null;
   }
-  const title = capitalized(f.when(schedule.next_start, localToday(now)));
+  const title = t("pages.overview.next.title");
   return (
     <section aria-labelledby="next-title" className="flex flex-col gap-3">
-      <PartHead
-        id="next-title"
-        title={title}
-        note={t("pages.overview.playOn", { day: f.date(schedule.next_play_date, "short") })}
-      >
+      <PartHead id="next-title" title={title}>
         <LinkButton to={paths.schedule} size="small">
           <Icon name="edit" />
           {t("pages.overview.editSchedule")}

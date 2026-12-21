@@ -611,17 +611,17 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `pages/OverviewPage.tsx`, its parts in `pages/overview/` (`model.ts` reads what they show
   once: `useMorning`, `useNextRun`; `machineFacts.ts` gives the settings, the customers and the
   newest scheduled run of each MuMu instance, `useRuns` limited to 60), only to look at: what
-  is changed is changed on its own page. Two tables of the same columns (`MachineTable.tsx`, a
-  row group per machine, `components/table.ts`), each named for when its run goes
-  (`useFormat().when`: "Sáng nay", "Sáng mai", "Sáng hôm qua") with its day of play beside:
-  `Morning.tsx`, the newest 06:00 run (none before the first), each machine's slots booked or
-  not as marks, why one failed on hover (`failureReason`, the run's error when it failed before
-  any slot), the machine's name linking to its run; `NextRun.tsx`, the machines switched on with
-  their account, court and slots and their state as a mark before the name (ready, to check,
-  not ready, or not booking for one whose days leave out the day of play), the blockers' words
-  on hover only, the name linking to the machine on the Schedule page, the blockers of the whole
-  PC above as one line each leading to the page that sets them right, and one button to the
-  Schedule page. While a booking or a dry
+  is changed is changed on its own page. Two tables alike (`MachineTable.tsx`, a row group per
+  machine, `components/table.ts`: a mark before the machine's name, its account, court and
+  slots, the day of play), each with one button: `Morning.tsx`, "Lượt trước", the newest 06:00
+  run (none before the first; the mark from the slots booked of those tried, `countTone`), each
+  slot booked or not, why one failed on hover (`failureReason`, the run's error when it failed
+  before any slot), the machine's name linking to its run, a button to the History;
+  `NextRun.tsx`, "Lượt tới", the machines switched on, the mark their state (ready, to check,
+  not ready, or not booking for one whose days leave out the day of play, its slots and day
+  struck through), the blockers' words on hover only, the name linking to the machine on the
+  Schedule page, the blockers of the whole PC above as one line each leading to the page that
+  sets them right, a button to the Schedule page. While a booking or a dry
   run goes on, `LiveTicket` shows it on top: one ticket per run of `running.runs`, named "MuMu
   N" when several instances book side by side. A new PC with setup steps left and no run yet is
   led to the steps first.

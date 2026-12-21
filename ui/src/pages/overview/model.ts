@@ -61,16 +61,8 @@ export interface MorningRow {
   run: RunSummary;
 }
 
-/**
- * Read the newest 06:00 run on each machine, this morning's or the day's before: when it
- * started (the first machine's) and the day it booked for.
- */
-export function useMorning(): {
-  rows: MorningRow[] | undefined;
-  /** When the run started ("2026-10-15T06:00:00"); `undefined` before any. */
-  start: string | undefined;
-  playDate: string | null;
-} {
+/** Read the newest 06:00 run on each machine: this morning's, or the day's before. */
+export function useMorning(): { rows: MorningRow[] | undefined } {
   const facts = useMachineFacts();
   const runs = (facts ?? []).flatMap(({ machine, lastRun }) =>
     lastRun === undefined ? [] : [{ machine, run: lastRun }],
@@ -83,10 +75,13 @@ export function useMorning(): {
     facts === undefined
       ? undefined
       : runs.filter(({ run }) => run.started_at.startsWith(day ?? "-"));
-  const shown = rows ?? [];
-  return {
-    rows,
-    start: shown.map(({ run }) => run.started_at).sort()[0],
-    playDate: shown.find(({ run }) => run.play_date !== null)?.run.play_date ?? null,
-  };
+  return { rows };
+}
+
+/** Return the tone of a run's slots booked of those tried: all, some, none (or none tried). */
+export function countTone(booked: number, total: number): StatusTone {
+  if (booked === 0) {
+    return "danger";
+  }
+  return booked === total ? "success" : "warning";
 }
