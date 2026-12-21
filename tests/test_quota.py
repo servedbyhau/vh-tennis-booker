@@ -14,7 +14,6 @@ from court_booker.quota import (
     Quota,
     count,
     first_booking_day,
-    next_short,
     read_back,
     read_since,
 )
@@ -455,19 +454,6 @@ def test_a_page_swipe_is_one_command():
     assert booker.commands == 1
     ((x1, y1, x2, y2, _),) = swipes
     assert (x1, x2) == (270, 270) and y1 > y2
-
-
-@pytest.mark.parametrize(
-    ("used", "play_date", "slots", "short"),
-    [
-        (7, "2026-11-25", 2, 1),
-        (8, "2026-11-25", 1, 0),
-        (6, "2026-11-25", 2, None),  # two left: enough
-        (8, "2026-11-30", 2, None),  # the next run books for December
-    ],
-)
-def test_the_next_run_is_short_only_in_the_same_month(used, play_date, slots, short):
-    assert next_short(Quota(TENNIS, "2026-11", used, play_date, 2, 0), slots) == short
 
 
 def test_a_court_card_that_cannot_be_read_stops_the_read(caplog):

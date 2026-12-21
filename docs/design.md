@@ -30,7 +30,7 @@ The ten usability heuristics of Nielsen, as they apply here:
 | Match with the real world       | The words of the Vinhomes app and of a tennis club, not of the code ([glossary](#glossary)).                    |
 | User control and freedom        | What cannot be undone (book now, cancel a ticket, remove) asks first; a form can always be left without saving. |
 | Consistency and standards       | One component per job ([components](#components)), one way to write a date, one word per thing.                 |
-| Error prevention                | Clashes (two machines on one court and slot) show on the slot itself, before 06:00.                             |
+| Error prevention                | What would stop the 06:00 run shows before it; how slots are spread is the user's to arrange.                   |
 | Recognition rather than recall  | Choices are listed; the machine an action works on is named on it.                                              |
 | Flexibility and efficiency      | Everything works from the keyboard; lists filter as you type.                                                   |
 | Aesthetic and minimalist design | A screen shows what its job needs; the rest is a press away.                                                    |

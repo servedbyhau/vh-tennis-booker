@@ -6,6 +6,12 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- How the slots are spread is the user's to arrange: two machines on the same court and slot,
+  or more slots than an account has left, are no longer warned of (on the Today and Schedule
+  pages, by the account, or by a Windows notification after the run or at 21:05), as each falls
+  back on the other; the run books them as before.
+
 ## [1.3.0] - 2026-12-19
 
 ### Added

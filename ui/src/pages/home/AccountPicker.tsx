@@ -12,7 +12,6 @@ import { QueryView } from "../../components/QueryView";
 import { accountOn, useMachines } from "../../machines";
 import { paths } from "../../paths";
 import { leftOf, lockOf, monthText, sportName, useBookingMonth } from "../../quota";
-import { useReadiness } from "../../readiness";
 import { useFormat } from "../../useFormat";
 import { customerFound } from "../management/customerSearch";
 import styles from "./AccountPicker.module.css";
@@ -72,7 +71,7 @@ function Left({ account, need, full = false }: LeftProps) {
     );
   }
   const left = leftOf(reading);
-  const tone = left < need.slots ? styles.short : styles.enough;
+  const tone = styles.enough;
   const read = `${sport}: ${t("quota.read", {
     used: reading.used,
     limit: reading.month_limit,
@@ -159,12 +158,9 @@ interface PickerProps {
  */
 function Picker({ customers, mumuIndex }: PickerProps) {
   const { t } = useTranslation();
-  const machines = useMachines();
   const need = useNeed(mumuIndex);
-  const { short } = useReadiness();
   const [open, setOpen] = useState(false);
   const attached = accountOn(customers, mumuIndex);
-  const shortHere = short.find(({ place }) => machines[place]?.mumuIndex === mumuIndex);
   return (
     <>
       <button
@@ -199,14 +195,6 @@ function Picker({ customers, mumuIndex }: PickerProps) {
         <span className={styles.chevron}>
           <Icon name="go" />
         </span>
-        {shortHere !== undefined && (
-          <span className={styles.why}>
-            {t("pages.setup.account.short", {
-              count: shortHere.slots,
-              left: shortHere.left,
-            })}
-          </span>
-        )}
       </button>
       {open && (
         <AccountDialog

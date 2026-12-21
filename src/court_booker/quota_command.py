@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from court_booker import credentials, history_read
-from court_booker.config import DAYS_AHEAD, Config, books_on, load_config
+from court_booker.config import DAYS_AHEAD, Config, load_config
 from court_booker.credentials import CredentialStore
 from court_booker.customers import CustomerBook, Release, attached, holder_of
 from court_booker.engine import engine_command
@@ -113,9 +113,8 @@ def main(argv: list[str]) -> int:
         if device is None:
             return 0
         own = machine_config(config, device)
-        released = account is not None and release_locked(own, account, read, datetime.now())
-        if args.evening and not released and device in machines(config):
-            warn_next_run(own, read, history)
+        if account is not None:
+            release_locked(own, account, read, datetime.now())
         return 0
 
     accounts = list(dict.fromkeys(args.account or [None]))
@@ -136,20 +135,6 @@ def machines_of(accounts: Sequence[str] | None) -> dict[str, int]:
         logger.warning("The accounts' machines could not be read: %s", exc)
         return {}
     return {account: found[account] for account in accounts if account in found}
-
-
-def warn_next_run(config: Config, read: Sequence[Quota], history: History | None) -> None:
-    """Tell the user when the next run of ``config`` books more slots than its sport's quota in
-    ``read`` leaves for its day; a sport not read has had no ticket that month."""
-    from court_booker import cli  # its helpers; it imports this module only when asked
-
-    quota = next((one for one in read if sport_of(one.utility) == config.sport), None)
-    if quota is None:
-        return
-    day = date.fromisoformat(quota.play_date)
-    if books_on(config, day) and quota.left < len(config.slots):
-        holder = None if history is None else history.holder
-        cli.tell_short_quota(config, quota, quota.left, holder, config.mumu_index)
 
 
 def release_locked(config: Config, account_id: str, read: Sequence[Quota], now: datetime) -> bool:

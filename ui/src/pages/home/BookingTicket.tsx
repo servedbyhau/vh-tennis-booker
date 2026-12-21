@@ -22,7 +22,6 @@ import { Overline } from "../../components/Overline";
 import { QueryView } from "../../components/QueryView";
 import { localToday } from "../../format";
 import { machineAt, useMachines } from "../../machines";
-import { clashes } from "../../readiness";
 import { useFormat } from "../../useFormat";
 import { TicketFrame } from "./TicketFrame";
 
@@ -58,10 +57,6 @@ const styles = {
   slot: "relative min-h-(--touch-target) cursor-pointer rounded-button border border-line bg-field px-1 text-sm font-semibold text-ink hover:bg-tint aria-pressed:border-stamp aria-pressed:bg-highlight-soft aria-pressed:text-info-text",
   /* With two slots chosen the others take no more: they fade. */
   blocked: "cursor-not-allowed bg-transparent text-faint hover:bg-transparent",
-  /* A slot another machine books on the same court: a warning edge and its icon on it. */
-  clash:
-    "border-warning-border bg-warning-bg aria-pressed:border-warning-text aria-pressed:bg-warning-bg",
-  clashIcon: "absolute bottom-px left-1 flex text-xs text-warning-text",
   /* The booking order, a badge on the corner. */
   order:
     "absolute -top-2.5 -right-2 grid size-5.5 place-items-center rounded-full bg-stamp text-xs text-on-ink ring-2 ring-paper",
@@ -185,13 +180,6 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
   const told = toldBy(accounts, shown.mumu_index);
   const subdivision = shownSubdivision(shown.subdivision, told);
   const byAccount = shown.subdivision === "" && told !== undefined;
-  const machines = useMachines();
-  const place = machines.find((machine) => machine.entry === index)?.place;
-  // As the choices hold it: told at the press that makes two machines book the same.
-  const clashing = clashes(settings, machines).filter(
-    ({ places }) => place !== undefined && places.includes(place),
-  );
-  const clash = clashing[0];
 
   function choose(change: Partial<Booking>) {
     if (busy) {
@@ -220,18 +208,6 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
     note = <span className={styles.warning}>{warning}</span>;
   } else if (save.isError) {
     note = <span className={styles.warning}>{errorMessage(t, save.error)}</span>;
-  } else if (clash !== undefined) {
-    note = (
-      <span className={styles.warning}>
-        {t("pages.ticket.clash", {
-          machines: clash.places
-            .filter((other) => other !== place)
-            .map((other) => other + 1)
-            .join(", "),
-          slot: f.slot(clash.slot),
-        })}
-      </span>
-    );
   } else if (busy) {
     note = <span className={styles.note}>{t("pages.ticket.saving")}</span>;
   } else if (save.isSuccess) {
@@ -339,12 +315,7 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
             }
             const order = shown.slots.indexOf(slot) + 1;
             const blocked = order === 0 && full;
-            const others = clashing
-              .find((item) => item.slot === slot)
-              ?.places.filter((other) => other !== place)
-              .map((other) => other + 1)
-              .join(", ");
-            const classes = [styles.slot, blocked && styles.blocked, others && styles.clash];
+            const classes = [styles.slot, blocked && styles.blocked];
             return (
               <button
                 key={slot}
@@ -357,16 +328,7 @@ function Choices({ saved, save, accounts, instance }: ChoicesProps) {
                 {f.slot(slot)}
                 {/* Its order in words for screen readers, so its name starts with what shows. */}
                 {order > 0 && (
-                  <span className="sr-only">
-                    {others
-                      ? t("pages.ticket.slotOrderClash", { order, machines: others })
-                      : t("pages.ticket.slotOrder", { order })}
-                  </span>
-                )}
-                {others && (
-                  <span className={styles.clashIcon}>
-                    <Icon name="warn" />
-                  </span>
+                  <span className="sr-only">{t("pages.ticket.slotOrder", { order })}</span>
                 )}
                 {order > 0 && (
                   <span aria-hidden="true" className={styles.order}>
