@@ -50,8 +50,8 @@ import {
 
 /** The drawings the app uses, all of one set (Lucide), by what they stand for here. */
 const DRAWINGS = {
-  /** The pages: Today, the runs that went, the settings. */
-  today: House,
+  /** The pages: the Overview, the runs that went, the settings. */
+  overview: House,
   history: History,
   settings: Settings,
   /** A time set ahead, such as the wake time or a run on schedule. */

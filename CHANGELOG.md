@@ -11,6 +11,13 @@ uses [Semantic Versioning](https://semver.org/).
   or more slots than an account has left, are no longer warned of (on the Today and Schedule
   pages, by the account, or by a Windows notification after the run or at 21:05), as each falls
   back on the other; the run books them as before.
+- The Today page is now the Overview ("Tổng quan"), only to look at: no date under its title and
+  no summary figures, then this morning's run and tomorrow morning's ("Sáng nay", "Sáng mai"),
+  each a table of the machines, a slot's result and a machine's state as a mark with why on
+  hover; no fix buttons and no tickets column. What stops the whole PC shows in one line leading
+  to where it is set right; the rest is set right from "Edit the schedule".
+- On the Schedule page, what stops a machine shows under its name, leading to the page that sets
+  it right when that is another.
 
 ## [1.3.0] - 2026-12-19
 

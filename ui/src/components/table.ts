@@ -1,5 +1,5 @@
 /**
- * The look of a table of things side by side, such as the machines on the Today page: a white
+ * The look of a table of things side by side, such as the machines on the Overview: a white
  * card, a quiet head row, a hairline between rows. A row group (`tbody`) holds one thing with
  * the rows under it, so a screen reader and a test find them together. The frame is a `div`
  * around the table: a table's own corners do not round.

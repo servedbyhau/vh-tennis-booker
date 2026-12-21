@@ -9,7 +9,7 @@ import { UpdateButton } from "./UpdateButton";
 
 /** The pages, by the task each is for, in the order of a day. */
 const PAGES = [
-  { to: paths.today, title: "nav.today", icon: "today", within: [] },
+  { to: paths.overview, title: "nav.overview", icon: "overview", within: [] },
   { to: paths.schedule, title: "nav.schedule", icon: "alarm", within: [] },
   {
     to: paths.tickets,
@@ -32,7 +32,7 @@ function isOn(pathname: string, to: string, within: readonly string[]): boolean 
 }
 
 /**
- * The bar on the left of every page: the app's name, the pages (Today with a red count of what
+ * The bar on the left of every page: the app's name, the pages (Overview with a red count of what
  * stops the next 06:00 run), then at its foot the run going on and the update button (in the
  * desktop window, when a newer version is out). In a window narrower than 1280 it keeps only the
  * icons; the words stay for screen readers and in the tooltips. The language and the version are
@@ -67,7 +67,7 @@ export function Sidebar() {
               >
                 <Icon name={icon} />
                 <span className="truncate max-xl:sr-only">{t(title)}</span>
-                {to === paths.today && stopping > 0 && (
+                {to === paths.overview && stopping > 0 && (
                   <>
                     <span
                       aria-hidden="true"

@@ -24,7 +24,7 @@
   },
   "nav": {
     "label": "Pages",
-    "today": "Today",
+    "overview": "Overview",
     "schedule": "Schedule",
     "tickets": "Tickets and customers",
     "history": "History",
@@ -43,81 +43,49 @@
       "held": "{{account}} is full for now in {{month}} (a cancelled ticket opens it again): taken off the machine at {{time}} {{day}}.",
       "usedUp": "{{account}} has used up {{month}}: taken off the machine at {{time}} {{day}}."
     },
-    "staleRead": "The account's quota has not been read again since {{time}} {{day}}: what is left may be out of date.",
-    "brief": {
-      "noMachine": "No instance",
-      "noApp": "No app",
-      "noAccount": "No account",
-      "staleRead": "Quota not read again",
-      "released": {
-        "held": "Full for now, {{month}}",
-        "usedUp": "Used up, {{month}}"
-      }
-    },
-    "fix": {
-      "switchOn": "Turn Auto-book on",
-      "settings": "Open Settings",
-      "installMumu": "Install MuMu",
-      "makeMachine": "Make the instance",
-      "installApp": "Install the app",
-      "chooseAccount": "Choose an account",
-      "quota": "See the quota"
-    }
+    "staleRead": "The account's quota has not been read again since {{time}} {{day}}: what is left may be out of date."
   },
   "pages": {
-    "today": {
-      "title": "Today",
-      "morning": {
-        "title": "This morning",
-        "before": "Morning of {{day}}",
-        "booked": "Booked",
-        "failed": "Not booked",
-        "none": "No 06:00 run yet.",
-        "slots": "{{booked}}/{{total}} slots booked",
-        "unsent_one": "{{count}} ticket not sent to its customer",
-        "unsent_other": "{{count}} tickets not sent to their customers",
-        "allSent": "All tickets sent",
-        "history": "See the history"
+    "overview": {
+      "title": "Overview",
+      "live": {
+        "title": "Run in progress",
+        "banner": {
+          "scheduled": "Booking on schedule at {{start}}",
+          "dry_run": "Dry run in progress",
+          "manual": "Booking (started by hand)",
+          "setup": "Auto setup in progress",
+          "cancel": "Cancelling a ticket in the Vinhomes app",
+          "quota": "Reading a quota in the Vinhomes app",
+          "other": "A run is in progress",
+          "new_machine": "Making a MuMu instance",
+          "install_app": "Installing the Vinhomes app"
+        },
+        "locked": "Dry run is locked until it ends"
       },
-      "next": {
-        "title": "{{time}} {{when}}",
-        "left": "Time left",
-        "ready": "{{ready}}/{{total}} machines ready",
-        "stopped_one": "{{count}} machine will not book",
-        "stopped_other": "{{count}} machines will not book",
-        "on": "Auto-book: on",
-        "off": "Auto-book: off",
-        "none": "No machine books that day.",
-        "skip": "Not booking {{day}}"
-      },
-      "leftHours": "{{hours}} h {{minutes}} min",
-      "leftMinutes": "{{minutes}} min",
-      "state": {
-        "ready": "Ready",
-        "check": "To check",
-        "blocked": "Not ready"
-      },
-      "editSchedule": "Edit the schedule",
-      "live": "Run in progress",
       "first": {
         "title": "Getting started: {{count}} setup steps left",
         "text": "Take them one by one. Then the app books at 06:00 every morning, without being open.",
         "action": "Continue the setup"
       },
+      "editSchedule": "Edit the schedule",
+      "history": "See the history",
       "playOn": "play {{day}}",
+      "state": {
+        "ready": "Ready",
+        "check": "To check",
+        "blocked": "Not ready",
+        "skip": "Not booking {{day}}"
+      },
+      "slot": {
+        "booked": "Booked",
+        "failed": "Not booked"
+      },
       "column": {
         "machine": "Machine",
         "account": "Account",
         "booking": "Court · slots",
-        "state": "State",
-        "result": "Result",
-        "tickets": "Tickets"
-      },
-      "tickets": {
-        "sent": "Sent",
-        "unsent": "Not sent",
-        "send": "Send",
-        "none": "No ticket"
+        "state": "State"
       },
       "mumuAccount": "MuMu's own"
     },
@@ -140,22 +108,6 @@
       "notDone": "Not done",
       "versionTitle": "Version",
       "installed": "Installed: {{version}}"
-    },
-    "overview": {
-      "live": {
-        "banner": {
-          "scheduled": "Booking on schedule at {{start}}",
-          "dry_run": "Dry run in progress",
-          "manual": "Booking (started by hand)",
-          "setup": "Auto setup in progress",
-          "cancel": "Cancelling a ticket in the Vinhomes app",
-          "quota": "Reading a quota in the Vinhomes app",
-          "other": "A run is in progress",
-          "new_machine": "Making a MuMu instance",
-          "install_app": "Installing the Vinhomes app"
-        },
-        "locked": "Dry run is locked until it ends"
-      }
     },
     "ticket": {
       "title": "Next booking",
@@ -586,7 +538,7 @@
       "todo": "To do",
       "previous": "Back",
       "next": "Next step",
-      "finish": "Done, to Today",
+      "finish": "Done, to the Overview",
       "power": {
         "title": "Windows",
         "why": "The PC wakes at 05:45 on standard time and runs until the booking is done."
@@ -648,7 +600,7 @@
     },
     "notFound": {
       "title": "Page not found",
-      "back": "Back to Today"
+      "back": "Back to the Overview"
     },
     "error": {
       "title": "Something went wrong",

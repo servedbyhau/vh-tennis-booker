@@ -24,7 +24,7 @@
   },
   "nav": {
     "label": "Trang",
-    "today": "Hôm nay",
+    "overview": "Tổng quan",
     "schedule": "Lịch đặt",
     "tickets": "Vé và khách",
     "history": "Lịch sử",
@@ -43,81 +43,49 @@
       "held": "{{account}} tạm hết lượt tháng {{month}} (vé hủy được thì mở lại): đã gỡ khỏi máy lúc {{time}} {{day}}.",
       "usedUp": "{{account}} đã hết hẳn lượt tháng {{month}}: đã gỡ khỏi máy lúc {{time}} {{day}}."
     },
-    "staleRead": "Hạn mức của tài khoản chưa đọc lại được từ {{time}} {{day}}: số còn lại có thể đã cũ.",
-    "brief": {
-      "noMachine": "Chưa có máy ảo",
-      "noApp": "Chưa có app",
-      "noAccount": "Chưa có tài khoản",
-      "staleRead": "Hạn mức chưa đọc lại",
-      "released": {
-        "held": "Tạm hết lượt tháng {{month}}",
-        "usedUp": "Hết hẳn lượt tháng {{month}}"
-      }
-    },
-    "fix": {
-      "switchOn": "Bật Tự đặt",
-      "settings": "Mở Cài đặt",
-      "installMumu": "Cài MuMu",
-      "makeMachine": "Tạo máy ảo",
-      "installApp": "Cài app",
-      "chooseAccount": "Chọn tài khoản",
-      "quota": "Xem hạn mức"
-    }
+    "staleRead": "Hạn mức của tài khoản chưa đọc lại được từ {{time}} {{day}}: số còn lại có thể đã cũ."
   },
   "pages": {
-    "today": {
-      "title": "Hôm nay",
-      "morning": {
-        "title": "Sáng nay",
-        "before": "Sáng {{day}}",
-        "booked": "Đã đặt",
-        "failed": "Không đặt được",
-        "none": "Chưa có lượt 06:00 nào.",
-        "slots": "{{booked}}/{{total}} ca đã đặt",
-        "unsent_one": "{{count}} vé chưa gửi khách",
-        "unsent_other": "{{count}} vé chưa gửi khách",
-        "allSent": "Đã gửi hết vé",
-        "history": "Xem lịch sử"
+    "overview": {
+      "title": "Tổng quan",
+      "live": {
+        "title": "Lượt đang chạy",
+        "banner": {
+          "scheduled": "Đang đặt sân theo hẹn giờ {{start}}",
+          "dry_run": "Đang chạy thử",
+          "manual": "Đang đặt sân (chạy thủ công)",
+          "setup": "Đang thiết lập tự động",
+          "cancel": "Đang hủy vé trong app Vinhomes",
+          "quota": "Đang đọc hạn mức trong app Vinhomes",
+          "other": "Đang có một lượt chạy",
+          "new_machine": "Đang tạo máy ảo MuMu",
+          "install_app": "Đang cài app Vinhomes"
+        },
+        "locked": "Chạy thử tạm khóa cho tới khi xong"
       },
-      "next": {
-        "title": "{{time}} {{when}}",
-        "left": "Còn lại",
-        "ready": "{{ready}}/{{total}} máy sẵn sàng",
-        "stopped_one": "{{count}} máy sẽ không đặt",
-        "stopped_other": "{{count}} máy sẽ không đặt",
-        "on": "Tự đặt: bật",
-        "off": "Tự đặt: tắt",
-        "none": "Không máy nào đặt ngày này.",
-        "skip": "Không đặt {{day}}"
-      },
-      "leftHours": "{{hours}} giờ {{minutes}} phút",
-      "leftMinutes": "{{minutes}} phút",
-      "state": {
-        "ready": "Sẵn sàng",
-        "check": "Cần xem",
-        "blocked": "Chưa sẵn sàng"
-      },
-      "editSchedule": "Sửa lịch đặt",
-      "live": "Lượt đang chạy",
       "first": {
         "title": "Bắt đầu: còn {{count}} bước thiết lập",
         "text": "Làm lần lượt từng bước. Xong rồi app tự đặt sân lúc 06:00 mỗi sáng, không cần mở.",
         "action": "Tiếp tục thiết lập"
       },
+      "editSchedule": "Sửa lịch đặt",
+      "history": "Xem lịch sử",
       "playOn": "chơi {{day}}",
+      "state": {
+        "ready": "Sẵn sàng",
+        "check": "Cần xem",
+        "blocked": "Chưa sẵn sàng",
+        "skip": "Không đặt {{day}}"
+      },
+      "slot": {
+        "booked": "Đã đặt",
+        "failed": "Không đặt được"
+      },
       "column": {
         "machine": "Máy",
         "account": "Tài khoản",
         "booking": "Sân · khung giờ",
-        "state": "Trạng thái",
-        "result": "Kết quả",
-        "tickets": "Vé"
-      },
-      "tickets": {
-        "sent": "Đã gửi",
-        "unsent": "Chưa gửi",
-        "send": "Gửi vé",
-        "none": "Không có vé"
+        "state": "Trạng thái"
       },
       "mumuAccount": "Theo MuMu"
     },
@@ -140,22 +108,6 @@
       "notDone": "Chưa xong",
       "versionTitle": "Phiên bản",
       "installed": "Bản đang dùng: {{version}}"
-    },
-    "overview": {
-      "live": {
-        "banner": {
-          "scheduled": "Đang đặt sân theo hẹn giờ {{start}}",
-          "dry_run": "Đang chạy thử",
-          "manual": "Đang đặt sân (chạy thủ công)",
-          "setup": "Đang thiết lập tự động",
-          "cancel": "Đang hủy vé trong app Vinhomes",
-          "quota": "Đang đọc hạn mức trong app Vinhomes",
-          "other": "Đang có một lượt chạy",
-          "new_machine": "Đang tạo máy ảo MuMu",
-          "install_app": "Đang cài app Vinhomes"
-        },
-        "locked": "Chạy thử tạm khóa cho tới khi xong"
-      }
     },
     "ticket": {
       "title": "Lần đặt tiếp theo",
@@ -586,7 +538,7 @@
       "todo": "Cần làm",
       "previous": "Bước trước",
       "next": "Bước tiếp",
-      "finish": "Xong, về Hôm nay",
+      "finish": "Xong, về Tổng quan",
       "power": {
         "title": "Windows",
         "why": "Máy thức lúc 05:45, đúng giờ chuẩn, và chạy tới khi đặt xong."
@@ -648,7 +600,7 @@
     },
     "notFound": {
       "title": "Không tìm thấy trang",
-      "back": "Về Hôm nay"
+      "back": "Về Tổng quan"
     },
     "error": {
       "title": "Có lỗi xảy ra",

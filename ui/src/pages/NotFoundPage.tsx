@@ -12,7 +12,7 @@ export function NotFoundPage() {
       <PageTitle>{title}</PageTitle>
       <h1>{title}</h1>
       <p>
-        <Link to={paths.today}>{t("pages.notFound.back")}</Link>
+        <Link to={paths.overview}>{t("pages.notFound.back")}</Link>
       </p>
     </>
   );
