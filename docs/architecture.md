@@ -200,9 +200,9 @@ Details live in the docstrings; this page says where things are and what must st
   `start_at` + 2 days), and a `quota_read` (`moment` `asked`, with the account's id) for the
   machine's own utility and each other one with a ticket that month (`quota.read_quotas`);
   `quota_not_read` when the page was not read far enough. With `--evening` the `moment` is
-  `evening`, and a Windows notification (`cli.tell_short_quota`) says when the next run of
-  the machine the account is attached to (`machines_of`; none for an account on no machine)
-  books more slots than that machine's sport has left, with that machine's settings.
+  `evening`. An account whose month is used up is taken off the machine it is attached to
+  (`machines_of`, `release_locked`); fewer left than the machine's slots is not told, as the
+  slots past the quota are the user's fallback.
   `court-booker evening`, the evening task's, runs one `quota --evening` on the check machine
   alone, the config's first, with an `--account` for each account to read
   (`evening_accounts`): each booking machine's (`machines`) in their order, a machine with
@@ -261,11 +261,7 @@ Details live in the docstrings; this page says where things are and what must st
   at 05:46 dropped since. The cards each read swipes past go to the history (`seen`,
   `History.seen_on`): a ticket cancelled in the app by hand, or by the management after rain,
   shows cancelled in the tickets list from the next read on. It only reports: a failure logs.
-  After the tickets, `next_short` tells whether the next day's run has fewer left in the month than its
-  slots (no booking can be made yet for its day; another month's quota is whole), and
-  `cli.warn_short_quota` says so in the log and a Windows notification
-  (`notify.format_quota_warning`, when notifications are on), naming whose account it is: the
-  user has the day to choose another. A run never puts another account on a machine by itself
+  A run never puts another account on a machine by itself
   (logging in to another one just before 06:00 could cost the booking, and may log the
   customer's phone out). It only takes one off: when a read (after the tickets, in the evening,
   or asked) finds the account a machine books with has every booking of the machine's sport
@@ -607,11 +603,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   instance, the Vinhomes app; the setup checks read when the app opens and every 15 minutes,
   `useSetupSteps(true)`, never on focus, as they ask MuMu), and from `readiness.ts` a machine
   that books without an account (while a customer has one to choose; why, when a quota read
-  took it off: `released` of `GET /api/status`), two machines that would
-  book the same court and slot, and an account with fewer bookings left that month for the
-  machine's sport than its slots (`shortOfQuota`), or whose last read failed or was read whole
-  more than 26 hours ago (`staleReads`: the evening reads every account each day, so what is
-  left may be old). The danger ones stop a booking, the warnings cost a slot.
+  took it off: `released` of `GET /api/status`), or whose account's last read failed or was
+  read whole more than 26 hours ago (`staleReads`: the evening reads every account each day, so
+  what is left may be old). The danger ones stop a booking, the warnings cost a slot. Two
+  machines on one court and slot, and more slots than an account has left, are not told: the
+  user arranges them, one falling back on the other.
 - `pages/TodayPage.tsx`, its parts in `pages/today/` (`model.ts` reads what they show once:
   `useNextRun`, `useMorning`; `machineFacts.ts` gives the settings, the customers and the
   newest scheduled run of each MuMu instance, `useRuns` limited to 60). First two figures at a
@@ -641,13 +637,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   them, for a machine that books, `AccountPicker`), the ticket of the one pressed
   (`?machine=N`) beside them (`BookingTicket`: on top what is set, the play day and court side by side and the
   slots on a row of their own; under a rule its subdivision, sport, court and up to
-  two slots, saved on each press; a slot another machine books on the same court is marked on
-  the slot) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
+  two slots, saved on each press) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
   the booking now (`BookNow`: after a question, from the wake time to 21:00 by `useNow`'s
   clock), which use every machine switched on. `AccountPicker` shows the account in use (its
   name, then its phone number) with what it has left of the sport the machine books in the
-  month of the next booking ("còn 1/8", from its last quota read, marked when fewer than the
-  machine's slots, with why); a press opens a dialog named for the machine ("Chọn tài khoản
+  month of the next booking ("còn 1/8", from its last quota read); a press opens a dialog named for the machine ("Chọn tài khoản
   cho Máy 1"): the customers with accounts on the left, under a search by name or phone number
   (`customerSearch.ts`), the chosen one's accounts on the right, each with when it was read and
   what it has left ("còn 2", "?" when not read), or locked with every booking used
@@ -713,8 +707,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   machine 1 for each account with a saved login (`quotaRefresh.ts`), a button that opens
   `QuotaBatch` (every customer's accounts ticked by hand or by a quick choice: all, not full,
   on no machine; how each goes, a stop, the failed ones again; open by itself while a read of
-  several goes on) and a link to the customer's tickets; the Today page's blocker of a machine
-  short of quota opens its customer there). Lịch sử: `HistoryTab` (runs ten days at a time,
+  several goes on) and a link to the customer's tickets). Lịch sử: `HistoryTab` (runs ten days at a time,
   real bookings unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
   the list, the newest listed while none is asked) and `StatsTab` (the scheduled runs of the
   last 30 days summed by `stats.ts`: by machine, by slot, the reasons of the slots lost summed

@@ -42,14 +42,13 @@ from court_booker.notify import (
     Summary,
     format_chat_report,
     format_notification,
-    format_quota_warning,
     format_summary,
     format_ticket_caption,
     send_windows,
 )
 from court_booker.paths import data_folder
 from court_booker.power import keep_awake
-from court_booker.quota import AFTER, MONTH_LIMIT, Quota, next_short, read_quota
+from court_booker.quota import AFTER, read_quota
 from court_booker.ready import AUTO_DRIVER, DRIVERS, Supervisor
 from court_booker.runner import RoundResult, run_booking
 from court_booker.tickets import Ticket, TicketReader, Wanted, forget_expired
@@ -301,9 +300,7 @@ def read_tickets(
     """Record the account's tickets, with a picture of each one booked, then its quota.
 
     An account that has used the month of the next run up is taken off the machine
-    (:func:`court_booker.quota_command.release_locked`); else a quota too short for the next
-    day's slots is told by a Windows notification (:func:`warn_short_quota`), under
-    ``instance`` if given.
+    (:func:`court_booker.quota_command.release_locked`).
 
     Waits until every machine is done booking, a timed run until :data:`TICKETS_AFTER` the
     start at least, so this takes nothing from the rounds still going on. Raises only
@@ -354,9 +351,7 @@ def read_tickets(
     if holder is not None:
         from court_booker.quota_command import release_locked  # it imports this module
 
-        if release_locked(booker.config, holder.account_id, [quota], datetime.now()):
-            return  # the next run does not book: nothing short to tell
-    warn_short_quota(booker.config, quota, holder, instance)
+        release_locked(booker.config, holder.account_id, [quota], datetime.now())
 
 
 def holder_name(holder: Holder | None) -> str | None:
@@ -473,48 +468,6 @@ def run_summary(
             )
         )
     return format_summary(machines, date.fromisoformat(days[0]), language), pictures
-
-
-def warn_short_quota(
-    config: Config, quota: Quota, holder: Holder | None, instance: int | None
-) -> None:
-    """Tell the user when the next day's run has fewer left than the slots it books.
-
-    They have the day to choose another account; a run never puts one on by itself. Only
-    when Windows notifications are on; a failure only logs.
-    """
-    left = next_short(quota, len(config.slots))
-    if left is not None:
-        tell_short_quota(config, quota, left, holder, instance)
-
-
-def tell_short_quota(
-    config: Config, quota: Quota, left: int, holder: Holder | None, instance: int | None
-) -> None:
-    """Tell the user the next run has ``left`` of ``quota``'s utility, fewer than its slots."""
-    logger.warning(
-        "The next run has %d of %s left for %d slot(s): choose another account",
-        left,
-        quota.utility,
-        len(config.slots),
-    )
-    if not config.windows_notification:
-        return
-    try:
-        title, body = format_quota_warning(
-            utility=quota.utility,
-            month=quota.month,
-            left=left,
-            limit=MONTH_LIMIT,
-            slots=len(config.slots),
-            account=holder_name(holder),
-            language=config.notification_language,
-            instance=instance,
-            sport=config.sport,
-        )
-        send_windows(title, body)
-    except Exception:  # reporting never costs anything
-        logger.warning("Windows notification not shown", exc_info=True)
 
 
 def run_trigger(args: argparse.Namespace) -> str:

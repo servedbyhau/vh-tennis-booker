@@ -88,55 +88,6 @@ def test_the_quota_is_read_for_the_day_the_next_run_books(command, data_home, mo
     assert command.reads[-1][0] == date(2026, 11, 26)  # before the opening: today's
 
 
-@pytest.fixture
-def told(monkeypatch):
-    """The warnings that the next run has too few left: (left, MuMu instance)."""
-    found = []
-    monkeypatch.setattr(
-        cli,
-        "tell_short_quota",
-        lambda config, quota, left, holder, instance: found.append((left, instance)),
-    )
-    return found
-
-
-def test_the_evening_warns_when_the_next_run_has_too_few_left(command, told, monkeypatch):
-    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
-    command.found = [Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0, 0)]
-
-    assert command("--evening") == cli.EXIT_OK
-
-    assert command.reads == [(date(2026, 11, 27), "evening", None)]
-    assert told == [(1, 0)]  # one left for the two slots of the default config
-
-
-@pytest.mark.parametrize(
-    ("used", "days", "warned"),
-    [
-        (6, "", False),  # two left for two slots
-        (7, "days = [0]\n", False),  # the next run (a Friday) books nothing
-    ],
-)
-def test_the_evening_warns_of_nothing_else(
-    command, told, monkeypatch, tmp_path, used, days, warned
-):
-    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
-    (tmp_path / "missing.toml").write_text(days, encoding="utf-8")
-    command.found = [Quota("Sân Tennis", "2026-11", used, "2026-11-27", 0, 0)]
-
-    assert command("--evening") == cli.EXIT_OK
-
-    assert told == []
-
-
-def test_a_read_when_asked_warns_of_nothing(command, told, monkeypatch):
-    command.found = [Quota("Sân Tennis", "2026-11", 8, "2026-11-27", 0, 0)]
-
-    assert command() == cli.EXIT_OK
-
-    assert told == []
-
-
 class Finished:
     def __init__(self, returncode):
         self.returncode = returncode
@@ -494,39 +445,6 @@ def test_a_task_stopped_by_the_user_reads_no_more_and_logs_its_own_in(
     assert not (data_home / "task.stop").exists()
 
 
-def test_the_evening_warns_of_each_machine_s_next_run_with_its_own_settings(
-    command, told, book, switched, monkeypatch, tmp_path
-):
-    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
-    (tmp_path / "missing.toml").write_text(
-        'slots = ["18:00 - 19:00"]\n[[instances]]\nmumu_index = 1\n'
-        'slots = ["18:00 - 19:00", "19:00 - 20:00"]\n',
-        encoding="utf-8",
-    )
-    own = book("0900000001", device=0)
-    theirs = book("0900000002", device=1)
-    customer = book("0900000003")  # books on no machine
-    command.found = [Quota("Sân Tennis", "2026-11", 7, "2026-11-27", 0, 0)]
-
-    assert command("--evening", "--account", own, "--account", theirs, "--account", customer) == 0
-
-    # One left: enough for MuMu 0's one slot, too few for MuMu 1's two.
-    assert told == [(1, 1)]
-
-
-def test_the_evening_warns_of_the_sport_the_machine_books(command, told, book, monkeypatch):
-    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
-    own = book("0900000001", device=0)
-    command.found = [
-        Quota("Sân Pickleball", "2026-11", 8, "2026-11-27", 0, 0),
-        Quota("Sân Tennis", "2026-11", 6, "2026-11-27", 0, 0),
-    ]
-
-    assert command("--evening", "--account", own) == 0
-
-    assert told == []  # tennis has two left for the two slots
-
-
 def test_a_job_the_device_failed_is_done_again_once_mumu_is_back(
     command, accounts, third, switched, monkeypatch, data_home
 ):
@@ -616,7 +534,7 @@ def on_machines(data_home):
 
 @pytest.mark.parametrize(("pending", "state"), [(2, "tạm hết, có thể được hoàn"), (0, "hết hẳn")])
 def test_an_account_with_the_next_run_s_month_used_up_is_taken_off_its_machine(
-    command, told, book, switched, data_home, shown, monkeypatch, pending, state
+    command, book, switched, data_home, shown, monkeypatch, pending, state
 ):
     monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 21, 5))
     own = book("0900000001", device=0)
@@ -626,7 +544,6 @@ def test_an_account_with_the_next_run_s_month_used_up_is_taken_off_its_machine(
     assert command("--evening", "--account", own, "--account", theirs) == 0
 
     assert on_machines(data_home) == {}  # neither books any more
-    assert told == []  # taken off, not warned of
     assert [title for title, _ in shown] == [
         "MuMu 0 · Đã gỡ tài khoản khỏi máy",
         "MuMu 1 · Đã gỡ tài khoản khỏi máy",

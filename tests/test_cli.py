@@ -1255,19 +1255,15 @@ def short_quota(used):
     return read_quota
 
 
-@pytest.mark.parametrize(("used", "warned"), [(7, True), (6, False)])
-def test_a_quota_too_short_for_the_next_run_is_told(
-    monkeypatch, tmp_path, reader, data_home, closed_mumu, windows_notifications, used, warned
+def test_a_quota_short_of_the_next_run_s_slots_is_not_warned_of(
+    monkeypatch, tmp_path, reader, data_home, closed_mumu, windows_notifications
 ):
-    monkeypatch.setattr(cli, "read_quota", short_quota(used))
+    # The user arranges the slots: one left for two is a slot to fall back on, not a mistake.
+    monkeypatch.setattr(cli, "read_quota", short_quota(7))
 
     run_with_booker(monkeypatch, tmp_path, BOOKED)
 
-    titles = [title for title, _ in windows_notifications]
-    assert ("Lần đặt tới thiếu hạn mức" in titles) is warned
-    if warned:
-        body = windows_notifications[-1][1]
-        assert body.startswith("Sân Tennis còn 1/8 của tháng 10/2026, mà đã chọn 2 khung giờ")
+    assert len(windows_notifications) == 1  # the run's outcome alone
 
 
 @pytest.mark.parametrize(("outcome", "read"), [("quota", True), (False, False)])

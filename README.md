@@ -204,8 +204,9 @@ Settings**. On a window under 1280 wide the bar keeps only their icons. A number
   words with a button that does it or leads where it is done: the daily booking off, what the
   setup lacks for a machine that books (MuMu Player, its MuMu instance or the Vinhomes app), a
   machine that books with no account chosen (or whose account was taken off for its month used
-  up, with whose it was and when), two machines that would book the same court and slot, an
-  account short of quota, or one whose quota could not be read again lately. This morning: on
+  up, with whose it was and when), or one whose quota could not be read again lately. How the
+  slots are spread is yours to arrange: two machines on the same court and slot, or more slots
+  than an account has left, are not warned of, as one falls back on the other. This morning: on
   each machine its account, every slot booked or not with why in a few words, the result, and
   whether its tickets were sent, with a button to send them; the machine's name opens its run.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the
@@ -221,8 +222,7 @@ Settings**. On a window under 1280 wide the bar keeps only their icons. A number
   **Used up** (red) once none can, until the month ends. A
   press on the machine shows its **ticket** on the right, a card drawn like a ticket: on top
   what is set, the play day, court and slots; below, the subdivision, the sport, the court and
-  up to two slots to choose, each press saved at once. A slot another machine also books is
-  marked. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
+  up to two slots to choose, each press saved at once. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
   a minute before to the last slot) show once it is over, so writing them takes nothing from
   the booking. Under the cards, a dry run and **Book now**, with every machine switched on.
   Before booking, a run reads the phone number logged in on the machine's Vinhomes app, and

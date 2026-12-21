@@ -65,8 +65,9 @@ const CASES: [Step["kind"], Step["data"], string, StepMessage["tone"]][] = [
       left: 1,
       slots: 2,
     },
-    "Hạn mức Tennis tháng 11/2026: đã dùng 7/8, ngày T5 26/11 có 0/2 vé, còn đặt được 1, thiếu 1 so với 2 khung giờ đã chọn",
-    "failed",
+    // Fewer left than the slots chosen is the user's to arrange: not marked.
+    "Hạn mức Tennis tháng 11/2026: đã dùng 7/8, ngày T5 26/11 có 0/2 vé, còn đặt được 1",
+    "plain",
   ],
   [
     "quota_read",

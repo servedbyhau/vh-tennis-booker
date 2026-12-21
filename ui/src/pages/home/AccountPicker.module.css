@@ -34,10 +34,6 @@
   flex: 1 1 0;
 }
 
-.current .why {
-  flex: 1 1 100%;
-}
-
 /* What it is, set off from the account under it. */
 .current .name {
   font-weight: var(--weight-bold);
@@ -186,12 +182,6 @@
 .enough {
   background: var(--color-tint);
   color: var(--color-stamp);
-}
-
-/* Fewer than the slots: the app refuses the ones over. */
-.short {
-  background: var(--color-highlight);
-  color: var(--color-ink);
 }
 
 /* Every booking used while a ticket may still be cancelled: locked, opens again then. */

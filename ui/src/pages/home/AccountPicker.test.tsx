@@ -199,15 +199,13 @@ describe("AccountPicker", () => {
     expect(dialog.getByText("Số còn lại: Pickleball tháng 10/2026")).toBeVisible();
   });
 
-  it("says why the account in use is marked", async () => {
+  it("shows what the account in use has left, without a warning", async () => {
     const short = customer("a1", {
       accounts: [account("b1", { device: 0, quota: [tennis(7)] })],
     });
     const { button } = await openMachine([short]);
-    await waitFor(() =>
-      expect(button).toHaveTextContent("Cần 2 ca, chỉ còn 1: chọn tài khoản khác"),
-    );
-    expect(button).toHaveTextContent("còn 1/8");
+    await waitFor(() => expect(button).toHaveTextContent("còn 1/8"));
+    expect(button).not.toHaveTextContent(/chọn tài khoản khác/);
   });
 
   it("books with the account pressed, with one press, and closes", async () => {

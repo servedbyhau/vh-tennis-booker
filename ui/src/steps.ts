@@ -165,7 +165,7 @@ const MESSAGES: Record<StepKind, Describe> = {
     }),
     tone: "plain",
   }),
-  // What the history page leaves of the quota (quota.py); short of the slots chosen, marked.
+  // What the history page leaves of the quota (quota.py).
   quota_read: ({ t, f }, data) => {
     const utility = text(data, "utility");
     const month = text(data, "month");
@@ -198,14 +198,7 @@ const MESSAGES: Record<StepKind, Describe> = {
       dayLimit,
       left,
     });
-    const slots = number(data, "slots");
-    if (slots === undefined || slots <= left) {
-      return { text: full, tone: "plain" };
-    }
-    return {
-      text: full + t("steps.quota_read.short", { short: slots - left, slots }),
-      tone: "failed",
-    };
+    return { text: full, tone: "plain" };
   },
   waiting: ({ t, f }, data) => {
     const until = text(data, "until");

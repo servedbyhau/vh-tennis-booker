@@ -55,7 +55,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
   const overview = useOverview();
   const machines = useMachines();
   const setup = useSetupSteps(true);
-  const { accountless, clashing, short, stale } = useReadiness();
+  const { accountless, stale } = useReadiness();
   const data = overview.data;
   if (data === undefined) {
     return { loaded: false, blockers: [] };
@@ -136,34 +136,6 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
           ? t("blockers.brief.noAccount")
           : t(`blockers.brief.released.${lock}`, words),
       fix: { label: t("blockers.fix.chooseAccount"), to: machinePath(place) },
-    });
-  }
-  for (const clash of clashing) {
-    const [first = 0, ...others] = clash.places;
-    blockers.push({
-      id: `clash-${clash.court}-${clash.slot}`,
-      tone: "warning",
-      places: clash.places,
-      text: t("blockers.clash", {
-        machines: clash.places.map((place) => place + 1).join(", "),
-        court: f.court(clash.court),
-        start: f.slotStart(clash.slot),
-      }),
-      brief: t("blockers.brief.clash", {
-        machines: clash.places.map((place) => place + 1).join(", "),
-        start: f.slotStart(clash.slot),
-      }),
-      fix: { label: t("blockers.fix.changeSlots"), to: machinePath(others.at(-1) ?? first) },
-    });
-  }
-  for (const item of short) {
-    blockers.push({
-      id: `short-${item.place}`,
-      tone: "warning",
-      places: [item.place],
-      text: t("blockers.short", { left: item.left, slots: item.slots }),
-      brief: t("blockers.brief.short", { left: item.left, slots: item.slots }),
-      fix: { label: t("blockers.fix.quota"), to: `${paths.quota}?customer=${item.customer}` },
     });
   }
   for (const item of stale) {

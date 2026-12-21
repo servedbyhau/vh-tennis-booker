@@ -138,7 +138,7 @@ describe("TodayPage readiness", () => {
     );
   });
 
-  it("warns of an account with too few bookings left, with its quota a press away", async () => {
+  it("leaves an account with fewer bookings left than slots to the user", async () => {
     const read = {
       utility: "Sân Tennis",
       sport: "tennis",
@@ -150,13 +150,10 @@ describe("TodayPage readiness", () => {
     const an = customer("a1", { accounts: [account("b1", { device: 0, quota })] });
     renderToday(overview(), { "GET /api/customers": reply([an]) });
 
+    // The slots past the quota fall back on each other: the first booked, the rest refused.
     const row = await machineRow(1);
-    expect(await row.findByText("Còn 1 vé, cần 2")).toBeInTheDocument();
-    expect(row.getByText("Cần xem")).toBeInTheDocument();
-    expect(row.getByRole("link", { name: "Xem hạn mức" })).toHaveAttribute(
-      "href",
-      "/quota?customer=a1",
-    );
+    expect(await row.findByText("Sẵn sàng")).toBeInTheDocument();
+    expect(row.queryByText(/Còn 1 vé/)).not.toBeInTheDocument();
   });
 
   it("warns of an account whose quota could not be read again lately", async () => {
@@ -185,7 +182,7 @@ describe("TodayPage readiness", () => {
     );
   });
 
-  it("warns of two machines that would book the same court and slot", async () => {
+  it("leaves two machines on the same court and slot to the user", async () => {
     const same = {
       mumu_index: 1,
       slots: ["16:00 - 17:00"],
@@ -197,12 +194,10 @@ describe("TodayPage readiness", () => {
     };
     renderToday(overview(), { "GET /api/settings": reply(settings({ instances: [same] })) });
 
+    // One gets it, the other falls back: not a mistake.
     const row = await machineRow(2);
-    expect(await row.findByText("Trùng 16:00 với máy 1, 2")).toBeInTheDocument();
-    expect(row.getByRole("link", { name: "Đổi khung giờ" })).toHaveAttribute(
-      "href",
-      "/schedule?machine=2",
-    );
+    expect(await row.findByText("Sẵn sàng")).toBeInTheDocument();
+    expect(row.queryByText(/Trùng/)).not.toBeInTheDocument();
   });
 
   it("marks a machine whose days leave out the next day of play", async () => {

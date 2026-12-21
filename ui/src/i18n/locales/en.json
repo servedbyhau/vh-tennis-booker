@@ -43,15 +43,11 @@
       "held": "{{account}} is full for now in {{month}} (a cancelled ticket opens it again): taken off the machine at {{time}} {{day}}.",
       "usedUp": "{{account}} has used up {{month}}: taken off the machine at {{time}} {{day}}."
     },
-    "clash": "Machines {{machines}} book {{court}} at {{start}}: one gets it at most.",
-    "short": "Its account has {{left}} bookings left, fewer than its {{slots}} slots.",
     "staleRead": "The account's quota has not been read again since {{time}} {{day}}: what is left may be out of date.",
     "brief": {
       "noMachine": "No instance",
       "noApp": "No app",
       "noAccount": "No account",
-      "clash": "{{start}} also on machine {{machines}}",
-      "short": "{{left}} left, {{slots}} needed",
       "staleRead": "Quota not read again",
       "released": {
         "held": "Full for now, {{month}}",
@@ -65,7 +61,6 @@
       "makeMachine": "Make the instance",
       "installApp": "Install the app",
       "chooseAccount": "Choose an account",
-      "changeSlots": "Change the slots",
       "quota": "See the quota"
     }
   },
@@ -187,7 +182,6 @@
       "saved": "✓ Saved",
       "full": "{{max}} slots already: remove one first",
       "oneSlot": "Keep at least one slot",
-      "clash": "Machine {{machines}} has this court at {{slot}} too: one of them gets it",
       "live": {
         "booking": "Booking for {{day}} · court {{court}}",
         "dryRun": "Dry run for {{day}} · court {{court}}",
@@ -199,8 +193,7 @@
         "running": "running",
         "waiting": "{{slot}} · waiting for its turn",
         "locked": "Court, slots and dry run open again when this ends. You can close this window."
-      },
-      "slotOrderClash": ", order {{order}}, same as machine {{machines}}"
+      }
     },
     "history": {
       "title": "History",
@@ -532,7 +525,6 @@
         "heldWhy": "{{used}}/{{limit}} used, but a ticket may still be cancelled or refunded for rain: it opens again then",
         "usedUpWhy": "All {{limit}} used and none can be refunded: locked until the end of {{month}}",
         "readAt": "read {{time}} {{day}}",
-        "short": "Books {{count}}, {{left}} left: choose another account",
         "dialogTitle": "Choose the account for {{machine}}",
         "noneButton": "No account",
         "noCustomers": "No customer has an account yet. Add one on the Customers page.",
@@ -775,8 +767,7 @@
     "tickets_saved": "Read {{tickets}} tickets in the app, saved {{photos}} ticket pictures",
     "quota_read": {
       "full": "{{sport}} quota for {{month}}: {{used}}/{{monthLimit}} used, {{dayUsed}}/{{dayLimit}} on {{day}}, {{left}} left",
-      "plain": "Read the booking quota",
-      "short": ", {{short}} short of the {{slots}} slots chosen"
+      "plain": "Read the booking quota"
     },
     "waiting": {
       "full": "Waiting until {{time}}",

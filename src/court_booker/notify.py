@@ -56,9 +56,6 @@ TEXTS = {
         "not_booked": "Không đặt được, xem Court Booker",
         "stopped": "đã dừng",
         "dry_run": " (chạy thử)",
-        "quota_title": "Lần đặt tới thiếu hạn mức",
-        "quota_body": "{account}{utility} còn {left}/{limit} của tháng {month}, mà đã chọn"
-        " {slots} khung giờ. Đổi tài khoản trong Thiết lập.",
         "released_title": "Đã gỡ tài khoản khỏi máy",
         "released_body": "{account}{utility} đã dùng hết {limit} lượt tháng {month} ({state})."
         " Máy không đặt cho tới khi chọn tài khoản khác.",
@@ -75,9 +72,6 @@ TEXTS = {
         "not_booked": "Nothing booked, see Court Booker",
         "stopped": "stopped",
         "dry_run": " (dry run)",
-        "quota_title": "Next booking short of quota",
-        "quota_body": "{account}{utility}: {left}/{limit} left in {month}, {slots} slots chosen."
-        " Choose another account in the Setup.",
         "released_title": "Account taken off the machine",
         "released_body": "{account}{utility}: all {limit} used in {month} ({state})."
         " The machine books nothing until another account is chosen.",
@@ -252,44 +246,6 @@ def slot_text(slot: str) -> str:
     return f"{start}–{end}" if separator else slot
 
 
-def format_quota_warning(
-    *,
-    utility: str,
-    month: str,
-    left: int,
-    limit: int,
-    slots: int,
-    account: str | None = None,
-    language: str = DEFAULT_LANGUAGE,
-    instance: int | None = None,
-    sport: str | None = None,
-) -> tuple[str, str]:
-    """Return the title and the text of the notice that the next run has too few left.
-
-    ``month`` is ``YYYY-MM``; ``account`` names whose account it is, if known. The ``sport``
-    is named as the app's tile is in the notification's language, else as ``utility``.
-    """
-    if language not in TEXTS:
-        language = DEFAULT_LANGUAGE
-    names = SPORTS if language == DEFAULT_LANGUAGE else ENGLISH_SPORTS
-    utility = names.get(sport or "", utility)
-    texts = TEXTS[language]
-    year, number = (int(part) for part in month.split("-"))
-    shown = f"{number}/{year}" if language == DEFAULT_LANGUAGE else f"{_MONTHS[number - 1]} {year}"
-    title = texts["quota_title"]
-    if instance is not None:
-        title = f"MuMu {instance} · {title}"
-    body = texts["quota_body"].format(
-        account="" if account is None else f"{account}: ",
-        utility=utility,
-        left=left,
-        limit=limit,
-        month=shown,
-        slots=slots,
-    )
-    return title, body
-
-
 def format_account_released(
     *,
     utility: str,
@@ -302,8 +258,9 @@ def format_account_released(
     sport: str | None = None,
 ) -> tuple[str, str]:
     """Return the title and the text of the notice that a locked account was taken off its
-    machine; ``lock`` is ``quota.HELD`` or ``quota.USED_UP``, the rest as
-    :func:`format_quota_warning` takes them."""
+    machine; ``lock`` is ``quota.HELD`` or ``quota.USED_UP``, ``month`` is ``YYYY-MM``,
+    ``account`` names whose account it is, if known, and the ``sport`` is named as the app's
+    tile is in the notification's language, else as ``utility``."""
     if language not in TEXTS:
         language = DEFAULT_LANGUAGE
     names = SPORTS if language == DEFAULT_LANGUAGE else ENGLISH_SPORTS

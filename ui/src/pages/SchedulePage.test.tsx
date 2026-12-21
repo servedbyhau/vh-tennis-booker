@@ -126,7 +126,7 @@ describe("SchedulePage machines", () => {
     expect(machines.getByRole("button", { name: "Máy 2, Đang tắt" })).toBeVisible();
   });
 
-  it("marks the slot another machine books on the same court, where it is chosen", async () => {
+  it("lets two machines choose the same court and slot without a word", async () => {
     const same = {
       mumu_index: 1,
       slots: ["16:00 - 17:00"],
@@ -138,13 +138,11 @@ describe("SchedulePage machines", () => {
     };
     await openSchedule({ extra: { "GET /api/settings": reply(settings({ instances: [same] })) } });
 
-    expect(
-      await screen.findByText("Máy 2 cũng chọn sân này lúc 16:00–17:00: chỉ một máy được"),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "16:00–17:00, thứ tự 2, trùng với máy 2" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "15:00–16:00, thứ tự 1" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "16:00–17:00, thứ tự 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByText(/chỉ một máy được/)).not.toBeInTheDocument();
   });
 
   it("is worded in English too", async () => {

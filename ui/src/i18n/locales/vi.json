@@ -43,15 +43,11 @@
       "held": "{{account}} tạm hết lượt tháng {{month}} (vé hủy được thì mở lại): đã gỡ khỏi máy lúc {{time}} {{day}}.",
       "usedUp": "{{account}} đã hết hẳn lượt tháng {{month}}: đã gỡ khỏi máy lúc {{time}} {{day}}."
     },
-    "clash": "Máy {{machines}} cùng đặt {{court}} lúc {{start}}: chỉ một máy lấy được.",
-    "short": "Tài khoản chỉ còn {{left}} vé, ít hơn {{slots}} khung giờ đặt.",
     "staleRead": "Hạn mức của tài khoản chưa đọc lại được từ {{time}} {{day}}: số còn lại có thể đã cũ.",
     "brief": {
       "noMachine": "Chưa có máy ảo",
       "noApp": "Chưa có app",
       "noAccount": "Chưa có tài khoản",
-      "clash": "Trùng {{start}} với máy {{machines}}",
-      "short": "Còn {{left}} vé, cần {{slots}}",
       "staleRead": "Hạn mức chưa đọc lại",
       "released": {
         "held": "Tạm hết lượt tháng {{month}}",
@@ -65,7 +61,6 @@
       "makeMachine": "Tạo máy ảo",
       "installApp": "Cài app",
       "chooseAccount": "Chọn tài khoản",
-      "changeSlots": "Đổi khung giờ",
       "quota": "Xem hạn mức"
     }
   },
@@ -187,7 +182,6 @@
       "saved": "✓ Đã lưu",
       "full": "Đã đủ {{max}} khung: bỏ một khung trước",
       "oneSlot": "Cần ít nhất một khung giờ",
-      "clash": "Máy {{machines}} cũng chọn sân này lúc {{slot}}: chỉ một máy được",
       "live": {
         "booking": "Đang đặt cho {{day}} · sân {{court}}",
         "dryRun": "Đang chạy thử cho {{day}} · sân {{court}}",
@@ -199,8 +193,7 @@
         "running": "đang chạy",
         "waiting": "{{slot}} · đang chờ",
         "locked": "Sân, khung giờ và chạy thử mở lại khi lần này xong. Bạn có thể đóng cửa sổ này."
-      },
-      "slotOrderClash": ", thứ tự {{order}}, trùng với máy {{machines}}"
+      }
     },
     "history": {
       "title": "Lịch sử",
@@ -532,7 +525,6 @@
         "heldWhy": "Đã dùng {{used}}/{{limit}}, nhưng còn vé có thể được hủy hoặc hoàn do mưa: khi đó tự mở lại",
         "usedUpWhy": "Đã dùng hết {{limit}} lượt, không vé nào còn được hoàn: khóa đến hết tháng {{month}}",
         "readAt": "đọc {{time}} {{day}}",
-        "short": "Cần {{count}} ca, chỉ còn {{left}}: chọn tài khoản khác",
         "dialogTitle": "Chọn tài khoản cho {{machine}}",
         "noneButton": "Không chọn tài khoản",
         "noCustomers": "Chưa có khách nào có tài khoản. Thêm ở trang Khách hàng.",
@@ -775,8 +767,7 @@
     "tickets_saved": "Đã đọc {{tickets}} vé trong app, lưu {{photos}} ảnh vé",
     "quota_read": {
       "full": "Hạn mức {{sport}} tháng {{month}}: đã dùng {{used}}/{{monthLimit}}, ngày {{day}} có {{dayUsed}}/{{dayLimit}} vé, còn đặt được {{left}}",
-      "plain": "Đã đọc hạn mức đặt sân",
-      "short": ", thiếu {{short}} so với {{slots}} khung giờ đã chọn"
+      "plain": "Đã đọc hạn mức đặt sân"
     },
     "waiting": {
       "full": "Chờ đến {{time}}",
