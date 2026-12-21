@@ -32,9 +32,9 @@ itself with one button.
 > [!IMPORTANT]
 > An educational, personal project, not affiliated with or endorsed by Vinhomes.
 
-![The Overview: this morning's 06:00 run, each machine with its account, court and every slot
-booked or not, then tomorrow morning's, each machine with its account, court and slots marked
-ready or not](docs/img/today.png)
+![The Overview: the last 06:00 run, each machine with its account, court, every slot booked or
+not and the day of play, then the next run, each machine with its account, court, slots and day
+marked ready or not](docs/img/today.png)
 
 <sub>The Overview. All screenshots show made-up data.</sub>
 
@@ -195,11 +195,12 @@ The app has five pages, one per task, in the bar on the left: **Tổng quan / Ov
 red on **Overview** counts what would stop the next 06:00 run.
 
 - **Tổng quan / Overview**, shown first, is only to look at. On a new PC it opens with how many
-  setup steps are left and a button to the next one. Then two tables, named for when the run
-  goes, with its day of play beside: **this morning** (or the last 06:00 run), on each machine
-  its account, court and every slot booked or not (why on hover), the machine's name opening
-  its run; then **tomorrow morning**, on each machine its account, court and slots with a mark:
-  ready, to check, not ready (why on hover), or not booking that day. What stops the whole PC
+  setup steps are left and a button to the next one. Then two tables alike, a row per machine
+  with a mark before its name, its account, court and slots, and the day of play: the **Last
+  run** (the newest 06:00 run; the mark says all booked, some or none, each slot booked or not,
+  why on hover; the machine's name opens its run, **See the history** the rest), then the **Next
+  run** (the mark says ready, to check, not ready, or not booking that day, why on hover). What
+  stops the whole PC
   (the daily booking off, Windows keeping the PC from waking, no MuMu Player) shows above it in
   one line that leads where it is set right; the rest is set right on the Schedule page (**Edit
   the schedule**). How the slots are spread is yours to arrange: two machines on the same court

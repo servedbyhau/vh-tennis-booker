@@ -26,12 +26,12 @@ function renderOverview(status: Overview = overview(), extra: Record<string, Rep
 
 /** The part that says whether the next 06:00 run will book. */
 async function readiness() {
-  return within(await screen.findByRole("region", { name: "Sáng mai" }));
+  return within(await screen.findByRole("region", { name: "Lượt tới" }));
 }
 
 /** Machine `number`'s row in the next run's table. */
 async function machineRow(number: number) {
-  const table = await (await readiness()).findByRole("table", { name: "Sáng mai" });
+  const table = await (await readiness()).findByRole("table", { name: "Lượt tới" });
   const link = await within(table).findByRole("link", { name: `Máy ${number}` });
   return within(link.closest("tbody") as HTMLElement);
 }
@@ -62,8 +62,8 @@ describe("OverviewPage readiness", () => {
     renderOverview();
 
     const card = await readiness();
-    expect(card.getByText("chơi CN 18/10")).toBeInTheDocument();
     const row = await machineRow(1);
+    expect(row.getByText("CN 18/10")).toBeInTheDocument();
     expect(await row.findByRole("img", { name: "Sẵn sàng" })).toBeInTheDocument();
     expect(row.getByText("15:00–16:00")).toBeInTheDocument();
     expect(row.getByText("16:00–17:00")).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe("OverviewPage readiness", () => {
     renderOverview(overview(), { "GET /api/runs": reply([runSummary(41, { device: 0 })]) });
 
     await machineRow(1);
-    await screen.findByRole("region", { name: "Sáng nay" });
+    await screen.findByRole("region", { name: "Lượt trước" });
     await expectNoAxeViolations();
   });
 });
@@ -211,10 +211,12 @@ describe("OverviewPage this morning", () => {
   it("shows how each machine's 06:00 run went, the machine leading to its details", async () => {
     renderOverview(overview(), { "GET /api/runs": reply([runSummary(41, { device: 0 })]) });
 
-    const morning = within(await screen.findByRole("region", { name: "Sáng nay" }));
+    const morning = within(await screen.findByRole("region", { name: "Lượt trước" }));
     expect(await morning.findAllByRole("img", { name: "Đã đặt" })).toHaveLength(2);
+    expect(morning.getByRole("img", { name: "2/2 ca đã đặt" })).toBeInTheDocument();
     expect(morning.getByRole("link", { name: "Máy 1" })).toHaveAttribute("href", "/history?run=41");
     expect(morning.getByRole("link", { name: "Xem lịch sử" })).toHaveAttribute("href", "/history");
+    expect(morning.queryByText(/^chơi/)).not.toBeInTheDocument();
   });
 
   const SLOT = { finished_at: "2026-10-15T06:00:06.120", seconds: 6, commands: 54 };
@@ -232,11 +234,12 @@ describe("OverviewPage this morning", () => {
     });
     renderOverview(overview(), { "GET /api/runs": reply([run]) });
 
-    const morning = within(await screen.findByRole("region", { name: "Sáng nay" }));
+    const morning = within(await screen.findByRole("region", { name: "Lượt trước" }));
     const failed = await morning.findByRole("img", { name: "Không đặt được: Hết chỗ" });
     expect(failed).toHaveAttribute("title", "Hết chỗ");
     expect(morning.queryByText("Hết chỗ")).not.toBeInTheDocument();
     expect(morning.getByRole("img", { name: "Đã đặt" })).toBeInTheDocument();
+    expect(morning.getByRole("img", { name: "1/2 ca đã đặt" })).toBeInTheDocument();
   });
 
   it("leaves the tickets to the Tickets page", async () => {
@@ -246,8 +249,8 @@ describe("OverviewPage this morning", () => {
       "GET /api/tickets": reply([ticket("T2", { play_date: "2026-10-17" })]),
     });
 
-    const morning = within(await screen.findByRole("region", { name: "Sáng nay" }));
-    expect(await morning.findByText("chơi T7 17/10")).toBeInTheDocument();
+    const morning = within(await screen.findByRole("region", { name: "Lượt trước" }));
+    expect(await morning.findByText("T7 17/10")).toBeInTheDocument();
     expect(morning.queryByText("Chưa gửi")).not.toBeInTheDocument();
     expect(morning.queryByRole("link", { name: "Gửi vé" })).not.toBeInTheDocument();
   });
@@ -262,15 +265,16 @@ describe("OverviewPage this morning", () => {
     });
     renderOverview(overview(), { "GET /api/runs": reply([run]) });
 
-    const morning = within(await screen.findByRole("region", { name: "Sáng nay" }));
+    const morning = within(await screen.findByRole("region", { name: "Lượt trước" }));
     expect(await morning.findByRole("img", { name: /^Không đặt được/ })).toBeInTheDocument();
+    expect(morning.getByRole("img", { name: "0/2 ca đã đặt" })).toBeInTheDocument();
   });
 
-  it("names the day of the last run when none ran this morning", async () => {
+  it("keeps its title when the last run was an earlier morning", async () => {
     const before = runSummary(40, { started_at: "2026-10-13T05:50:00.000" });
     renderOverview(overview(), { "GET /api/runs": reply([before]) });
 
-    expect(await screen.findByRole("region", { name: "Sáng Thứ Ba 13/10" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Lượt trước" })).toBeInTheDocument();
   });
 
   it("shows no part for it before the first run", async () => {

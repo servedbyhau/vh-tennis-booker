@@ -196,8 +196,3 @@ export function minutesUntil(now: Date, at: string): number {
   const then = new Date(time.year, time.month - 1, time.day, time.hour, time.minute, time.second);
   return Math.max(0, Math.ceil((then.getTime() - now.getTime()) / 60_000));
 }
-
-/** Return `text` with a capital first letter: "sáng mai" as a title. */
-export function capitalized(text: string): string {
-  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
-}

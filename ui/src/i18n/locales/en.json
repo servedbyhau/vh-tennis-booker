@@ -48,6 +48,12 @@
   "pages": {
     "overview": {
       "title": "Overview",
+      "last": {
+        "title": "Last run"
+      },
+      "next": {
+        "title": "Next run"
+      },
       "live": {
         "title": "Run in progress",
         "banner": {
@@ -70,7 +76,6 @@
       },
       "editSchedule": "Edit the schedule",
       "history": "See the history",
-      "playOn": "play {{day}}",
       "state": {
         "ready": "Ready",
         "check": "To check",
@@ -79,13 +84,15 @@
       },
       "slot": {
         "booked": "Booked",
-        "failed": "Not booked"
+        "failed": "Not booked",
+        "count": "{{booked}}/{{total}} slots booked"
       },
       "column": {
         "machine": "Machine",
         "account": "Account",
         "booking": "Court · slots",
-        "state": "State"
+        "state": "State",
+        "date": "Date"
       },
       "mumuAccount": "MuMu's own"
     },
