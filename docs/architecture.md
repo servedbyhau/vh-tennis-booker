@@ -594,9 +594,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   `/settings/setup`). The pages of a list beside its detail fill the window, each part
   scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
   wide (`--app-min-width`) and is at most 1360 wide beside the side bar, which keeps only its
-  icons below 1280 (the words stay the links' names). The side bar counts on "Tổng quan" what
+  icons below 1280 (the words stay the links' names). The side bar opens with the logo
+  (`components/Logo.tsx`: "courtbooker", its "o" a clock at 06:00; below 1280 the clock alone on
+  a blue tile, as on the app's icon) and the version installed, counts on "Tổng quan" what
   stops the next 06:00 run and shows at its foot the run going on (`RunningStatus`) and the
-  update button; the language and the version are in the Settings.
+  update button; the language is in the Settings.
 - `blockers.ts` (`useBlockers`) lists what stops the next 06:00 run or costs it a slot, each with
   the page that sets it right (`Blocker.to`): the daily switch off, Windows keeping the PC from
   waking, what the setup lacks for a machine that books (`setupProblem`: MuMu Player, its MuMu

@@ -4,6 +4,7 @@ import { useOverview } from "../api/queries";
 import { useBlockers } from "../blockers";
 import { paths } from "../paths";
 import { Icon, type IconName } from "./Icon";
+import { Logo } from "./Logo";
 import { RunningStatus } from "./RunningStatus";
 import { UpdateButton } from "./UpdateButton";
 
@@ -32,10 +33,10 @@ function isOn(pathname: string, to: string, within: readonly string[]): boolean 
 }
 
 /**
- * The bar on the left of every page: the app's name, the pages (Overview with a red count of what
- * stops the next 06:00 run), then at its foot the run going on and the update button (in the
- * desktop window, when a newer version is out). In a window narrower than 1280 it keeps only the
- * icons; the words stay for screen readers and in the tooltips. The language and the version are
+ * The bar on the left of every page: the app's logo and version, the pages (Overview with a
+ * red count of what stops the next 06:00 run), then at its foot the run going on and the update
+ * button (in the desktop window, when a newer version is out). In a window narrower than 1280 it
+ * keeps only the icons; the words stay for screen readers and in the tooltips. The language is
  * in the Settings. It is the page's banner landmark.
  */
 export function Sidebar() {
@@ -46,14 +47,13 @@ export function Sidebar() {
   const stopping = blockers.filter(({ tone }) => tone === "danger").length;
   return (
     <header className="sticky top-0 flex h-screen w-60 flex-none flex-col gap-6 border-r border-hairline bg-paper px-3 py-5 max-xl:w-16 max-xl:px-2">
-      <span className="flex items-center gap-2.5 px-2 max-xl:justify-center max-xl:px-0">
-        <span
-          aria-hidden="true"
-          className="grid size-8 flex-none place-items-center rounded-button bg-stamp text-sm font-bold text-on-ink"
-        >
-          CB
-        </span>
-        <span className="text-md font-semibold tracking-tight max-xl:sr-only">Court Booker</span>
+      <span className="flex h-8 items-center gap-2 px-2 max-xl:justify-center max-xl:px-0">
+        <Logo />
+        {overview.data !== undefined && (
+          <span className="self-end pb-0.5 text-xs text-muted max-xl:sr-only">
+            v{overview.data.version}
+          </span>
+        )}
       </span>
       <nav aria-label={t("nav.label")}>
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
