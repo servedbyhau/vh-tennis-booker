@@ -83,16 +83,23 @@ function accountsIn() {
     });
 }
 
-/** What each account shown says it has left, in order, as it shows it (not what is hidden). */
+/**
+ * What each account shown says it has left, in order, as it shows it (not what is hidden): a
+ * count, or a lock and the word a screen reader says for it.
+ */
 function lefts() {
   return within(within(screen.getByRole("dialog")).getByRole("region"))
     .getAllByRole<HTMLButtonElement>("button")
-    .map((item) =>
-      Array.from(item.querySelector("[class*='left']")?.childNodes ?? [])
+    .map((item) => {
+      const left = item.querySelector("[class*='left']");
+      if (left?.querySelector("svg")) {
+        return `lock ${left.querySelector(".visually-hidden")?.textContent}`;
+      }
+      return Array.from(left?.childNodes ?? [])
         .filter((node) => node.nodeType === Node.TEXT_NODE)
         .map((node) => node.textContent)
-        .join(""),
-    );
+        .join("");
+    });
 }
 
 describe("AccountPicker", () => {
@@ -107,24 +114,19 @@ describe("AccountPicker", () => {
     const { button } = await openMachine([AN, BINH, customer("a4", { name: "Chưa có" })]);
     const dialog = openDialog(button);
 
-    expect(dialog.getByText("Số còn lại: Tennis tháng 10/2026")).toBeVisible();
+    expect(dialog.getByText("Tennis · 10/2026")).toBeVisible();
     // A customer without accounts is none of them.
     expect(customersIn()).toEqual(["[Anh Anđang dùng]", "Chị Bình1 tài khoản"]);
     expect(dialog.getByRole("heading", { name: "Tài khoản của Anh An" })).toBeVisible();
-    // When each was read, beside its label.
-    const read = "đọc 21:05 T5 15/10";
-    expect(accountsIn()).toEqual([
-      `[0900000011 · Căn A · ${read}]`,
-      `0900000022 · Căn B · ${read}`,
-      `0900000033 · ${read}`,
-    ]);
-    // 2 slots booked: one left is too few.
-    expect(lefts()).toEqual(["còn 6", "còn 1", "còn 2"]);
-    expect(dialog.getByText("đang ở Máy 2")).toBeVisible();
-    expect(dialog.getByText("còn 6")).toHaveAttribute(
+    // The label alone under the number; when each was read is in its count's tooltip.
+    expect(accountsIn()).toEqual(["[0900000011 · Căn A]", "0900000022 · Căn B", "0900000033"]);
+    expect(lefts()).toEqual(["6", "1", "2"]);
+    expect(dialog.getByTitle(/^Còn 6 lượt tháng 10\/2026 · /)).toHaveAttribute(
       "title",
-      expect.stringContaining("Tennis: đã dùng 2/8 của tháng 10/2026"),
+      expect.stringContaining("Tennis: đã dùng 2/8 của tháng 10/2026, đọc lúc 21:05"),
     );
+    // Another machine's account: a machine and its number, the words in the tooltip.
+    expect(dialog.getByTitle("Đang dùng ở Máy 2")).toHaveTextContent(/^2Đang dùng ở Máy 2$/);
     expect(dialog.getByRole("link", { name: "Quản lý khách hàng" })).toHaveAttribute(
       "href",
       paths.customers,
@@ -162,13 +164,13 @@ describe("AccountPicker", () => {
     const { button } = await openMachine([full]);
     const dialog = openDialog(button);
 
-    expect(lefts()).toEqual(["Tạm hết", "Hết hẳn", "Tạm hết"]);
+    expect(lefts()).toEqual(["lock Tạm hết", "lock Hết hẳn", "lock Tạm hết"]);
     expect(accountsIn().map((item) => item.endsWith(" (off)"))).toEqual([true, true, true]);
-    expect(dialog.getByText("Hết hẳn")).toHaveAttribute(
+    expect(dialog.getByText("Hết hẳn").parentElement).toHaveAttribute(
       "title",
       expect.stringContaining("khóa đến hết tháng 10/2026"),
     );
-    expect(dialog.getAllByText("Tạm hết")[0]).toHaveAttribute(
+    expect(dialog.getAllByText("Tạm hết")[0]?.parentElement).toHaveAttribute(
       "title",
       expect.stringContaining("khi đó tự mở lại"),
     );
@@ -182,7 +184,7 @@ describe("AccountPicker", () => {
     const { button } = await openMachine([full]);
     expect(button).toHaveTextContent("Tạm hết");
     openDialog(button);
-    expect(accountsIn()).toEqual([expect.stringMatching(/^\[0900000011 · Căn A · đọc .*\]$/)]);
+    expect(accountsIn()).toEqual(["[0900000011 · Căn A]"]);
   });
 
   it("marks a quota not read for the month", async () => {
@@ -196,7 +198,7 @@ describe("AccountPicker", () => {
     const { button } = await openMachine([AN], {}, { sport: "pickleball" });
     expect(button).toHaveTextContent("Căn A0900000011?");
     const dialog = openDialog(button);
-    expect(dialog.getByText("Số còn lại: Pickleball tháng 10/2026")).toBeVisible();
+    expect(dialog.getByText("Pickleball · 10/2026")).toBeVisible();
   });
 
   it("shows what the account in use has left, without a warning", async () => {

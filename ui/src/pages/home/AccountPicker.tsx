@@ -9,7 +9,7 @@ import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Icon, type IconName } from "../../components/Icon";
 import { QueryView } from "../../components/QueryView";
-import { accountOn, useMachines } from "../../machines";
+import { accountOn, type Machine, useMachines } from "../../machines";
 import { paths } from "../../paths";
 import { leftOf, lockOf, monthText, sportName, useBookingMonth } from "../../quota";
 import { useFormat } from "../../useFormat";
@@ -54,8 +54,9 @@ interface LeftProps {
 
 /**
  * What `account` has left of the sport's quota in the month, as the runs, cancels and reads last
- * read it: marked when fewer than the machine's slots, and when none. When it was read is in the
- * tooltip and in the words a screen reader says.
+ * read it: in the list a bare count, or a lock when none is left (amber for now, red for good);
+ * on the card the count out of the limit, or the lock and its word. What it means and when it
+ * was read are in the tooltip and in the words a screen reader says.
  */
 function Left({ account, need, full = false }: LeftProps) {
   const { t } = useTranslation();
@@ -86,10 +87,11 @@ function Left({ account, need, full = false }: LeftProps) {
       limit: reading.month_limit,
       month: monthText(reading.month),
     });
+    const word = t(`pages.setup.account.${lock}`);
     return (
       <span className={`${styles.left} ${styles[lock]}`} title={`${why} · ${read}`}>
         <Icon name="lock" />
-        {t(`pages.setup.account.${lock}`)}
+        {full ? word : <span className="visually-hidden">{word}</span>}
         <span className="visually-hidden">
           {" "}
           ({why}. {read})
@@ -97,12 +99,22 @@ function Left({ account, need, full = false }: LeftProps) {
       </span>
     );
   }
+  if (full) {
+    return (
+      <span className={`${styles.left} ${tone}`} title={read}>
+        {t("pages.setup.account.leftOf", { left, limit: reading.month_limit })}
+        <span className="visually-hidden"> ({read})</span>
+      </span>
+    );
+  }
+  const tip = t("pages.setup.account.leftTip", { count: left, month: monthText(reading.month) });
   return (
-    <span className={`${styles.left} ${tone}`} title={read}>
-      {full
-        ? t("pages.setup.account.leftOf", { left, limit: reading.month_limit })
-        : t("pages.setup.account.left", { count: left })}
-      <span className="visually-hidden"> ({read})</span>
+    <span className={`${styles.left} ${tone}`} title={`${tip} · ${read}`}>
+      {left}
+      <span className="visually-hidden">
+        {" "}
+        ({tip}. {read})
+      </span>
     </span>
   );
 }
@@ -114,7 +126,7 @@ interface ChoiceProps {
   mono?: boolean;
   hint?: string;
   /** Where it is now, on another machine. */
-  place?: string;
+  place?: ReactNode;
   /** What is left of its quota, at the end of the line. */
   end?: ReactNode;
   chosen: boolean;
@@ -141,9 +153,25 @@ function Choice(props: ChoiceProps) {
         <span className={mono ? `${styles.name} ${styles.phone}` : styles.name}>{title}</span>
         {hint !== undefined && hint !== "" && <span className={styles.hint}>{hint}</span>}
       </span>
-      {place !== undefined && <span className={styles.place}>{place}</span>}
+      {place}
       {end}
     </button>
+  );
+}
+
+/** The machine another account is on: a machine and its number, the words in the tooltip. */
+function OnMachine({ machines, device }: { machines: readonly Machine[]; device: number }) {
+  const { t } = useTranslation();
+  const machine = machines.find((item) => item.mumuIndex === device);
+  const words = t("pages.setup.account.onMachine", {
+    machine: machineName(t, machines, device),
+  });
+  return (
+    <span className={styles.place} title={words}>
+      <Icon name="machine" />
+      <span aria-hidden="true">{machine === undefined ? device : machine.place + 1}</span>
+      <span className="visually-hidden">{words}</span>
+    </span>
   );
 }
 
@@ -219,7 +247,6 @@ interface AccountDialogProps extends PickerProps {
 function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogProps) {
   const { t } = useTranslation();
   const machines = useMachines();
-  const f = useFormat();
   const attach = useAttachAccount();
   const detach = useDetachAccount();
   const attached = accountOn(customers, mumuIndex);
@@ -341,13 +368,6 @@ function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogPro
                 const reading = need === undefined ? undefined : readingFor(account, need);
                 // A month used up, for now or for good, is no choice (the backend refuses it).
                 const locked = reading !== undefined && lockOf(reading) !== null;
-                const read =
-                  reading === undefined
-                    ? undefined
-                    : t("pages.setup.account.readAt", {
-                        time: f.time(reading.read_at),
-                        day: f.date(reading.read_at, "short"),
-                      });
                 return (
                   <div
                     key={account.id}
@@ -359,13 +379,11 @@ function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogPro
                       icon="key"
                       title={account.phone ?? t("pages.customers.noLogin")}
                       mono={account.phone !== null}
-                      hint={[account.label, read].filter(Boolean).join(" · ")}
+                      hint={account.label}
                       place={
-                        account.device === null || account.device === mumuIndex
-                          ? undefined
-                          : t("pages.setup.account.onMachine", {
-                              machine: machineName(t, machines, account.device),
-                            })
+                        account.device === null || account.device === mumuIndex ? undefined : (
+                          <OnMachine machines={machines} device={account.device} />
+                        )
                       }
                       end={
                         need === undefined || account.phone === null ? undefined : (
