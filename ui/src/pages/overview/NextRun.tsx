@@ -9,7 +9,8 @@ import { Loading } from "../../components/States";
 import { TONE_ICONS } from "../../components/toneIcons";
 import { paths } from "../../paths";
 import { useFormat } from "../../useFormat";
-import { MachineRow, MachineTable, Mark } from "./MachineTable";
+import { Mark } from "../../components/Mark";
+import { MachineRow, MachineTable } from "./MachineTable";
 import { type NextRow, useNextRun } from "./model";
 import { PartHead } from "./PartHead";
 

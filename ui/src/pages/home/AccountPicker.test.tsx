@@ -267,9 +267,7 @@ describe("AccountPicker", () => {
 
   it("says what a machine without an account books with", async () => {
     const { button } = await openMachine([FREE]);
-    expect(button).toHaveTextContent(
-      "Tài khoản: Chưa chọn tài khoảnĐang theo tài khoản có sẵn trong MuMu",
-    );
+    expect(button).toHaveTextContent("Tài khoản: Chưa chọn tài khoản");
   });
 
   it("says why an account was not taken, and stays open", async () => {

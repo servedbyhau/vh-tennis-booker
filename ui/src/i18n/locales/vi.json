@@ -98,9 +98,7 @@
     },
     "schedule": {
       "title": "Lịch đặt",
-      "description": "Mỗi máy đặt sân nào, khung giờ nào lúc 06:00, bằng tài khoản nào.",
-      "tryTitle": "Thử trước",
-      "tryText": "Chạy thử và Đặt ngay dùng mọi máy đang bật, như lượt 06:00."
+      "tryTitle": "Chạy ngay"
     },
     "settings": {
       "title": "Cài đặt",
@@ -470,7 +468,6 @@
       "open": "Mở MuMu {{index}} để xem màn hình",
       "account": {
         "title": "Tài khoản",
-        "emptyHint": "Đang theo tài khoản có sẵn trong MuMu",
         "onMachine": "đang ở {{machine}}",
         "move": "Chuyển từ {{from}} sang {{to}}?",
         "moveYes": "Chuyển",
@@ -499,11 +496,11 @@
       "dryRun": {
         "button": "Chạy thử",
         "starting": "Đang bắt đầu…",
-        "none": "Mất khoảng một phút, không đặt thật",
-        "last": "Lần gần nhất: {{when}} {{time}}",
-        "passed": "thành công",
-        "failed": "không qua: {{reason}}",
-        "stopped": "dừng giữa chừng",
+        "none": "Chưa chạy thử lần nào",
+        "last": "Lần cuối: {{day}} {{time}}",
+        "passed": "Thành công",
+        "failed": "Không qua",
+        "stopped": "Dừng giữa chừng",
         "hours": "Chạy thử được từ {{from}} đến {{to}}, khi app Vinhomes nhận đặt sân."
       },
       "bookNow": {

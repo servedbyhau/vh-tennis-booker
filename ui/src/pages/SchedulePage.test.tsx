@@ -50,7 +50,7 @@ async function openSchedule({
   };
   const app = renderApp(path, replies);
   const page = within(screen.getByRole("main"));
-  const tryIt = within(await page.findByRole("region", { name: "Thử trước" }));
+  const tryIt = within(await page.findByRole("region", { name: "Chạy ngay" }));
   await tryIt.findByRole("button", { name: "Chạy thử" });
   return { replies, page, tryIt, ...app };
 }
@@ -122,12 +122,13 @@ describe("SchedulePage machines", () => {
     const machines = await cards();
     const first = await machines.findByRole("button", { name: "Máy 1, Chưa sẵn sàng" });
     expect(first).toBeVisible();
-    // The empty account picker under it says what is missing.
-    expect(first).not.toHaveAccessibleDescription();
+    expect(first).toHaveAccessibleDescription("Chưa chọn tài khoản: máy này sẽ không đặt.");
+    // Said on hover of its mark, not in words on the card.
+    expect(screen.getByText("Chưa chọn tài khoản: máy này sẽ không đặt.")).not.toBeVisible();
     expect(machines.getByRole("button", { name: "Máy 2, Đang tắt" })).toBeVisible();
   });
 
-  it("says under a machine why a quota read took its account off", async () => {
+  it("tells on hover why a quota read took a machine's account off", async () => {
     const an = customer("a1", { accounts: [account("b1"), account("b2")] });
     const released = {
       device: 0,
@@ -147,10 +148,11 @@ describe("SchedulePage machines", () => {
     const why = "Nhóm An · Căn A đã hết hẳn lượt tháng 10/2026: đã gỡ khỏi máy lúc 06:03 T5 15/10.";
     const first = await (await cards()).findByRole("button", { name: "Máy 1, Chưa sẵn sàng" });
     expect(first).toHaveAccessibleDescription(why);
-    expect(screen.getByText(why)).toBeVisible();
+    expect(within(first).getByTitle(why)).toBeInTheDocument();
+    expect(screen.getByText(why)).not.toBeVisible();
   });
 
-  it("leads from a machine's problem to the page that fixes it", async () => {
+  it("marks a machine whose quota could not be read again to look at", async () => {
     const an = customer("a1", {
       accounts: [
         account("b1", {
@@ -162,10 +164,12 @@ describe("SchedulePage machines", () => {
     });
     await openSchedule({ extra: { "GET /api/customers": reply([an]) } });
 
-    const link = await screen.findByRole("link", {
-      name: "Hạn mức của tài khoản chưa đọc lại được từ 06:03 T4 14/10: số còn lại có thể đã cũ.",
-    });
-    expect(link).toHaveAttribute("href", "/quota?customer=a1");
+    const first = await (await cards()).findByRole("button", { name: "Máy 1, Cần xem" });
+    expect(
+      within(first).getByTitle(
+        "Hạn mức của tài khoản chưa đọc lại được từ 06:03 T4 14/10: số còn lại có thể đã cũ.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("lets two machines choose the same court and slot without a word", async () => {
@@ -284,16 +288,15 @@ describe("SchedulePage open button", () => {
 });
 
 describe("SchedulePage dry run", () => {
-  it("says it uses every machine switched on", async () => {
-    const { tryIt } = await openSchedule();
-    expect(
-      tryIt.getByText("Chạy thử và Đặt ngay dùng mọi máy đang bật, như lượt 06:00."),
-    ).toBeVisible();
+  it("names its part in two words, without a description", async () => {
+    const { page } = await openSchedule();
+    expect(page.queryByText(/như lượt 06:00/)).not.toBeInTheDocument();
+    expect(page.queryByText(/Mỗi máy đặt/)).not.toBeInTheDocument();
   });
 
   it("offers a first dry run while the app takes bookings", async () => {
     const { tryIt } = await openSchedule();
-    expect(await tryIt.findByText("Mất khoảng một phút, không đặt thật")).toBeVisible();
+    expect(await tryIt.findByText("Chưa chạy thử lần nào")).toBeVisible();
     const button = tryIt.getByRole("button", { name: "Chạy thử" });
     expect(button).toBeEnabled();
     expect(button.parentElement).not.toHaveAttribute("title");
@@ -313,9 +316,8 @@ describe("SchedulePage dry run", () => {
 
   it("says when the last one passed", async () => {
     const { tryIt, fetch } = await openSchedule({ runs: [dryRun()] });
-    expect(await tryIt.findByText(/^Lần gần nhất/)).toHaveTextContent(
-      "Lần gần nhất: sáng nay 09:12 · thành công",
-    );
+    expect(await tryIt.findByText("Lần cuối: T5 15/10 09:12")).toBeVisible();
+    expect(tryIt.getByRole("img", { name: "Thành công" })).toBeInTheDocument();
     const asked = fetch.mock.calls.map(([request]) => new URL(request.url).search);
     expect(asked).toContain("?dry_run=true&limit=1");
   });
@@ -326,9 +328,11 @@ describe("SchedulePage dry run", () => {
     const { tryIt } = await openSchedule({
       runs: [dryRun({ status: "partial", booked: 1, slots })],
     });
-    expect(await tryIt.findByText(/^Lần gần nhất/)).toHaveTextContent(
-      "Lần gần nhất: sáng nay 09:12 · không qua: Hết chỗ",
+    expect(await tryIt.findByRole("img", { name: "Không qua: Hết chỗ" })).toHaveAttribute(
+      "title",
+      "Hết chỗ",
     );
+    expect(tryIt.queryByText("Hết chỗ")).not.toBeInTheDocument();
   });
 
   it("starts one", async () => {

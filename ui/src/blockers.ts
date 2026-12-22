@@ -25,8 +25,6 @@ export interface Blocker {
   text: string;
   /** The page where it is fixed. */
   to: string;
-  /** That page already tells it on its own: it need not be said there again. */
-  told?: true;
 }
 
 /** Return the places of the machines on MuMu instances `indexes`. */
@@ -124,8 +122,6 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       places: [place],
       text: words === undefined ? t("blockers.noAccount") : t(`blockers.released.${lock}`, words),
       to: machinePath(place),
-      // The empty account picker says it; only why it was taken off is news there.
-      ...(words === undefined && { told: true as const }),
     });
   }
   for (const item of stale) {

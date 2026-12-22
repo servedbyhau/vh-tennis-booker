@@ -4,7 +4,8 @@ import { LinkButton } from "../../components/LinkButton";
 import { paths } from "../../paths";
 import { failureReason } from "../../reasons";
 import { useFormat } from "../../useFormat";
-import { MachineRow, MachineTable, Mark } from "./MachineTable";
+import { Mark } from "../../components/Mark";
+import { MachineRow, MachineTable } from "./MachineTable";
 import { countTone, type MorningRow, useMorning } from "./model";
 import { PartHead } from "./PartHead";
 

@@ -5,7 +5,6 @@ export const dryRunStyles = {
   /* Side by side where there is room, one under the other in a narrow column. */
   button: "flex flex-[1_1_140px]",
   fill: "flex-auto",
-  passed: "font-semibold text-success-text",
   failed: "font-semibold text-danger-text",
   buttons: "flex flex-wrap gap-2",
   /* The question before a booking now, in the place of its button. */
