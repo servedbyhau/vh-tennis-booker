@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { cn } from "../../cn";
-import { Icon } from "../../components/Icon";
 import { TABLE } from "../../components/table";
-import { TONE_CLASSES, type StatusTone } from "../../components/tone";
-import { TONE_ICONS } from "../../components/toneIcons";
 
 /**
  * A table of machines, one row group each: the machine with its mark, its account, its court
@@ -35,20 +32,6 @@ export function MachineTable({ label, children }: { label: string; children: Rea
         {children}
       </table>
     </div>
-  );
-}
-
-/** A state as its icon in its colour; `label` says it to screen readers, `why` on hover. */
-export function Mark({ tone, label, why }: { tone: StatusTone; label: string; why?: string }) {
-  return (
-    <span
-      role="img"
-      aria-label={why ? `${label}: ${why}` : label}
-      title={why || label}
-      className={cn("inline-flex flex-none", TONE_CLASSES[tone].text)}
-    >
-      <Icon name={TONE_ICONS[tone]} />
-    </span>
   );
 }
 

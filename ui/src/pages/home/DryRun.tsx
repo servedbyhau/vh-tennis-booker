@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "../../api/errors";
 import { useStartDryRun } from "../../api/mutations";
@@ -5,7 +6,7 @@ import { useRuns } from "../../api/queries";
 import type { RunSummary, ScheduleState } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Icon } from "../../components/Icon";
-import { localToday } from "../../format";
+import { Mark } from "../../components/Mark";
 import { BOOKING_CLOSES, inBookingHours, quietEnd } from "../../quiet";
 import { failureReason } from "../../reasons";
 import { useFormat } from "../../useFormat";
@@ -13,7 +14,10 @@ import { useNow } from "../../useNow";
 import { BookNow } from "./BookNow";
 import { dryRunStyles as styles } from "./dryRunStyles";
 
-/** The newest dry run in a line: when, and whether it passed or why not. */
+/**
+ * The newest dry run in a line: its day and time, then a mark for how it went (why it did not
+ * pass on hover).
+ */
 function LastDryRun({ run }: { run: RunSummary | undefined }) {
   const { t } = useTranslation();
   const f = useFormat();
@@ -23,20 +27,28 @@ function LastDryRun({ run }: { run: RunSummary | undefined }) {
   if (run.status === "running") {
     return null;
   }
-  const at = { when: f.when(run.started_at, localToday()), time: f.time(run.started_at) };
-  let result: string;
+  let mark: ReactNode;
   if (run.status === "ok") {
-    result = t("pages.setup.dryRun.passed");
+    mark = <Mark tone="success" label={t("pages.setup.dryRun.passed")} />;
   } else if (run.status === "interrupted") {
-    result = t("pages.setup.dryRun.stopped");
+    mark = <Mark tone="warning" label={t("pages.setup.dryRun.stopped")} />;
   } else {
     const reason = run.error ?? run.slots.find((slot) => !slot.ok)?.reason ?? null;
-    result = t("pages.setup.dryRun.failed", { reason: failureReason(t, f, reason) });
+    mark = (
+      <Mark
+        tone="danger"
+        label={t("pages.setup.dryRun.failed")}
+        why={failureReason(t, f, reason)}
+      />
+    );
   }
   return (
-    <p>
-      {t("pages.setup.dryRun.last", at)} ·{" "}
-      <strong className={run.status === "ok" ? styles.passed : styles.failed}>{result}</strong>
+    <p className="flex items-center gap-1.5">
+      {t("pages.setup.dryRun.last", {
+        day: f.date(run.started_at.slice(0, 10), "short"),
+        time: f.time(run.started_at),
+      })}
+      {mark}
     </p>
   );
 }

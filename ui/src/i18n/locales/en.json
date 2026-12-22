@@ -98,9 +98,7 @@
     },
     "schedule": {
       "title": "Schedule",
-      "description": "What each machine books at 06:00, and with which account.",
-      "tryTitle": "Try it first",
-      "tryText": "Dry run and Book now use every machine switched on, like the 06:00 run."
+      "tryTitle": "Run now"
     },
     "settings": {
       "title": "Settings",
@@ -470,7 +468,6 @@
       "open": "Open MuMu {{index}} to see its screen",
       "account": {
         "title": "Account",
-        "emptyHint": "Books with the one logged in on MuMu",
         "onMachine": "on {{machine}}",
         "move": "Move it from {{from}} to {{to}}?",
         "moveYes": "Move",
@@ -499,11 +496,11 @@
       "dryRun": {
         "button": "Dry run",
         "starting": "Starting…",
-        "none": "Takes about a minute, books nothing",
-        "last": "Last one: {{when}} {{time}}",
-        "passed": "passed",
-        "failed": "did not pass: {{reason}}",
-        "stopped": "stopped halfway",
+        "none": "No dry run yet",
+        "last": "Last: {{day}} {{time}}",
+        "passed": "Passed",
+        "failed": "Did not pass",
+        "stopped": "Stopped halfway",
         "hours": "A dry run works from {{from}} to {{to}}, while the Vinhomes app takes bookings."
       },
       "bookNow": {

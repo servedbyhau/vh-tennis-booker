@@ -174,9 +174,6 @@ function Picker({ customers, mumuIndex }: PickerProps) {
           {attached === null ? (
             <>
               <span className={styles.name}>{t("pages.setup.account.emptyName")}</span>
-              <span className={`${styles.hint} ${styles.wrap}`}>
-                {t("pages.setup.account.emptyHint")}
-              </span>
             </>
           ) : (
             <>

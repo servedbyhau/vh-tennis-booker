@@ -207,12 +207,12 @@ red on **Overview** counts what would stop the next 06:00 run.
   and slot, or more slots than an account has left, are not warned of, as one falls back on the
   other.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the
-  PC, three at least: its name and state, a button that opens its MuMu to see its screen, its
-  switch (whether it books; the first always does; switching on one whose MuMu instance is not
-  on the PC yet leads to the setup, where it is made), then what stops it (its MuMu instance or
-  the Vinhomes app missing, why its account was taken off, its quota not read again lately),
-  leading to the page that sets it right when that is another, and under them the account it
-  books with (its name and phone number, and how many slots it has left this month). A press on the
+  PC, three at least: its name with a mark before it (ready, to check, not ready, or off; why on
+  hover: its MuMu instance or the Vinhomes app missing, why its account was taken off, its quota
+  not read again lately), a button that opens its MuMu to see its screen, its switch (whether it
+  books; the first always does; switching on one whose MuMu instance is not on the PC yet leads
+  to the setup, where it is made), and under them the account it books with (its name and phone
+  number, and how many slots it has left this month). A press on the
   account opens a window named for the machine: the customers on the left, with a search by
   name or phone number, the chosen customer's accounts on the right, each with when it was
   read and what it has left; one press books with it (an account another machine uses moves
@@ -223,7 +223,8 @@ red on **Overview** counts what would stop the next 06:00 run.
   what is set, the play day, court and slots; below, the subdivision, the sport, the court and
   up to two slots to choose, each press saved at once. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
   a minute before to the last slot) show once it is over, so writing them takes nothing from
-  the booking. Under the cards, a dry run and **Book now**, with every machine switched on.
+  the booking. Under the cards, **Run now**: a dry run and **Book now**, with every machine
+  switched on, and when the last dry run went with a mark (why it did not pass on hover).
   Before booking, a run reads the phone number logged in on the machine's Vinhomes app, and
   logs out and in if it is not the chosen account's, trying the password once; a machine that
   cannot be sure books nothing.

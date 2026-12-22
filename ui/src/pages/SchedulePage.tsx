@@ -34,7 +34,7 @@ export function SchedulePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("pages.schedule.title")} description={t("pages.schedule.description")} />
+      <PageHeader title={t("pages.schedule.title")} />
       <QueryView query={overview}>
         {(data) => {
           const running = data.running !== null;
@@ -54,7 +54,6 @@ export function SchedulePage() {
                   <h2 id="try-title" className="text-md font-semibold">
                     {t("pages.schedule.tryTitle")}
                   </h2>
-                  <p className="text-sm text-muted">{t("pages.schedule.tryText")}</p>
                   <DryRun schedule={data.schedule} running={running} />
                 </section>
               </div>

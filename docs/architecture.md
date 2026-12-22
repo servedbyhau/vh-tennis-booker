@@ -630,17 +630,18 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `pages/SchedulePage.tsx`: every machine as a card (`schedule/MachineCards.tsx`, "Máy 1",
   "Máy 2", "Máy 3": one per MuMu instance, by its index, always three at least: those the
   `[[instances]]` lack are the lowest MuMu instances free, switched off, so each keeps its name
-  whichever of the others is on; each card holds a button that names it and its state in
-  words, under it what stops it, each leading to the page that sets it right when that is another
-  (the button's description; a machine without an account is told by its empty `AccountPicker`
-  alone, `Blocker.told`); while its instance is there, a button that opens it,
+  whichever of the others is on; each card holds a button that names it with its state as a mark
+  before the name (`TONE_ICONS`), what stops it on hover of the mark and as the button's
+  description; while its instance is there, a button that opens it,
   `POST /api/machines/{mumu_index}/open`; on any but the first, which always books, its switch,
   `PUT /api/instances/{mumu_index}` (switched on while its MuMu instance is not on the PC, it
   leads to `/settings/setup?step=mumu` instead); both locked while a run goes on; and under
   them, for a machine that books, `AccountPicker`), the ticket of the one pressed
   (`?machine=N`) beside them (`BookingTicket`: on top what is set, the play day and court side by side and the
   slots on a row of their own; under a rule its subdivision, sport, court and up to
-  two slots, saved on each press) or `LiveTicket` while a booking goes on. Under the cards the dry run (`DryRun`) and
+  two slots, saved on each press) or `LiveTicket` while a booking goes on. Under the cards,
+  "Chạy ngay": the dry run (`DryRun`, its last one as its day, time and a
+  `components/Mark.tsx`, why it did not pass on hover) and
   the booking now (`BookNow`: after a question, from the wake time to 21:00 by `useNow`'s
   clock), which use every machine switched on. `AccountPicker` shows the account in use (its
   name, then its phone number) with what it has left of the sport the machine books in the

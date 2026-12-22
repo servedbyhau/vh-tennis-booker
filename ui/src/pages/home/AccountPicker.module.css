@@ -347,8 +347,3 @@
   font-size: var(--text-md);
   font-weight: var(--weight-bold);
 }
-
-/* Words that may take two lines in a narrow card. */
-.wrap {
-  white-space: normal;
-}

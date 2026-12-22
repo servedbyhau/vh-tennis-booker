@@ -1,13 +1,14 @@
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { errorMessage } from "../../api/errors";
 import { useOpenMachine, useSwitchInstance } from "../../api/mutations";
 import { useMumuInstances } from "../../api/queries";
 import { blockersOf, stateOf, useBlockers, type Blocker } from "../../blockers";
 import { IconButton } from "../../components/IconButton";
-import { StatusBadge } from "../../components/StatusBadge";
+import { Icon } from "../../components/Icon";
 import { Switch } from "../../components/Switch";
 import { TONE_CLASSES, type StatusTone } from "../../components/tone";
+import { TONE_ICONS } from "../../components/toneIcons";
 import type { Machine } from "../../machines";
 import { paths } from "../../paths";
 import { AccountPicker } from "../home/AccountPicker";
@@ -19,15 +20,13 @@ const styles = {
   card: "flex flex-col rounded-card border border-transparent bg-paper shadow-card hover:border-line",
   shown: "border-stamp ring-1 ring-stamp hover:border-stamp",
   top: "flex items-center gap-2 pr-3",
-  /* Its name over its state, as wide as the room the controls leave. */
+  /* Its state as a mark, then its name, as wide as the room the controls leave. */
   select:
-    "flex min-w-0 flex-auto cursor-pointer flex-col items-start gap-1 rounded-tl-card border-0 bg-transparent py-3 pr-2 pl-4 text-left text-ink",
+    "flex min-w-0 flex-auto cursor-pointer items-center gap-2 rounded-tl-card border-0 bg-transparent py-3.5 pr-2 pl-4 text-left text-ink",
   controls: "flex flex-none items-center gap-2",
   name: "text-md font-semibold",
   note: "m-0 px-4 pb-3 text-sm text-muted",
   problem: "m-0 px-4 pb-3 text-sm text-danger-text",
-  /* What stops it, each where it is fixed when that is not here. */
-  why: "m-0 flex list-none flex-col gap-1 px-4 pb-3 text-sm",
 } as const;
 import { cn } from "../../cn";
 
@@ -41,10 +40,10 @@ interface MachineCardsProps {
 }
 
 /**
- * Every machine as a card: its name and state in words, a press on which shows its ticket
- * beside them, with a button that opens its MuMu and, on any but the first (which always
- * books), its switch; under them what stops it, then, for a machine that books, the account it
- * books with, a press on which chooses another.
+ * Every machine as a card: its state as a mark (why on hover) and its name, a press on which
+ * shows its ticket beside them, with a button that opens its MuMu and, on any but the first
+ * (which always books), its switch; under them, for a machine that books, the account it books
+ * with, a press on which chooses another.
  */
 export function MachineCards({ machines, machine, running, onMachine }: MachineCardsProps) {
   const { t } = useTranslation();
@@ -95,8 +94,8 @@ function MachineCard({ machine, own, shown, running, onPress }: MachineCardProps
   const ready = stateOf(own);
   const tone: StatusTone = machine.enabled ? ready.tone : "neutral";
   const state = t(machine.enabled ? ready.key : "pages.machines.off");
-  const news = own.filter(({ told }) => told === undefined);
-  const why = machine.enabled && news.length > 0;
+  // Why it is not ready, on hover of its mark and as its button's description.
+  const why = machine.enabled ? own.map(({ text }) => text).join(" ") : "";
   const whyId = `machine-${machine.place}-why`;
   const problem = use.isError
     ? errorMessage(t, use.error)
@@ -109,16 +108,25 @@ function MachineCard({ machine, own, shown, running, onPress }: MachineCardProps
         <button
           type="button"
           aria-pressed={shown}
-          aria-describedby={why ? whyId : undefined}
+          aria-describedby={why === "" ? undefined : whyId}
           className={styles.select}
           onClick={onPress}
         >
-          <span className={cn(styles.name, !machine.enabled && "text-muted")}>
-            {name}
-            <span className="sr-only">,</span>
-          </span>{" "}
-          <StatusBadge tone={tone}>{state}</StatusBadge>
+          <span
+            aria-hidden="true"
+            title={why || state}
+            className={cn("inline-flex", TONE_CLASSES[tone].text)}
+          >
+            <Icon name={TONE_ICONS[tone]} />
+          </span>
+          <span className={cn(styles.name, !machine.enabled && "text-muted")}>{name}</span>
+          <span className="sr-only">, {state}</span>
         </button>
+        {why !== "" && (
+          <span id={whyId} hidden>
+            {why}
+          </span>
+        )}
         <span className={styles.controls}>
           {mumuIndex !== null && !missing && (
             <IconButton
@@ -148,21 +156,6 @@ function MachineCard({ machine, own, shown, running, onPress }: MachineCardProps
         </span>
       </div>
       {missing && <p className={styles.note}>{t("pages.setup.machine.missing")}</p>}
-      {why && (
-        <ul id={whyId} className={styles.why}>
-          {news.map((blocker) => (
-            <li key={blocker.id} className={TONE_CLASSES[blocker.tone].text}>
-              {blocker.to.startsWith(paths.schedule) ? (
-                blocker.text
-              ) : (
-                <Link to={blocker.to} className="text-inherit">
-                  {blocker.text}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
       {problem !== null && (
         <p role="alert" className={styles.problem}>
           {problem}
