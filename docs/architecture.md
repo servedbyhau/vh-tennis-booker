@@ -647,10 +647,12 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   name, then its phone number) with what it has left of the sport the machine books in the
   month of the next booking ("còn 1/8", from its last quota read); a press opens a dialog named for the machine ("Chọn tài khoản
   cho Máy 1"): the customers with accounts on the left, under a search by name or phone number
-  (`customerSearch.ts`), the chosen one's accounts on the right, each with when it was read and
-  what it has left ("còn 2", "?" when not read), or locked with every booking used
-  (`quota.ts` `lockOf`, as `quota.lock_of`): "Tạm hết" in amber while a ticket may still be
-  cancelled, "Hết hẳn" in red for good, each with why in its tooltip, and not to be chosen
+  (`customerSearch.ts`), the chosen one's accounts on the right (its label under the phone
+  number), each with what it has left as a bare count ("2", "?" when not read; what it means and
+  when it was read in its tooltip), and a machine icon with the number of the machine that uses
+  it, if another; or locked with every booking used (`quota.ts` `lockOf`, as
+  `quota.lock_of`): a lock in amber while a ticket may still be cancelled ("Tạm hết"), in red
+  for good ("Hết hẳn"), the word and why in its tooltip, and not to be chosen
   (the one in use stays pressed); a press saves one and closes, one that another machine books
   with moves only after a question, and "Không chọn tài khoản" books with the one logged in. `components/QuotaLine.tsx` shows what is left of
   each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's

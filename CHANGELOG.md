@@ -9,7 +9,9 @@ uses [Semantic Versioning](https://semver.org/).
 ### Changed
 - The Schedule page says less: no line under its title, each machine's state a mark before its
   name with why on hover, "No account chosen" alone, and "Run now" in place of "Try it first",
-  its last dry run as its day, time and a mark.
+  its last dry run as its day, time and a mark. In the choice of an account, each shows a bare
+  count of what it has left, or a lock, with what it means and when it was read on hover, and
+  the machine that uses it as a machine icon and its number.
 - A logo of its own: "courtbooker", its "o" a clock at 06:00, with the version installed beside
   it at the top of the side bar; the narrow side bar and the app's icon show the clock alone, on
   blue.

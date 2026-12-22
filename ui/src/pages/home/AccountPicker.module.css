@@ -128,10 +128,15 @@
   cursor: not-allowed;
 }
 
+/* The machine another account is on: a machine and its number. */
 .place {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   color: var(--color-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
 
 /* The account asked about and its question: one block. */
@@ -184,14 +189,16 @@
   color: var(--color-stamp);
 }
 
-/* Every booking used while a ticket may still be cancelled: locked, opens again then. */
+/* A lock, alone in the list, with its word on the card. */
 .held,
 .usedUp {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-1);
 }
 
+/* Every booking used while a ticket may still be cancelled: opens again then. */
 .held {
   background: var(--color-warning-bg);
   color: var(--color-warning-text);

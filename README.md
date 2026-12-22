@@ -214,11 +214,12 @@ red on **Overview** counts what would stop the next 06:00 run.
   to the setup, where it is made), and under them the account it books with (its name and phone
   number, and how many slots it has left this month). A press on the
   account opens a window named for the machine: the customers on the left, with a search by
-  name or phone number, the chosen customer's accounts on the right, each with when it was
-  read and what it has left; one press books with it (an account another machine uses moves
-  after a question). An account with the month's bookings all used is locked: **Full for now**
-  (amber) while a ticket may still be cancelled or refunded for rain, as it opens again then,
-  **Used up** (red) once none can, until the month ends. A
+  name or phone number, the chosen customer's accounts on the right, each with how many it has
+  left (when it was read on hover) and, when another machine uses it, that machine's number;
+  one press books with it (an account another machine uses moves after a question). An account
+  with the month's bookings all used is locked, a lock in place of the count: amber (**Full for
+  now**) while a ticket may still be cancelled or refunded for rain, as it opens again then, red
+  (**Used up**) once none can, until the month ends. A
   press on the machine shows its **ticket** on the right, a card drawn like a ticket: on top
   what is set, the play day, court and slots; below, the subdivision, the sport, the court and
   up to two slots to choose, each press saved at once. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
