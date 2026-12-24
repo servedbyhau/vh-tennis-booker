@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../i18n";
 import { paths } from "../../paths";
@@ -140,7 +140,8 @@ describe("History list", () => {
       "T2 12/10✕Không đặt được✕ Đang có lượt chạy khácchạy tay T2 12/10 08:32",
     ]);
     const query = new URL(fetch.mock.calls.find(([r]) => r.url.includes("/api/runs"))![0].url);
-    expect(Object.fromEntries(query.searchParams)).toEqual({ days: "10", limit: "500" });
+    // The runs that started this month.
+    expect(Object.fromEntries(query.searchParams)).toEqual({ started: "2026-10", limit: "500" });
   });
 
   it("adds the dry runs on request, without asking the backend again", async () => {
@@ -155,39 +156,26 @@ describe("History list", () => {
     expect(requestsTo(fetch, "GET /api/runs")).toBe(1);
   });
 
-  it("reads the ten days before the oldest run shown on request", async () => {
-    // Ten days of runs, 6-15/10, then two older days.
-    const newest = Array.from({ length: 10 }, (_, index) =>
-      runSummary(120 - index, {
-        started_at: `2026-10-${String(15 - index).padStart(2, "0")}T05:50:02.120`,
-      }),
-    );
-    const older = [
-      runSummary(105, { started_at: "2026-10-04T05:50:02.120" }),
-      runSummary(104, { started_at: "2026-10-02T05:50:02.120" }),
-    ];
-    const replies = { "GET /api/runs": reply(newest) };
-    const { fetch } = renderApp(paths.history, replies);
-    expect(await rows()).toHaveLength(10);
-    const history = await panel();
-    expect(within(history).getByText("10 ngày gần nhất")).toBeInTheDocument();
+  it("goes to another month, its newest run beside it", async () => {
+    const { fetch, router } = renderApp(`${paths.history}?run=26`, REPLIES);
+    await rows();
+    const month = within(within(await panel()).getByRole("group", { name: "Tháng" }));
+    expect(month.getByText("Tháng 10/2026")).toBeVisible();
 
-    replies["GET /api/runs"] = reply(older);
-    fireEvent.click(within(history).getByRole("button", { name: "Xem thêm 10 ngày trước" }));
+    fireEvent.click(month.getByRole("button", { name: "Tháng trước" }));
 
-    await waitFor(async () => expect(await rows()).toHaveLength(12));
-    expect((await rows()).at(-1)).toMatch(/theo hẹn giờ T6 02\/10$/);
-    const runs = fetch.mock.calls.filter(([request]) => request.url.includes("/api/runs"));
-    const query = new URL(runs.at(-1)![0].url).searchParams;
-    expect(Object.fromEntries(query)).toEqual({ days: "10", limit: "500", before: "111" });
-    expect(within(history).queryByRole("button")).not.toBeInTheDocument();
-    expect(within(history).queryByText(/ngày gần nhất/)).not.toBeInTheDocument();
+    expect(await month.findByText("Tháng 09/2026")).toBeVisible();
+    const runs = fetch.mock.calls.filter(([request]) => request.url.includes("/api/runs?"));
+    expect(new URL(runs.at(-1)![0].url).searchParams.get("started")).toBe("2026-09");
+    expect(router.state.location.search).toBe("");
   });
 
   it("says when there is no run yet", async () => {
     renderApp(paths.history, { "GET /api/runs": reply([]) });
 
-    expect(await within(await panel()).findByText("Chưa có lượt chạy nào.")).toBeInTheDocument();
+    expect(
+      await within(await panel()).findByText("Tháng này không có lượt chạy nào."),
+    ).toBeInTheDocument();
   });
 
   it("names the machine of a run that booked beside the first one", async () => {
@@ -220,7 +208,9 @@ describe("History list", () => {
     renderApp(paths.history, { "GET /api/runs": reply([DRY]) });
 
     const history = await panel();
-    expect(await within(history).findByText("Chưa có lần đặt thật nào.")).toBeInTheDocument();
+    expect(
+      await within(history).findByText("Tháng này không có lần đặt thật nào."),
+    ).toBeInTheDocument();
   });
 
   it("reads in English", async () => {
@@ -343,6 +333,27 @@ describe("History run", () => {
     expect(await within(history).findByRole("alert")).toHaveTextContent(
       "Không tìm thấy dữ liệu này.",
     );
+  });
+});
+
+describe("Statistics", () => {
+  it("sums the 06:00 runs of the month", async () => {
+    const { fetch } = renderApp(paths.stats, {
+      "GET /api/runs": reply([PARTIAL]),
+      "GET /api/settings": reply(settings()),
+    });
+
+    expect(
+      await screen.findByText("Các lượt 06:00 của tháng 10/2026 (1 lượt chạy của các máy)."),
+    ).toBeVisible();
+    expect(screen.getByText("1/2")).toBeVisible();
+    const query = new URL(fetch.mock.calls.find(([r]) => r.url.includes("/api/runs"))![0].url);
+    expect(Object.fromEntries(query.searchParams)).toEqual({
+      trigger: "scheduled",
+      dry_run: "false",
+      started: "2026-10",
+      limit: "500",
+    });
   });
 });
 

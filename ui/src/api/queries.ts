@@ -1,6 +1,5 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { DAYS_SHOWN, runDay } from "../days";
-import type { Overview, RunSummary } from "./types";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { Overview } from "./types";
 import {
   type EventsQuery,
   getAccountLogin,
@@ -35,7 +34,6 @@ import {
 export const queryKeys = {
   overview: ["overview"] as const,
   runs: (query: RunsQuery = {}) => ["runs", query] as const,
-  runDays: ["runs", "days"] as const,
   run: (runId: number) => ["run", runId] as const,
   events: (query: EventsQuery = {}) => ["events", query] as const,
   settings: ["settings"] as const,
@@ -146,31 +144,20 @@ export function useRuns(query: RunsQuery = {}) {
   return useQuery({ queryKey: queryKeys.runs(query), queryFn: () => listRuns(query) });
 }
 
-/** The most runs a page of days may bring: far more than ten days ever hold. */
-export const RUN_DAYS_LIMIT = 500;
+/** The most runs a month may bring: far more than a month of every machine and dry run. */
+export const MONTH_RUNS = 500;
 
 /**
- * Return where the page after `page` starts (its last run), or undefined when no older
- * run is left: a page holds fewer days than asked only once the oldest day is in it.
+ * Read the runs that started in `month` ("2026-12"), newest first, those of `filters` alone
+ * when given. A run starting or finishing marks `["runs"]` stale, so the month shown is read
+ * again; the month before stays in sight while the next one is read.
  */
-export function nextRunDays(page: RunSummary[]): number | undefined {
-  const full = new Set(page.map(runDay)).size === DAYS_SHOWN || page.length === RUN_DAYS_LIMIT;
-  return full ? page.at(-1)?.id : undefined;
-}
-
-/**
- * Read every run, newest first, ten days of runs at a time; `fetchNextPage` reads the ten
- * days before. A run starting or finishing marks `["runs"]` stale, so the pages shown are
- * read again.
- */
-export function useRunDays() {
-  return useInfiniteQuery({
-    queryKey: queryKeys.runDays,
-    queryFn: ({ pageParam }) =>
-      listRuns({ days: DAYS_SHOWN, limit: RUN_DAYS_LIMIT, before: pageParam }),
-    initialPageParam: undefined as number | undefined,
-    getNextPageParam: nextRunDays,
-    select: (data) => data.pages.flat(),
+export function useMonthRuns(month: string, filters: Omit<RunsQuery, "started" | "limit"> = {}) {
+  const query = { ...filters, started: month, limit: MONTH_RUNS };
+  return useQuery({
+    queryKey: queryKeys.runs(query),
+    queryFn: () => listRuns(query),
+    placeholderData: keepPreviousData,
   });
 }
 

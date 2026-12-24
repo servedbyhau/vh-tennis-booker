@@ -38,20 +38,16 @@
   background: var(--color-tint);
 }
 
+/* The month and the dry runs, over the list. */
 .toolbar {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-1) var(--space-5);
   border-bottom: var(--border-hairline) solid var(--color-hairline);
-}
-
-.days {
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-xs);
 }
 
 .scroll {
@@ -142,9 +138,4 @@
 
 .failed {
   color: var(--color-danger-text);
-}
-
-.more {
-  align-self: center;
-  margin: 14px var(--space-5) 18px;
 }

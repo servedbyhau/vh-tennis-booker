@@ -5,7 +5,6 @@
   "common": {
     "loading": "Đang tải…",
     "retry": "Thử lại",
-    "more": "Xem thêm",
     "close": "Đóng"
   },
   "language": {
@@ -155,11 +154,8 @@
     "history": {
       "title": "Lịch sử",
       "withDry": "Gồm cả chạy thử",
-      "days": "{{count}} ngày gần nhất",
-      "more": "Xem thêm {{count}} ngày trước",
-      "empty": "Chưa có lượt chạy nào.",
-      "emptyReal": "Chưa có lần đặt thật nào.",
-      "emptyRealDays": "Không có lần đặt thật nào trong {{count}} ngày gần nhất.",
+      "empty": "Tháng này không có lượt chạy nào.",
+      "emptyReal": "Tháng này không có lần đặt thật nào.",
       "play": "Chơi {{day}} · {{court}}",
       "short": "{{day}} · {{court}}",
       "runOn": "Lượt chạy {{day}}",
@@ -327,7 +323,7 @@
     },
     "stats": {
       "title": "Thống kê",
-      "since": "Các lượt 06:00 trong {{days}} ngày qua ({{runs}} lượt chạy của các máy).",
+      "since": "Các lượt 06:00 của tháng {{month}} ({{runs}} lượt chạy của các máy).",
       "allBooked": "giờ đặt được / giờ thử",
       "allRate": "tỉ lệ đặt được",
       "allAverage": "thời gian trung bình mỗi giờ đặt được",

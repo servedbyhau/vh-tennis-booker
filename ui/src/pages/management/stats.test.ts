@@ -12,7 +12,7 @@ const lost = (slot: string, reason: string) => ({
 });
 
 describe("statsOf", () => {
-  it("sums the 06:00 runs since a day by machine, by slot and by reason", () => {
+  it("sums the 06:00 runs by machine, by slot and by reason", () => {
     const runs = [
       runSummary(1, { device: 0, started_at: "2026-10-15T05:45:00.000" }),
       runSummary(2, {
@@ -22,10 +22,9 @@ describe("statsOf", () => {
       }),
       runSummary(3, { device: 1, trigger: "manual" }), // started by hand: left out
       runSummary(4, { device: 1, dry_run: true, trigger: "scheduled" }), // a dry run: left out
-      runSummary(5, { device: 0, started_at: "2026-09-01T05:45:00.000" }), // too old
     ];
 
-    const stats = statsOf(runs, "2026-09-20", 0);
+    const stats = statsOf(runs, 0);
 
     expect(stats.runs).toBe(2);
     expect([stats.all.tried, stats.all.booked]).toEqual([4, 2]);
@@ -42,7 +41,7 @@ describe("statsOf", () => {
   });
 
   it("tells nothing of nothing tried", () => {
-    const stats = statsOf([], "2026-09-20", 0);
+    const stats = statsOf([], 0);
 
     expect(rateOf(stats.all)).toBeNull();
     expect(averageOf(stats.all)).toBeNull();

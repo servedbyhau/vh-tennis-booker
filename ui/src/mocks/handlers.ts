@@ -38,22 +38,19 @@ export const handlers = [
   http.get("/api/runs", ({ request }) => {
     const query = new URL(request.url).searchParams;
     const month = query.get("month");
+    const started = query.get("started");
     const trigger = query.get("trigger");
     const dryRun = query.get("dry_run");
     const before = Number(query.get("before") ?? Infinity);
-    const days = Number(query.get("days") ?? 0);
     const limit = Number(query.get("limit") ?? 50);
-    let runs = data.runs.filter(
+    const runs = data.runs.filter(
       (run) =>
         run.id < before &&
         (month === null || (run.play_date ?? "").startsWith(month)) &&
+        (started === null || run.started_at.startsWith(started)) &&
         (trigger === null || run.trigger === trigger) &&
         (dryRun === null || String(run.dry_run) === dryRun),
     );
-    if (days > 0) {
-      const wanted = [...new Set(runs.map((run) => run.started_at.slice(0, 10)))].slice(0, days);
-      runs = runs.filter((run) => wanted.includes(run.started_at.slice(0, 10)));
-    }
     return json(runs.slice(0, limit).map(summaryOf));
   }),
   http.get("/api/runs/months", () => {
