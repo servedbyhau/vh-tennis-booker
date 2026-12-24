@@ -571,7 +571,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   checked by `tokens.test.ts`); the shell and the components use Tailwind classes, the pages
   not yet moved CSS Modules on the same tokens. Every icon is one of Lucide's, named in
   `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Menu`, `Tabs`,
-  `SegmentedControl`, `ChipGroup`, `Checkbox`, `Switch`, `Dialog`) are built on React Aria
+  `SegmentedControl`, `FilterSelect`, `Checkbox`, `Switch`, `Dialog`) are built on React Aria
   Components, and with `StatusBadge`, `Stamp`, `Alert`, `EmptyState` and `PageHeader` make the
   set [design.md](design.md#components) says when to use; the label over a value or a section is
   the `Overline`'s (`OVERLINE` for a module-free label); the look of a button, also for a link,
@@ -676,7 +676,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   from `useMonth` (`months.ts`; `MonthProvider` in `App.tsx` keeps it while another page
   shows), changed by `MonthPicker` from the first month kept,
   `KEPT_MONTHS` before this one as `retention.py` keeps them, to the next booking's month; a
-  bar of `ChipGroup`s for the kind (`TicketKind` in `tickets.ts`: all that hold their slot,
+  bar of `FilterSelect`s, dropdowns (React Aria `Select`), for the kind (`TicketKind` in `tickets.ts`: all that hold their slot,
   to come, `toSend`, played, cancelled, each with its count; this month starts on those to
   come, another on all), the customer and the sport; `TicketCalendar` (the month a week a row
   from Monday, each day a button with how many tickets hold their slot and a dot while one is

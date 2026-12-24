@@ -19,7 +19,7 @@ interface SegmentedControlProps<T extends Key> {
 
 /**
  * One of a few ways to show the same thing, side by side in one frame, such as the language:
- * one is always chosen. Not for filters (ChipGroup) nor for parts of a screen (Tabs).
+ * one is always chosen. Not for filters (FilterSelect) nor for parts of a screen (Tabs).
  */
 export function SegmentedControl<T extends Key>({
   label,

@@ -5,7 +5,7 @@ import {
   CalendarDays,
   CalendarX,
   Check,
-  ChevronsUpDown,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
@@ -133,7 +133,7 @@ const DRAWINGS = {
   /** Save as a file. */
   save: Download,
   /** Open the list under it, to choose another. */
-  choose: ChevronsUpDown,
+  choose: ChevronDown,
   /** Nothing chosen. */
   none: UserRoundX,
   /** Go to another page. */
