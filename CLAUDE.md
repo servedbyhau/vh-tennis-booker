@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 It is also the shared project guidance for Codex, whose entry point is `AGENTS.md`.
 
-Last updated: 2026-11-03.
+Last updated: 2026-12-24.
 
 ## Project
 
@@ -145,8 +145,9 @@ npm run build-storybook                              # build it to ui/storybook-
   `catalog.py` (subdivisions → sports → venues → courts, the only copy; the UI gets it as
   `ui/src/catalog.json`), `geometry.py`, most of `clock.py`.
 - `lock.py` + `processes.py` (run lock, quiet time), `events.py` (event kinds are stable
-  strings), `history.py` + `history_read.py` (`booker.db`), `config.py`, `paths.py` (data
-  folder `%LOCALAPPDATA%\CourtBooker`, `COURT_BOOKER_HOME`), `device_setup.py`,
+  strings), `history.py` + `history_read.py` (`booker.db`), `retention.py` (what the data
+  folder keeps: words 12 months, ticket pictures for the current month), `config.py`, `paths.py`
+  (data folder `%LOCALAPPDATA%\CourtBooker`, `COURT_BOOKER_HOME`), `device_setup.py`,
   `schedule.py` (Task Scheduler), `power.py`, `notify.py`, `credentials.py` (the Vinhomes
   login saved per MuMu instance in Windows Credential Manager, typed in when the app logged
   out; never logged or answered).
@@ -160,7 +161,9 @@ answers, and shows the page the backend serves; the page may call its two update
 
 `ui/src` (React 19, strict TypeScript, Vite): `pages/`, `components/`, `styles/` (tokens),
 `i18n/` (Vietnamese default, English), `api/` (generated types, client, React Query hooks,
-live feed), `booking.ts` (slots, and the choices read from the generated `catalog.json`).
+live feed), `booking.ts` (slots, and the choices read from the generated `catalog.json`),
+`months.ts` (the month the tickets, customers and history show, kept while another page shows),
+`pages/management/AccountQuota.tsx` (an account's quota and tickets of the month, on Customers).
 
 Invariants that tests and reviews rely on:
 
