@@ -28,6 +28,10 @@ uses [Semantic Versioning](https://semver.org/).
 - On the Schedule page, what stops a machine shows under its name, leading to the page that sets
   it right when that is another.
 
+### Fixed
+- An account's tickets of the month no longer write over each other on the Quota section, and
+  their slot and court read as elsewhere ("18:00–19:00 · Tennis S6").
+
 ## [1.3.0] - 2026-12-19
 
 ### Added

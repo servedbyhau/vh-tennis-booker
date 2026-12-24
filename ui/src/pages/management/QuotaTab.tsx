@@ -152,7 +152,7 @@ function MonthLine({ ticket }: { ticket: MonthTicket }) {
     <li className={own.ticket}>
       <span className={styles.mono}>{f.date(ticket.play_date, "short")}</span>
       <span>
-        {ticket.slot} · {ticket.court}
+        {f.slot(ticket.slot)} · {f.court(ticket.court)}
       </span>
       <ol className={own.changes} aria-label={t("pages.quota.changes", { code: ticket.code })}>
         {ticket.changes.map((change) => (

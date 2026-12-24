@@ -161,6 +161,8 @@ describe("The tickets of the month", () => {
     fireEvent.click(first!);
 
     const list = await board.findByRole("list", { name: "Vé trong tháng" });
+    // The slot and court written as everywhere else, not as the app writes them.
+    expect(within(list).getByText("18:00–19:00 · Tennis S6")).toBeVisible();
     const changes = within(list).getByRole("list", { name: "Trạng thái của vé 1001" });
     expect(
       within(changes)
