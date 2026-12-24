@@ -119,7 +119,7 @@ export interface paths {
          * List Tickets
          * @description List every machine's tickets, the latest day of play first, by slot within a day.
          *
-         *     ``since`` keeps the tickets played that day or later.
+         *     ``since`` keeps the tickets played that day or later, ``month`` those played in that month.
          */
         get: operations["list_tickets_api_tickets_get"];
         put?: never;
@@ -297,7 +297,7 @@ export interface paths {
          * @description The account's tickets played in the month, by day and slot, each with the statuses its
          *     reads saw it take: what its quota of the month is counted from.
          *
-         *     Kept from the first day of the month before (``tickets.kept_since``); a month before that
+         *     Kept the 12 whole months before this one (``retention.kept_since``); a month before that
          *     is empty.
          */
         get: operations["list_month_tickets_api_customer_accounts__account_id__tickets_get"];
@@ -2281,6 +2281,8 @@ export interface operations {
         parameters: {
             query?: {
                 since?: string | null;
+                /** @description YYYY-MM; every month if left out */
+                month?: string | null;
                 limit?: number;
             };
             header?: never;

@@ -50,8 +50,9 @@ from court_booker.paths import data_folder
 from court_booker.power import keep_awake
 from court_booker.quota import AFTER, read_quota
 from court_booker.ready import AUTO_DRIVER, DRIVERS, Supervisor
+from court_booker.retention import forget_expired
 from court_booker.runner import RoundResult, run_booking
-from court_booker.tickets import Ticket, TicketReader, Wanted, forget_expired
+from court_booker.tickets import Ticket, TicketReader, Wanted
 from court_booker.zalo import Link, read_link, send_report, send_tickets
 
 logger = logging.getLogger(LOGGER_NAME)

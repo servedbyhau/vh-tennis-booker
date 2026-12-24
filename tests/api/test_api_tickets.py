@@ -133,7 +133,16 @@ def test_every_machine_s_tickets_come_together(client, save):
     assert [item["code"] for item in later] == ["33", "11"]
 
 
-@pytest.mark.parametrize("params", [{"since": "3/10"}, {"limit": 0}, {"limit": 99999}])
+def test_a_month_s_tickets_come_alone(client, save):
+    save(1, ticket("09", "2026-09-30"), ticket("10", "2026-10-01"), ticket("31", "2026-10-31"))
+    save(1, ticket("11", "2026-11-01"))
+    listed = client.get("/api/tickets", params={"month": "2026-10"}).json()
+    assert [item["code"] for item in listed] == ["31", "10"]
+
+
+@pytest.mark.parametrize(
+    "params", [{"since": "3/10"}, {"month": "2026-13"}, {"limit": 0}, {"limit": 99999}]
+)
 def test_a_query_out_of_bounds_is_refused(client, params):
     answer = client.get("/api/tickets", params=params)
     assert (answer.status_code, answer.json()["error"]) == (422, "invalid_request")
