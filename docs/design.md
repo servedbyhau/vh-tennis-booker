@@ -184,6 +184,7 @@ with its stories (`npm run storybook`, every state) and its tests, which run axe
 |---|---|---|
 | Do something | `Button`: `primary` for the one main action of a screen, `secondary` by default, `danger` for what cannot be undone, `quiet` beside the words it acts on; `small` inside a row | Going to another page (a link) |
 | Do something, the icon says what | `IconButton`, its label in a tooltip that the keyboard opens too | An action a newcomer must find: give it words |
+| A few more actions on a thing, besides those it shows | `Menu`: an `IconButton` of three dots opening a list, what cannot be undone last after a rule | The one main action, or one done often: a button of its own |
 | Show one part of a screen at a time | `Tabs`, `TabList`, `Tab`, `TabPanel` | Pages (the navigation); filters |
 | Choose one way to show the same thing | `SegmentedControl`: the language | Filtering a list |
 | Filter a list | `ChipGroup`, one or several chips | Saving a setting |

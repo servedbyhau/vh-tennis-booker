@@ -95,6 +95,12 @@ export function formatDate(text: string, language: Language, style: DateStyle = 
   return time === null ? text : `${weekday(time, language, style)} ${dayMonth(time, language)}`;
 }
 
+/** Name the weekday of a date in full: "Thứ Tư", "Wednesday"; a text it cannot read stays. */
+export function formatWeekday(text: string, language: Language): string {
+  const time = parseLocal(text);
+  return time === null ? text : weekday(time, language, "long");
+}
+
 /** Format the time of a date-time to the second: "06:00:06". */
 export function formatClock(text: string): string {
   const time = parseLocal(text);

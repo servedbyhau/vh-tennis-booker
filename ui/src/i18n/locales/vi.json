@@ -220,8 +220,6 @@
       },
       "sport": "Môn",
       "allSports": "Mọi môn",
-      "unsent": "chưa gửi",
-      "sentMark": "đã gửi",
       "sent": "Đã gửi cho khách",
       "noneKept": "Không có vé nào khớp lựa chọn.",
       "unsentCount": "{{count}} chưa gửi",
@@ -234,6 +232,7 @@
         "actions": "Vé đã chọn",
         "one": "Chọn {{row}}",
         "all": "Chọn tất cả",
+        "many": "Chọn nhiều",
         "count": "{{count}} vé · {{customers}} khách",
         "hint": "Shift + bấm để chọn cả dãy, Esc để bỏ chọn",
         "copy": "Sao chép thông tin",
@@ -285,7 +284,18 @@
         "label": "Các ngày trong tháng",
         "weekdays": "T2,T3,T4,T5,T6,T7,CN"
       },
-      "unsentTitle": "Chưa gửi cho khách"
+      "session": {
+        "tickets": "Các vé",
+        "unsent": "Chưa gửi",
+        "sent": "Đã gửi",
+        "markSent": "Bấm khi đã gửi vé cho khách",
+        "markUnsent": "Bấm nếu chưa gửi vé cho khách",
+        "copyPhotos_one": "Sao chép {{count}} ảnh",
+        "copyPhotos_other": "Sao chép {{count}} ảnh",
+        "save_one": "Lưu {{count}} ảnh",
+        "save_other": "Lưu {{count}} ảnh",
+        "more": "Việc khác"
+      }
     },
     "quota": {
       "month": "Tháng {{month}}",

@@ -2,30 +2,36 @@ import { useEffect, useRef, useState } from "react";
 import type { Ticket } from "../../api/types";
 
 /**
- * The tickets ticked among those `shown`, in their order: one at a time, a range from the one
- * ticked last with Shift, or all of them at once. Escape clears them while `keys` is true
- * (not while a dialog over the page takes the keys). Tickets ticked and then filtered out of
- * the list count no more, and come back when shown again.
+ * The tickets ticked among those `shown`, in their order, a group at a time (the tickets of a
+ * session, `groups` in the order they show): one group, a range of groups from the one ticked
+ * last with Shift, or every group at once, while selecting ("Chọn nhiều") is on. Escape clears
+ * them and ends it while `keys` is true (not while a dialog over the page takes the keys).
+ * Tickets ticked and then filtered out of the list count no more, and come back when shown again.
  */
-export function useTicketSelection(shown: readonly Ticket[], keys: boolean) {
+export function useTicketSelection(
+  shown: readonly Ticket[],
+  groups: readonly (readonly string[])[],
+  keys: boolean,
+) {
   const [codes, setCodes] = useState<ReadonlySet<string>>(new Set());
-  /** The ticket ticked or unticked last, where a range starts. */
+  const [selecting, setSelecting] = useState(false);
+  /** The first ticket of the group ticked or unticked last, where a range starts. */
   const anchor = useRef<string | null>(null);
   const selected = shown.filter((ticket) => codes.has(ticket.code));
-  const any = selected.length > 0;
 
   useEffect(() => {
-    if (!keys || !any) {
+    if (!keys || !selecting) {
       return undefined;
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setCodes(new Set());
+        setSelecting(false);
       }
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [keys, any]);
+  }, [keys, selecting]);
 
   /** Tick or untick `list`, all alike. */
   function set(list: readonly string[], on: boolean) {
@@ -43,22 +49,31 @@ export function useTicketSelection(shown: readonly Ticket[], keys: boolean) {
   return {
     /** The tickets ticked, in the order the list shows them. */
     selected,
+    /** Whether each session has its box, to tick it. */
+    selecting,
+    start: () => setSelecting(true),
     has: (code: string) => codes.has(code),
-    /** Tick `code` or untick it; with `range`, every ticket from the last one ticked too. */
-    toggle(code: string, range: boolean) {
-      const on = !codes.has(code);
-      const order = shown.map((ticket) => ticket.code);
-      const from = anchor.current === null ? -1 : order.indexOf(anchor.current);
-      const to = order.indexOf(code);
-      anchor.current = code;
+    /**
+     * Tick the group `group` or untick it once all of it is ticked; with `range`, every group
+     * from the one ticked last too.
+     */
+    toggle(group: readonly string[], range: boolean) {
+      const on = !group.every((code) => codes.has(code));
+      const from = groups.findIndex((item) => item.includes(anchor.current ?? ""));
+      const to = groups.findIndex((item) => item.includes(group[0] ?? ""));
+      anchor.current = group[0] ?? null;
       if (range && from >= 0 && to >= 0) {
-        set(order.slice(Math.min(from, to), Math.max(from, to) + 1), on);
+        set(groups.slice(Math.min(from, to), Math.max(from, to) + 1).flat(), on);
       } else {
-        set([code], on);
+        set(group, on);
       }
     },
     set,
-    clear: () => setCodes(new Set()),
+    /** Untick every ticket and end selecting. */
+    clear: () => {
+      setCodes(new Set());
+      setSelecting(false);
+    },
   };
 }
 

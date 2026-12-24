@@ -7,6 +7,7 @@ import {
   formatDecimal,
   formatSlot,
   formatTime,
+  formatWeekday,
   dayPeriod,
   localToday,
   parseLocal,
@@ -86,6 +87,13 @@ describe("dates", () => {
     expect(formatDate("soon", "vi")).toBe("soon");
     expect(formatDate("soon", "vi", "short")).toBe("soon");
     expect(formatDate("", "en", "short")).toBe("");
+  });
+
+  it("names a weekday in full, alone", () => {
+    expect(formatWeekday("2026-10-14", "vi")).toBe("Thứ Tư");
+    expect(formatWeekday("2026-10-18", "vi")).toBe("Chủ Nhật");
+    expect(formatWeekday("2026-10-14", "en")).toBe("Wednesday");
+    expect(formatWeekday("soon", "vi")).toBe("soon");
   });
 });
 

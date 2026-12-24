@@ -570,7 +570,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   then the tokens, Inter and `base.css`; rules in [design.md](design.md); tiers and contrast
   checked by `tokens.test.ts`); the shell and the components use Tailwind classes, the pages
   not yet moved CSS Modules on the same tokens. Every icon is one of Lucide's, named in
-  `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Tabs`,
+  `components/Icon.tsx`. The controls (`Button`, `IconButton`, `Menu`, `Tabs`,
   `SegmentedControl`, `ChipGroup`, `Checkbox`, `Switch`, `Dialog`) are built on React Aria
   Components, and with `StatusBadge`, `Stamp`, `Alert`, `EmptyState` and `PageHeader` make the
   set [design.md](design.md#components) says when to use; the label over a value or a section is
@@ -681,21 +681,31 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   come, another on all), the customer and the sport; `TicketCalendar` (the month a week a row
   from Monday, each day a button with how many tickets hold their slot and a dot while one is
   to send, a day without tickets disabled) chooses a day, which lists its every ticket, a press
-  again the month; then the tickets by day of play, each day with how many hold their slot,
-  are not sent and were cancelled, a ticket a row (the cancelled ones last): the slot, the
-  court, the account (and its customer while several show) or the machine that read it, the
-  stamp of its status unless plainly booked or played (`TicketStamp`, the app's words for
-  `other`), an amber dot while still to send (`toSend`: not sent, `toCome`), a green tick once
-  sent while to come, and a cancelled one faded. A press opens `TicketDialog` (a
-  `Dialog`: the ticket and its place in the list on top, the picture between the arrows to
-  the ones before and after, and at the foot, in words, a download link that saves it under
-  `photoFileName`, a copy, the sent mark and the cancel); read again after `tickets_saved`. A
+  again the month; then the tickets by day of play, the date large on the left and in sight
+  while its day scrolls ("Hôm nay" and "Ngày mai" marked), its tickets that hold their slot in
+  sessions (`ticketSessions` in `tickets.ts`: one customer's slots back to back on one court),
+  each a `SessionCard`: its time, court and holder (the account, and its customer while several
+  show, or the machine that read it; each ticket's own when they differ); while it is to come
+  (`toCome`) a button of whether it was sent ("Chưa gửi" in amber while one of its tickets is to
+  send, a press marking them sent; "Đã gửi" in green, a press marking them not sent; what a press
+  does in its tooltip; `useMarkManySent`) and a copy of its pictures (`useTicketCopy` in
+  `ticketCopy.ts`); a button per ticket by its hour, with the stamp of its status unless plainly
+  booked or used (`TicketStamp`, the app's words for `other`); and a `Menu` of the rest: that
+  copy once it is played, save the pictures (one under `photoFileName`, several in one zip),
+  copy the details, cancel the tickets still to come (`TicketCancels`). A session played or
+  passed is on grey. A day's cancelled tickets fold into one line at its foot, a press listing
+  them, listed at once when the day has nothing else. A press on a ticket opens `TicketDialog`
+  (a `Dialog`: the ticket and its place in the list on top, the picture between the arrows to
+  the ones before and after, the sessions' tickets then the day's cancelled ones, and at the
+  foot, in words, a download link that saves it under `photoFileName`, a copy, the sent mark
+  and the cancel); read again after `tickets_saved`. A
   ticket whose slot is still to come has a cancel button there: a question first
   (`TicketCancel`, naming the machine that logs the account in), then how it goes, read every
   2 s (`cancelling.ts`), and how it ended; the customers' quotas are read again once it is over.
-  A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last, "Chọn tất
-  cả" every one listed, Escape clears; those filtered out count no more); `TicketActions` at
-  the foot then copies their details by customer or their codes, copies their pictures one
+  "Chọn nhiều", a `ToggleButton`, puts a box on each session (`selection.ts`: a session ticks
+  whole, Shift a range of sessions from the one ticked last, "Chọn tất cả" every one listed,
+  Escape unticks them and takes the boxes away; those filtered out count no more, and cancelled
+  tickets tick not); `TicketActions` at the foot then copies their details by customer or their codes, copies their pictures one
   after another, the last first, `PICTURE_GAP_MS` apart, so Windows' clipboard history (Win+V)
   lists each in the list's order (`copyPictures`), saves their pictures in one zip
   (`photosUrl`), marks them sent or not, and cancels those still to come in one go:
