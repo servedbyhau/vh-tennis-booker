@@ -7,8 +7,8 @@ import type { Ticket } from "../../api/types";
 import { cn } from "../../cn";
 import { buttonVariants } from "../../components/buttonVariants";
 import { Checkbox } from "../../components/Checkbox";
-import { ChipGroup } from "../../components/ChipGroup";
 import { EmptyState } from "../../components/EmptyState";
+import { FilterSelect } from "../../components/FilterSelect";
 import { Icon } from "../../components/Icon";
 import { MonthPicker } from "../../components/MonthPicker";
 import { PageHeader } from "../../components/PageHeader";
@@ -39,10 +39,10 @@ import { TicketCancels } from "./TicketCancels";
 import { TicketDialog } from "./TicketDialog";
 import styles from "./TicketsPage.module.css";
 
-/** The chip of every customer, sport or kind: no filter. */
+/** The choice of every customer, sport or kind: no filter. */
 const ALL = "\u0000all";
 
-/** The kinds of tickets to choose among, in the order their chips show. */
+/** The kinds of tickets to choose among, in the order their list shows them. */
 const KINDS: readonly TicketKind[] = ["upcoming", "unsent", "past", "cancelled"];
 
 interface CustomerFilterProps {
@@ -64,12 +64,11 @@ function CustomerFilter({ customers, customer, onCustomer }: CustomerFilterProps
     })),
   ];
   return (
-    <ChipGroup
+    <FilterSelect
       label={t("pages.tickets.customer")}
-      hideLabel
       items={items}
-      selected={[customer ?? ALL]}
-      onChange={([id = ALL]) => onCustomer(id === ALL ? null : id)}
+      selected={customer ?? ALL}
+      onChange={(id) => onCustomer(id === ALL ? null : id)}
     />
   );
 }
@@ -284,10 +283,11 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
   const allPicked = allCodes.length > 0 && allCodes.every((code) => selection.has(code));
   const withCustomer = customers.length > 1 && chosen === null;
   const kinds = [
-    { id: ALL, label: t("pages.tickets.kinds.all", { count: filtered.filter(holdsSlot).length }) },
-    ...KINDS.filter((item) => (counts.get(item) ?? 0) > 0 || item === kind).map((item) => ({
+    { id: ALL, label: t("pages.tickets.kinds.all"), count: filtered.filter(holdsSlot).length },
+    ...KINDS.map((item) => ({
       id: item,
-      label: t(`pages.tickets.kinds.${item}`, { count: counts.get(item) ?? 0 }),
+      label: t(`pages.tickets.kinds.${item}`),
+      count: counts.get(item) ?? 0,
     })),
   ];
 
@@ -307,26 +307,24 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
     <>
       <div className={styles.bar}>
         <MonthPicker month={month} onMonth={onMonth} latest={latest} />
-        <ChipGroup
+        <FilterSelect
           label={t("pages.tickets.kinds.label")}
-          hideLabel
           items={kinds}
-          selected={[kind ?? ALL]}
-          onChange={([id = ALL]) => chooseKind(id === ALL ? null : (id as TicketKind))}
+          selected={kind ?? ALL}
+          onChange={(id) => chooseKind(id === ALL ? null : (id as TicketKind))}
         />
         {customers.length > 1 && (
           <CustomerFilter customers={customers} customer={chosen} onCustomer={onCustomer} />
         )}
         {sports.length > 1 && (
-          <ChipGroup
+          <FilterSelect
             label={t("pages.tickets.sport")}
-            hideLabel
             items={[
               { id: ALL, label: t("pages.tickets.allSports") },
               ...sports.map((choice) => ({ id: choice, label: sportName(t, choice, choice) })),
             ]}
-            selected={[chosenSport ?? ALL]}
-            onChange={([id = ALL]) => setSport(id === ALL ? null : id)}
+            selected={chosenSport ?? ALL}
+            onChange={(id) => setSport(id === ALL ? null : id)}
           />
         )}
       </div>

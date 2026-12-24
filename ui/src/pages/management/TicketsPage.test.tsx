@@ -120,9 +120,32 @@ function picker() {
   return within(within(panel()).getByRole("group", { name: "Tháng" }));
 }
 
-/** A chip of a filter, by its words. */
-function chip(name: string) {
-  return within(panel()).getByRole("row", { name });
+/** The filters of the list, by what each filters. */
+const FILTERS = { kind: "Loại vé", customer: "Vé của khách", sport: "Môn" } as const;
+
+/** The button of the filter `name` ("Loại vé"), named by its choice in force then by it. */
+function filter(name: string) {
+  return within(panel()).getByRole("button", { name: new RegExp(` ${name}$`) });
+}
+
+/** The choice in force of the filter `name`, as it shows: "Sắp tới 3". */
+function inForce(name: string) {
+  return seen(filter(name));
+}
+
+/** Choose `option` ("Tất cả 4") in the filter `name`. */
+function choose(name: string, option: string) {
+  fireEvent.click(filter(name));
+  fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: option }));
+}
+
+/** The choices of the filter `name` as they drop down, closed again after. */
+function choices(name: string) {
+  fireEvent.click(filter(name));
+  const list = screen.getByRole("listbox");
+  const words = within(list).getAllByRole("option").map(seen);
+  fireEvent.keyDown(list, { key: "Escape" });
+  return words;
 }
 
 /** The months of the tickets asked for, in order. */
@@ -204,22 +227,21 @@ describe("Tickets of a month", () => {
     expect(listedDay("Thứ Sáu 16/10").getByRole("heading", { level: 3 })).toHaveAccessibleName(
       "Thứ Sáu 16/10 Ngày mai",
     );
-    const kinds = within(within(panel()).getByRole("grid", { name: "Loại vé" }));
-    expect(kinds.getAllByRole("row").map((row) => row.textContent)).toEqual([
+    expect(choices(FILTERS.kind)).toEqual([
       "Tất cả 4", // those that hold their slot
       "Sắp tới 3",
       "Chưa gửi 3",
       "Đã qua 1",
       "Đã hủy 1",
     ]);
-    expect(chip("Sắp tới 3")).toHaveAttribute("aria-selected", "true");
+    expect(inForce(FILTERS.kind)).toBe("Sắp tới 3");
   });
 
   it("lists every ticket of the month, a day's cancelled ones folded last, or a kind", async () => {
     await openTab();
     await days();
 
-    fireEvent.click(chip("Tất cả 4"));
+    choose(FILTERS.kind, "Tất cả 4");
     expect(await days()).toEqual([
       // The machine it was read on; played, nothing is left to send.
       ["Thứ Hai 12/10", "18:00–19:00 Tennis S6 Máy 1 18:00 Đã sử dụng"],
@@ -232,19 +254,19 @@ describe("Tickets of a month", () => {
     expect(fold).toHaveAttribute("aria-expanded", "true");
     expect((await days())[1]?.at(-1)).toBe("1 đã hủy 08:00–09:00 Tennis S6 Căn A · Anh An");
 
-    fireEvent.click(chip("Đã hủy 1"));
+    choose(FILTERS.kind, "Đã hủy 1");
     expect(await days()).toEqual([
       // Listed at once: the day has nothing else.
       ["Thứ Sáu 16/10", "1 đã hủy 08:00–09:00 Tennis S6 Căn A · Anh An"],
     ]);
-    fireEvent.click(chip("Đã qua 1"));
+    choose(FILTERS.kind, "Đã qua 1");
     expect(await dayNames()).toEqual(["Thứ Hai 12/10"]);
   });
 
   it("shows every ticket of the month when none is to come", async () => {
     await openTab([TICKETS[4]!]);
     expect(await dayNames()).toEqual(["Thứ Hai 12/10"]);
-    expect(chip("Tất cả 1")).toHaveAttribute("aria-selected", "true");
+    expect(inForce(FILTERS.kind)).toBe("Tất cả 1");
   });
 
   it("lists the tickets of a day chosen on the calendar, and the month on a press again", async () => {
@@ -258,7 +280,7 @@ describe("Tickets of a month", () => {
 
     expect(day).toHaveAttribute("aria-pressed", "true");
     expect(await days()).toEqual([["Thứ Sáu 16/10", CARDS.s6, "1 đã hủy"]]);
-    expect(chip("Tất cả 4")).toHaveAttribute("aria-selected", "true");
+    expect(inForce(FILTERS.kind)).toBe("Tất cả 4");
 
     fireEvent.click(day);
     expect(day).toHaveAttribute("aria-pressed", "false");
@@ -329,18 +351,17 @@ describe("Tickets of a month", () => {
   it("lists the tickets of one customer, and those whose holder is not known", async () => {
     await openTab([...TICKETS, ticket("1000009", { slot: "06:00 - 07:00", device: 1 })]);
     await days();
-    const customers = within(within(panel()).getByRole("grid", { name: "Vé của khách" }));
-    expect(customers.getAllByRole("row").map((row) => row.textContent)).toEqual([
+    expect(choices(FILTERS.customer)).toEqual([
       "Mọi khách",
       "Anh An",
       "Chị Bình",
       "Không rõ khách",
     ]);
 
-    fireEvent.click(customers.getByRole("row", { name: "Chị Bình" }));
+    choose(FILTERS.customer, "Chị Bình");
     expect(await dayNames()).toEqual(["Thứ Bảy 17/10"]);
 
-    fireEvent.click(customers.getByRole("row", { name: "Không rõ khách" }));
+    choose(FILTERS.customer, "Không rõ khách");
     expect((await days()).map((day) => day.slice(1))).toEqual([
       ["06:00–07:00 Tennis S6 Máy 2 Chưa gửi 06:00 Sao chép 1 ảnh"], // the machine read on
     ]);
@@ -349,7 +370,9 @@ describe("Tickets of a month", () => {
   it("offers no customer to choose with one alone", async () => {
     await openTab([ticket("1000002", AN)]);
     await days();
-    expect(within(panel()).queryByRole("grid", { name: "Vé của khách" })).not.toBeInTheDocument();
+    expect(
+      within(panel()).queryByRole("button", { name: / Vé của khách$/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("names the MuMu instance of a machine that has no tab any more", async () => {
@@ -371,10 +394,10 @@ describe("Tickets of a month", () => {
     const { router } = await openTab();
     await days();
 
-    fireEvent.click(chip("Chị Bình"));
+    choose(FILTERS.customer, "Chị Bình");
     expect(router.state.location.search).toBe(`?${new URLSearchParams({ customer: "Chị Bình" })}`);
 
-    fireEvent.click(chip("Mọi khách"));
+    choose(FILTERS.customer, "Mọi khách");
     expect(router.state.location.search).toBe("");
   });
 
@@ -385,13 +408,13 @@ describe("Tickets of a month", () => {
     });
 
     expect(await dayNames()).toEqual(["Thứ Bảy 17/10"]);
-    expect(chip("Chị Bình")).toHaveAttribute("aria-selected", "true");
+    expect(inForce(FILTERS.customer)).toBe("Chị Bình");
   });
 
   it("lists every customer's once the one chosen has no ticket left", async () => {
     const { fetch, live } = await openTab();
     await days();
-    fireEvent.click(chip("Chị Bình"));
+    choose(FILTERS.customer, "Chị Bình");
     const left = TICKETS.filter(({ device }) => device === 0);
     fetch.mockImplementation((request) =>
       Promise.resolve(Response.json(new URL(request.url).pathname === "/api/tickets" ? left : [])),
@@ -417,11 +440,11 @@ describe("Tickets of a month", () => {
   it("says when no ticket is of the kind and customer chosen", async () => {
     await openTab();
     await days();
-    fireEvent.click(chip("Đã hủy 1"));
-    fireEvent.click(chip("Chị Bình"));
+    choose(FILTERS.kind, "Đã hủy 1");
+    choose(FILTERS.customer, "Chị Bình");
 
     expect(await within(panel()).findByText("Không có vé nào khớp lựa chọn.")).toBeVisible();
-    expect(chip("Đã hủy 0")).toHaveAttribute("aria-selected", "true"); // to choose another
+    expect(inForce(FILTERS.kind)).toBe("Đã hủy 0"); // to choose another
   });
 
   it("offers to try again when the tickets cannot be read", async () => {
@@ -460,7 +483,7 @@ describe("Tickets of a month", () => {
       expect(s6.getByRole("button", { name: "More" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Select several" })).toBeInTheDocument();
       expect(screen.getByRole("group", { name: "Month" })).toHaveTextContent("10/2026");
-      expect(screen.getByRole("row", { name: "To come 3" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "To come 3 Which tickets" })).toBeInTheDocument();
     } finally {
       await i18n.changeLanguage("vi");
     }
@@ -616,7 +639,7 @@ describe("Ticket dialog", () => {
   it("opens a cancelled ticket from the day's fold", async () => {
     await openTab();
     await days();
-    fireEvent.click(chip("Tất cả 4"));
+    choose(FILTERS.kind, "Tất cả 4");
     fireEvent.click(listedDay("Thứ Sáu 16/10").getByRole("button", { name: "1 đã hủy" }));
 
     fireEvent.click(listedDay("Thứ Sáu 16/10").getByRole("button", { name: /^08:00–09:00/ }));
@@ -817,11 +840,11 @@ describe("Tickets sent to their customers", () => {
     ]);
     await days();
 
-    fireEvent.click(chip("Chưa gửi 1"));
+    choose(FILTERS.kind, "Chưa gửi 1");
     expect((await days()).flat().join(" ")).not.toContain("18:00–19:00");
 
-    fireEvent.click(chip("Tất cả 2"));
-    fireEvent.click(chip("Tennis"));
+    choose(FILTERS.kind, "Tất cả 2");
+    choose(FILTERS.sport, "Tennis");
     expect((await days()).flat().join(" ")).not.toContain("Pickleball");
   });
 
@@ -832,7 +855,8 @@ describe("Tickets sent to their customers", () => {
       ticket("1000005", { play_date: "2026-10-17", sent_at: "x", ...AN }),
       ticket("1000000", { play_date: "2026-10-12", sent_at: "x", ...AN }),
     ]);
-    fireEvent.click(await within(panel()).findByRole("row", { name: "Tất cả 4" }));
+    await days();
+    choose(FILTERS.kind, "Tất cả 4");
 
     // One of its tickets still to send: the session is not sent.
     expect(listedDay("Thứ Sáu 16/10").getByRole("button", { name: "Chưa gửi" })).toBeVisible();
@@ -1172,7 +1196,7 @@ describe("Selecting several tickets", () => {
       ),
     });
     await days();
-    fireEvent.click(chip("Tất cả 4"));
+    choose(FILTERS.kind, "Tất cả 4");
     tickAll();
     expect(chosen()).toBe("4 vé · 3 khách");
 

@@ -274,11 +274,11 @@
       "emptyHint": "Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức.",
       "kinds": {
         "label": "Loại vé",
-        "all": "Tất cả {{count}}",
-        "upcoming": "Sắp tới {{count}}",
-        "unsent": "Chưa gửi {{count}}",
-        "past": "Đã qua {{count}}",
-        "cancelled": "Đã hủy {{count}}"
+        "all": "Tất cả",
+        "upcoming": "Sắp tới",
+        "unsent": "Chưa gửi",
+        "past": "Đã qua",
+        "cancelled": "Đã hủy"
       },
       "calendar": {
         "label": "Các ngày trong tháng",

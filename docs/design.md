@@ -187,7 +187,7 @@ with its stories (`npm run storybook`, every state) and its tests, which run axe
 | A few more actions on a thing, besides those it shows | `Menu`: an `IconButton` of three dots opening a list, what cannot be undone last after a rule | The one main action, or one done often: a button of its own |
 | Show one part of a screen at a time | `Tabs`, `TabList`, `Tab`, `TabPanel` | Pages (the navigation); filters |
 | Choose one way to show the same thing | `SegmentedControl`: the language | Filtering a list |
-| Filter a list | `ChipGroup`, one or several chips | Saving a setting |
+| Filter a list | `FilterSelect`: the dropdown of Windows and the WAI-ARIA select, a button showing the choice in force, a press dropping down every choice with its count, the one in force ticked | Saving a setting; moving between parts of a screen (`Tabs`) |
 | Choose the month a page shows | `MonthPicker`: the month between the arrows to the one before and after, from the first month kept to the next booking's, and back to this month | A day (a calendar) |
 | Tick something in a form or a row | `Checkbox` (`isIndeterminate` for some of a group) | A setting that applies at once |
 | Turn a setting on or off at once | `Switch`, its words beside it | A choice saved with a form's button |
@@ -202,5 +202,4 @@ with its stories (`npm run storybook`, every state) and its tests, which run axe
 | Several things with the same facts, side by side | A table (`TABLE` in `components/table.ts`), a row group per thing, its problems in tinted rows under it | A few facts of one thing (a card) |
 
 A choice of the booking (subdivision, sport, court, slot) is a button with `aria-pressed`,
-larger than a chip because it is saved on press. `Chip` (one toggle alone) gives way to
-`ChipGroup` as pages move to it.
+larger than a filter because it is saved on press.

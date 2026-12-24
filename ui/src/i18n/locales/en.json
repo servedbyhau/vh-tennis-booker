@@ -274,11 +274,11 @@
       "emptyHint": "Tickets show here after each booking and each quota read.",
       "kinds": {
         "label": "Which tickets",
-        "all": "All {{count}}",
-        "upcoming": "To come {{count}}",
-        "unsent": "Not sent {{count}}",
-        "past": "Played {{count}}",
-        "cancelled": "Cancelled {{count}}"
+        "all": "All",
+        "upcoming": "To come",
+        "unsent": "Not sent",
+        "past": "Played",
+        "cancelled": "Cancelled"
       },
       "calendar": {
         "label": "The days of the month",

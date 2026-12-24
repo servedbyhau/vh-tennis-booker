@@ -35,7 +35,7 @@ uses [Semantic Versioning](https://semver.org/).
 - The Tickets page shows a month at a time, this month at first, with arrows back through the
   months kept and on to the next booking's; the month chosen stays while another page shows. A
   calendar of the month sits beside its tickets by day, a press on a day listing that day's
-  alone; chips choose all, those to come, not sent, played or cancelled, each with its count. The
+  alone; a filter chooses all, those to come, not sent, played or cancelled, each with its count. The
   week view and the button that took a cancelled ticket off the list are gone, with
   `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
 - The Quota section is part of Customers, by month (the same month as the tickets): each
@@ -59,6 +59,9 @@ uses [Semantic Versioning](https://semver.org/).
   pictures, copy the details, cancel) in a ⋯ menu. A day's cancelled tickets fold into one line
   at its foot, and "Chọn nhiều" (Select several) puts the boxes on the cards, Escape taking them
   away. A day no longer counts its tickets above them.
+- The Tickets page's filters (which tickets, whose, which sport) drop down from one button
+  each, as Windows' lists do, the button showing the choice in force and the list each choice's
+  count, in place of rows of chips.
 
 ### Fixed
 - An account's tickets of the month no longer write over each other on the Quota section, and

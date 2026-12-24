@@ -280,9 +280,10 @@ Two pages hold what was booked and for whom:
 
 - **Vé / Tickets**: a month's tickets, this month at first: the arrows beside the month go
   back through the months kept (and on to next month's near its end); the month chosen stays
-  while another page shows. Chips pick which tickets (all, to come, not sent yet, played,
-  cancelled, each with its count; this month starts on those to come), whose (every customer or
-  one) and which sport. The month shows as a calendar on the left, each day with how many
+  while another page shows. Beside it, lists that drop down pick which tickets (all, to
+  come, not sent yet, played, cancelled, each with its count; this month starts on those to
+  come), whose (every customer or one) and which sport, each button showing the choice in
+  force. The month shows as a calendar on the left, each day with how many
   tickets hold their slot and a dot while one is not sent yet; a press on a day lists its
   tickets alone, the cancelled ones too, a press again the whole month. Beside it the tickets by
   day of play, the date large on the left ("Today" and "Tomorrow" marked). A customer's hours
