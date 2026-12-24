@@ -4,7 +4,6 @@ import { Redirect } from "./components/Redirect";
 import { ErrorPage } from "./pages/ErrorPage";
 import { CustomersTab } from "./pages/management/CustomersTab";
 import { HistoryTab } from "./pages/management/HistoryTab";
-import { QuotaTab } from "./pages/management/QuotaTab";
 import { StatsTab } from "./pages/management/StatsTab";
 import { TicketsTab } from "./pages/management/TicketsTab";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -19,7 +18,6 @@ import { OLD_PATHS, paths } from "./paths";
 const TICKET_SECTIONS = [
   { to: paths.tickets, title: "pages.tickets.title" },
   { to: paths.customers, title: "pages.customers.title" },
-  { to: paths.quota, title: "pages.quota.title" },
 ] as const;
 
 /** The sections of "Lịch sử". */
@@ -42,7 +40,6 @@ export const routes: RouteObject[] = [
         children: [
           { path: paths.tickets, element: <TicketsTab /> },
           { path: paths.customers, element: <CustomersTab /> },
-          { path: paths.quota, element: <QuotaTab /> },
         ],
       },
       {

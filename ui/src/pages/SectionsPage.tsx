@@ -9,7 +9,6 @@ interface Section {
   title:
     | "pages.tickets.title"
     | "pages.customers.title"
-    | "pages.quota.title"
     | "pages.history.runsTitle"
     | "pages.stats.title";
 }

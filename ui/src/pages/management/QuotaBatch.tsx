@@ -8,7 +8,7 @@ import { leftOf, sportName } from "../../quota";
 import { machineName } from "../home/ticketText";
 import styles from "./Board.module.css";
 import { useQuotaRun } from "./quotaRefresh";
-import own from "./QuotaTab.module.css";
+import own from "./Batch.module.css";
 
 /** One account to choose from, with whose it is and whether its month is full. */
 interface Entry {
@@ -139,9 +139,12 @@ export function QuotaBatch({ customers, month, onClose }: QuotaBatchProps) {
                   {readings.length === 0
                     ? t("pages.quota.batch.unread")
                     : readings
-                        .map(
-                          (reading) =>
-                            `${sportName(t, reading.sport, reading.utility)} ${reading.used}/${reading.month_limit}`,
+                        .map((reading) =>
+                          t("quota.left", {
+                            sport: sportName(t, reading.sport, reading.utility),
+                            left: leftOf(reading),
+                            limit: reading.month_limit,
+                          }),
                         )
                         .join(" · ")}
                 </td>

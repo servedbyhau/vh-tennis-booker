@@ -39,6 +39,12 @@ uses [Semantic Versioning](https://semver.org/).
   ticket names whose it is and has a dot while not sent, a tick once sent. The week view and
   the button that took a cancelled ticket off the list are gone, with
   `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
+- The Quota section is part of Customers, by month (the same month as the tickets): each
+  account shows what it has left of each sport, or a lock at the limit, with what it used and
+  when it was read on hover, a sign when a read failed since, its tickets of the month and a
+  read again on machine 1; "Read several accounts" sits beside the month and shows what is
+  left. No customer is marked as running out any more. The old quota address leads to the
+  customers.
 
 ### Fixed
 - An account's tickets of the month no longer write over each other on the Quota section, and

@@ -741,33 +741,18 @@ describe("Tickets sent to their customers", () => {
   });
 });
 
-describe("Tickets from the quota", () => {
-  const read = (used: number) => ({
-    utility: "Sân Tennis",
-    sport: "tennis",
-    month: "2026-10",
-    used,
-    month_limit: 8,
-    pending: null,
-    read_at: "2026-10-15T06:03:10.000",
-  });
+describe("Tickets of a customer", () => {
   const CUSTOMERS = [
-    customer("a1", {
-      name: "Anh An",
-      accounts: [account("b1", { label: "Căn A", device: 0, quota: [read(7)] })],
-    }),
-    customer("a2", {
-      name: "Chị Bình",
-      accounts: [account("b3", { label: "Căn C", device: null, quota: [read(8)] })],
-    }),
+    customer("a1", { name: "Anh An", accounts: [account("b1", { label: "Căn A", device: 0 })] }),
+    customer("a2", { name: "Chị Bình", accounts: [account("b3", { label: "Căn C" })] }),
   ];
   const LISTED = [
     ticket("1000002", { ...AN, account_id: "b1" }),
     ticket("1000004", { play_date: "2026-10-17", ...BINH, account: "Căn C", account_id: "b3" }),
   ];
 
-  it("leads from a customer's quota to their tickets", async () => {
-    renderApp(`${paths.quota}?customer=a2`, {
+  it("leads from a customer to their tickets of the month shown", async () => {
+    renderApp(`${paths.customers}?customer=a2`, {
       "GET /api/status": reply(overview()),
       "GET /api/settings": reply(settings()),
       "GET /api/customers": reply(CUSTOMERS),

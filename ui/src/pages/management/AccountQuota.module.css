@@ -1,0 +1,107 @@
+/* What an account has left of a sport in the month: a pill, as in the account choice. */
+.left {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 2.2em;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.enough {
+  background: var(--color-tint);
+  color: var(--color-stamp);
+}
+
+/* Every booking used while a ticket may still be cancelled: opens again then. */
+.held {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+/* Every booking used for good: locked to the month's end. */
+.usedUp {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+/* Not read for this month. */
+.unread {
+  color: var(--color-muted);
+  font-weight: var(--weight-regular);
+}
+
+/* A read that failed after the last whole one: what is left may be old. */
+.problem {
+  flex: none;
+  display: grid;
+  color: var(--color-warning-text);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+/* No ticket in the month, under the account's row. */
+.none {
+  margin: 0;
+  padding: 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+/* The account's tickets of the month, under its row. */
+.month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-3);
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: 6em max-content 1fr;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.day {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The statuses a ticket took, the first one first. */
+.changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes > li + li::before {
+  content: "→ ";
+  color: var(--color-muted);
+}
+
+.cancelled {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.used {
+  color: var(--color-success-text);
+}
+
+.unused {
+  color: var(--color-danger-text);
+}
