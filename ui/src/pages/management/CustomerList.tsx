@@ -10,14 +10,12 @@ interface CustomerListProps {
   /** The customer shown beside the list, `null` while one is added. */
   shown: string | null;
   onChoose: (id: string) => void;
-  /** Add a customer; no button without it. */
-  onAdd?: () => void;
-  /** Open the customers' file; no button without it. */
-  onFile?: () => void;
+  /** Add a customer. */
+  onAdd: () => void;
+  /** Open the customers' file. */
+  onFile: () => void;
   query: string;
   onQuery: (query: string) => void;
-  /** Whether a customer is marked as running out of quota; none is without it. */
-  marked?: (customer: Customer) => boolean;
 }
 
 /** How many accounts a customer gave: a key and the number, in words for screen readers. */
@@ -45,7 +43,6 @@ export function CustomerList({
   onFile,
   query,
   onQuery,
-  marked,
 }: CustomerListProps) {
   const { t } = useTranslation();
   return (
@@ -55,17 +52,8 @@ export function CustomerList({
           {t("pages.customers.title")}
         </h2>
         <span className={styles.buttons}>
-          {onFile !== undefined && (
-            <IconButton icon="save" label={t("pages.customers.file.title")} onPress={onFile} />
-          )}
-          {onAdd !== undefined && (
-            <IconButton
-              icon="add"
-              variant="solid"
-              label={t("pages.customers.add")}
-              onPress={onAdd}
-            />
-          )}
+          <IconButton icon="save" label={t("pages.customers.file.title")} onPress={onFile} />
+          <IconButton icon="add" variant="solid" label={t("pages.customers.add")} onPress={onAdd} />
         </span>
       </div>
       <label className={styles.search}>
@@ -100,12 +88,6 @@ export function CustomerList({
                     <span className={styles.sub}>{customer.representative}</span>
                   )}
                 </span>
-                {marked?.(customer) === true && (
-                  <span className={styles.mark} title={t("pages.quota.runningOut")}>
-                    <Icon name="alarm" />
-                    <span className="visually-hidden">{t("pages.quota.runningOut")}</span>
-                  </span>
-                )}
                 <AccountCount count={customer.accounts.length} />
               </button>
             </li>

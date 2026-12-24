@@ -594,8 +594,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   compares them).
 - Five pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
   `paths.ts`; the addresses of the pages there were before redirect, keeping the query,
-  `OLD_PATHS`): Tổng quan `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`,
-  `/quota`), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
+  `OLD_PATHS`): Tổng quan `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`;
+  `/quota` leads to the latter), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
   `/settings/setup`). The pages of a list beside its detail fill the window, each part
   scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
   wide (`--app-min-width`) and is at most 1360 wide beside the side bar, which keeps only its
@@ -704,25 +704,27 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   `TicketCancels`, an `alertdialog`, asks first, naming each ticket, then shows how each goes
   (`useCancelRun`, `useCancelProgress`), with a stop and a cancel again of those that failed
   (not of those the app found too late to cancel, `TOO_LATE`, told "Quá giờ hủy"); Escape
-  closes it only while no cancel runs, and it shows by itself while one does), `CustomersTab`
-  (`CustomerList` with its search and a button that opens `CustomerFile` beside it, the export
+  closes it only while no cancel runs, and it shows by itself while one does) and `CustomersTab`
+  (a month at a time, the month of `useMonth` shared with the tickets: `MonthPicker` and a
+  button that opens `QuotaBatch` on a bar over the columns (every customer's accounts ticked by
+  hand or by a quick choice: all, not full, on no machine; what each has left of the month; how
+  each goes, a stop, the failed ones again; open by itself while a read of several goes on);
+  `CustomerList` with its search and a button that opens `CustomerFile` beside it, the export
   and the import with what a file changes shown before it is applied; `customerSearch.ts`: by
   name and facts without Vietnamese marks, an account by its name or, for digits, its phone
   number; and `CustomerDetail` beside it, the one in the address, `?customer=`, else the first
-  found: who they are and their accounts, each phone number whole with a copy button; one form
-  is open at a time, under what it changes, an account's filled with its saved login, read then
-  and kept nowhere else; a removal asks first (`RemoveQuestion`, an `alertdialog`), naming the
-  accounts lost and the machines left without one) and `QuotaTab` (`CustomerList`, a customer
-  marked when an account has one booking or none left of a sport; beside it the one in the
-  address, else the first found: a row an account, a column a sport it was read for, what was
-  booked of the limit, at it locked "Full for now" or "Used up" (`lockOf`), for the month
-  chosen with a `ChipGroup`; under each account when its page was read whole, or that a read
-  failed since (with its reason); a button that opens the account's tickets of the month
-  under its row, each with the statuses it took (`useMonthTickets`); a read again on
-  machine 1 for each account with a saved login (`quotaRefresh.ts`), a button that opens
-  `QuotaBatch` (every customer's accounts ticked by hand or by a quick choice: all, not full,
-  on no machine; how each goes, a stop, the failed ones again; open by itself while a read of
-  several goes on) and a link to the customer's tickets). Lịch sử: `HistoryTab` (runs ten days at a time,
+  found: who they are, a link to their tickets, and their accounts, each phone number whole
+  with a copy button and, from `AccountQuota.tsx`, what it has left of each sport read in the
+  month (`QuotaMarks`: a count, named when the customer's accounts read several sports,
+  `sportsOf`; at the limit a lock, amber while held, red once used up, `lockOf`; "?" when the
+  month was not read; what it used and when it was read in the tooltip), a sign when a read
+  failed since its last whole one (`ReadProblem`, the reason in the tooltip), a button that
+  opens its tickets of the month under its row, each with the statuses it took (`MonthTickets`,
+  `useMonthTickets`), and a read again on machine 1 for each account with a saved login
+  (`quotaRefresh.ts`), how it goes under the row; one form is open at a time, under what it
+  changes, an account's filled with its saved login, read then and kept nowhere else; a removal
+  asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the machines
+  left without one). Lịch sử: `HistoryTab` (runs ten days at a time,
   real bookings unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
   the list, the newest listed while none is asked) and `StatsTab` (the scheduled runs of the
   last 30 days summed by `stats.ts`: by machine, by slot, the reasons of the slots lost summed

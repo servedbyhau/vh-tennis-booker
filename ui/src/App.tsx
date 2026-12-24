@@ -6,7 +6,7 @@ import { cn } from "./cn";
 import { paths } from "./paths";
 
 /** The pages whose list and detail scroll on their own, filling the window. */
-const FILLED = [paths.tickets, paths.customers, paths.quota, `${paths.history}/*`] as const;
+const FILLED = [paths.tickets, paths.customers, `${paths.history}/*`] as const;
 
 /**
  * Lay out every screen: the side bar on the left, the current screen beside it, at most 1360
@@ -17,9 +17,8 @@ export function App() {
   const { t } = useTranslation();
   const tickets = useMatch(FILLED[0]) !== null;
   const customers = useMatch(FILLED[1]) !== null;
-  const quota = useMatch(FILLED[2]) !== null;
-  const history = useMatch(FILLED[3]) !== null;
-  const fill = tickets || customers || quota || history;
+  const history = useMatch(FILLED[2]) !== null;
+  const fill = tickets || customers || history;
   return (
     <div className="flex min-w-(--app-min-width) items-start">
       {/* Out of sight until the first Tab, then the first thing keyboard users can follow. */}

@@ -16,7 +16,7 @@ const PAGES = [
     to: paths.tickets,
     title: "nav.tickets",
     icon: "ticket",
-    within: [paths.customers, paths.quota],
+    within: [paths.customers],
   },
   { to: paths.history, title: "nav.history", icon: "history", within: [paths.stats] },
   { to: paths.settings, title: "nav.settings", icon: "settings", within: [paths.setup] },

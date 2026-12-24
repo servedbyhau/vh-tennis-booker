@@ -11,7 +11,6 @@ const PAGES = [
   { path: "/schedule", name: "schedule", heading: "Lịch đặt" },
   { path: "/tickets", name: "tickets", heading: "Vé và khách" },
   { path: "/customers", name: "customers", heading: "Vé và khách" },
-  { path: "/quota", name: "quota", heading: "Vé và khách" },
   { path: "/history", name: "history", heading: "Lịch sử" },
   { path: "/history/stats", name: "stats", heading: "Lịch sử" },
   { path: "/settings", name: "settings", heading: "Cài đặt" },

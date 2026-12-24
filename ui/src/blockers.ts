@@ -130,7 +130,7 @@ export function useBlockers(): { loaded: boolean; blockers: Blocker[] } {
       tone: "warning",
       places: [item.place],
       text: t("blockers.staleRead", { time: f.time(item.since), day: f.date(item.since, "short") }),
-      to: `${paths.quota}?customer=${item.customer}`,
+      to: `${paths.customers}?customer=${item.customer}`,
     });
   }
   return { loaded: true, blockers };

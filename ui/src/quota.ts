@@ -4,7 +4,7 @@
  */
 import type { TFunction } from "i18next";
 import { useOverview } from "./api/queries";
-import type { QuotaReading } from "./api/types";
+import type { CustomerAccount, QuotaReading } from "./api/types";
 import { isSport } from "./booking";
 
 /** Return "12/2026" from "2026-12". */
@@ -61,4 +61,14 @@ export function lockOf(reading: QuotaReading): QuotaLock | null {
 export function useBookingMonth(): string | undefined {
   const day = useOverview().data?.schedule.next_play_date;
   return day === undefined ? undefined : monthOf(day);
+}
+
+/** Return the sports read in `month` for `accounts`, each once, in the order first met. */
+export function sportsOf(accounts: readonly CustomerAccount[], month: string): string[] {
+  const keys = accounts.flatMap((account) =>
+    account.quota
+      .filter((reading) => reading.month === month)
+      .map((reading) => reading.sport ?? reading.utility),
+  );
+  return [...new Set(keys)];
 }

@@ -1,13 +1,19 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { useRemoveAccount, useRemoveCustomer } from "../../api/mutations";
 import type { Customer, CustomerAccount } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
+import { paths } from "../../paths";
+import { sportsOf } from "../../quota";
+import { MonthTickets, QuotaMarks, ReadProblem } from "./AccountQuota";
 import styles from "./CustomerDetail.module.css";
 import { AccountForm, CustomerForm } from "./CustomerForms";
 import { accountFound } from "./customerSearch";
+import { useQuotaRun } from "./quotaRefresh";
 import { RemoveQuestion } from "./RemoveQuestion";
+import { useManagement } from "./state";
 
 /** What is open: the customer's form, an account's (a new one without `id`), or a removal. */
 type Open =
@@ -102,19 +108,32 @@ function useCopy(phone: string | null) {
 interface AccountRowProps {
   customerId: string;
   account: CustomerAccount;
+  /** The month whose quota and tickets show. */
+  month: string;
+  /** The sports the customer's accounts read in the month. */
+  sports: readonly string[];
   /** Whether the search found this account by its name or phone number. */
   found: boolean;
   open: Open | null;
   onOpen: (open: Open | null) => void;
 }
 
-/** An account: its phone and label, its form under it, or the question before its removal. */
-function AccountRow({ customerId, account, found, open, onOpen }: AccountRowProps) {
+/**
+ * An account: its phone and label, what it has left of the month, a read of its quota again on
+ * machine 1, its tickets of the month, its copy, form and removal; its tickets, form or the
+ * question before its removal under it.
+ */
+function AccountRow(props: AccountRowProps) {
+  const { customerId, account, month, sports, found, open, onOpen } = props;
   const { t } = useTranslation();
   const close = () => onOpen(null);
   const edited = open?.form === "account" && open.id === account.id;
   const removed = open?.form === "removeAccount" && open.id === account.id;
+  const [ticketsOpen, setTicketsOpen] = useState(false);
   const { said, copy } = useCopy(account.phone);
+  const run = useQuotaRun();
+  const item = run.itemOf(account.id);
+  const reading = item === undefined ? run.error : run.textOf(item);
   return (
     <li className={styles.account}>
       <div className={`${styles.row} ${found ? styles.found : ""}`}>
@@ -129,6 +148,26 @@ function AccountRow({ customerId, account, found, open, onOpen }: AccountRowProp
           <span role="status" className={styles.label}>
             {t(said === "copied" ? "pages.customers.copied" : "pages.customers.copyFailed")}
           </span>
+        )}
+        <span className={styles.quota}>
+          <ReadProblem account={account} />
+          <QuotaMarks account={account} month={month} sports={sports} />
+        </span>
+        <IconButton
+          icon="ticket"
+          label={t("pages.quota.monthTickets")}
+          aria-expanded={ticketsOpen}
+          onPress={() => setTicketsOpen(!ticketsOpen)}
+        />
+        {account.phone !== null && (
+          <IconButton
+            icon="refresh"
+            label={t("pages.quota.readOn", {
+              machine: t("pages.ticket.instanceName", { number: 1 }),
+            })}
+            isDisabled={run.running}
+            onPress={() => run.read([account.id])}
+          />
         )}
         {account.phone !== null && (
           <IconButton icon="copy" label={t("pages.customers.copyPhone")} onPress={copy} />
@@ -147,18 +186,35 @@ function AccountRow({ customerId, account, found, open, onOpen }: AccountRowProp
           onPress={() => onOpen(removed ? null : { form: "removeAccount", id: account.id })}
         />
       </div>
+      {reading !== null && (
+        <p role="status" className={styles.reading}>
+          {reading}
+        </p>
+      )}
+      {ticketsOpen && <MonthTickets account={account} month={month} />}
       {edited && <AccountForm customerId={customerId} account={account} onClose={close} />}
       {removed && <RemoveAccount account={account} onClose={close} />}
     </li>
   );
 }
 
+interface CustomerDetailProps {
+  customer: Customer;
+  /** The search, whose accounts found are marked. */
+  query: string;
+  /** The month whose quota and tickets show. */
+  month: string;
+}
+
 /**
- * A customer: who they are, then the Vinhomes accounts they gave, those the search found by
- * their name or number marked. One form is open at a time.
+ * A customer: who they are and a link to their tickets, then the Vinhomes accounts they gave,
+ * each with what it has left in the month, those the search found by their name or number
+ * marked. One form is open at a time.
  */
-export function CustomerDetail({ customer, query }: { customer: Customer; query: string }) {
+export function CustomerDetail({ customer, query, month }: CustomerDetailProps) {
   const { t } = useTranslation();
+  const { onCustomer } = useManagement();
+  const sports = sportsOf(customer.accounts, month);
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
   const adding = open?.form === "account" && open.id === null;
@@ -171,6 +227,13 @@ export function CustomerDetail({ customer, query }: { customer: Customer; query:
         <>
           <div className={styles.head}>
             <h2 className={styles.name}>{customer.name}</h2>
+            <Link
+              to={paths.tickets}
+              className={styles.tickets}
+              onClick={() => onCustomer(customer.name)}
+            >
+              {t("pages.quota.tickets")}
+            </Link>
             <IconButton
               icon="edit"
               label={t("pages.customers.editCustomer")}
@@ -205,6 +268,8 @@ export function CustomerDetail({ customer, query }: { customer: Customer; query:
               key={account.id}
               customerId={customer.id}
               account={account}
+              month={month}
+              sports={sports}
               found={accountFound(account, query)}
               open={open}
               onOpen={setOpen}
