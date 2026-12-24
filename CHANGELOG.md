@@ -49,6 +49,10 @@ uses [Semantic Versioning](https://semver.org/).
   that started in it, in place of ten days at a time with "Show more", and the statistics of
   its 06:00 runs, in place of the last 30 days. Runs can be asked for by the month they started
   (`GET /api/runs?started=2026-12`), no longer by a number of days.
+- "Tickets and customers" is two pages in the side bar, Tickets ("Vé") and Customers ("Khách"),
+  with no switch between them; the customer chosen on the tickets stays in the address, where a
+  customer's link to their tickets leads. The customers' search sits beside its buttons, in the
+  words of the account picker's.
 
 ### Fixed
 - An account's tickets of the month no longer write over each other on the Quota section, and

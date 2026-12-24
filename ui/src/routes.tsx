@@ -2,10 +2,10 @@ import type { RouteObject } from "react-router";
 import { App } from "./App";
 import { Redirect } from "./components/Redirect";
 import { ErrorPage } from "./pages/ErrorPage";
-import { CustomersTab } from "./pages/management/CustomersTab";
+import { CustomersPage } from "./pages/management/CustomersPage";
 import { HistoryTab } from "./pages/management/HistoryTab";
 import { StatsTab } from "./pages/management/StatsTab";
-import { TicketsTab } from "./pages/management/TicketsTab";
+import { TicketsPage } from "./pages/management/TicketsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { SchedulePage } from "./pages/SchedulePage";
 import { SectionsPage } from "./pages/SectionsPage";
@@ -14,13 +14,7 @@ import { SetupPage } from "./pages/SetupPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { OLD_PATHS, paths } from "./paths";
 
-/** The sections of "Vé và khách", one address each. */
-const TICKET_SECTIONS = [
-  { to: paths.tickets, title: "pages.tickets.title" },
-  { to: paths.customers, title: "pages.customers.title" },
-] as const;
-
-/** The sections of "Lịch sử". */
+/** The sections of "Lịch sử", one address each. */
 const HISTORY_SECTIONS = [
   { to: paths.history, title: "pages.history.runsTitle" },
   { to: paths.stats, title: "pages.stats.title" },
@@ -35,13 +29,8 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <OverviewPage /> },
       { path: paths.schedule, element: <SchedulePage /> },
-      {
-        element: <SectionsPage title="nav.tickets" sections={TICKET_SECTIONS} />,
-        children: [
-          { path: paths.tickets, element: <TicketsTab /> },
-          { path: paths.customers, element: <CustomersTab /> },
-        ],
-      },
+      { path: paths.tickets, element: <TicketsPage /> },
+      { path: paths.customers, element: <CustomersPage /> },
       {
         element: <SectionsPage title="nav.history" sections={HISTORY_SECTIONS} />,
         children: [

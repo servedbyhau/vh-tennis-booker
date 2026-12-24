@@ -33,7 +33,8 @@ function AccountCount({ count }: { count: number }) {
 
 /**
  * The customers, with who speaks for them and how many accounts they gave, under a search by
- * their name and facts or an account's name or phone number.
+ * their name and facts or an account's name or phone number, beside the buttons that add one
+ * and open the file. The page's title names them; the list's own heading is for screen readers.
  */
 export function CustomerList({
   customers,
@@ -48,24 +49,24 @@ export function CustomerList({
   return (
     <div className={styles.panel}>
       <div className={styles.head}>
-        <h2 id="customers-title" className={styles.title}>
-          {t("pages.customers.title")}
+        <h2 id="customers-title" className="visually-hidden">
+          {t("pages.customers.list")}
         </h2>
+        <label className={styles.search}>
+          <Icon name="search" />
+          <input
+            type="search"
+            aria-label={t("pages.customers.search")}
+            placeholder={t("pages.customers.search")}
+            value={query}
+            onChange={(event) => onQuery(event.target.value)}
+          />
+        </label>
         <span className={styles.buttons}>
           <IconButton icon="save" label={t("pages.customers.file.title")} onPress={onFile} />
           <IconButton icon="add" variant="solid" label={t("pages.customers.add")} onPress={onAdd} />
         </span>
       </div>
-      <label className={styles.search}>
-        <Icon name="search" />
-        <input
-          type="search"
-          aria-label={t("pages.customers.search")}
-          placeholder={t("pages.customers.search")}
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
-        />
-      </label>
       <nav aria-labelledby="customers-title" className={styles.scroll}>
         {customers.length === 0 && query.trim() !== "" && (
           <p className={styles.none}>{t("pages.customers.noMatch")}</p>

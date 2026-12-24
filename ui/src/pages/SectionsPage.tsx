@@ -6,34 +6,24 @@ import type { ManagementState } from "./management/state";
 interface Section {
   to: string;
   /** The section's name in the language files. */
-  title:
-    | "pages.tickets.title"
-    | "pages.customers.title"
-    | "pages.history.runsTitle"
-    | "pages.stats.title";
+  title: "pages.history.runsTitle" | "pages.stats.title";
 }
 
 interface SectionsPageProps {
-  /** The page's name in the language files: "nav.tickets". */
-  title: "nav.tickets" | "nav.history";
+  /** The page's name in the language files: "nav.history". */
+  title: "nav.history";
   sections: readonly Section[];
 }
 
 /**
  * A page of a few sections, each at an address of its own, named on a row of tabs under its
- * title: "Vé và khách" (tickets, customers, quota) and "Lịch sử" (runs, statistics). What the
- * sections share (the customer shown, whether dry runs show) is kept while another shows.
+ * title: "Lịch sử" (runs, statistics). What the sections share (whether dry runs show) is kept
+ * while another shows.
  */
 export function SectionsPage({ title, sections }: SectionsPageProps) {
   const { t } = useTranslation();
   const [withDry, setWithDry] = useState(false);
-  const [customer, setCustomer] = useState<string | null>(null);
-  const state: ManagementState = {
-    withDry,
-    onWithDry: setWithDry,
-    customer,
-    onCustomer: setCustomer,
-  };
+  const state: ManagementState = { withDry, onWithDry: setWithDry };
   return (
     // The page fills the main area; the section shown takes the height left under the tabs.
     <div className="flex min-h-0 flex-auto flex-col">

@@ -12,12 +12,8 @@ import { UpdateButton } from "./UpdateButton";
 const PAGES = [
   { to: paths.overview, title: "nav.overview", icon: "overview", within: [] },
   { to: paths.schedule, title: "nav.schedule", icon: "alarm", within: [] },
-  {
-    to: paths.tickets,
-    title: "nav.tickets",
-    icon: "ticket",
-    within: [paths.customers],
-  },
+  { to: paths.tickets, title: "nav.tickets", icon: "ticket", within: [] },
+  { to: paths.customers, title: "nav.customers", icon: "customers", within: [] },
   { to: paths.history, title: "nav.history", icon: "history", within: [paths.stats] },
   { to: paths.settings, title: "nav.settings", icon: "settings", within: [paths.setup] },
 ] as const satisfies readonly {

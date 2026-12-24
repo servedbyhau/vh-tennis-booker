@@ -592,10 +592,10 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `steps.ts` words each event kind (a new kind fails the type check); `reasons.ts` turns the
   engine's English reasons into a few words (`notify.REASONS` holds the same words; a test
   compares them).
-- Five pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
+- Six pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
   `paths.ts`; the addresses of the pages there were before redirect, keeping the query,
-  `OLD_PATHS`): Tổng quan `/`, Lịch đặt `/schedule`, Vé và khách (`/tickets`, `/customers`;
-  `/quota` leads to the latter), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
+  `OLD_PATHS`): Tổng quan `/`, Lịch đặt `/schedule`, Vé `/tickets`, Khách `/customers` (`/quota`
+  leads there), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
   `/settings/setup`). The pages of a list beside its detail fill the window, each part
   scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
   wide (`--app-min-width`) and is at most 1360 wide beside the side bar, which keeps only its
@@ -672,11 +672,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   name, else the one the account told last (`GET /api/accounts`, refreshed when a run ends,
   "Theo tài khoản"), else Origami; pressing one saves it, keeps the sport if the subdivision
   has it (else its first sport) and takes the first court.
-- `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
-  a switch of links beside its title; what the sections share (the customer shown, whether dry runs show,
-  `state.ts`) is kept while another shows. Vé và khách: `TicketsTab` (a month's tickets,
-  `useTickets(month)`: the month from `useMonth` (`months.ts`; `MonthProvider` in `App.tsx` keeps
-  it while another page shows), changed by `MonthPicker` from the first month kept,
+- `pages/management/TicketsPage.tsx`, Vé: a month's tickets, `useTickets(month)`: the month
+  from `useMonth` (`months.ts`; `MonthProvider` in `App.tsx` keeps it while another page
+  shows), changed by `MonthPicker` from the first month kept,
   `KEPT_MONTHS` before this one as `retention.py` keeps them, to the next booking's month; a
   bar of `ChipGroup`s for the kind (`TicketKind` in `tickets.ts`: all that hold their slot,
   to come, `toSend`, played, cancelled, each with its count; this month starts on those to
@@ -704,12 +702,15 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   `TicketCancels`, an `alertdialog`, asks first, naming each ticket, then shows how each goes
   (`useCancelRun`, `useCancelProgress`), with a stop and a cancel again of those that failed
   (not of those the app found too late to cancel, `TOO_LATE`, told "Quá giờ hủy"); Escape
-  closes it only while no cancel runs, and it shows by itself while one does) and `CustomersTab`
-  (a month at a time, the month of `useMonth` shared with the tickets: `MonthPicker` and a
-  button that opens `QuotaBatch` on a bar over the columns (every customer's accounts ticked by
-  hand or by a quick choice: all, not full, on no machine; what each has left of the month; how
-  each goes, a stop, the failed ones again; open by itself while a read of several goes on);
-  `CustomerList` with its search and a button that opens `CustomerFile` beside it, the export
+  closes it only while no cancel runs, and it shows by itself while one does. The address keeps
+  the customer chosen (`?customer=`, by name), where a customer's link to their tickets leads.
+- `pages/management/CustomersPage.tsx`, Khách: a month at a time, the month of `useMonth` shared
+  with the tickets: `MonthPicker` and a button that opens `QuotaBatch` on a bar over the
+  columns (every customer's accounts ticked by hand or by a quick choice: all, not full, on no
+  machine; what each has left of the month; how each goes, a stop, the failed ones again; open
+  by itself while a read of several goes on); `CustomerList` with its search beside a button
+  that adds a customer and one that opens `CustomerFile` beside the list (its heading for screen
+  readers alone, as the page's title names it), the export
   and the import with what a file changes shown before it is applied; `customerSearch.ts`: by
   name and facts without Vietnamese marks, an account by its name or, for digits, its phone
   number; and `CustomerDetail` beside it, the one in the address, `?customer=`, else the first
@@ -724,8 +725,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   (`quotaRefresh.ts`), how it goes under the row; one form is open at a time, under what it
   changes, an account's filled with its saved login, read then and kept nowhere else; a removal
   asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the machines
-  left without one). Lịch sử: `HistoryTab` (the runs that started in the month
-  chosen, `useMonthRuns`, with the same `MonthPicker` and month as the tickets, real bookings
+  left without one.
+- `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
+  a switch of links beside its title; what the sections share (whether dry runs show,
+  `state.ts`) is kept while another shows. Lịch sử: `HistoryTab` (the runs that started in the
+  month chosen, `useMonthRuns`, with the same `MonthPicker` and month as the tickets, real bookings
   unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
   the list, the newest listed while none is asked) and `StatsTab` (the month's scheduled real runs
   summed by `stats.ts`: by machine, by slot, the reasons of the slots lost summed

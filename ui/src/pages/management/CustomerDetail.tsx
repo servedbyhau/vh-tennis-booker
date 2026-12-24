@@ -13,7 +13,6 @@ import { AccountForm, CustomerForm } from "./CustomerForms";
 import { accountFound } from "./customerSearch";
 import { useQuotaRun } from "./quotaRefresh";
 import { RemoveQuestion } from "./RemoveQuestion";
-import { useManagement } from "./state";
 
 /** What is open: the customer's form, an account's (a new one without `id`), or a removal. */
 type Open =
@@ -213,7 +212,6 @@ interface CustomerDetailProps {
  */
 export function CustomerDetail({ customer, query, month }: CustomerDetailProps) {
   const { t } = useTranslation();
-  const { onCustomer } = useManagement();
   const sports = sportsOf(customer.accounts, month);
   const [open, setOpen] = useState<Open | null>(null);
   const close = () => setOpen(null);
@@ -228,9 +226,11 @@ export function CustomerDetail({ customer, query, month }: CustomerDetailProps) 
           <div className={styles.head}>
             <h2 className={styles.name}>{customer.name}</h2>
             <Link
-              to={paths.tickets}
+              to={{
+                pathname: paths.tickets,
+                search: `?${new URLSearchParams({ customer: customer.name }).toString()}`,
+              }}
               className={styles.tickets}
-              onClick={() => onCustomer(customer.name)}
             >
               {t("pages.quota.tickets")}
             </Link>

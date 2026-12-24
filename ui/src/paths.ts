@@ -1,7 +1,7 @@
 /**
  * The address of every screen; paths stay English in both languages. The pages follow the
- * jobs, the frequent first: the overview, the schedule, tickets and customers, the history, the
- * settings.
+ * jobs, the frequent first: the overview, the schedule, the tickets, the customers, the history,
+ * the settings.
  */
 export const paths = {
   overview: "/",

@@ -8,7 +8,7 @@ import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
 import { tooLate, type useCancelRun } from "./cancelling";
 import own from "./Batch.module.css";
-import styles from "./TicketsTab.module.css";
+import styles from "./TicketsPage.module.css";
 
 const STATE_CLASS: Record<TaskItem["state"], string | undefined> = {
   waiting: own.waiting,

@@ -53,7 +53,7 @@ function press(name: string, nth = 0) {
 
 /** The customers listed; the one shown in brackets. */
 function listed() {
-  return within(screen.getByRole("navigation", { name: "Khách hàng" }))
+  return within(screen.getByRole("navigation", { name: "Danh sách khách" }))
     .getAllByRole("button")
     .map((item) =>
       item.getAttribute("aria-current") === "true" ? `[${item.textContent}]` : item.textContent,
@@ -62,7 +62,9 @@ function listed() {
 
 function choose(name: RegExp) {
   fireEvent.click(
-    within(screen.getByRole("navigation", { name: "Khách hàng" })).getByRole("button", { name }),
+    within(screen.getByRole("navigation", { name: "Danh sách khách" })).getByRole("button", {
+      name,
+    }),
   );
 }
 
@@ -352,16 +354,13 @@ describe("the pages", () => {
   it("are a press apart in the header", async () => {
     await openPage();
     const pages = within(screen.getByRole("navigation", { name: "Trang" }));
-    expect(pages.getByRole("link", { name: "Vé và khách" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(pages.getByRole("link", { name: "Khách" })).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(pages.getByRole("link", { name: "Lịch đặt" }));
 
     expect(await screen.findByRole("region", { name: "Lần đặt tiếp theo" })).toBeInTheDocument();
     expect(pages.getByRole("link", { name: "Lịch đặt" })).toHaveAttribute("aria-current", "page");
-    expect(pages.getByRole("link", { name: "Vé và khách" })).not.toHaveAttribute("aria-current");
+    expect(pages.getByRole("link", { name: "Khách" })).not.toHaveAttribute("aria-current");
   });
 });
 

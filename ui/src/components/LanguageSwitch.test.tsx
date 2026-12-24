@@ -26,7 +26,7 @@ describe("LanguageSwitch", () => {
     fireEvent.click(screen.getByRole("radio", { name: "English" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Tickets and customers" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Customers" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
     await waitFor(() => expect(document.title).toBe("Settings · Court Booker"));
     expect(document.documentElement.lang).toBe("en");
