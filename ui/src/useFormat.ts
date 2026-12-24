@@ -11,6 +11,7 @@ import {
   formatDecimal,
   formatSlot,
   formatTime,
+  formatWeekday,
   relativeDay,
   slotStart,
 } from "./format";
@@ -39,6 +40,8 @@ export function useFormat() {
       language,
       /** "Thứ Tư 14/10", "Wednesday 14 Oct"; short: "T4 14/10", "Wed 14 Oct". */
       date: (text: string, style?: DateStyle) => formatDate(text, language, style),
+      /** "Thứ Tư", "Wednesday". */
+      weekday: (text: string) => formatWeekday(text, language),
       /** "06:00:06". */
       clock: formatClock,
       /** "06:00". */

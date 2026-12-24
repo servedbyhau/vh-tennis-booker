@@ -220,8 +220,6 @@
       },
       "sport": "Sport",
       "allSports": "Every sport",
-      "unsent": "not sent",
-      "sentMark": "sent",
       "sent": "Sent to the customer",
       "noneKept": "No ticket matches the choices.",
       "unsentCount": "{{count}} not sent",
@@ -234,6 +232,7 @@
         "actions": "Selected tickets",
         "one": "Select {{row}}",
         "all": "Select all",
+        "many": "Select several",
         "count": "{{count}} ticket(s) · {{customers}} customer(s)",
         "hint": "Shift + click selects a range, Esc clears the selection",
         "copy": "Copy details",
@@ -285,7 +284,18 @@
         "label": "The days of the month",
         "weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun"
       },
-      "unsentTitle": "Not sent to the customer yet"
+      "session": {
+        "tickets": "Tickets",
+        "unsent": "Not sent",
+        "sent": "Sent",
+        "markSent": "Press once the tickets are sent to the customer",
+        "markUnsent": "Press if the tickets are not sent yet",
+        "copyPhotos_one": "Copy {{count}} picture",
+        "copyPhotos_other": "Copy {{count}} pictures",
+        "save_one": "Save {{count}} picture",
+        "save_other": "Save {{count}} pictures",
+        "more": "More"
+      }
     },
     "quota": {
       "month": "{{month}}",

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ToggleButton } from "react-aria-components";
 import { useSearchParams } from "react-router";
 import { useTickets } from "../../api/queries";
 import type { Ticket } from "../../api/types";
+import { cn } from "../../cn";
+import { buttonVariants } from "../../components/buttonVariants";
 import { Checkbox } from "../../components/Checkbox";
 import { ChipGroup } from "../../components/ChipGroup";
 import { EmptyState } from "../../components/EmptyState";
@@ -10,7 +13,6 @@ import { Icon } from "../../components/Icon";
 import { MonthPicker } from "../../components/MonthPicker";
 import { PageHeader } from "../../components/PageHeader";
 import { QueryView } from "../../components/QueryView";
-import { cn } from "../../cn";
 import { localToday, relativeDay } from "../../format";
 import { useMachines } from "../../machines";
 import { thisMonth, useLatestMonth, useMonth } from "../../months";
@@ -19,22 +21,22 @@ import {
   holdsSlot,
   isKind,
   type TicketKind,
+  type TicketSession,
   ticketCustomer,
   ticketCustomers,
   ticketDays,
-  toCome,
-  toSend,
+  ticketSessions,
   UNKNOWN,
 } from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
 import { useCancelProgress, useCancelRun } from "./cancelling";
 import { type TicketSelection, useTicketSelection } from "./selection";
+import { SessionCard } from "./SessionCard";
 import { TicketActions } from "./TicketActions";
 import { TicketCalendar } from "./TicketCalendar";
 import { TicketCancels } from "./TicketCancels";
 import { TicketDialog } from "./TicketDialog";
-import { TicketStamp } from "./TicketStamp";
 import styles from "./TicketsPage.module.css";
 
 /** The chip of every customer, sport or kind: no filter. */
@@ -72,121 +74,136 @@ function CustomerFilter({ customers, customer, onCustomer }: CustomerFilterProps
   );
 }
 
-interface TicketRowProps {
-  ticket: Ticket;
-  /** Whether to name its customer too: several customers' tickets are listed. */
-  withCustomer: boolean;
-  today: string;
-  selected: boolean;
-  /** Tick it or untick it; `range` (Shift held) from the one ticked last. */
-  onSelect: (range: boolean) => void;
-  onOpen: () => void;
-}
-
-/**
- * One ticket as a row, a press opening its picture (where it is marked sent): its slot, its
- * court and whose it is; its status only when it is not plainly booked or used; a dot while it
- * is still to send, a tick once sent while it is to come. A cancelled one is faded.
- */
-function TicketRow(props: TicketRowProps) {
-  const { ticket, withCustomer, today, selected, onSelect, onOpen } = props;
-  const { t } = useTranslation();
-  const f = useFormat();
-  const machines = useMachines();
-  const row = t("pages.tickets.row", { slot: f.slot(ticket.slot), court: f.court(ticket.court) });
-  const who = ticket.account ?? ticket.customer ?? machineName(t, machines, ticket.device);
-  const customer = withCustomer && ticket.account !== null ? ticket.customer : null;
-  const unsent = toSend(ticket, today);
-  // Sent matters while the ticket is to come; played as booked, it says nothing more.
-  const sent = ticket.sent_at !== null && toCome(ticket, today);
-  const plain = ticket.status === "registered" || ticket.status === "used";
-  return (
-    <li
-      className={cn(
-        styles.item,
-        !holdsSlot(ticket) && styles.cancelled,
-        selected && styles.selected,
-      )}
-    >
-      <label className={styles.pick}>
-        <input
-          type="checkbox"
-          aria-label={t("pages.tickets.select.one", { row })}
-          checked={selected}
-          onChange={(event) => {
-            const native = event.nativeEvent;
-            onSelect(native instanceof MouseEvent && native.shiftKey);
-          }}
-        />
-      </label>
-      {/* Named by its words as they show (WCAG 2.5.3), "chưa gửi" added for screen readers. */}
-      <button type="button" className={styles.open} onClick={onOpen}>
-        <span className={styles.slot}>{f.slot(ticket.slot)}</span>{" "}
-        <span className={styles.court}>{f.court(ticket.court)}</span>{" "}
-        <span className={styles.who}>{customer === null ? who : `${who} · ${customer}`}</span>
-        <span className={styles.marks}>
-          {!plain && <TicketStamp ticket={ticket} />}
-          {unsent && <span className={styles.unsent} title={t("pages.tickets.unsentTitle")} />}
-          {sent && (
-            <span className={styles.sent} title={t("pages.tickets.sent")}>
-              <Icon name="check" />
-            </span>
-          )}
-        </span>
-        {unsent && <span className="sr-only">, {t("pages.tickets.unsent")}</span>}
-        {sent && <span className="sr-only">, {t("pages.tickets.sentMark")}</span>}
-      </button>
-    </li>
-  );
-}
-
-interface DayTicketsProps {
-  day: string;
+interface CancelledTicketsProps {
   tickets: readonly Ticket[];
+  /** Whether they show at once: the day has nothing else to list. */
+  alone: boolean;
   withCustomer: boolean;
-  today: string;
-  selection: TicketSelection;
   onOpen: (code: string) => void;
 }
 
-/** A day of play: its name, "today" or "tomorrow" when it is, its counts, then its tickets. */
-function DayTickets({ day, tickets, withCustomer, today, selection, onOpen }: DayTicketsProps) {
+/**
+ * A day's cancelled tickets, last and faded: one line counting them, a press listing them
+ * under it, each opening its picture. Listed at once when the day has nothing else.
+ */
+function CancelledTickets({ tickets, alone, withCustomer, onOpen }: CancelledTicketsProps) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const machines = useMachines();
+  const [opened, setOpened] = useState(false);
+  const open = alone || opened;
+  const count = t("pages.tickets.cancelledCount", { count: tickets.length });
+  return (
+    <div role="group" aria-label={t("pages.tickets.status.cancelled")} className={styles.cancelled}>
+      {alone ? (
+        <span className={styles.cancelledHead}>{count}</span>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={opened}
+          className={styles.cancelledHead}
+          onClick={() => setOpened(!opened)}
+        >
+          <Icon name="forward" />
+          {count}
+        </button>
+      )}
+      {open && (
+        <ul className={styles.cancelledRows}>
+          {tickets.map((ticket) => {
+            const who =
+              ticket.account ?? ticket.customer ?? machineName(t, machines, ticket.device);
+            const customer = withCustomer && ticket.account !== null ? ticket.customer : null;
+            return (
+              <li key={ticket.code}>
+                <button
+                  type="button"
+                  className={styles.cancelledRow}
+                  onClick={() => onOpen(ticket.code)}
+                >
+                  <span className={styles.cancelledSlot}>{f.slot(ticket.slot)}</span>{" "}
+                  <span>{f.court(ticket.court)}</span>{" "}
+                  <span>{customer === null ? who : `${who} · ${customer}`}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** A day of play as the list shows it: its sessions, then its cancelled tickets. */
+interface ListedDay {
+  day: string;
+  sessions: TicketSession[];
+  cancelled: Ticket[];
+}
+
+interface DayTicketsProps {
+  listed: ListedDay;
+  withCustomer: boolean;
+  today: string;
+  selecting: boolean;
+  selection: TicketSelection;
+  onOpen: (code: string) => void;
+  onCancel: (tickets: Ticket[]) => void;
+  cancelling: boolean;
+}
+
+/**
+ * A day of play: its date on the left, large, staying in sight while its sessions scroll
+ * ("Hôm nay" and "Ngày mai" marked), then its sessions, then its cancelled tickets.
+ */
+function DayTickets(props: DayTicketsProps) {
+  const { listed, withCustomer, today, selecting, selection, onOpen, onCancel, cancelling } = props;
+  const { day, sessions, cancelled } = listed;
   const { t } = useTranslation();
   const f = useFormat();
   const near = relativeDay(day, today);
-  const held = tickets.filter(holdsSlot).length;
-  const unsent = tickets.filter((ticket) => toSend(ticket, today)).length;
-  const cancelled = tickets.length - held;
-  const counts = [
-    t("pages.tickets.count", { count: held }),
-    unsent > 0 && t("pages.tickets.unsentCount", { count: unsent }),
-    cancelled > 0 && t("pages.tickets.cancelledCount", { count: cancelled }),
-  ];
   return (
-    <section aria-label={f.date(day)} className={styles.dayPart}>
-      <h3 className={styles.day}>
-        <span className={styles.dayName}>{f.date(day)}</span>
+    <section aria-label={f.date(day)} className={styles.day}>
+      <h3 className={cn(styles.date, day === today && styles.today, day < today && styles.past)}>
+        <span aria-hidden="true" className={styles.dayNumber}>
+          {Number(day.slice(8))}
+        </span>
+        <span aria-hidden="true" className={styles.weekday}>
+          {f.weekday(day)}
+        </span>
+        <span className="visually-hidden">{f.date(day)}</span>{" "}
         {(near === "today" || near === "tomorrow") && (
           <span className={styles.near}>{t(`pages.tickets.near.${near}`)}</span>
         )}
-        <span className={styles.count}>{counts.filter(Boolean).join(" · ")}</span>
       </h3>
-      <ul className={styles.rows}>
-        {/* The cancelled ones after those that hold their slot. */}
-        {[...tickets]
-          .sort((a, b) => Number(!holdsSlot(a)) - Number(!holdsSlot(b)))
-          .map((ticket) => (
-            <TicketRow
-              key={ticket.code}
-              ticket={ticket}
+      <div className={styles.sessions}>
+        {sessions.map((session) => {
+          const codes = session.tickets.map((ticket) => ticket.code);
+          const count = codes.filter((code) => selection.has(code)).length;
+          return (
+            <SessionCard
+              key={codes.join(" ")}
+              session={session}
               withCustomer={withCustomer}
               today={today}
-              selected={selection.has(ticket.code)}
-              onSelect={(range) => selection.toggle(ticket.code, range)}
-              onOpen={() => onOpen(ticket.code)}
+              selecting={selecting}
+              ticked={count === 0 ? "none" : count === codes.length ? "all" : "some"}
+              onTick={(range) => selection.toggle(codes, range)}
+              onOpen={onOpen}
+              onCancel={onCancel}
+              cancelling={cancelling}
             />
-          ))}
-      </ul>
+          );
+        })}
+        {cancelled.length > 0 && (
+          <CancelledTickets
+            tickets={cancelled}
+            alone={sessions.length === 0}
+            withCustomer={withCustomer}
+            onOpen={onOpen}
+          />
+        )}
+      </div>
     </section>
   );
 }
@@ -208,8 +225,9 @@ interface TicketMonthProps {
 /**
  * A month's tickets: the month and its filters on one bar (how many of each kind, whose, which
  * sport), then the month as a calendar beside its tickets day by day, of the day chosen on it
- * or of every day the filters keep; the one opened over them. This month shows the tickets to
- * come at first, another every ticket.
+ * or of every day the filters keep, in sessions; the one opened over them. This month shows the
+ * tickets to come at first, another every ticket. "Chọn nhiều" puts a box on each session, to
+ * do the same to several at once.
  */
 function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMonthProps) {
   const { t } = useTranslation();
@@ -239,10 +257,19 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
     (ticket) =>
       (day === null || ticket.play_date === day) && (kind === null || isKind(ticket, kind, today)),
   );
-  const days = ticketDays(kept);
+  const days: ListedDay[] = ticketDays(kept).map((item) => ({
+    day: item.day,
+    sessions: ticketSessions(item.tickets),
+    cancelled: item.tickets.filter((ticket) => !holdsSlot(ticket)),
+  }));
   // In the order they show, for the dialog to move through.
-  const shown = days.flatMap((item) =>
-    [...item.tickets].sort((a, b) => Number(!holdsSlot(a)) - Number(!holdsSlot(b))),
+  const shown = days.flatMap((item) => [
+    ...item.sessions.flatMap((session) => session.tickets),
+    ...item.cancelled,
+  ]);
+  // The sessions, each ticked as a whole.
+  const groups = days.flatMap((item) =>
+    item.sessions.map((session) => session.tickets.map((ticket) => ticket.code)),
   );
   const open = shown.findIndex((ticket) => ticket.code === openCode);
   const [cancelling, setCancelling] = useState<{ asked: Ticket[]; asking: boolean } | null>(null);
@@ -251,8 +278,10 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
   // Shown by itself while a cancel of several runs, as after the page is opened again.
   const panel =
     cancelling ?? (run.running && run.items.length > 0 ? { asked: [], asking: false } : null);
-  const selection = useTicketSelection(shown, open < 0 && panel === null);
-  const allPicked = shown.length > 0 && selection.selected.length === shown.length;
+  const selection = useTicketSelection(shown, groups, open < 0 && panel === null);
+  const { selecting } = selection;
+  const allCodes = groups.flat();
+  const allPicked = allCodes.length > 0 && allCodes.every((code) => selection.has(code));
   const withCustomer = customers.length > 1 && chosen === null;
   const kinds = [
     { id: ALL, label: t("pages.tickets.kinds.all", { count: filtered.filter(holdsSlot).length }) },
@@ -311,34 +340,43 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
             today={today}
           />
         </div>
-        <div className={cn(styles.scroll, selection.selected.length > 0 && styles.selecting)}>
-          {shown.length > 0 && (
+        <div className={styles.scroll}>
+          {groups.length > 0 && (
             <div className={styles.listHead}>
-              <Checkbox
-                isSelected={allPicked}
-                isIndeterminate={!allPicked && selection.selected.length > 0}
-                onChange={(all) =>
-                  all
-                    ? selection.set(
-                        shown.map((ticket) => ticket.code),
-                        true,
-                      )
-                    : selection.clear()
-                }
+              {selecting && (
+                <Checkbox
+                  isSelected={allPicked}
+                  isIndeterminate={!allPicked && selection.selected.length > 0}
+                  onChange={(all) => selection.set(allCodes, all)}
+                >
+                  {t("pages.tickets.select.all")}
+                </Checkbox>
+              )}
+              <ToggleButton
+                isSelected={selecting}
+                onChange={(on) => (on ? selection.start() : selection.clear())}
+                className={cn(
+                  buttonVariants({ variant: "quiet", size: "small" }),
+                  styles.many,
+                  "selected:bg-highlight-soft selected:text-info-text",
+                )}
               >
-                {t("pages.tickets.select.all")}
-              </Checkbox>
+                <Icon name="tasks" />
+                {t("pages.tickets.select.many")}
+              </ToggleButton>
             </div>
           )}
           {days.map((item) => (
             <DayTickets
               key={item.day}
-              day={item.day}
-              tickets={item.tickets}
+              listed={item}
               withCustomer={withCustomer}
               today={today}
+              selecting={selecting}
               selection={selection}
               onOpen={setOpenCode}
+              onCancel={(asked) => setCancelling({ asked, asking: true })}
+              cancelling={run.running || run.busy}
             />
           ))}
           {days.length === 0 && (

@@ -285,19 +285,24 @@ Two pages hold what was booked and for whom:
   one) and which sport. The month shows as a calendar on the left, each day with how many
   tickets hold their slot and a dot while one is not sent yet; a press on a day lists its
   tickets alone, the cancelled ones too, a press again the whole month. Beside it the tickets by
-  day of play ("Today" and "Tomorrow" marked), each day with how many tickets it has, how many
-  are not sent yet and how many were cancelled. A ticket shows its slot, its court, whose it is,
-  its status when it is not plainly booked or played (processing, not used, cancelled, or the
-  app's own words for another), read again at 06:00 and 21:05, and a dot while it is to play and
-  not sent yet, a tick once sent. A ticket cancelled in the Vinhomes app (by hand, or by the
-  management after rain) shows cancelled, faded, from the next quota read on. A press on the
-  ticket opens its picture, where a button marks it sent or not, with its QR code, and buttons
-  save it as a file and copy it, to paste it where it is sent. A ticket still to play has a
-  button that cancels it in the Vinhomes app, after a question: machine 1 logs its account in,
-  cancels it (about a minute) and logs its own account in again, and the quota comes back; the
-  app logs that account out on its other machine or phone, whose next run logs it in again. A
-  box on each ticket ticks it (Shift ticks a range, "Chọn tất cả" every one listed, Escape
-  clears); a bar at the foot then copies the tickets ticked, by customer or their codes alone,
+  day of play, the date large on the left ("Today" and "Tomorrow" marked). A customer's hours
+  back to back on one court make one card: its time ("18:00–20:00"), its court and whose it is,
+  then a button for each hour that opens its ticket, with the ticket's status when it is not
+  plainly booked or played (processing, not used, or the app's own words for another), read
+  again at 06:00 and 21:05. While the card is to play, a button on it says whether its tickets
+  went to their customer, "Chưa gửi / Not sent" in amber or "Đã gửi / Sent" in green, a press
+  changing it, and another copies its pictures; the ⋯ button holds the rest: save the pictures,
+  copy the details, cancel the tickets still to play. A card played is grey. A day's cancelled
+  tickets (in the Vinhomes app by hand, or by the management after rain, seen from the next
+  quota read on) fold into one line at its foot, "1 đã hủy / 1 cancelled", a press listing
+  them. A press on an hour opens its ticket's picture, where a button marks it sent or not,
+  with its QR code, and buttons save it as a file and copy it, to paste it where it is sent. A
+  ticket still to play has a button that cancels it in the Vinhomes app, after a question:
+  machine 1 logs its account in, cancels it (about a minute) and logs its own account in again,
+  and the quota comes back; the app logs that account out on its other machine or phone, whose
+  next run logs it in again. "Chọn nhiều / Select several" puts a box on each card (a card
+  ticks whole, Shift ticks a range, "Chọn tất cả" every one listed, Escape ends); a bar at the
+  foot then copies the tickets ticked, by customer or their codes alone,
   to paste in Zalo, copies their pictures one after another (with Windows' clipboard history
   on, Win+V in Zalo pastes each), saves their pictures in one zip, marks them sent or not, or
   cancels those still to play in one go, after a question that names each, showing how each

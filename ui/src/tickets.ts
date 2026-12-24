@@ -3,6 +3,7 @@
  * tickets of the month in one list; picking among them sends no request.
  */
 import type { Ticket } from "./api/types";
+import { slotStart } from "./format";
 
 /** The tickets of one day of play, by slot and then by machine. */
 export interface TicketDay {
@@ -83,6 +84,61 @@ export function ticketDays(tickets: readonly Ticket[]): TicketDay[] {
           b.code.localeCompare(a.code),
       ),
     }));
+}
+
+/**
+ * Tickets played back to back: of one day, court and customer, each slot starting as the one
+ * before ends. Its customer is sent them together.
+ */
+export interface TicketSession {
+  /** Its tickets, by slot. */
+  tickets: Ticket[];
+  /** From the first slot's start to the last one's end, as the app writes a slot. */
+  slot: string;
+}
+
+/** Return the end of a slot ("19:00" of "18:00 - 19:00"). */
+export function slotEnd(slot: string): string {
+  return slot.split("-").at(-1)?.trim() ?? slot;
+}
+
+/**
+ * Group the tickets of one day that hold their slot into sessions, the earliest first: a
+ * ticket goes on the session of its court and customer that ends as its slot starts.
+ */
+export function ticketSessions(tickets: readonly Ticket[]): TicketSession[] {
+  const sessions: Ticket[][] = [];
+  /** The session each court and customer has open, the next slot joining it. */
+  const open = new Map<string, Ticket[]>();
+  const held = tickets
+    .filter(holdsSlot)
+    .sort(
+      (a, b) =>
+        a.slot.localeCompare(b.slot) ||
+        a.court.localeCompare(b.court) ||
+        a.device - b.device ||
+        b.code.localeCompare(a.code),
+    );
+  for (const ticket of held) {
+    const key = `${ticket.court}\u0000${ticketCustomer(ticket)}`;
+    const last = open.get(key);
+    const before = last?.at(-1);
+    if (
+      last !== undefined &&
+      before !== undefined &&
+      slotEnd(before.slot) === slotStart(ticket.slot)
+    ) {
+      last.push(ticket);
+    } else {
+      const session = [ticket];
+      sessions.push(session);
+      open.set(key, session);
+    }
+  }
+  return sessions.map((list) => ({
+    tickets: list,
+    slot: `${slotStart(list[0]?.slot ?? "")} - ${slotEnd(list.at(-1)?.slot ?? "")}`,
+  }));
 }
 
 /** Return where a ticket's picture is; `seen_at` makes a picture taken again load again. */

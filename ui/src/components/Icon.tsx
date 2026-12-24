@@ -14,6 +14,7 @@ import {
   Clock,
   Copy,
   Download,
+  Ellipsis,
   HardDriveDownload,
   History,
   House,
@@ -115,6 +116,8 @@ const DRAWINGS = {
   cancel: CalendarX,
   /** A ticket of the app, none of which there is yet. */
   ticket: Ticket,
+  /** More actions on a thing, in a menu. */
+  more: Ellipsis,
   /** Read again in the app. */
   refresh: RotateCw,
   /** Start a machine's MuMu, or bring its window to the front. */

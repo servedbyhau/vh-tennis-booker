@@ -35,9 +35,8 @@ uses [Semantic Versioning](https://semver.org/).
 - The Tickets page shows a month at a time, this month at first, with arrows back through the
   months kept and on to the next booking's; the month chosen stays while another page shows. A
   calendar of the month sits beside its tickets by day, a press on a day listing that day's
-  alone; chips choose all, those to come, not sent, played or cancelled, each with its count. A
-  ticket names whose it is and has a dot while not sent, a tick once sent. The week view and
-  the button that took a cancelled ticket off the list are gone, with
+  alone; chips choose all, those to come, not sent, played or cancelled, each with its count. The
+  week view and the button that took a cancelled ticket off the list are gone, with
   `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
 - The Quota section is part of Customers, by month (the same month as the tickets): each
   account shows what it has left of each sport, or a lock at the limit, with what it used and
@@ -53,6 +52,13 @@ uses [Semantic Versioning](https://semver.org/).
   with no switch between them; the customer chosen on the tickets stays in the address, where a
   customer's link to their tickets leads. The customers' search sits beside its buttons, in the
   words of the account picker's.
+- The tickets show as sessions: a customer's hours back to back on one court make one card,
+  under its day's date written large, with a button for each hour that opens its ticket. While
+  it is to play, a button on the card says whether its tickets were sent, "Chưa gửi" or "Đã
+  gửi", and a press changes it; the copy of its pictures sits beside it and the rest (save the
+  pictures, copy the details, cancel) in a ⋯ menu. A day's cancelled tickets fold into one line
+  at its foot, and "Chọn nhiều" (Select several) puts the boxes on the cards, Escape taking them
+  away. A day no longer counts its tickets above them.
 
 ### Fixed
 - An account's tickets of the month no longer write over each other on the Quota section, and
