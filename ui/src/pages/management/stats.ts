@@ -1,8 +1,5 @@
-/** What the 06:00 runs of the last days tell, summed by machine, by slot and by reason. */
+/** What the 06:00 runs of a month tell, summed by machine, by slot and by reason. */
 import type { RunSummary } from "../../api/types";
-
-/** The days the statistics look back on. */
-export const STATS_DAYS = 30;
 
 /** Slots tried and booked, with the seconds the booked ones took. */
 export interface Tally {
@@ -48,13 +45,11 @@ export interface Stats {
 }
 
 /**
- * Sum the 06:00 runs among `runs` that started on or after `since` (a day, "2026-10-26"): dry
- * runs and runs started by hand are left out. A run of no recorded instance is `first`'s.
+ * Sum the 06:00 runs among `runs`: dry runs and runs started by hand are left out. A run of no
+ * recorded instance is `first`'s.
  */
-export function statsOf(runs: readonly RunSummary[], since: string, first: number): Stats {
-  const kept = runs.filter(
-    (run) => run.trigger === "scheduled" && !run.dry_run && run.started_at.slice(0, 10) >= since,
-  );
+export function statsOf(runs: readonly RunSummary[], first: number): Stats {
+  const kept = runs.filter((run) => run.trigger === "scheduled" && !run.dry_run);
   const all = new Map<string, Tally>();
   const machines = new Map<string, Tally>();
   const slots = new Map<string, Tally>();

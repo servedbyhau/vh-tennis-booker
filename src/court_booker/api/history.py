@@ -19,9 +19,6 @@ router = APIRouter(prefix="/api", tags=["history"])
 Trigger = Literal["scheduled", "dry_run", "manual"]
 Category = Literal["step", "slot", "setup", "schedule", "settings", "error"]
 
-MAX_DAYS = 60
-"""The most days of runs one request may ask for; the app asks for ten at a time."""
-
 
 def history_db(context: Context) -> Iterator[sqlite3.Connection]:
     """Open the history read-only for one request."""
@@ -106,25 +103,24 @@ class RunDetail(RunSummary):
 def list_runs(
     db: HistoryDb,
     month: Annotated[Optional[str], Query(pattern=r"^\d{4}-\d{2}$")] = None,
+    started: Annotated[Optional[str], Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")] = None,
     trigger: Optional[Trigger] = None,
     dry_run: Optional[bool] = None,
     before: Optional[int] = None,
-    days: Annotated[Optional[int], Query(ge=1, le=MAX_DAYS)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = history_read.DEFAULT_LIMIT,
 ) -> list[dict[str, Any]]:
     """List runs newest first.
 
-    ``month`` filters on the play date, ``dry_run`` keeps dry runs or real bookings,
-    ``before`` pages back, ``days`` keeps every run of the newest days that have runs (by
-    the day a run started; ``limit`` still applies).
+    ``month`` filters on the play date, ``started`` on the month a run started (the UI's
+    month), ``dry_run`` keeps dry runs or real bookings, ``before`` pages back.
     """
     return history_read.list_runs(
         db,
         month=month,
+        started=started,
         trigger=trigger,
         dry_run=dry_run,
         before=before,
-        days=days,
         limit=limit,
     )
 

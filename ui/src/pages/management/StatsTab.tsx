@@ -1,17 +1,15 @@
 import { useTranslation } from "react-i18next";
-import { useRuns, useSettings } from "../../api/queries";
+import { useMonthRuns, useSettings } from "../../api/queries";
+import { MonthPicker } from "../../components/MonthPicker";
 import { PageTitle } from "../../components/PageTitle";
 import { Loading } from "../../components/States";
-import { localToday } from "../../format";
 import { useMachines } from "../../machines";
+import { useLatestMonth, useMonth } from "../../months";
+import { monthText } from "../../quota";
 import { failureReason } from "../../reasons";
 import { useFormat } from "../../useFormat";
-import { addDays } from "./board";
 import styles from "./Board.module.css";
-import { averageOf, byWords, rateOf, STATS_DAYS, statsOf, type Tally } from "./stats";
-
-/** The most runs read: a month of three machines and more. */
-const STATS_RUNS = 500;
+import { averageOf, byWords, rateOf, statsOf, type Tally } from "./stats";
 
 /** The share booked as a bar and a number, marked when low. */
 function Rate({ item }: { item: Tally }) {
@@ -69,20 +67,21 @@ function TallyTable({ title, head, rows, name }: TableProps) {
 }
 
 /**
- * What the 06:00 runs of the last 30 days tell: the share of slots booked, by machine and by
- * slot, how long a booking took, and why the slots were lost.
+ * What the 06:00 runs of a month tell: the share of slots booked, by machine and by slot, how
+ * long a booking took, and why the slots were lost.
  */
 export function StatsTab() {
   const { t } = useTranslation();
   const f = useFormat();
   const machines = useMachines();
   const settings = useSettings();
-  const runs = useRuns({ trigger: "scheduled", dry_run: false, limit: STATS_RUNS });
-  const since = addDays(localToday(), -STATS_DAYS);
+  const [month, setMonth] = useMonth();
+  const latest = useLatestMonth();
+  const runs = useMonthRuns(month, { trigger: "scheduled", dry_run: false });
   const stats =
     runs.data === undefined || settings.data === undefined
       ? undefined
-      : statsOf(runs.data, since, settings.data.mumu_index);
+      : statsOf(runs.data, settings.data.mumu_index);
   const machineName = (key: string) => {
     const machine = machines.find((item) => String(item.mumuIndex) === key);
     return machine === undefined
@@ -94,12 +93,13 @@ export function StatsTab() {
     <>
       <PageTitle>{t("pages.stats.title")}</PageTitle>
       <div className={styles.page}>
+        <MonthPicker month={month} onMonth={setMonth} latest={latest} />
         {stats === undefined ? (
           <Loading />
         ) : (
           <>
             <p className={styles.muted}>
-              {t("pages.stats.since", { days: STATS_DAYS, runs: stats.runs })}
+              {t("pages.stats.since", { month: monthText(month), runs: stats.runs })}
             </p>
             <div className={styles.figures}>
               {(

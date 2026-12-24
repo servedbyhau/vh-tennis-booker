@@ -329,13 +329,14 @@ On the **Tickets and customers** page, two sections:
   `%LOCALAPPDATA%\CourtBooker\tickets`, through the month of the day of play; the tickets, with
   each status they took and when, stay the 12 whole months before the current one too.
 
-On the **History** page, two sections:
+On the **History** page, two sections, each a month at a time (this month at first, with arrows
+back through the 12 months kept):
 
-- **Lượt chạy / Runs**: each run in two lines, its play day, court and count ("2/2"), then every
+- **Lượt chạy / Runs**: the runs that started in the month, each in two lines, its play day, court and count ("2/2"), then every
   slot booked or not and when it started (real bookings, dry runs on request); a press shows the
   reasons, the steps and the technical log beside the list. A booking that stopped on a failure the
   app did not explain also saved a screenshot of MuMu in `%LOCALAPPDATA%\CourtBooker\logs\screens`.
-- **Thống kê / Statistics**: what the 06:00 runs of the last 30 days tell: the share of slots
+- **Thống kê / Statistics**: what the month's 06:00 runs tell: the share of slots
   booked by machine and by slot, how long a slot booked took on average, and why slots were lost.
 
 <p>

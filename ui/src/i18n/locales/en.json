@@ -5,7 +5,6 @@
   "common": {
     "loading": "Loading…",
     "retry": "Try again",
-    "more": "Show more",
     "close": "Close"
   },
   "language": {
@@ -155,11 +154,8 @@
     "history": {
       "title": "History",
       "withDry": "Include dry runs",
-      "days": "Last {{count}} days",
-      "more": "Show {{count}} days before",
-      "empty": "No runs yet.",
-      "emptyReal": "No real bookings yet.",
-      "emptyRealDays": "No real bookings in the last {{count}} days.",
+      "empty": "No runs this month.",
+      "emptyReal": "No real bookings this month.",
       "play": "Play {{day}} · {{court}}",
       "short": "{{day}} · {{court}}",
       "runOn": "Run on {{day}}",
@@ -327,7 +323,7 @@
     },
     "stats": {
       "title": "Statistics",
-      "since": "The 06:00 runs of the last {{days}} days ({{runs}} runs of the machines).",
+      "since": "The 06:00 runs of {{month}} ({{runs}} runs of the machines).",
       "allBooked": "slots booked / tried",
       "allRate": "share booked",
       "allAverage": "average time of a slot booked",

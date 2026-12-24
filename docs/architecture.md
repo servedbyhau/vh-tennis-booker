@@ -523,7 +523,7 @@ values 422 `invalid_request`.
 |---|---|
 | `GET /api/health` | Version; no device access |
 | `GET /api/status` | The Overview in one call: running run (with `runs`: the lock holder's run, then those of the instances it started), schedule, last run, `wake_blocked` (the schedule on but wake timers off: `powercfg`, asked only with no run going on), `released` (each machine a quota read left without an account, whose it was and why, `history_read.releases`); never calls MuMu |
-| `GET /api/runs`, `/api/runs/{id}`, `/api/runs/months` | Runs newest first (filters, paging by id or by days) with whose account each booked with, one run with steps and log lines, months of real bookings |
+| `GET /api/runs`, `/api/runs/{id}`, `/api/runs/months` | Runs newest first (filters, by the month played or the month started, paging by id) with whose account each booked with, one run with steps and log lines, months of real bookings |
 | `GET /api/events` | Activity steps newest first |
 | `GET`/`PUT /api/settings` | Booking settings without the hidden keys (`HIDDEN`: the notification), with each `[[instances]]` entry in full; `PUT` validates, refuses added or removed instances, saves only on a change |
 | `GET /api/mumu-instances` | The MuMu instances MuMuManager knows, lowest first (`emulator.instance_indexes`); empty when it is not found or fails |
@@ -724,10 +724,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   (`quotaRefresh.ts`), how it goes under the row; one form is open at a time, under what it
   changes, an account's filled with its saved login, read then and kept nowhere else; a removal
   asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the machines
-  left without one). Lịch sử: `HistoryTab` (runs ten days at a time,
-  real bookings unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
-  the list, the newest listed while none is asked) and `StatsTab` (the scheduled runs of the
-  last 30 days summed by `stats.ts`: by machine, by slot, the reasons of the slots lost summed
+  left without one). Lịch sử: `HistoryTab` (the runs that started in the month
+  chosen, `useMonthRuns`, with the same `MonthPicker` and month as the tickets, real bookings
+  unless dry runs are ticked; `?run=` shows one run's slots, steps and log beside
+  the list, the newest listed while none is asked) and `StatsTab` (the month's scheduled real runs
+  summed by `stats.ts`: by machine, by slot, the reasons of the slots lost summed
   by the words they show in, `byWords`).
 - `pages/SettingsPage.tsx`: what holds for the whole PC, set once in a while: the daily booking
   (`DailyRow`, with when the PC wakes and books), the Windows, Zalo and Discord notification

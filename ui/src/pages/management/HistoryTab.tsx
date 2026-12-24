@@ -1,15 +1,15 @@
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { useRunDays } from "../../api/queries";
+import { useMonthRuns } from "../../api/queries";
 import type { RunSummary } from "../../api/types";
 import { Checkbox } from "../../components/Checkbox";
-import { Button } from "../../components/Button";
 import { Icon, type IconName } from "../../components/Icon";
+import { MonthPicker } from "../../components/MonthPicker";
 import { PageTitle } from "../../components/PageTitle";
 import { QueryView } from "../../components/QueryView";
 import { EmptyState } from "../../components/EmptyState";
 import { Stamp } from "../../components/Stamp";
-import { DAYS_SHOWN, runDay } from "../../days";
+import { useLatestMonth, useMonth } from "../../months";
 import { failureReason } from "../../reasons";
 import { runMark, runOrigin, runStamp } from "../../runs";
 import { useFormat } from "../../useFormat";
@@ -132,6 +132,8 @@ function RunRow({ run, shown }: { run: RunSummary; shown: boolean }) {
 }
 
 interface RunListProps {
+  month: string;
+  onMonth: (month: string) => void;
   withDry: boolean;
   onWithDry: (on: boolean) => void;
   /** The run shown beside the list, if any. */
@@ -139,23 +141,20 @@ interface RunListProps {
 }
 
 /**
- * The runs of the newest days, newest first: real bookings only unless dry runs are asked
- * for, and ten more days on request. Leaving dry runs out sends no request.
+ * The runs that started in the month, newest first: real bookings only unless dry runs are
+ * asked for. Leaving dry runs out sends no request.
  */
-function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
+function RunList({ month, onMonth, withDry, onWithDry, shown: shownRun }: RunListProps) {
   const { t } = useTranslation();
-  const runs = useRunDays();
-  // The days read so far; the list names them while older days are left to read.
-  const days = new Set(runs.data?.map(runDay)).size;
+  const runs = useMonthRuns(month);
+  const latest = useLatestMonth();
   return (
     <>
       <div className={styles.toolbar}>
+        <MonthPicker month={month} onMonth={onMonth} latest={latest} />
         <Checkbox isSelected={withDry} onChange={onWithDry}>
           {t("pages.history.withDry")}
         </Checkbox>
-        {runs.hasNextPage && (
-          <span className={styles.days}>{t("pages.history.days", { count: days })}</span>
-        )}
       </div>
       <div className={styles.scroll}>
         <QueryView
@@ -165,35 +164,14 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
         >
           {(list) => {
             const shown = withDry ? list : list.filter((run) => !run.dry_run);
-            return (
-              <>
-                {shown.length > 0 ? (
-                  <ul className={styles.list}>
-                    {shown.map((run) => (
-                      <RunRow key={run.id} run={run} shown={run.id === shownRun} />
-                    ))}
-                  </ul>
-                ) : (
-                  <EmptyState
-                    title={
-                      runs.hasNextPage
-                        ? t("pages.history.emptyRealDays", { count: days })
-                        : t("pages.history.emptyReal")
-                    }
-                  />
-                )}
-                {runs.hasNextPage && (
-                  <Button
-                    className={styles.more}
-                    onPress={() => void runs.fetchNextPage()}
-                    isDisabled={runs.isFetchingNextPage}
-                  >
-                    {runs.isFetchingNextPage
-                      ? t("common.loading")
-                      : t("pages.history.more", { count: DAYS_SHOWN })}
-                  </Button>
-                )}
-              </>
+            return shown.length > 0 ? (
+              <ul className={styles.list}>
+                {shown.map((run) => (
+                  <RunRow key={run.id} run={run} shown={run.id === shownRun} />
+                ))}
+              </ul>
+            ) : (
+              <EmptyState title={t("pages.history.emptyReal")} />
             );
           }}
         </QueryView>
@@ -203,21 +181,36 @@ function RunList({ withDry, onWithDry, shown: shownRun }: RunListProps) {
 }
 
 /**
- * The History: the runs on the left, and on the right the one the address asks for (`?run=12`)
- * with every step, else the newest listed, so the page never opens on an empty half.
+ * The History, a month at a time: the runs that started in it on the left, and on the right
+ * the one the address asks for (`?run=12`) with every step, else the newest listed, so the
+ * page never opens on an empty half.
  */
 export function HistoryTab() {
   const { t } = useTranslation();
   const { withDry, onWithDry } = useManagement();
-  const [params] = useSearchParams();
-  const runs = useRunDays();
+  const [month, setMonth] = useMonth();
+  const [params, setParams] = useSearchParams();
+  const runs = useMonthRuns(month);
   const newest = runs.data?.find((run) => withDry || !run.dry_run)?.id;
   const runId = requestedRun(params) ?? newest;
+
+  function chooseMonth(next: string) {
+    setMonth(next);
+    // The month's newest run shows beside its list, not one of the month left.
+    setParams({}, { replace: true });
+  }
+
   return (
     <div className={styles.columns}>
       <PageTitle>{t("pages.history.title")}</PageTitle>
       <section aria-label={t("pages.history.title")} className={styles.runs}>
-        <RunList withDry={withDry} onWithDry={onWithDry} shown={runId} />
+        <RunList
+          month={month}
+          onMonth={chooseMonth}
+          withDry={withDry}
+          onWithDry={onWithDry}
+          shown={runId}
+        />
       </section>
       <div className={styles.run}>
         {runId !== undefined && <RunDetail key={runId} runId={runId} />}

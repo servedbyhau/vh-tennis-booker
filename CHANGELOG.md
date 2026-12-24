@@ -45,6 +45,10 @@ uses [Semantic Versioning](https://semver.org/).
   read again on machine 1; "Read several accounts" sits beside the month and shows what is
   left. No customer is marked as running out any more. The old quota address leads to the
   customers.
+- The History page shows a month at a time too, with the same month as the tickets: the runs
+  that started in it, in place of ten days at a time with "Show more", and the statistics of
+  its 06:00 runs, in place of the last 30 days. Runs can be asked for by the month they started
+  (`GET /api/runs?started=2026-12`), no longer by a number of days.
 
 ### Fixed
 - An account's tickets of the month no longer write over each other on the Quota section, and
