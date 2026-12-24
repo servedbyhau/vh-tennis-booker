@@ -1,6 +1,6 @@
 """Ticket routes: the accounts' tickets as the runs and quota reads last read them, their
 pictures (one, or several in a zip), the cancel of one or several in the app (``court-booker
-cancel``, in its own process), and taking one off the list."""
+cancel``, in its own process), and marking one sent to its customer."""
 
 # No `from __future__ import annotations`: FastAPI and Pydantic read the annotations at run
 # time, where Python 3.9 has no `X | None`, so `Optional` is used instead.
@@ -331,19 +331,6 @@ class SentMark(BaseModel):
     """Whether a ticket's picture was sent to its customer."""
 
     sent: bool
-
-
-@router.delete("/tickets/{code}", status_code=204, response_class=Response)
-def hide_ticket(context: Context, code: Code) -> Response:
-    """Take the ticket off the list for good, a cancelled one mostly; 404 for one not recorded.
-
-    It stays as it is in the app: a ticket to cancel there is cancelled first.
-    """
-    at = datetime.now().isoformat(timespec="seconds")
-    with contextlib.closing(connect(context.data.database)) as db:
-        if not history_read.hide_ticket(db, code, at):
-            raise NotFoundError(f"No ticket {code}")
-    return Response(status_code=204)
 
 
 @router.put("/tickets/{code}/sent", status_code=204, response_class=Response)

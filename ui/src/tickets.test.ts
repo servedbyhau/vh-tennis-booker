@@ -2,12 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { Ticket } from "./api/types";
 import { ticket } from "./test/tickets";
 import {
+  isKind,
   photoFileName,
   photoUrl,
   ticketCustomers,
   ticketDays,
-  ticketGroups,
-  ticketsToUse,
   toSend,
   UNKNOWN,
 } from "./tickets";
@@ -21,41 +20,30 @@ const TICKETS = [
   ticket("0", { play_date: "2026-10-14" }),
 ];
 
-describe("ticketsToUse", () => {
-  it("keeps the tickets to play, today's too, the cancelled ones as well", () => {
-    const codes = ticketsToUse(TICKETS, "2026-10-15").map(({ code }) => code);
-    expect(codes).toEqual(["5", "4", "3", "2", "1"]);
-  });
-});
-
 describe("toSend", () => {
-  it("leaves out a ticket sent, cancelled, played or passed unused", () => {
-    const sent = (status: Ticket["status"], sent_at: string | null = null) =>
-      toSend(ticket("1", { status, sent_at }));
+  it("leaves out a ticket sent, cancelled, played, passed unused or of a day over", () => {
+    const sent = (status: Ticket["status"], sent_at: string | null = null, day = "2026-10-15") =>
+      toSend(ticket("1", { status, sent_at, play_date: day }), "2026-10-15");
     expect([sent("registered"), sent("processing"), sent("other")]).toEqual([true, true, true]);
     expect([sent("registered", "2026-10-15T09:00"), sent("cancelled")]).toEqual([false, false]);
     expect([sent("used"), sent("unused")]).toEqual([false, false]);
+    expect(sent("registered", null, "2026-10-14")).toBe(false);
   });
 });
 
-describe("ticketGroups", () => {
-  it("groups a day's tickets by account, the first slot's first, the cancelled ones last", () => {
-    const groups = ticketGroups([
-      ticket("1", { slot: "17:00 - 18:00", account_id: "b", status: "cancelled" }),
-      ticket("2", { slot: "18:00 - 19:00", account_id: "a" }),
-      ticket("3", { slot: "19:00 - 20:00", account_id: "b" }),
-      ticket("4", { slot: "19:00 - 20:00", device: 2 }), // no account known: its machine
-    ]);
-    expect(groups.map(({ key, tickets }) => [key, tickets.map(({ code }) => code)])).toEqual([
-      ["b", ["3", "1"]],
-      ["a", ["2"]],
-      ["device 2", ["4"]],
-    ]);
+describe("isKind", () => {
+  it("tells the tickets to come, those to send, those played and the cancelled ones", () => {
+    const kinds = (["upcoming", "unsent", "past", "cancelled"] as const).map((kind) =>
+      TICKETS.filter((item) => isKind(item, kind, "2026-10-15")).map(({ code }) => code),
+    );
+    expect(kinds).toEqual([["5", "4", "3", "1"], ["5", "4", "3", "1"], ["0"], ["2"]]);
+    const used = ticket("9", { status: "used", play_date: "2026-10-15" });
+    expect(isKind(used, "past", "2026-10-15")).toBe(true);
   });
 });
 
 describe("ticketDays", () => {
-  it("lists the next day first, by slot and then by machine", () => {
+  it("lists the first day first, by slot and then by machine", () => {
     const days = ticketDays(TICKETS.slice(0, 5));
     expect(days.map(({ day, tickets }) => [day, tickets.map((item) => item.code)])).toEqual([
       ["2026-10-15", ["1"]],

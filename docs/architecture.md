@@ -537,10 +537,9 @@ values 422 `invalid_request`.
 | `GET`/`PUT /api/schedule` | The task: state and times; switching on needs none and allows wake timers. Never switch it on from a development backend: the task would run the development Python |
 | `POST /api/runs/dry-run` | Starts a dry run in its own process (refused in the quiet time, before the start time and from 21:00 when the app is closed, or while a run holds the lock) |
 | `POST /api/runs/now` | Books for real in its own process, as by hand (`manual`): with `--at` the start time before it, at once from it; refused before the wake time and from 21:00 (`lock.check_booking_hours`), and as a dry run while something runs |
-| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`, without those taken off the list; `month=YYYY-MM` keeps those played in that month), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
-| `DELETE /api/tickets/{code}` | Take the ticket off the list for good (`hidden_at`, schema 12; a later read keeps it off); it stays as it is in the app |
+| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`; `month=YYYY-MM` keeps those played in that month, as the UI asks), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
-| `GET /api/customer-accounts/{id}/tickets` | The account's tickets played in `month` (`YYYY-MM`, this one if left out), by day and slot, each with the statuses its reads saw it take from `ticket_changes` (`history_read.month_tickets`), hidden ones too: what its quota of the month is counted from; 404 for an unknown account |
+| `GET /api/customer-accounts/{id}/tickets` | The account's tickets played in `month` (`YYYY-MM`, this one if left out), by day and slot, each with the statuses its reads saw it take from `ticket_changes` (`history_read.month_tickets`): what its quota of the month is counted from; 404 for an unknown account |
 | `GET /api/tickets/photos` | The pictures of the tickets `code` (repeated) in one zip, stored, each named as the UI saves one (`photo_name`); those without a picture left out, 404 when none has one |
 | `POST /api/tickets/{code}/cancel`, `POST /api/tickets/cancel`, `GET /api/tickets/cancel`, `POST /api/tickets/cancel/stop` | Start `court-booker cancel` for one ticket, or for `codes` (1 to 20), on their `machine` (`start_cancels`: the engine finds each ticket's account in the history; refused for a ticket cancelled already, 409 `ticket_cancelled`, of a removed account, 404 `not_found`, for tickets of different machines, 409 `many_machines`, and as a quota read below is); how the one started last goes (`code` for one ticket's, `account_id`, each ticket an item in the order the task goes, the machine's own account's first, from the `ticket_cancelled` and `ticket_not_cancelled` events, `running`, its `exit_code`); and ask it to stop after the ticket it cancels (`task.stop`, `ask_stop`) |
 | `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused as a task is (no process of its own), 503 `device` without MuMuManager |
@@ -675,33 +674,37 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   has it (else its first sport) and takes the first court.
 - `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
   a switch of links beside its title; what the sections share (the customer shown, whether dry runs show,
-  `state.ts`) is kept while another shows. Vé và khách: `TicketsTab` (the tickets from today
-  on by day of play, filtered by customer, sport and "not sent" with `ChipGroup`s, as a list
-  or a week by a `SegmentedControl`; each day with how many tickets hold their slot, are not
-  sent and were cancelled; each account's tickets of a day on a card (`ticketGroups`, the
-  cancelled ones last), a ticket a row: the slot, the court, the stamp of its status
-  (`TicketStamp`, the app's words for `other`), a green edge, amber while still to send
-  (`toSend` in `tickets.ts`: not sent, its slot still to play), and for a cancelled one, faded,
-  past a rule a button that takes it off the list (`useHideTicket`); those whose holder is not
-  known name the machine; the week (`TicketWeek`) names each ticket's court, account and
-  customer, and its status, processing apart from registered. A press opens `TicketDialog` (a
+  `state.ts`) is kept while another shows. Vé và khách: `TicketsTab` (a month's tickets,
+  `useTickets(month)`: the month from `useMonth` (`months.ts`; `MonthProvider` in `App.tsx` keeps
+  it while another page shows), changed by `MonthPicker` from the first month kept,
+  `KEPT_MONTHS` before this one as `retention.py` keeps them, to the next booking's month; a
+  bar of `ChipGroup`s for the kind (`TicketKind` in `tickets.ts`: all that hold their slot,
+  to come, `toSend`, played, cancelled, each with its count; this month starts on those to
+  come, another on all), the customer and the sport; `TicketCalendar` (the month a week a row
+  from Monday, each day a button with how many tickets hold their slot and a dot while one is
+  to send, a day without tickets disabled) chooses a day, which lists its every ticket, a press
+  again the month; then the tickets by day of play, each day with how many hold their slot,
+  are not sent and were cancelled, a ticket a row (the cancelled ones last): the slot, the
+  court, the account (and its customer while several show) or the machine that read it, the
+  stamp of its status unless plainly booked or played (`TicketStamp`, the app's words for
+  `other`), an amber dot while still to send (`toSend`: not sent, `toCome`), a green tick once
+  sent while to come, and a cancelled one faded. A press opens `TicketDialog` (a
   `Dialog`: the ticket and its place in the list on top, the picture between the arrows to
   the ones before and after, and at the foot, in words, a download link that saves it under
   `photoFileName`, a copy, the sent mark and the cancel); read again after `tickets_saved`. A
   ticket whose slot is still to come has a cancel button there: a question first
   (`TicketCancel`, naming the machine that logs the account in), then how it goes, read every
   2 s (`cancelling.ts`), and how it ended; the customers' quotas are read again once it is over.
-  A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last, a day's
-  box its tickets, "Chọn tất cả" every one shown, Escape clears; those filtered out count no
-  more); `TicketActions` at the foot then copies their details by customer or their codes, copies
-  their pictures one after another, the last first, `PICTURE_GAP_MS` apart, so Windows'
-  clipboard history (Win+V) lists each in the list's order (`copyPictures`),
-  saves their pictures in one zip (`photosUrl`), marks them sent or not and takes the cancelled
-  off the list, and cancels those still to come in one go: `TicketCancels`, an `alertdialog`,
-  asks first, naming each ticket, then shows how each goes (`useCancelRun`,
-  `useCancelProgress`), with a stop and a cancel again of those that failed (not of those the
-  app found too late to cancel, `TOO_LATE`, told "Quá giờ hủy"); Escape closes it
-  only while no cancel runs, and it shows by itself while one does), `CustomersTab`
+  A box ticks a ticket (`selection.ts`: Shift ticks a range from the one ticked last, "Chọn tất
+  cả" every one listed, Escape clears; those filtered out count no more); `TicketActions` at
+  the foot then copies their details by customer or their codes, copies their pictures one
+  after another, the last first, `PICTURE_GAP_MS` apart, so Windows' clipboard history (Win+V)
+  lists each in the list's order (`copyPictures`), saves their pictures in one zip
+  (`photosUrl`), marks them sent or not, and cancels those still to come in one go:
+  `TicketCancels`, an `alertdialog`, asks first, naming each ticket, then shows how each goes
+  (`useCancelRun`, `useCancelProgress`), with a stop and a cancel again of those that failed
+  (not of those the app found too late to cancel, `TOO_LATE`, told "Quá giờ hủy"); Escape
+  closes it only while no cancel runs, and it shows by itself while one does), `CustomersTab`
   (`CustomerList` with its search and a button that opens `CustomerFile` beside it, the export
   and the import with what a file changes shown before it is applied; `customerSearch.ts`: by
   name and facts without Vietnamese marks, an account by its name or, for digits, its phone

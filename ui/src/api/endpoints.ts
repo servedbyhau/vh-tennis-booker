@@ -54,9 +54,12 @@ export function getRun(runId: number): Promise<RunDetail> {
   return call(client.GET("/api/runs/{run_id}", { params: { path: { run_id: runId } } }));
 }
 
-/** List every machine's tickets, the latest day of play first. */
-export function listTickets(): Promise<Ticket[]> {
-  return call(client.GET("/api/tickets"));
+/** The most tickets a month has: 31 days of five machines booking two slots, and more. */
+const MONTH_TICKETS = 2000;
+
+/** List every machine's tickets played in `month` ("2026-12"), the latest day of play first. */
+export function listTickets(month: string): Promise<Ticket[]> {
+  return call(client.GET("/api/tickets", { params: { query: { month, limit: MONTH_TICKETS } } }));
 }
 
 /** Read a customers' .xlsx file and tell what it changes; with `apply`, make the changes. */
@@ -85,13 +88,6 @@ export function markSent({ code, sent }: { code: string; sent: boolean }): Promi
   return call(
     client.PUT("/api/tickets/{code}/sent", { params: { path: { code } }, body: { sent } }),
   ).then(() => undefined);
-}
-
-/** Take ticket `code` off the list for good; the app keeps it as it is. */
-export function hideTicket(code: string): Promise<void> {
-  return call(client.DELETE("/api/tickets/{code}", { params: { path: { code } } })).then(
-    () => undefined,
-  );
 }
 
 /** Cancel ticket `code` in the app of its `machine`, which logs its account in; about a minute. */

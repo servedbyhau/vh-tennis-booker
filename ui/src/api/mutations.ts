@@ -12,7 +12,6 @@ import {
   changeCustomer,
   detachAccount,
   getNotifications,
-  hideTicket,
   markSent,
   openMachine,
   removeAccount,
@@ -139,30 +138,12 @@ export function useMarkSent() {
   });
 }
 
-/** Take a ticket off the list (a cancelled one); the list is read again. */
-export function useHideTicket() {
-  const cache = useQueryClient();
-  return useMutation({
-    mutationFn: hideTicket,
-    onSuccess: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
-  });
-}
-
 /** Mark several tickets sent to their customers, or not; the tickets are read again once. */
 export function useMarkManySent() {
   const cache = useQueryClient();
   return useMutation({
     mutationFn: ({ codes, sent }: { codes: string[]; sent: boolean }) =>
       Promise.all(codes.map((code) => markSent({ code, sent }))),
-    onSettled: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
-  });
-}
-
-/** Take several tickets off the list (cancelled ones); the list is read again once. */
-export function useHideTickets() {
-  const cache = useQueryClient();
-  return useMutation({
-    mutationFn: (codes: string[]) => Promise.all(codes.map(hideTicket)),
     onSettled: () => cache.invalidateQueries({ queryKey: queryKeys.tickets }),
   });
 }

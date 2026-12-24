@@ -287,27 +287,32 @@ On the **Tickets and customers** page, three sections:
   copy or move them to another PC), and a file in the same columns, such as the template, imports
   many at once: what it adds, changes and leaves out (with why) shows first. A customer is found
   by name, an account by phone number; a known number gets the file's name and password.
-- **Vé / Tickets**: the tickets from today on, of every customer or one alone, by day of play
-  ("Today" and "Tomorrow" marked) or as a week (a column a day, a row a slot), of one sport or
-  every one, every ticket or those not sent to their customer yet. Each day says how many
-  tickets it has, how many are not sent yet and how many were cancelled; each account's tickets of
-  a day share a card. A ticket shows its slot large, its court, a mark while it has its picture and
-  its status as the Vinhomes app last showed it (registered, used, not used, cancelled, or the
-  app's own words for another), read again at 06:00 and 21:05; an amber edge marks one still to play and not sent yet. A
-  ticket cancelled in the Vinhomes app (by hand, or by the management after rain) shows
-  cancelled, faded, from the next quota read on, with a button that takes it off the list. A press
-  on the ticket opens its picture, where a button marks it sent or not, with its QR code, and
-  buttons save it as a file and copy it, to paste it where it is sent. A ticket still to play has a button that cancels it in the Vinhomes app, after a question: machine 1
-  logs its account in, cancels it (about a minute) and logs its own account in again, and the
-  quota comes back; the app logs that account out on its other machine or phone, whose next run
-  logs it in again. A box on each ticket ticks it (Shift ticks a range, a day's box the whole
-  day, Escape clears); a bar at the foot then copies the tickets ticked, by customer or their
-  codes alone, to paste in Zalo, copies their pictures one after another (with Windows'
-  clipboard history on, Win+V in Zalo pastes each), saves their pictures in one zip, marks them sent, takes the
-  cancelled ones off the list, or cancels those still to play in one go, after a question that
-  names each, showing how each goes, with a stop and a cancel again of those that failed; a
-  ticket cancelled is pictured again as the app shows it, "Đã huỷ", in place of its old
-  picture. Not around the 06:00 booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
+- **Vé / Tickets**: a month's tickets, this month at first: the arrows beside the month go
+  back through the months kept (and on to next month's near its end); the month chosen stays
+  while another page shows. Chips pick which tickets (all, to come, not sent yet, played,
+  cancelled, each with its count; this month starts on those to come), whose (every customer or
+  one) and which sport. The month shows as a calendar on the left, each day with how many
+  tickets hold their slot and a dot while one is not sent yet; a press on a day lists its
+  tickets alone, the cancelled ones too, a press again the whole month. Beside it the tickets by
+  day of play ("Today" and "Tomorrow" marked), each day with how many tickets it has, how many
+  are not sent yet and how many were cancelled. A ticket shows its slot, its court, whose it is,
+  its status when it is not plainly booked or played (processing, not used, cancelled, or the
+  app's own words for another), read again at 06:00 and 21:05, and a dot while it is to play and
+  not sent yet, a tick once sent. A ticket cancelled in the Vinhomes app (by hand, or by the
+  management after rain) shows cancelled, faded, from the next quota read on. A press on the
+  ticket opens its picture, where a button marks it sent or not, with its QR code, and buttons
+  save it as a file and copy it, to paste it where it is sent. A ticket still to play has a
+  button that cancels it in the Vinhomes app, after a question: machine 1 logs its account in,
+  cancels it (about a minute) and logs its own account in again, and the quota comes back; the
+  app logs that account out on its other machine or phone, whose next run logs it in again. A
+  box on each ticket ticks it (Shift ticks a range, "Chọn tất cả" every one listed, Escape
+  clears); a bar at the foot then copies the tickets ticked, by customer or their codes alone,
+  to paste in Zalo, copies their pictures one after another (with Windows' clipboard history
+  on, Win+V in Zalo pastes each), saves their pictures in one zip, marks them sent or not, or
+  cancels those still to play in one go, after a question that names each, showing how each
+  goes, with a stop and a cancel again of those that failed; a ticket cancelled is pictured
+  again as the app shows it, "Đã huỷ", in place of its old picture. Not around the 06:00
+  booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
   once every machine has booked, and stay on this PC, the pictures in
   `%LOCALAPPDATA%\CourtBooker\tickets`, through the month of the day of play; the tickets, with
   each status they took and when, stay the 12 whole months before the current one too.

@@ -83,7 +83,10 @@ export const handlers = [
   http.post("/api/runs/dry-run", () => json({ run_id: null }, 202)),
   http.post("/api/runs/now", () => json({ run_id: null }, 202)),
 
-  http.get("/api/tickets", () => json(data.tickets)),
+  http.get("/api/tickets", ({ request }) => {
+    const month = new URL(request.url).searchParams.get("month") ?? "";
+    return json(data.tickets.filter((ticket) => ticket.play_date.startsWith(month)));
+  }),
   http.get("/api/tickets/cancel", () => json(idle)),
   http.post("/api/tickets/cancel", () => json(idle, 202)),
   http.post("/api/tickets/cancel/stop", () => json(idle)),
@@ -95,10 +98,6 @@ export const handlers = [
     }
     ticket.sent_at = new Date().toISOString().slice(0, 23);
     return json(ticket);
-  }),
-  http.delete("/api/tickets/:code", ({ params }) => {
-    data.tickets = data.tickets.filter((item) => item.code !== params.code);
-    return json();
   }),
   http.get("/api/tickets/:code/photo", () => notFound("No picture in the made-up data")),
   http.get("/api/customer-accounts/:id/tickets", ({ params, request }) => {

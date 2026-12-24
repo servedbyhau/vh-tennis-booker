@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { DAYS_SHOWN, runDay } from "../days";
 import type { Overview, RunSummary } from "./types";
 import {
@@ -48,6 +48,8 @@ export const queryKeys = {
   setup: ["setup"] as const,
   accounts: ["accounts"] as const,
   tickets: ["tickets"] as const,
+  /** Under `tickets`, so what reads the tickets again reads these too. */
+  monthOfTickets: (month: string) => ["tickets", "every", month] as const,
   /** Under `tickets`, so what reads the tickets again reads these too. */
   monthTickets: (accountId: string, month: string) =>
     ["tickets", "month", accountId, month] as const,
@@ -250,9 +252,14 @@ export function useAccounts() {
   return useQuery({ queryKey: queryKeys.accounts, queryFn: getAccounts });
 }
 
-/** Read every machine's tickets; a run that read them again marks them stale. */
-export function useTickets() {
-  return useQuery({ queryKey: queryKeys.tickets, queryFn: listTickets });
+/** Read every machine's tickets of `month`; a run that read them again marks them stale. */
+export function useTickets(month: string) {
+  return useQuery({
+    queryKey: queryKeys.monthOfTickets(month),
+    queryFn: () => listTickets(month),
+    // The month before stays in sight while the next one is read.
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** Read the saved login of an account for its form; nothing keeps it once the form is shut. */

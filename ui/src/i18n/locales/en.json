@@ -182,10 +182,10 @@
       "customer": "Tickets of",
       "all": "Every customer",
       "unknown": "Not known",
-      "count": "Tickets: {{count}}",
+      "count_one": "{{count}} ticket",
+      "count_other": "{{count}} tickets",
       "row": "{{slot}} · {{court}}",
-      "noPhoto": "no picture",
-      "empty": "No tickets yet.",
+      "empty": "No tickets this month.",
       "status": {
         "registered": "Registered",
         "processing": "Processing",
@@ -221,26 +221,14 @@
           "tooLate": "Too late to cancel: the Vinhomes app no longer lets this ticket be cancelled this close to its time."
         }
       },
-      "open": "View ticket",
-      "view": {
-        "label": "View",
-        "list": "List",
-        "week": "Week"
-      },
       "sport": "Sport",
       "allSports": "Every sport",
-      "unsentOnly": "Not sent yet",
       "unsent": "not sent",
       "sentMark": "sent",
       "sent": "Sent to the customer",
-      "markSent": "Mark sent to the customer",
-      "slot": "Slot",
       "noneKept": "No ticket matches the choices.",
       "unsentCount": "{{count}} not sent",
       "cancelledCount": "{{count}} cancelled",
-      "remove": "Remove",
-      "removeFor": "Remove from the list: {{row}}",
-      "removeHint": "Take the cancelled ticket off the list; nothing changes in the Vinhomes app",
       "near": {
         "today": "Today",
         "tomorrow": "Tomorrow"
@@ -248,9 +236,8 @@
       "select": {
         "actions": "Selected tickets",
         "one": "Select {{row}}",
-        "day": "Select every ticket of {{day}}",
         "all": "Select all",
-        "count": "{{count}} ticket(s) selected · {{customers}} customer(s)",
+        "count": "{{count}} ticket(s) · {{customers}} customer(s)",
         "hint": "Shift + click selects a range, Esc clears the selection",
         "copy": "Copy details",
         "copyCodes": "Copy codes",
@@ -261,9 +248,8 @@
         "copiedPhotos": "Copied {{count}} pictures. In Zalo press Win+V to paste each one (switch on Windows' clipboard history if it is off).",
         "line": "{{day}} · {{slot}} · {{court}} · Code {{code}}",
         "photos": "Download pictures ({{count}})",
-        "markSent": "Mark sent ({{count}})",
-        "markUnsent": "Mark not sent ({{count}})",
-        "remove": "Remove {{count}} cancelled",
+        "markSent": "Sent ({{count}})",
+        "markUnsent": "Not sent ({{count}})",
         "cancel": "Cancel {{count}} ticket(s)",
         "clear": "Clear selection"
       },
@@ -289,7 +275,20 @@
           "tooLate": "Too late to cancel"
         }
       },
-      "emptyHint": "Tickets show here after each booking and each quota read, until their day is over."
+      "emptyHint": "Tickets show here after each booking and each quota read.",
+      "kinds": {
+        "label": "Which tickets",
+        "all": "All {{count}}",
+        "upcoming": "To come {{count}}",
+        "unsent": "Not sent {{count}}",
+        "past": "Played {{count}}",
+        "cancelled": "Cancelled {{count}}"
+      },
+      "calendar": {
+        "label": "The days of the month",
+        "weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+      },
+      "unsentTitle": "Not sent to the customer yet"
     },
     "quota": {
       "title": "Quota",
@@ -890,5 +889,12 @@
     "5": "Sat",
     "6": "Sun",
     "every": "Every day"
+  },
+  "month": {
+    "label": "Month",
+    "name": "{{month}}",
+    "previous": "Previous month",
+    "next": "Next month",
+    "this": "This month"
   }
 }

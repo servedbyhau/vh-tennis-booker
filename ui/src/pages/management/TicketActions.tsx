@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessage } from "../../api/errors";
-import { useHideTickets, useMarkManySent } from "../../api/mutations";
+import { useMarkManySent } from "../../api/mutations";
 import type { Ticket } from "../../api/types";
 import { Button } from "../../components/Button";
 import { buttonVariants } from "../../components/buttonVariants";
 import { Icon } from "../../components/Icon";
+import { localToday } from "../../format";
 import {
   copyPictures,
-  holdsSlot,
   photosUrl,
   photoUrl,
   ticketCustomer,
@@ -38,14 +38,13 @@ interface TicketActionsProps {
 /**
  * What can be done with the tickets ticked, on a bar at the foot of the list: copy their details
  * by customer or their codes, to paste where they are sent; save their pictures in one zip; mark
- * them sent or not; take the cancelled ones off the list; cancel those still to come in the app.
- * Each button says how many tickets it does.
+ * them sent or not; cancel those still to come in the app. Each button says how many tickets it
+ * does.
  */
 export function TicketActions({ tickets, cancelling, onCancel, onClear }: TicketActionsProps) {
   const { t } = useTranslation();
   const f = useFormat();
   const mark = useMarkManySent();
-  const hide = useHideTickets();
   const [notice, setNotice] = useState<{ text: string; ms: number } | null>(null);
   const [copying, setCopying] = useState(false);
 
@@ -61,11 +60,11 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
   const customers = new Set(tickets.map(ticketCustomer)).size;
   const pictured = tickets.filter((ticket) => ticket.has_photo);
   const photos = pictured.map((ticket) => ticket.code);
-  const unsent = tickets.filter(toSend).map((ticket) => ticket.code);
+  const today = localToday();
+  const unsent = tickets.filter((ticket) => toSend(ticket, today)).map((ticket) => ticket.code);
   const sent = tickets.filter((ticket) => ticket.sent_at !== null).map((ticket) => ticket.code);
-  const gone = tickets.filter((ticket) => !holdsSlot(ticket)).map((ticket) => ticket.code);
   const toCancel = tickets.filter((ticket) => cancellable(ticket));
-  const failed = mark.error ?? hide.error;
+  const failed = mark.error;
 
   function copy(text: string) {
     navigator.clipboard.writeText(text).then(
@@ -148,12 +147,6 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
           </Button>
         )
       )}
-      {gone.length > 0 && (
-        <Button size="small" isDisabled={hide.isPending} onPress={() => hide.mutate(gone)}>
-          <Icon name="remove" />
-          {t("pages.tickets.select.remove", { count: gone.length })}
-        </Button>
-      )}
       {toCancel.length > 0 && (
         <Button
           size="small"
@@ -165,9 +158,8 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
           {t("pages.tickets.select.cancel", { count: toCancel.length })}
         </Button>
       )}
-      <span className={styles.clear}>
-        <span className={styles.hint}>{t("pages.tickets.select.hint")}</span>
-        <Button size="small" onPress={onClear}>
+      <span className={styles.clear} title={t("pages.tickets.select.hint")}>
+        <Button size="small" variant="quiet" onPress={onClear}>
           {t("pages.tickets.select.clear")}
         </Button>
       </span>

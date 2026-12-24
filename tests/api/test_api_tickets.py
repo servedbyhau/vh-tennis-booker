@@ -1,3 +1,4 @@
+import contextlib
 import io
 import json
 import subprocess
@@ -96,20 +97,13 @@ def test_a_ticket_played_or_not_shows_so(client, context, save):
     assert listed == {"11": "used", "22": "unused"}
 
 
-def test_a_ticket_taken_off_the_list_stays_off_when_read_again(client, save):
+def test_a_ticket_taken_off_the_list_before_shows_again(client, context, save):
     save(1, ticket("11", status="Đã huỷ"), ticket("22"))
+    with contextlib.closing(history.connect(context.data.database)) as db, db:
+        db.execute("UPDATE tickets SET hidden_at = '2026-10-02T09:00:00' WHERE code = '11'")
 
-    answer = client.delete("/api/tickets/11")
-    save(1, ticket("11", status="Đã huỷ"))  # a later read sees it again
-
-    assert answer.status_code == 204
-    assert [item["code"] for item in client.get("/api/tickets").json()] == ["22"]
-
-
-def test_an_unknown_ticket_is_not_taken_off(client):
-    answer = client.delete("/api/tickets/7654321")
-
-    assert (answer.status_code, answer.json()["error"]) == (404, "not_found")
+    assert [item["code"] for item in client.get("/api/tickets").json()] == ["11", "22"]
+    assert client.delete("/api/tickets/11").status_code == 404  # no such route any more
 
 
 def test_an_unknown_ticket_is_not_marked(client):

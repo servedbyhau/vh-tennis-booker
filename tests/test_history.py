@@ -483,16 +483,6 @@ def test_a_quota_read_records_the_cards_it_saw(connection):
     assert rows == [("cancelled", "1234567.png")]
 
 
-def test_a_ticket_taken_off_the_list_stays_off(connection):
-    store = history.History(connection)
-    store.save_tickets(1, [ticket(status_text="Đã huỷ")], {}, SEEN)
-    connection.execute("UPDATE tickets SET hidden_at = '2026-11-23T10:00:00'")
-    store.seen_on(1)([ticket(status_text="Đã huỷ")])
-    assert connection.execute("SELECT hidden_at FROM tickets").fetchall() == [
-        ("2026-11-23T10:00:00",)
-    ]
-
-
 def test_a_run_and_its_tickets_are_of_their_accounts_holder(connection):
     names = "account_id, customer, account"
     run = history.History(connection)

@@ -182,10 +182,10 @@
       "customer": "Vé của khách",
       "all": "Mọi khách",
       "unknown": "Không rõ khách",
-      "count": "{{count}} vé",
+      "count_one": "{{count}} vé",
+      "count_other": "{{count}} vé",
       "row": "{{slot}} · {{court}}",
-      "noPhoto": "chưa có ảnh",
-      "empty": "Chưa có vé nào.",
+      "empty": "Tháng này chưa có vé.",
       "status": {
         "registered": "Đã đăng ký",
         "processing": "Đang xử lý",
@@ -200,9 +200,9 @@
       "previous": "Vé trước",
       "next": "Vé sau",
       "save": "Lưu vé",
-      "copy": "Copy ảnh",
-      "copied": "Đã copy ảnh, dán vào Zalo",
-      "copyFailed": "Không copy được ảnh, hãy dùng Lưu vé",
+      "copy": "Sao chép ảnh",
+      "copied": "Đã sao chép ảnh, dán vào Zalo",
+      "copyFailed": "Không sao chép được ảnh, hãy dùng Lưu vé",
       "close": "Đóng",
       "cancel": {
         "button": "Hủy vé",
@@ -221,26 +221,14 @@
           "tooLate": "Đã quá giờ hủy: app Vinhomes không còn cho hủy vé này khi gần đến giờ chơi."
         }
       },
-      "open": "Xem vé",
-      "view": {
-        "label": "Cách xem",
-        "list": "Danh sách",
-        "week": "Tuần"
-      },
       "sport": "Môn",
       "allSports": "Mọi môn",
-      "unsentOnly": "Chưa gửi khách",
       "unsent": "chưa gửi",
       "sentMark": "đã gửi",
       "sent": "Đã gửi cho khách",
-      "markSent": "Đánh dấu đã gửi cho khách",
-      "slot": "Khung giờ",
       "noneKept": "Không có vé nào khớp lựa chọn.",
       "unsentCount": "{{count}} chưa gửi",
       "cancelledCount": "{{count}} đã hủy",
-      "remove": "Xóa",
-      "removeFor": "Xóa khỏi danh sách: {{row}}",
-      "removeHint": "Xóa vé đã hủy khỏi danh sách; app Vinhomes không đổi gì",
       "near": {
         "today": "Hôm nay",
         "tomorrow": "Ngày mai"
@@ -248,22 +236,20 @@
       "select": {
         "actions": "Vé đã chọn",
         "one": "Chọn {{row}}",
-        "day": "Chọn mọi vé {{day}}",
         "all": "Chọn tất cả",
-        "count": "Đã chọn {{count}} vé · {{customers}} khách",
+        "count": "{{count}} vé · {{customers}} khách",
         "hint": "Shift + bấm để chọn cả dãy, Esc để bỏ chọn",
-        "copy": "Copy thông tin",
-        "copyCodes": "Copy mã vé",
-        "copied": "Đã copy {{count}} vé, dán vào Zalo",
-        "copyFailed": "Không copy được, hãy thử lại",
-        "copyPhotos": "Copy ảnh ({{count}})",
-        "copyingPhotos": "Đang copy {{count}} ảnh…",
-        "copiedPhotos": "Đã copy {{count}} ảnh. Trong Zalo bấm Win+V để dán từng ảnh (bật Lịch sử bộ nhớ đệm của Windows nếu chưa bật).",
+        "copy": "Sao chép thông tin",
+        "copyCodes": "Sao chép mã",
+        "copied": "Đã sao chép {{count}} vé, dán vào Zalo",
+        "copyFailed": "Không sao chép được, hãy thử lại",
+        "copyPhotos": "Sao chép ảnh ({{count}})",
+        "copyingPhotos": "Đang sao chép {{count}} ảnh…",
+        "copiedPhotos": "Đã sao chép {{count}} ảnh. Trong Zalo bấm Win+V để dán từng ảnh (bật Lịch sử bộ nhớ đệm của Windows nếu chưa bật).",
         "line": "{{day}} · {{slot}} · {{court}} · Mã {{code}}",
         "photos": "Tải ảnh ({{count}})",
-        "markSent": "Đánh dấu đã gửi ({{count}})",
-        "markUnsent": "Bỏ đánh dấu đã gửi ({{count}})",
-        "remove": "Xóa {{count}} vé đã hủy",
+        "markSent": "Đã gửi ({{count}})",
+        "markUnsent": "Bỏ đã gửi ({{count}})",
         "cancel": "Hủy {{count}} vé",
         "clear": "Bỏ chọn"
       },
@@ -289,7 +275,20 @@
           "tooLate": "Quá giờ hủy"
         }
       },
-      "emptyHint": "Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức, đến hết ngày chơi."
+      "emptyHint": "Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức.",
+      "kinds": {
+        "label": "Loại vé",
+        "all": "Tất cả {{count}}",
+        "upcoming": "Sắp tới {{count}}",
+        "unsent": "Chưa gửi {{count}}",
+        "past": "Đã qua {{count}}",
+        "cancelled": "Đã hủy {{count}}"
+      },
+      "calendar": {
+        "label": "Các ngày trong tháng",
+        "weekdays": "T2,T3,T4,T5,T6,T7,CN"
+      },
+      "unsentTitle": "Chưa gửi cho khách"
     },
     "quota": {
       "title": "Hạn mức",
@@ -890,5 +889,12 @@
     "5": "T7",
     "6": "CN",
     "every": "Mọi ngày"
+  },
+  "month": {
+    "label": "Tháng",
+    "name": "Tháng {{month}}",
+    "previous": "Tháng trước",
+    "next": "Tháng sau",
+    "this": "Tháng này"
   }
 }

@@ -185,8 +185,9 @@ with its stories (`npm run storybook`, every state) and its tests, which run axe
 | Do something | `Button`: `primary` for the one main action of a screen, `secondary` by default, `danger` for what cannot be undone, `quiet` beside the words it acts on; `small` inside a row | Going to another page (a link) |
 | Do something, the icon says what | `IconButton`, its label in a tooltip that the keyboard opens too | An action a newcomer must find: give it words |
 | Show one part of a screen at a time | `Tabs`, `TabList`, `Tab`, `TabPanel` | Pages (the navigation); filters |
-| Choose one way to show the same thing | `SegmentedControl`: "Danh sách / Tuần", the language | Filtering a list |
+| Choose one way to show the same thing | `SegmentedControl`: the language | Filtering a list |
 | Filter a list | `ChipGroup`, one or several chips | Saving a setting |
+| Choose the month a page shows | `MonthPicker`: the month between the arrows to the one before and after, from the first month kept to the next booking's, and back to this month | A day (a calendar) |
 | Tick something in a form or a row | `Checkbox` (`isIndeterminate` for some of a group) | A setting that applies at once |
 | Turn a setting on or off at once | `Switch`, its words beside it | A choice saved with a form's button |
 | Show or edit something over the page | `Dialog`: head with title and close, body, foot with the actions | Something the page can show in place |

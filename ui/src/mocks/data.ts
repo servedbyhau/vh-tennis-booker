@@ -239,10 +239,11 @@ export function buildData(now: Date = new Date()): MockData {
   }
   runs.sort((a, b) => b.id - a.id);
 
-  // The tickets of every real booking from a week before today on.
+  // The tickets of every real booking; those of a month before this one have no picture.
   const tickets: Ticket[] = [];
+  const thisMonth = `${isoDay(today).slice(0, 7)}-01`;
   for (const run of runs) {
-    if (run.dry_run || run.play_date === null || run.play_date < isoDay(dayAfter(today, -7))) {
+    if (run.dry_run || run.play_date === null) {
       continue;
     }
     const owner = PEOPLE.flatMap((person) =>
@@ -280,7 +281,7 @@ export function buildData(now: Date = new Date()): MockData {
           status_text: texts[status],
           created_at: slot.finished_at.slice(0, 16),
           seen_at: run.finished_at ?? run.started_at,
-          has_photo: true,
+          has_photo: run.play_date! >= thisMonth,
           machine: run.device ?? 0,
           sport: "tennis",
           // This morning's ticket of machine 2 is not sent yet.
