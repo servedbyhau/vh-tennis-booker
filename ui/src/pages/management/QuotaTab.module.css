@@ -99,7 +99,7 @@
 
 .ticket {
   display: grid;
-  grid-template-columns: 6em minmax(12em, 1fr) 2fr;
+  grid-template-columns: 6em max-content 1fr;
   gap: var(--space-3);
   align-items: baseline;
 }
