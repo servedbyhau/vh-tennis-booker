@@ -6,10 +6,10 @@ import type { Customer } from "../../api/types";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { MonthPicker } from "../../components/MonthPicker";
-import { PageTitle } from "../../components/PageTitle";
+import { PageHeader } from "../../components/PageHeader";
 import { QueryView } from "../../components/QueryView";
 import { useLatestMonth, useMonth } from "../../months";
-import styles from "./CustomersTab.module.css";
+import styles from "./CustomersPage.module.css";
 import { CustomerDetail } from "./CustomerDetail";
 import { CustomerFile } from "./CustomerFile";
 import { CustomerForm } from "./CustomerForms";
@@ -44,7 +44,7 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
   }
 
   return (
-    <>
+    <div className={styles.page}>
       <div className={styles.bar}>
         <MonthPicker month={month} onMonth={setMonth} latest={latest} />
         <Button size="small" isDisabled={customers.length === 0} onPress={() => setPanel("batch")}>
@@ -89,24 +89,25 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
 /**
- * The customers, a month at a time: the month and a read of several accounts' quota on top,
- * the list on the left, and on the right the one chosen: who they are and the Vinhomes accounts
- * they gave, each with what it has left of the month and its tickets. The address keeps the
- * choice; the month stays while another page shows.
+ * The Customers page, a month at a time: the month and a read of several accounts' quota on
+ * top, the list on the left, and on the right the one chosen: who they are and the Vinhomes
+ * accounts they gave, each with what it has left of the month and its tickets. The address
+ * keeps the choice; the month stays while another page shows.
  */
-export function CustomersTab() {
+export function CustomersPage() {
   const { t } = useTranslation();
   const customers = useCustomers();
   const [params, setParams] = useSearchParams();
   useQuotaProgress();
   return (
-    <>
-      <PageTitle>{t("pages.customers.title")}</PageTitle>
+    // The page fills the main area; the list and the customer scroll on their own.
+    <div className="flex min-h-0 flex-auto flex-col gap-4">
+      <PageHeader title={t("pages.customers.title")} />
       <QueryView query={customers}>
         {(list) => (
           <Columns
@@ -116,6 +117,6 @@ export function CustomersTab() {
           />
         )}
       </QueryView>
-    </>
+    </div>
   );
 }

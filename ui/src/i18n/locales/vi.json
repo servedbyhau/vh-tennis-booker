@@ -25,7 +25,8 @@
     "label": "Trang",
     "overview": "Tổng quan",
     "schedule": "Lịch đặt",
-    "tickets": "Vé và khách",
+    "tickets": "Vé",
+    "customers": "Khách",
     "history": "Lịch sử",
     "settings": "Cài đặt",
     "blocking_one": ", {{count}} việc chặn lượt 06:00",
@@ -352,7 +353,8 @@
       "runFor": "{{when}} · cho {{day}}"
     },
     "customers": {
-      "title": "Khách hàng",
+      "title": "Khách",
+      "list": "Danh sách khách",
       "name": "Tên khách hoặc nhóm",
       "representative": "Người đại diện",
       "contact": "Liên hệ (SĐT, Zalo)",
@@ -380,7 +382,7 @@
       "lostAccounts": "Sẽ mất {{count}} tài khoản:",
       "lostPasswords": "Mật khẩu đã lưu cũng mất, không lấy lại được.",
       "lostFacts": "Thông tin của khách cũng mất, không lấy lại được.",
-      "search": "Tìm khách, tên tài khoản, SĐT",
+      "search": "Tìm khách hoặc SĐT",
       "noMatch": "Không có khách nào khớp.",
       "unread": "Chưa đọc hạn mức tháng {{month}}",
       "copyPhone": "Sao chép số điện thoại",

@@ -10,35 +10,30 @@
   box-shadow: var(--shadow-card);
 }
 
+/* The search and the buttons on one row over the list. */
 .head {
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-hairline) solid var(--color-hairline);
 }
 
 .buttons {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
-.title {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-heavy);
-  letter-spacing: var(--tracking-heading);
-}
-
-/* The search, a field with its magnifier inside, under the title. */
+/* The search, a field with its magnifier inside. */
 .search {
-  flex: none;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-3) var(--space-4) 0;
   padding: 0 var(--space-3);
   border: var(--border-hairline) solid var(--color-rule);
   border-radius: var(--radius-stamp);

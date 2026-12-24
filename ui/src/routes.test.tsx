@@ -24,8 +24,8 @@ describe("routes", () => {
 
   it.each([
     [paths.schedule, "Lịch đặt"],
-    [paths.tickets, "Vé và khách"],
-    [paths.customers, "Vé và khách"],
+    [paths.tickets, "Vé"],
+    [paths.customers, "Khách"],
     [paths.history, "Lịch sử"],
     [paths.stats, "Lịch sử"],
     [paths.settings, "Cài đặt"],

@@ -48,7 +48,7 @@ describe("App", () => {
       within(pages)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Tổng quan", "Lịch đặt", "Vé và khách", "Lịch sử", "Cài đặt"]);
+    ).toEqual(["Tổng quan", "Lịch đặt", "Vé", "Khách", "Lịch sử", "Cài đặt"]);
     expect(within(pages).getByRole("link", { name: "Tổng quan" })).toHaveAttribute(
       "aria-current",
       "page",

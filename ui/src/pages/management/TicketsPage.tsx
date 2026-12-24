@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 import { useTickets } from "../../api/queries";
 import type { Ticket } from "../../api/types";
 import { Checkbox } from "../../components/Checkbox";
@@ -7,7 +8,7 @@ import { ChipGroup } from "../../components/ChipGroup";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { MonthPicker } from "../../components/MonthPicker";
-import { PageTitle } from "../../components/PageTitle";
+import { PageHeader } from "../../components/PageHeader";
 import { QueryView } from "../../components/QueryView";
 import { cn } from "../../cn";
 import { localToday, relativeDay } from "../../format";
@@ -29,13 +30,12 @@ import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
 import { useCancelProgress, useCancelRun } from "./cancelling";
 import { type TicketSelection, useTicketSelection } from "./selection";
-import { useManagement } from "./state";
 import { TicketActions } from "./TicketActions";
 import { TicketCalendar } from "./TicketCalendar";
 import { TicketCancels } from "./TicketCancels";
 import { TicketDialog } from "./TicketDialog";
 import { TicketStamp } from "./TicketStamp";
-import styles from "./TicketsTab.module.css";
+import styles from "./TicketsPage.module.css";
 
 /** The chip of every customer, sport or kind: no filter. */
 const ALL = "\u0000all";
@@ -383,32 +383,38 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
 }
 
 /**
- * The tickets of every customer's accounts, a month at a time, as the runs and the quota reads
- * last read them in the Vinhomes app: the month as a calendar, its tickets by day of play, each
- * opening its picture to send. The data folder keeps the tickets a year and their pictures
- * through their month (`retention.py`).
+ * The Tickets page: the tickets of every customer's accounts, a month at a time, as the runs and
+ * the quota reads last read them in the Vinhomes app: the month as a calendar, its tickets by day
+ * of play, each opening its picture to send. The address keeps the customer chosen
+ * (`?customer=`, by name), so a customer's page links to their tickets. The data folder keeps the
+ * tickets a year and their pictures through their month (`retention.py`).
  */
-export function TicketsTab() {
+export function TicketsPage() {
   const { t } = useTranslation();
-  const { customer, onCustomer } = useManagement();
+  const [params, setParams] = useSearchParams();
   const [month, setMonth] = useMonth();
   const tickets = useTickets(month);
   return (
-    <section aria-label={t("pages.tickets.title")} className={styles.paper}>
-      <PageTitle>{t("pages.tickets.title")}</PageTitle>
-      <QueryView query={tickets}>
-        {(list) => (
-          // Another month starts with its own day, kind and sport.
-          <TicketMonth
-            key={month}
-            month={month}
-            onMonth={setMonth}
-            tickets={list}
-            customer={customer}
-            onCustomer={onCustomer}
-          />
-        )}
-      </QueryView>
-    </section>
+    // The page fills the main area; the tickets scroll inside their panel.
+    <div className="flex min-h-0 flex-auto flex-col gap-4">
+      <PageHeader title={t("pages.tickets.title")} />
+      <section aria-label={t("pages.tickets.title")} className={styles.paper}>
+        <QueryView query={tickets}>
+          {(list) => (
+            // Another month starts with its own day, kind and sport.
+            <TicketMonth
+              key={month}
+              month={month}
+              onMonth={setMonth}
+              tickets={list}
+              customer={params.get("customer")}
+              onCustomer={(customer) =>
+                setParams(customer === null ? {} : { customer }, { replace: true })
+              }
+            />
+          )}
+        </QueryView>
+      </section>
+    </div>
   );
 }

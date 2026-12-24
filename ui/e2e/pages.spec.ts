@@ -9,8 +9,8 @@ import { expect, test } from "@playwright/test";
 const PAGES = [
   { path: "/", name: "overview", heading: "Tổng quan" },
   { path: "/schedule", name: "schedule", heading: "Lịch đặt" },
-  { path: "/tickets", name: "tickets", heading: "Vé và khách" },
-  { path: "/customers", name: "customers", heading: "Vé và khách" },
+  { path: "/tickets", name: "tickets", heading: "Vé" },
+  { path: "/customers", name: "customers", heading: "Khách" },
   { path: "/history", name: "history", heading: "Lịch sử" },
   { path: "/history/stats", name: "stats", heading: "Lịch sử" },
   { path: "/settings", name: "settings", heading: "Cài đặt" },

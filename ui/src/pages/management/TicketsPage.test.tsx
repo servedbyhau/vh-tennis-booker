@@ -223,11 +223,11 @@ describe("Tickets of a month", () => {
     expect(picker().getByRole("button", { name: "Tháng trước" })).toBeDisabled();
   });
 
-  it("keeps the month chosen while another section shows", async () => {
+  it("keeps the month chosen while another page shows", async () => {
     const app = await openTab();
     await days();
     fireEvent.click(picker().getByRole("button", { name: "Tháng trước" }));
-    fireEvent.click(screen.getByRole("link", { name: "Khách hàng" }));
+    fireEvent.click(screen.getByRole("link", { name: "Khách" }));
 
     fireEvent.click(screen.getByRole("link", { name: "Vé" }));
 
@@ -282,15 +282,25 @@ describe("Tickets of a month", () => {
     expect((await days())[0]?.[1]).toContain("MuMu 7");
   });
 
-  it("keeps the customer chosen while another section shows", async () => {
-    await openTab();
+  it("keeps the customer chosen in the address, and every customer's without one", async () => {
+    const { router } = await openTab();
     await days();
-    fireEvent.click(chip("Chị Bình"));
-    fireEvent.click(screen.getByRole("link", { name: "Khách hàng" }));
 
-    fireEvent.click(screen.getByRole("link", { name: "Vé" }));
+    fireEvent.click(chip("Chị Bình"));
+    expect(router.state.location.search).toBe(`?${new URLSearchParams({ customer: "Chị Bình" })}`);
+
+    fireEvent.click(chip("Mọi khách"));
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("opens on the tickets of the customer in the address", async () => {
+    renderApp(`${paths.tickets}?customer=${encodeURIComponent("Chị Bình")}`, {
+      "GET /api/status": reply(overview()),
+      "GET /api/tickets": reply(TICKETS),
+    });
 
     expect(await dayNames()).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
+    expect(chip("Chị Bình")).toHaveAttribute("aria-selected", "true");
   });
 
   it("lists every customer's once the one chosen has no ticket left", async () => {

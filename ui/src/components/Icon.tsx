@@ -44,14 +44,16 @@ import {
   Upload,
   UserRound,
   UserRoundX,
+  UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react";
 
 /** The drawings the app uses, all of one set (Lucide), by what they stand for here. */
 const DRAWINGS = {
-  /** The pages: the Overview, the runs that went, the settings. */
+  /** The pages: the Overview, the customers, the runs that went, the settings. */
   overview: House,
+  customers: UsersRound,
   history: History,
   settings: Settings,
   /** A time set ahead, such as the wake time or a run on schedule. */

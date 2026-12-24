@@ -190,8 +190,8 @@ has no administrator rights to remove the clock task (it is harmless if left).
 
 ## Using the app
 
-The app has five pages, one per task, in the bar on the left: **Tổng quan / Overview**,
-**Lịch đặt / Schedule**, **Vé và khách / Tickets and customers**, **Lịch sử / History** and
+The app has six pages, one per task, in the bar on the left: **Tổng quan / Overview**,
+**Lịch đặt / Schedule**, **Vé / Tickets**, **Khách / Customers**, **Lịch sử / History** and
 **Cài đặt / Settings**. On a window under 1280 wide the bar keeps only their icons. A number in
 red on **Overview** counts what would stop the next 06:00 run.
 
@@ -276,29 +276,8 @@ many are; **Check again** reads them anew). It opens on the first step not done:
    here and press **Kết nối / Link**. A test message comes at once; install the Discord app on
    your phone to be told of each. The URL stays in Windows Credential Manager.
 
-On the **Tickets and customers** page, two sections:
+Two pages hold what was booked and for whom:
 
-- **Khách hàng / Customers**: the people or groups you book for, a month at a time (the same
-  month as the tickets, chosen with the same arrows), each with who speaks for them, a link to
-  their tickets of the month and the Vinhomes accounts they gave. Each account shows its whole
-  phone number and a button that copies it, and what it has left of the month: a count of the
-  bookings left of each sport (named when there are several), or a lock at the limit, amber
-  while a ticket may still be cancelled ("Full for now") and red once none can ("Used up"), or
-  "?" when the month was not read; what it used and when it was read show on hover, and a sign
-  warns when a read failed since (why on hover). A button lists its tickets of the month with
-  each status they took, another reads its quota again on machine 1, whichever machine it is on
-  or none (machine 1 logs it in, then its own account again; the app logs it out on its other
-  machine or phone). "Read several accounts", beside the month, lists every customer's accounts
-  to tick, by hand or all, those not full or those on no machine at once, and reads them in one
-  go, about a minute each, showing how each goes, with a stop after the account being read and
-  a button that reads the failed ones again. A search over the list finds a customer by name or
-  contact, or an account by its name or phone number (marked once found). The passwords are
-  kept by Windows (Credential Manager) for your Windows account; an account's form shows its
-  own. The customers export to an Excel file (an account a row, the passwords only when ticked:
-  to keep a copy or move them to another PC), and a file in the same columns, such as the
-  template, imports many at once: what it adds, changes and leaves out (with why) shows first. A
-  customer is found by name, an account by phone number; a known number gets the file's name
-  and password.
 - **Vé / Tickets**: a month's tickets, this month at first: the arrows beside the month go
   back through the months kept (and on to next month's near its end); the month chosen stays
   while another page shows. Chips pick which tickets (all, to come, not sent yet, played,
@@ -328,6 +307,27 @@ On the **Tickets and customers** page, two sections:
   once every machine has booked, and stay on this PC, the pictures in
   `%LOCALAPPDATA%\CourtBooker\tickets`, through the month of the day of play; the tickets, with
   each status they took and when, stay the 12 whole months before the current one too.
+- **Khách / Customers**: the people or groups you book for, a month at a time (the same
+  month as the tickets, chosen with the same arrows), each with who speaks for them, a link to
+  their tickets of the month and the Vinhomes accounts they gave. Each account shows its whole
+  phone number and a button that copies it, and what it has left of the month: a count of the
+  bookings left of each sport (named when there are several), or a lock at the limit, amber
+  while a ticket may still be cancelled ("Full for now") and red once none can ("Used up"), or
+  "?" when the month was not read; what it used and when it was read show on hover, and a sign
+  warns when a read failed since (why on hover). A button lists its tickets of the month with
+  each status they took, another reads its quota again on machine 1, whichever machine it is on
+  or none (machine 1 logs it in, then its own account again; the app logs it out on its other
+  machine or phone). "Read several accounts", beside the month, lists every customer's accounts
+  to tick, by hand or all, those not full or those on no machine at once, and reads them in one
+  go, about a minute each, showing how each goes, with a stop after the account being read and
+  a button that reads the failed ones again. A search over the list finds a customer by name or
+  contact, or an account by its name or phone number (marked once found). The passwords are
+  kept by Windows (Credential Manager) for your Windows account; an account's form shows its
+  own. The customers export to an Excel file (an account a row, the passwords only when ticked:
+  to keep a copy or move them to another PC), and a file in the same columns, such as the
+  template, imports many at once: what it adds, changes and leaves out (with why) shows first. A
+  customer is found by name, an account by phone number; a known number gets the file's name
+  and password.
 
 On the **History** page, two sections, each a month at a time (this month at first, with arrows
 back through the 12 months kept):

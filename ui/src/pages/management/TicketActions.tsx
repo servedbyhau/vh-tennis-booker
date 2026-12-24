@@ -17,7 +17,7 @@ import {
 } from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { cancellable } from "./cancelling";
-import styles from "./TicketsTab.module.css";
+import styles from "./TicketsPage.module.css";
 
 /** How long it shows how a copy went. */
 const NOTICE_MS = 2500;
