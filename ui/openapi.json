@@ -400,7 +400,7 @@
           "tickets"
         ],
         "summary": "List Tickets",
-        "description": "List every machine's tickets, the latest day of play first, by slot within a day.\n\n``since`` keeps the tickets played that day or later.",
+        "description": "List every machine's tickets, the latest day of play first, by slot within a day.\n\n``since`` keeps the tickets played that day or later, ``month`` those played in that month.",
         "operationId": "list_tickets_api_tickets_get",
         "parameters": [
           {
@@ -419,6 +419,25 @@
               ],
               "title": "Since"
             }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "YYYY-MM; every month if left out",
+              "title": "Month"
+            },
+            "description": "YYYY-MM; every month if left out"
           },
           {
             "name": "limit",
@@ -867,7 +886,7 @@
           "tickets"
         ],
         "summary": "List Month Tickets",
-        "description": "The account's tickets played in the month, by day and slot, each with the statuses its\nreads saw it take: what its quota of the month is counted from.\n\nKept from the first day of the month before (``tickets.kept_since``); a month before that\nis empty.",
+        "description": "The account's tickets played in the month, by day and slot, each with the statuses its\nreads saw it take: what its quota of the month is counted from.\n\nKept the 12 whole months before this one (``retention.kept_since``); a month before that\nis empty.",
         "operationId": "list_month_tickets_api_customer_accounts__account_id__tickets_get",
         "parameters": [
           {

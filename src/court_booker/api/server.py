@@ -19,7 +19,7 @@ from court_booker.lock import RunLock, check_quiet_time
 from court_booker.logging_setup import LOGGER_NAME, add_file_handler, configure_logging
 from court_booker.notify import DEFAULT_LANGUAGE
 from court_booker.paths import DataFolder, data_folder
-from court_booker.tickets import forget_expired
+from court_booker.retention import forget_expired
 
 logger = logging.getLogger(LOGGER_NAME)
 

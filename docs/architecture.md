@@ -128,10 +128,13 @@ Details live in the docstrings; this page says where things are and what must st
   running, 30 s later all the same (a killed run stays recorded so), and limits it to 90 s;
   the lock is held and MuMu stays open meanwhile. Nothing in it changes the run's result or
   exit code. A ticket that does not open costs no other ticket's picture, and what could not be
-  read is tried once more. `forget_expired` deletes the pictures of the tickets whose day of
-  play is over, and the tickets themselves once the month after their day of play is over
-  (`kept_since`), with their ledger: at the end of a real run, once every machine's has ended,
-  and when the backend starts. The runs in the history stay. The ledger (`ticket_changes`,
+  read is tried once more. `retention.forget_expired` deletes the pictures of the tickets played
+  before the current month (`pictures_since`; a picture file by its own date, taken
+  `DAYS_AHEAD` days before its day of play), and what the database holds in words once it is
+  older than the 12 whole months before the current one (`kept_since`): the tickets with their
+  ledger, the runs with their slots, events and log lines, and the events and log lines of no
+  run. It runs at the end of a real run, once every machine's has ended, and when the backend
+  starts. The ledger (`ticket_changes`,
   `History.save_tickets`) has a line for each ticket first seen and each status a read saw it
   take, with when: what a month's quota came to and what became of each ticket (played,
   unused, cancelled by hand or for rain the morning after).
@@ -407,6 +410,9 @@ Details live in the docstrings; this page says where things are and what must st
   Outside that, a write waits up to 5 s for another writer (`BUSY_TIMEOUT`). The first
   database error turns history off for the process.
   Schema changes only add columns, so an older runner still writes to a newer database.
+- `retention.py`: how long the data folder keeps what it records, the words the 12 whole
+  months before the current one (`KEPT_MONTHS`) and the tickets' pictures their month
+  (`forget_expired`, described with the tickets above).
 - `history_read.py`: read-only queries for the backend (runs, one run, events, the live feed's
   `events_after`, `account_subdivisions`: the subdivision each
   MuMu instance last told); it migrates an older database first.
@@ -531,7 +537,7 @@ values 422 `invalid_request`.
 | `GET`/`PUT /api/schedule` | The task: state and times; switching on needs none and allows wake timers. Never switch it on from a development backend: the task would run the development Python |
 | `POST /api/runs/dry-run` | Starts a dry run in its own process (refused in the quiet time, before the start time and from 21:00 when the app is closed, or while a run holds the lock) |
 | `POST /api/runs/now` | Books for real in its own process, as by hand (`manual`): with `--at` the start time before it, at once from it; refused before the wake time and from 21:00 (`lock.check_booking_hours`), and as a dry run while something runs |
-| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`, without those taken off the list), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
+| `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`, without those taken off the list; `month=YYYY-MM` keeps those played in that month), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
 | `DELETE /api/tickets/{code}` | Take the ticket off the list for good (`hidden_at`, schema 12; a later read keeps it off); it stays as it is in the app |
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
 | `GET /api/customer-accounts/{id}/tickets` | The account's tickets played in `month` (`YYYY-MM`, this one if left out), by day and slot, each with the statuses its reads saw it take from `ticket_changes` (`history_read.month_tickets`), hidden ones too: what its quota of the month is counted from; 404 for an unknown account |

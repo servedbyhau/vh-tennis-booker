@@ -260,17 +260,25 @@ _TICKET_COLUMNS = f"""
 
 
 def list_tickets(
-    db: sqlite3.Connection, *, since: str | None = None, limit: int = DEFAULT_TICKETS
+    db: sqlite3.Connection,
+    *,
+    since: str | None = None,
+    month: str | None = None,
+    limit: int = DEFAULT_TICKETS,
 ) -> list[dict[str, Any]]:
     """Return every machine's tickets, the latest day of play first, by slot within a day.
 
-    ``since`` (``YYYY-MM-DD``) keeps the tickets played that day or later; one the user took
-    off the list (:func:`hide_ticket`) is left out.
+    ``since`` (``YYYY-MM-DD``) keeps the tickets played that day or later, ``month``
+    (``YYYY-MM``) those played in that month; one the user took off the list
+    (:func:`hide_ticket`) is left out.
     """
+    # ISO days sort as text: a month's run from its "-01" to its "-31" or before.
+    first, last = (f"{month}-01", f"{month}-31") if month else ("", "9")
     rows = db.execute(
-        f"SELECT {_TICKET_COLUMNS} FROM tickets WHERE play_date >= ? AND hidden_at IS NULL"
+        f"SELECT {_TICKET_COLUMNS} FROM tickets"
+        " WHERE play_date >= ? AND play_date BETWEEN ? AND ? AND hidden_at IS NULL"
         " ORDER BY play_date DESC, slot, device, code LIMIT ?",
-        (since or "", limit),
+        (since or "", first, last, limit),
     )
     return [dict(row) for row in rows]
 

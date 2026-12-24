@@ -141,11 +141,15 @@ def list_tickets(
     context: Context,
     db: HistoryDb,
     since: Annotated[Optional[str], Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
+    month: Annotated[
+        Optional[str],
+        Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="YYYY-MM; every month if left out"),
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_TICKETS)] = history_read.DEFAULT_TICKETS,
 ) -> list[dict[str, Any]]:
     """List every machine's tickets, the latest day of play first, by slot within a day.
 
-    ``since`` keeps the tickets played that day or later.
+    ``since`` keeps the tickets played that day or later, ``month`` those played in that month.
     """
     folder = context.data.tickets
     check = check_machine(context)
@@ -158,7 +162,7 @@ def list_tickets(
             "sport": sport_of(row["utility"]),
             "machine": machine_of(row, check),
         }
-        for row in history_read.list_tickets(db, since=since, limit=limit)
+        for row in history_read.list_tickets(db, since=since, month=month, limit=limit)
     ]
 
 
@@ -357,7 +361,7 @@ def list_month_tickets(book: Book, account_id: RecordId, month: Month = None) ->
     """The account's tickets played in the month, by day and slot, each with the statuses its
     reads saw it take: what its quota of the month is counted from.
 
-    Kept from the first day of the month before (``tickets.kept_since``); a month before that
+    Kept the 12 whole months before this one (``retention.kept_since``); a month before that
     is empty.
     """
     book.account(account_id)

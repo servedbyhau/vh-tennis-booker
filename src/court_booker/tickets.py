@@ -15,24 +15,21 @@ from __future__ import annotations
 
 import logging
 import re
-import sqlite3
 import struct
 import time
 import unicodedata
 import zlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Callable
 
 from court_booker.app_language import ENGLISH_SPORTS
-from court_booker.config import DAYS_AHEAD, SPORTS
+from court_booker.config import SPORTS
 from court_booker.errors import DeviceNotRespondingError, NavigationError
 from court_booker.flow import Booker
 from court_booker.geometry import is_inside
-from court_booker.history import connect
-from court_booker.paths import DataFolder
 from court_booker.screen import Node, Screen
 
 logger = logging.getLogger(__name__)
@@ -496,48 +493,3 @@ class TicketReader:
         if left <= 0:
             raise NavigationError("No time left to read the tickets")
         return min(wait, left)
-
-
-def kept_since(today: date) -> date:
-    """Return the first day of play whose tickets are kept: the first of the month before.
-
-    A month's tickets tell what its quota came to and what became of each (played, unused,
-    cancelled for rain the morning after); they stay through the next month to be looked back
-    on.
-    """
-    return (today.replace(day=1) - timedelta(days=1)).replace(day=1)
-
-
-def forget_expired(data: DataFolder, today: date) -> None:
-    """Delete the tickets played before :func:`kept_since`, and the pictures of those played
-    before ``today``; a failure only logs.
-
-    A picture is taken on the day of the booking, :data:`~court_booker.config.DAYS_AHEAD`
-    days before the day of play, so its own date tells when it expires, also one the database
-    does not know of (a run that ended before it recorded its tickets). A ticket kept past its
-    day of play names no picture any more.
-    """
-    try:
-        if data.database.exists():
-            connection = connect(data.database)
-            try:
-                with connection:
-                    oldest = (kept_since(today).isoformat(),)
-                    connection.execute(
-                        "DELETE FROM ticket_changes WHERE code IN"
-                        " (SELECT code FROM tickets WHERE play_date < ?)",
-                        oldest,
-                    )
-                    connection.execute("DELETE FROM tickets WHERE play_date < ?", oldest)
-                    connection.execute(
-                        "UPDATE tickets SET photo = NULL WHERE play_date < ?",
-                        (today.isoformat(),),
-                    )
-            finally:
-                connection.close()
-        oldest = today - timedelta(days=DAYS_AHEAD)
-        for photo in data.tickets.glob("*.png"):
-            if date.fromtimestamp(photo.stat().st_mtime) < oldest:
-                photo.unlink(missing_ok=True)
-    except (sqlite3.Error, OSError):
-        logger.warning("Could not delete the expired tickets", exc_info=True)

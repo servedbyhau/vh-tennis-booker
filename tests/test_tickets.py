@@ -1,10 +1,8 @@
 """Reading the tickets on a scripted app; no device required."""
 
 import logging
-import os
 import struct
 import zlib
-from datetime import date, datetime
 from xml.sax.saxutils import quoteattr
 
 import pytest
@@ -12,10 +10,7 @@ import pytest
 from court_booker import tickets
 from court_booker.config import Config
 from court_booker.errors import DeviceNotRespondingError
-from court_booker.events import EventKind, Reporter
 from court_booker.flow import Booker
-from court_booker.history import History, connect
-from court_booker.paths import DataFolder
 from court_booker.screen import Node, Screen
 from court_booker.tickets import Ticket, TicketReader, Wanted, crop_png, parse_card, png_width
 
@@ -526,95 +521,3 @@ def test_a_frozen_emulator_is_raised_with_what_was_read(read):
     with pytest.raises(DeviceNotRespondingError):
         read(app, WANTED)
     assert [ticket.code for ticket in read.reader.collected.tickets] == ["11111"]
-
-
-@pytest.fixture
-def booked(tmp_path):
-    """A data folder with a ticket booked at 06:00 on each day, 2026-11-20 to 23."""
-    data = DataFolder(tmp_path).ensure()
-    data.tickets.mkdir()
-    store = History(connect(data.database))
-    for day in range(20, 24):
-        taken = datetime(2026, 11, day, 6, 2)
-        ticket = Ticket(
-            f"{day}", "Sân Tennis", "S6", f"2026-11-{day + 2}", "18:00 - 19:00", "Đã huỷ", None
-        )
-        store.save_tickets(0, [ticket], {ticket.code: f"{day}.png"}, taken)
-        photo = data.tickets / f"{day}.png"
-        photo.write_bytes(b"x")
-        os.utime(photo, (taken.timestamp(), taken.timestamp()))
-    store.connection.close()
-    return data
-
-
-def kept(data):
-    """Return the codes still in the database and the pictures still in the folder."""
-    connection = connect(data.database)
-    codes = [row[0] for row in connection.execute("SELECT code FROM tickets ORDER BY code")]
-    connection.close()
-    return codes, sorted(path.stem for path in data.tickets.iterdir())
-
-
-ALL = ["20", "21", "22", "23"]
-
-
-@pytest.mark.parametrize(
-    ("today", "codes", "pictures"),
-    [
-        (date(2026, 11, 22), ALL, ALL),  # booked the 20th, played today
-        (date(2026, 11, 23), ALL, ["21", "22", "23"]),
-        (date(2026, 11, 25), ALL, ["23"]),
-        (date(2026, 12, 31), ALL, []),  # kept through the next month
-        (date(2027, 1, 1), [], []),
-    ],
-)
-def test_a_ticket_stays_the_month_after_its_picture_goes(booked, today, codes, pictures):
-    tickets.forget_expired(booked, today)
-    assert kept(booked) == (codes, pictures)
-
-
-def test_a_ticket_played_names_no_picture_and_its_changes_go_with_it(booked):
-    tickets.forget_expired(booked, date(2026, 11, 25))
-    connection = connect(booked.database)
-    photos = connection.execute("SELECT code, photo FROM tickets ORDER BY code").fetchall()
-    assert photos == [("20", None), ("21", None), ("22", None), ("23", "23.png")]
-
-    tickets.forget_expired(booked, date(2027, 1, 1))
-    assert connection.execute("SELECT COUNT(*) FROM ticket_changes").fetchone() == (0,)
-    connection.close()
-
-
-@pytest.mark.parametrize(
-    ("today", "since"),
-    [(date(2026, 12, 14), date(2026, 11, 1)), (date(2026, 1, 1), date(2025, 12, 1))],
-)
-def test_the_month_before_is_kept(today, since):
-    assert tickets.kept_since(today) == since
-
-
-def test_a_picture_no_ticket_names_goes_too(booked):
-    connection = connect(booked.database)
-    with connection:
-        connection.execute("DELETE FROM tickets")
-    connection.close()
-    tickets.forget_expired(booked, date(2026, 11, 24))
-    assert kept(booked) == ([], ["22", "23"])  # the pictures go by their own date
-
-
-def test_the_runs_stay_when_the_tickets_go(booked):
-    store = History(connect(booked.database))
-    Reporter(store)(EventKind.RUN_STARTED, trigger="scheduled", dry_run=False, version="1")
-    tickets.forget_expired(booked, date(2027, 1, 1))
-    assert store.connection.execute("SELECT COUNT(*) FROM runs").fetchone() == (1,)
-    store.connection.close()
-
-
-def test_nothing_is_made_where_no_ticket_was_kept(tmp_path):
-    tickets.forget_expired(DataFolder(tmp_path), date(2026, 11, 22))
-    assert list(tmp_path.iterdir()) == []
-
-
-def test_expired_tickets_that_cannot_be_deleted_only_warn(tmp_path, caplog):
-    (tmp_path / "booker.db").write_bytes(b"no database at all" * 100)
-    tickets.forget_expired(DataFolder(tmp_path), date(2026, 11, 22))
-    assert "Could not delete the expired tickets" in caplog.text
