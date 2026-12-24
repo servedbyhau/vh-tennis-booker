@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Outlet, useMatch } from "react-router";
+import { MonthProvider } from "./components/MonthProvider";
 import { Sidebar } from "./components/Sidebar";
 import { cn } from "./cn";
 import { paths } from "./paths";
@@ -38,7 +39,9 @@ export function App() {
           fill && "h-screen min-h-(--app-min-height) gap-0 pb-6",
         )}
       >
-        <Outlet />
+        <MonthProvider>
+          <Outlet />
+        </MonthProvider>
       </main>
     </div>
   );

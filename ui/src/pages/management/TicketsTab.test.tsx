@@ -17,7 +17,7 @@ import { TOO_LATE } from "./cancelling";
 const AN = { customer: "Anh An", account: "Căn A" };
 const BINH = { customer: "Chị Bình", account: "0900000044" };
 
-/** Two customers' tickets around 15/10, with made-up codes. */
+/** Two customers' tickets of October around 15/10, with made-up codes. */
 const TICKETS = [
   ticket("1000004", {
     play_date: "2026-10-17",
@@ -29,6 +29,13 @@ const TICKETS = [
   ticket("1000002", { slot: "18:00 - 19:00", ...AN }),
   ticket("1000001", { slot: "08:00 - 09:00", status: "cancelled", has_photo: false, ...AN }),
   ticket("1000000", { play_date: "2026-10-12", status: "other", status_text: "Đã sử dụng" }),
+];
+
+/** The headings of the days of TICKETS, as their kind "All" lists them. */
+const ALL_DAYS = [
+  "Thứ Hai 12/101 vé",
+  "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi · 1 đã hủy",
+  "Thứ Bảy 17/101 vé · 1 chưa gửi",
 ];
 
 /** Open the tickets section with `tickets`. */
@@ -55,22 +62,44 @@ function seen(element: Element): string {
   return copy.textContent ?? "";
 }
 
-/** Each day listed, then each account's card: its head, then the text of each of its tickets. */
+/** Each day listed: its heading, then the words of each of its tickets. */
 async function days() {
-  await within(panel()).findAllByRole("region");
+  await within(panel()).findByRole("list", { name: "Các ngày trong tháng" });
   return within(panel())
     .queryAllByRole("region")
+    .filter((part) => within(part).queryByRole("heading") !== null)
     .map((day) => [
       within(day).getByRole("heading").textContent,
-      ...within(day)
-        .getAllByRole("article")
-        .map((card) =>
-          [
-            card.firstElementChild?.textContent,
-            ...within(card).getAllByRole("listitem").map(seen),
-          ].join(" | "),
-        ),
+      ...within(day).getAllByRole("listitem").map(seen),
     ]);
+}
+
+/** The headings of the days listed. */
+async function dayNames() {
+  return (await days()).map(([day]) => day);
+}
+
+/** The month as a calendar. */
+function calendar() {
+  return within(within(panel()).getByRole("list", { name: "Các ngày trong tháng" }));
+}
+
+/** The month shown and the buttons that change it. */
+function picker() {
+  return within(within(panel()).getByRole("group", { name: "Tháng" }));
+}
+
+/** A chip of a filter, by its words. */
+function chip(name: string) {
+  return within(panel()).getByRole("row", { name });
+}
+
+/** The months of the tickets asked for, in order. */
+function monthsRead(fetch: ReturnType<typeof renderApp>["fetch"]) {
+  return fetch.mock.calls
+    .map(([request]) => new URL(request.url))
+    .filter((url) => url.pathname === "/api/tickets")
+    .map((url) => url.searchParams.get("month"));
 }
 
 async function openTicket(name: RegExp) {
@@ -87,46 +116,123 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Tickets list", () => {
-  it("lists every customer's tickets by day and account, the cancelled ones last", async () => {
+describe("Tickets of a month", () => {
+  it("lists this month's tickets to come by day at first, each with whose it is", async () => {
     await openTab();
 
     expect(await days()).toEqual([
       [
-        "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi · 1 đã hủy",
-        // Each ticket's status as the app showed it, the customer named as several are; a
-        // cancelled ticket can be taken off the list.
-        "Căn AAnh An | 18:00–19:00 Tennis S6 Đã đăng ký | 19:00–20:00 Tennis S6 Đang xử lý" +
-          " | 08:00–09:00 Tennis S6 Đã hủyXóa",
+        "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi",
+        // The customer named as several are; a status only when not plainly booked.
+        "18:00–19:00 Tennis S6 Căn A · Anh An",
+        "19:00–20:00 Tennis S6 Căn A · Anh AnĐang xử lý",
       ],
-      [
-        "Thứ Bảy 17/101 vé · 1 chưa gửi",
-        "0900000044Chị Bình | 18:00–19:00 Pickleball S9 Đã đăng ký",
-      ],
+      ["Thứ Bảy 17/101 vé · 1 chưa gửi", "18:00–19:00 Pickleball S9 0900000044 · Chị Bình"],
     ]);
+    const kinds = within(within(panel()).getByRole("grid", { name: "Loại vé" }));
+    expect(kinds.getAllByRole("row").map((row) => row.textContent)).toEqual([
+      "Tất cả 4", // those that hold their slot
+      "Sắp tới 3",
+      "Chưa gửi 3",
+      "Đã qua 1",
+      "Đã hủy 1",
+    ]);
+    expect(chip("Sắp tới 3")).toHaveAttribute("aria-selected", "true");
   });
 
-  it("leaves out the tickets whose day of play is over, today's kept", async () => {
-    await openTab([
-      ticket("1000006", { play_date: "2026-10-15", slot: "06:00 - 07:00" }),
-      ticket("1000005", { play_date: "2026-10-14" }),
-    ]);
-    expect((await days()).map(([day]) => day)).toEqual(["Thứ Năm 15/10Hôm nay1 vé · 1 chưa gửi"]);
-  });
-
-  it("takes a cancelled ticket off the list, and reads the list again", async () => {
-    const app = await openTab(TICKETS, {
-      "DELETE /api/tickets/1000001": { status: 204, body: null },
-    });
+  it("lists every ticket of the month, a day's cancelled ones last, or those of a kind", async () => {
+    await openTab();
     await days();
 
-    fireEvent.click(
-      within(panel()).getByRole("button", { name: "Xóa khỏi danh sách: 08:00–09:00 · Tennis S6" }),
-    );
+    fireEvent.click(chip("Tất cả 4"));
+    const all = await days();
+    expect(all.map(([day]) => day)).toEqual(ALL_DAYS);
+    expect(all[0]?.[1]).toBe("18:00–19:00 Tennis S6 Máy 1Đã sử dụng"); // the machine read on
+    expect(all[1]?.at(-1)).toBe("08:00–09:00 Tennis S6 Căn A · Anh AnĐã hủy");
 
-    await waitFor(() => expect(requestsTo(app.fetch, "DELETE /api/tickets/1000001")).toBe(1));
-    await waitFor(() => expect(requestsTo(app.fetch, "GET /api/tickets")).toBe(2));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(chip("Đã hủy 1"));
+    expect(await days()).toEqual([
+      ["Thứ Sáu 16/10Ngày mai0 vé · 1 đã hủy", "08:00–09:00 Tennis S6 Căn A · Anh AnĐã hủy"],
+    ]);
+    fireEvent.click(chip("Đã qua 1"));
+    expect(await dayNames()).toEqual(["Thứ Hai 12/101 vé"]);
+  });
+
+  it("shows every ticket of the month when none is to come", async () => {
+    await openTab([TICKETS[4]!]);
+    expect(await dayNames()).toEqual(["Thứ Hai 12/101 vé"]);
+    expect(chip("Tất cả 1")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("lists the tickets of a day chosen on the calendar, and the month on a press again", async () => {
+    await openTab();
+    await days();
+    expect(calendar().getAllByRole("button")).toHaveLength(31);
+    expect(calendar().getByRole("button", { name: "Thứ Năm 15/10, 0 vé" })).toBeDisabled();
+
+    const day = calendar().getByRole("button", { name: "Thứ Sáu 16/10, 2 vé, 2 chưa gửi" });
+    fireEvent.click(day);
+
+    expect(day).toHaveAttribute("aria-pressed", "true");
+    expect(await days()).toEqual([
+      [
+        "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi · 1 đã hủy",
+        "18:00–19:00 Tennis S6 Căn A · Anh An",
+        "19:00–20:00 Tennis S6 Căn A · Anh AnĐang xử lý",
+        "08:00–09:00 Tennis S6 Căn A · Anh AnĐã hủy",
+      ],
+    ]);
+    expect(chip("Tất cả 4")).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(day);
+    expect(day).toHaveAttribute("aria-pressed", "false");
+    expect(await dayNames()).toEqual(ALL_DAYS);
+  });
+
+  it("goes to another month kept and reads its tickets, and back to this month", async () => {
+    const app = await openTab();
+    await days();
+    const answer = app.fetch.getMockImplementation()!;
+    app.fetch.mockImplementation((request) => {
+      const url = new URL(request.url);
+      return url.pathname === "/api/tickets" && url.searchParams.get("month") !== "2026-10"
+        ? Promise.resolve(Response.json([]))
+        : answer(request);
+    });
+    expect(picker().getByText("Tháng 10/2026")).toBeVisible();
+    expect(picker().getByRole("button", { name: "Tháng sau" })).toBeDisabled();
+    expect(picker().queryByRole("button", { name: "Tháng này" })).not.toBeInTheDocument();
+
+    fireEvent.click(picker().getByRole("button", { name: "Tháng trước" }));
+
+    expect(await within(panel()).findByText("Tháng này chưa có vé.")).toBeVisible();
+    expect(picker().getByText("Tháng 09/2026")).toBeVisible();
+    expect(monthsRead(app.fetch)).toEqual(["2026-10", "2026-09"]);
+
+    fireEvent.click(picker().getByRole("button", { name: "Tháng này" }));
+    expect(await dayNames()).toEqual(["Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi", ALL_DAYS[2]]);
+  });
+
+  it("goes back no further than the months kept", async () => {
+    await openTab([]);
+    await within(panel()).findByText("Tháng này chưa có vé.");
+    for (let month = 0; month < 12; month += 1) {
+      fireEvent.click(picker().getByRole("button", { name: "Tháng trước" }));
+    }
+    expect(picker().getByText("Tháng 10/2025")).toBeVisible();
+    expect(picker().getByRole("button", { name: "Tháng trước" })).toBeDisabled();
+  });
+
+  it("keeps the month chosen while another section shows", async () => {
+    const app = await openTab();
+    await days();
+    fireEvent.click(picker().getByRole("button", { name: "Tháng trước" }));
+    fireEvent.click(screen.getByRole("link", { name: "Khách hàng" }));
+
+    fireEvent.click(screen.getByRole("link", { name: "Vé" }));
+
+    expect(await within(panel()).findByText("Tháng 09/2026")).toBeVisible();
+    expect(monthsRead(app.fetch).at(-1)).toBe("2026-09");
   });
 
   it("lists a status of the app's own in its words", async () => {
@@ -134,21 +240,22 @@ describe("Tickets list", () => {
     expect((await days())[0]?.[1]).toContain("Chờ hoàn tiền");
   });
 
-  it("tells a ticket played from one whose slot passed unused", async () => {
+  it("tells a slot passed unused from one played", async () => {
     await openTab([
       ticket("1000001", { status: "used", status_text: "Đã sử dụng" }),
       ticket("1000002", { slot: "19:00 - 20:00", status: "unused", status_text: "Không sử dụng" }),
     ]);
-    expect((await days())[0]?.[1]).toContain(
-      "18:00–19:00 Tennis S6 Đã sử dụng | 19:00–20:00 Tennis S6 Không sử dụng",
-    );
+    expect((await days())[0]?.slice(1)).toEqual([
+      "18:00–19:00 Tennis S6 Máy 1",
+      "19:00–20:00 Tennis S6 Máy 1Không sử dụng",
+    ]);
   });
 
   it("lists the tickets of one customer, and those whose holder is not known", async () => {
     await openTab([...TICKETS, ticket("1000009", { slot: "06:00 - 07:00", device: 1 })]);
     await days();
     const customers = within(within(panel()).getByRole("grid", { name: "Vé của khách" }));
-    expect(customers.getAllByRole("row").map((chip) => chip.textContent)).toEqual([
+    expect(customers.getAllByRole("row").map((row) => row.textContent)).toEqual([
       "Mọi khách",
       "Anh An",
       "Chị Bình",
@@ -156,11 +263,11 @@ describe("Tickets list", () => {
     ]);
 
     fireEvent.click(customers.getByRole("row", { name: "Chị Bình" }));
-    expect((await days()).map(([day]) => day)).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
+    expect(await dayNames()).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
 
     fireEvent.click(customers.getByRole("row", { name: "Không rõ khách" }));
     expect((await days()).map((day) => day.slice(1))).toEqual([
-      ["Máy 2 | 06:00–07:00 Tennis S6 Đã đăng ký"], // the machine it was read on
+      ["06:00–07:00 Tennis S6 Máy 2"], // the machine it was read on
     ]);
   });
 
@@ -178,25 +285,21 @@ describe("Tickets list", () => {
   it("keeps the customer chosen while another section shows", async () => {
     await openTab();
     await days();
-    fireEvent.click(within(panel()).getByRole("row", { name: "Chị Bình" }));
+    fireEvent.click(chip("Chị Bình"));
     fireEvent.click(screen.getByRole("link", { name: "Khách hàng" }));
 
     fireEvent.click(screen.getByRole("link", { name: "Vé" }));
 
-    expect((await days()).map(([day]) => day)).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
+    expect(await dayNames()).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
   });
 
   it("lists every customer's once the one chosen has no ticket left", async () => {
     const { fetch, live } = await openTab();
     await days();
-    fireEvent.click(within(panel()).getByRole("row", { name: "Chị Bình" }));
+    fireEvent.click(chip("Chị Bình"));
     const left = TICKETS.filter(({ device }) => device === 0);
-    fetch.mockImplementation((input) =>
-      Promise.resolve(
-        input instanceof Request && input.url.endsWith("/api/tickets")
-          ? Response.json(left)
-          : Response.json([]),
-      ),
+    fetch.mockImplementation((request) =>
+      Promise.resolve(Response.json(new URL(request.url).pathname === "/api/tickets" ? left : [])),
     );
 
     act(() => {
@@ -205,18 +308,26 @@ describe("Tickets list", () => {
     });
 
     await waitFor(async () =>
-      expect((await days()).map(([day]) => day)).toEqual([
-        "Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi · 1 đã hủy",
-      ]),
+      expect(await dayNames()).toEqual(["Thứ Sáu 16/10Ngày mai2 vé · 2 chưa gửi"]),
     );
   });
 
-  it.each([
-    ["there is none", []],
-    ["all are over", [TICKETS[4]!]],
-  ])("says when there is nothing to list: %s", async (_, tickets) => {
-    await openTab(tickets);
-    expect(await within(panel()).findByText("Chưa có vé nào.")).toBeInTheDocument();
+  it("says when the month has no ticket yet", async () => {
+    await openTab([]);
+    expect(await within(panel()).findByText("Tháng này chưa có vé.")).toBeVisible();
+    expect(
+      within(panel()).getByText("Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức."),
+    ).toBeVisible();
+  });
+
+  it("says when no ticket is of the kind and customer chosen", async () => {
+    await openTab();
+    await days();
+    fireEvent.click(chip("Đã hủy 1"));
+    fireEvent.click(chip("Chị Bình"));
+
+    expect(await within(panel()).findByText("Không có vé nào khớp lựa chọn.")).toBeVisible();
+    expect(chip("Đã hủy 0")).toHaveAttribute("aria-selected", "true"); // to choose another
   });
 
   it("offers to try again when the tickets cannot be read", async () => {
@@ -242,16 +353,20 @@ describe("Tickets list", () => {
 
   it("is worded in English too", async () => {
     await i18n.changeLanguage("en");
-    renderApp(paths.tickets, {
-      "GET /api/status": reply(overview()),
-      "GET /api/tickets": reply(TICKETS),
-    });
-    expect(
-      await screen.findByRole("button", {
-        name: "18:00–19:00 Tennis S6 Registered, not sent",
-      }),
-    ).toBeInTheDocument();
-    await i18n.changeLanguage("vi");
+    try {
+      renderApp(paths.tickets, {
+        "GET /api/status": reply(overview()),
+        "GET /api/tickets": reply(TICKETS),
+      });
+      await screen.findByRole("list", { name: "The days of the month" });
+      expect(
+        screen.getByRole("button", { name: "18:00–19:00 Tennis S6 Căn A · Anh An, not sent" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Month" })).toHaveTextContent("10/2026");
+      expect(screen.getByRole("row", { name: "To come 3" })).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage("vi");
+    }
   });
 });
 
@@ -268,7 +383,7 @@ describe("Ticket dialog", () => {
     const save = within(dialog).getByRole("link", { name: "Lưu vé" });
     expect(save).toHaveAttribute("href", url);
     expect(save).toHaveAttribute("download", "2026-10-16 18h00-19h00 Tennis S6 1000002.png");
-    expect(within(dialog).getByText("1/4")).toBeInTheDocument();
+    expect(within(dialog).getByText("1/3")).toBeInTheDocument(); // of the tickets listed
     expect(within(dialog).getByRole("button", { name: "Đã gửi cho khách" })).toHaveAttribute(
       "aria-pressed",
       "false",
@@ -303,9 +418,9 @@ describe("Ticket dialog", () => {
       const dialog = await openTicket(/^18:00–19:00 Tennis/);
       write.mockResolvedValue();
 
-      fireEvent.click(within(dialog).getByRole("button", { name: "Copy ảnh" }));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Sao chép ảnh" }));
 
-      expect(await within(dialog).findByText("Đã copy ảnh, dán vào Zalo")).toBeVisible();
+      expect(await within(dialog).findByText("Đã sao chép ảnh, dán vào Zalo")).toBeVisible();
       const [items] = write.mock.calls[0]!;
       expect(await (await items[0]!.parts["image/png"]!).text()).toBe('"a picture"');
     });
@@ -314,8 +429,10 @@ describe("Ticket dialog", () => {
       await openTab();
       const dialog = await openTicket(/^18:00–19:00 Tennis/);
       write.mockRejectedValue(new Error("denied"));
-      fireEvent.click(within(dialog).getByRole("button", { name: "Copy ảnh" }));
-      expect(await within(dialog).findByText("Không copy được ảnh, hãy dùng Lưu vé")).toBeVisible();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Sao chép ảnh" }));
+      expect(
+        await within(dialog).findByText("Không sao chép được ảnh, hãy dùng Lưu vé"),
+      ).toBeVisible();
     });
 
     it("copies the pictures of the tickets ticked one after another, for Win+V", async () => {
@@ -328,11 +445,11 @@ describe("Ticket dialog", () => {
       fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
 
       const bar = screen.getByRole("region", { name: "Vé đã chọn" });
-      fireEvent.click(within(bar).getByRole("button", { name: "Copy ảnh (2)" }));
+      fireEvent.click(within(bar).getByRole("button", { name: "Sao chép ảnh (2)" }));
 
       expect(
         await within(bar).findByText(
-          /^Đã copy 2 ảnh\. Trong Zalo bấm Win\+V/,
+          /^Đã sao chép 2 ảnh\. Trong Zalo bấm Win\+V/,
           {},
           {
             timeout: 4000,
@@ -349,29 +466,42 @@ describe("Ticket dialog", () => {
     it("is not offered without a picture", async () => {
       await openTab();
       const dialog = await openTicket(/^19:00–20:00 Tennis/);
-      expect(within(dialog).queryByRole("button", { name: "Copy ảnh" })).not.toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole("button", { name: "Sao chép ảnh" }),
+      ).not.toBeInTheDocument();
     });
   });
 
   it("moves through the tickets listed, with its buttons and the arrow keys", async () => {
     await openTab();
     const dialog = await openTicket(/^18:00–19:00 Tennis/);
-    expect(within(dialog).getByText("1/4")).toBeInTheDocument();
+    expect(within(dialog).getByText("1/3")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Vé trước" })).toBeDisabled();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Vé sau" }));
     expect(dialog).toHaveAccessibleName("19:00–20:00 · Tennis S6");
 
-    fireEvent.keyDown(dialog, { key: "ArrowRight" }); // as listed: the cancelled one, then the next day
-    expect(dialog).toHaveAccessibleName("08:00–09:00 · Tennis S6");
-    fireEvent.keyDown(dialog, { key: "ArrowRight" });
+    fireEvent.keyDown(dialog, { key: "ArrowRight" }); // as listed: the next day
     expect(dialog).toHaveAccessibleName("18:00–19:00 · Pickleball S9");
     fireEvent.keyDown(dialog, { key: "ArrowRight" }); // the last one stays
-    expect(within(dialog).getByText("4/4")).toBeInTheDocument();
+    expect(within(dialog).getByText("3/3")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Vé sau" })).toBeDisabled();
 
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
-    expect(within(dialog).getByText("3/4")).toBeInTheDocument();
+    expect(within(dialog).getByText("2/3")).toBeInTheDocument();
+  });
+
+  it("moves through a day's tickets, its cancelled one last", async () => {
+    await openTab();
+    await days();
+    fireEvent.click(calendar().getByRole("button", { name: /^Thứ Sáu 16\/10/ }));
+    const dialog = await openTicket(/^18:00–19:00 Tennis/);
+
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
+
+    expect(dialog).toHaveAccessibleName("08:00–09:00 · Tennis S6");
+    expect(within(dialog).getByText("3/3")).toBeInTheDocument();
   });
 
   it("says when a ticket has no picture", async () => {
@@ -389,7 +519,6 @@ describe("Ticket dialog", () => {
     expect(within(dialog).getByText("Không mở được ảnh vé.")).toBeInTheDocument();
     expect(within(dialog).queryByRole("link")).not.toBeInTheDocument();
 
-    fireEvent.keyDown(dialog, { key: "ArrowRight" });
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
     expect(within(dialog).getByRole("img")).toBeInTheDocument();
@@ -423,7 +552,6 @@ describe("Ticket dialog", () => {
     next.focus();
     fireEvent.click(next);
     expect(next).toHaveFocus(); // there to press again
-    fireEvent.click(next);
     fireEvent.click(next); // the last ticket: disabled from here on
     expect(dialog).toHaveFocus();
 
@@ -557,33 +685,7 @@ describe("Cancelling a ticket", () => {
   });
 });
 
-describe("Tickets views", () => {
-  it("shows the week as a grid of days and slots, the tickets not sent marked", async () => {
-    await openTab([
-      ticket("1000002", { slot: "18:00 - 19:00", sent_at: "2026-10-15T07:00:00", ...AN }),
-      ticket("1000004", { play_date: "2026-10-17", slot: "17:00 - 18:00", ...BINH }),
-    ]);
-    fireEvent.click(await within(panel()).findByRole("radio", { name: "Tuần" }));
-
-    const grid = within(panel()).getByRole("table");
-    const head = within(grid)
-      .getAllByRole("columnheader")
-      .map((cell) => cell.textContent);
-    expect(head.slice(1, 4)).toEqual(["T5 15/10", "T6 16/10", "T7 17/10"]);
-    const rows = within(grid).getAllByRole("row").slice(1);
-    expect(rows.map((row) => within(row).getByRole("rowheader").textContent)).toEqual([
-      "17:00–18:00",
-      "18:00–19:00",
-    ]);
-    expect(within(grid).getByRole("button", { name: /Chị Bình/ })).toHaveAttribute(
-      "title",
-      "chưa gửi",
-    );
-
-    fireEvent.click(within(grid).getByRole("button", { name: /Anh An/ }));
-    expect(screen.getByRole("dialog")).toHaveAccessibleName("18:00–19:00 · Tennis S6");
-  });
-
+describe("Tickets sent to their customers", () => {
   it("keeps the tickets not sent yet, and those of one sport", async () => {
     await openTab([
       ticket("1000002", { sent_at: "2026-10-15T07:00:00", ...AN }),
@@ -595,27 +697,34 @@ describe("Tickets views", () => {
     ]);
     await days();
 
-    fireEvent.click(within(panel()).getByRole("row", { name: "Chưa gửi khách" }));
+    fireEvent.click(chip("Chưa gửi 1"));
     expect((await days()).flat().join(" ")).not.toContain("18:00–19:00");
 
-    fireEvent.click(within(panel()).getByRole("row", { name: "Chưa gửi khách" }));
-    fireEvent.click(within(panel()).getByRole("row", { name: "Tennis" }));
+    fireEvent.click(chip("Tất cả 2"));
+    fireEvent.click(chip("Tennis"));
     expect((await days()).flat().join(" ")).not.toContain("Pickleball");
   });
 
-  it("tells the tickets still to send, marked sent from their picture alone", async () => {
+  it("marks the tickets still to send, and those sent while to come", async () => {
     await openTab([
       ticket("1000002", AN),
       ticket("1000003", { slot: "19:00 - 20:00", sent_at: "x", ...AN }),
+      ticket("1000000", { play_date: "2026-10-12", sent_at: "x", ...AN }),
     ]);
-    await days();
+    fireEvent.click(await within(panel()).findByRole("row", { name: "Tất cả 3" }));
 
     const list = within(panel());
-    // The words "chưa gửi" are there for screen readers; the amber edge shows it.
+    // The words are there for screen readers; a dot and a tick show them.
     expect(
-      list.getByRole("button", { name: "18:00–19:00 Tennis S6 Đã đăng ký, chưa gửi" }),
+      list.getByRole("button", { name: "18:00–19:00 Tennis S6 Căn A, chưa gửi" }),
     ).toBeVisible();
-    expect(list.getByRole("button", { name: "19:00–20:00 Tennis S6 Đã đăng ký" })).toBeVisible();
+    expect(list.getByRole("button", { name: "19:00–20:00 Tennis S6 Căn A, đã gửi" })).toBeVisible();
+    // Played, it is neither: nothing is left to do.
+    expect(
+      within(within(panel()).getByRole("region", { name: "Thứ Hai 12/10" })).getByRole("button", {
+        name: /^18:00–19:00 Tennis S6 Căn A/,
+      }),
+    ).toHaveAccessibleName("18:00–19:00 Tennis S6 Căn A");
   });
 
   it("marks a ticket sent from its picture", async () => {
@@ -667,15 +776,13 @@ describe("Tickets from the quota", () => {
 
     fireEvent.click(await screen.findByRole("link", { name: "Xem vé" }));
 
-    expect((await days()).map(([day]) => day)).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
+    expect(await dayNames()).toEqual(["Thứ Bảy 17/101 vé · 1 chưa gửi"]);
   });
 });
 
 describe("Selecting several tickets", () => {
   const ROWS = {
     first: "Chọn 18:00–19:00 · Tennis S6",
-    second: "Chọn 19:00–20:00 · Tennis S6",
-    cancelled: "Chọn 08:00–09:00 · Tennis S6",
     last: "Chọn 18:00–19:00 · Pickleball S9",
   };
 
@@ -685,32 +792,38 @@ describe("Selecting several tickets", () => {
 
   function chosen() {
     const bar = screen.queryByRole("region", { name: "Vé đã chọn" });
-    return bar === null ? null : within(bar).getByText(/^Đã chọn/).textContent;
+    return bar === null ? null : within(bar).getByText(/^\d+ vé · \d+ khách$/).textContent;
   }
 
   function actions() {
     return screen.getByRole("region", { name: "Vé đã chọn" });
   }
 
-  it("ticks one, a range with Shift, a day or all, and clears with Escape", async () => {
+  function tickAll() {
+    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+  }
+
+  it("ticks one, a range with Shift, all those listed, and clears with Escape", async () => {
     await openTab();
     await days();
     expect(chosen()).toBeNull();
 
     tick(ROWS.first);
-    expect(chosen()).toBe("Đã chọn 1 vé · 1 khách");
+    expect(chosen()).toBe("1 vé · 1 khách");
     tick(ROWS.last, true); // every ticket from the first to the last listed
-    expect(chosen()).toBe("Đã chọn 4 vé · 2 khách");
+    expect(chosen()).toBe("3 vé · 2 khách");
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(chosen()).toBeNull();
 
-    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn mọi vé Thứ Sáu 16/10" }));
-    expect(chosen()).toBe("Đã chọn 3 vé · 1 khách");
-    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
-    expect(chosen()).toBe("Đã chọn 4 vé · 2 khách");
+    tickAll();
+    expect(chosen()).toBe("3 vé · 2 khách");
     fireEvent.click(within(actions()).getByRole("button", { name: "Bỏ chọn" }));
     expect(chosen()).toBeNull();
+
+    fireEvent.click(calendar().getByRole("button", { name: /^Thứ Sáu 16\/10/ }));
+    tickAll();
+    expect(chosen()).toBe("3 vé · 1 khách"); // the day's cancelled one too
   });
 
   it("copies the tickets' details by customer, or their codes alone", async () => {
@@ -719,11 +832,11 @@ describe("Selecting several tickets", () => {
     try {
       await openTab();
       await days();
-      fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+      tickAll();
 
-      fireEvent.click(within(actions()).getByRole("button", { name: "Copy thông tin" }));
-      expect(await within(actions()).findByText("Đã copy 4 vé, dán vào Zalo")).toBeVisible();
-      fireEvent.click(within(actions()).getByRole("button", { name: "Copy mã vé" }));
+      fireEvent.click(within(actions()).getByRole("button", { name: "Sao chép thông tin" }));
+      expect(await within(actions()).findByText("Đã sao chép 3 vé, dán vào Zalo")).toBeVisible();
+      fireEvent.click(within(actions()).getByRole("button", { name: "Sao chép mã" }));
 
       expect(writeText.mock.calls).toEqual([
         [
@@ -731,42 +844,61 @@ describe("Selecting several tickets", () => {
             "Anh An",
             "Thứ Sáu 16/10 · 18:00–19:00 · Tennis S6 · Mã 1000002",
             "Thứ Sáu 16/10 · 19:00–20:00 · Tennis S6 · Mã 1000003",
-            "Thứ Sáu 16/10 · 08:00–09:00 · Tennis S6 · Mã 1000001",
             "",
             "Chị Bình",
             "Thứ Bảy 17/10 · 18:00–19:00 · Pickleball S9 · Mã 1000004",
           ].join("\n"),
         ],
-        ["1000002\n1000003\n1000001\n1000004"],
+        ["1000002\n1000003\n1000004"],
       ]);
     } finally {
       Reflect.deleteProperty(navigator, "clipboard");
     }
   });
 
-  it("saves the pictures in one zip, marks the tickets sent and removes the cancelled", async () => {
+  it("saves the pictures in one zip and marks the tickets sent", async () => {
     const app = await openTab(TICKETS, {
       "PUT /api/tickets/1000002/sent": { status: 204, body: null },
       "PUT /api/tickets/1000003/sent": { status: 204, body: null },
       "PUT /api/tickets/1000004/sent": { status: 204, body: null },
-      "DELETE /api/tickets/1000001": { status: 204, body: null },
     });
     await days();
-    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+    tickAll();
 
     // The tickets that have a picture.
     expect(within(actions()).getByRole("link", { name: "Tải ảnh (2)" })).toHaveAttribute(
       "href",
       "/api/tickets/photos?code=1000002&code=1000004",
     );
-    fireEvent.click(within(actions()).getByRole("button", { name: "Đánh dấu đã gửi (3)" }));
-    fireEvent.click(within(actions()).getByRole("button", { name: "Xóa 1 vé đã hủy" }));
+    fireEvent.click(within(actions()).getByRole("button", { name: "Đã gửi (3)" }));
 
-    await waitFor(() => expect(requestsTo(app.fetch, "DELETE /api/tickets/1000001")).toBe(1));
+    await waitFor(() => expect(requestsTo(app.fetch, "GET /api/tickets")).toBeGreaterThan(1));
     for (const code of ["1000002", "1000003", "1000004"]) {
       expect(requestsTo(app.fetch, `PUT /api/tickets/${code}/sent`)).toBe(1);
     }
-    await waitFor(() => expect(requestsTo(app.fetch, "GET /api/tickets")).toBeGreaterThan(1));
+  });
+
+  it("marks the tickets sent as not sent, once all are", async () => {
+    const app = await openTab(
+      [ticket("1000002", { sent_at: "x", ...AN }), ticket("1000003", { sent_at: "x", ...AN })],
+      {
+        "PUT /api/tickets/1000002/sent": { status: 204, body: null },
+        "PUT /api/tickets/1000003/sent": { status: 204, body: null },
+      },
+    );
+    await days();
+    tickAll();
+
+    fireEvent.click(within(actions()).getByRole("button", { name: "Bỏ đã gửi (2)" }));
+
+    await waitFor(() => expect(requestsTo(app.fetch, "PUT /api/tickets/1000003/sent")).toBe(1));
+    const sent = app.fetch.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.method === "PUT");
+    expect(await Promise.all(sent.map((request) => request.clone().json()))).toEqual([
+      { sent: false },
+      { sent: false },
+    ]);
   });
 
   /** A cancel of several tickets: each in its state, going on unless `exit` is given. */
@@ -804,9 +936,11 @@ describe("Selecting several tickets", () => {
       ),
     });
     await days();
-    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+    fireEvent.click(chip("Tất cả 4"));
+    tickAll();
+    expect(chosen()).toBe("5 vé · 3 khách");
 
-    // The cancelled one is left out.
+    // The cancelled one and the one played are left out.
     fireEvent.click(within(actions()).getByRole("button", { name: "Hủy 3 vé" }));
     const dialog = screen.getByRole("alertdialog", { name: "Hủy 3 vé" });
     expect(dialog.textContent).toContain("Máy 1 sẽ lần lượt đăng nhập tài khoản của từng vé");
@@ -853,7 +987,7 @@ describe("Selecting several tickets", () => {
       ),
     });
     await days();
-    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+    tickAll();
     fireEvent.click(within(actions()).getByRole("button", { name: "Hủy 3 vé" }));
     const dialog = screen.getByRole("alertdialog", { name: "Hủy 3 vé" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Có, hủy 3 vé" }));
@@ -874,7 +1008,7 @@ describe("Selecting several tickets", () => {
       ticket("1000004", { ...BINH, slot: "19:00 - 20:00", machine: 2 }),
     ]);
     await days();
-    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
+    tickAll();
 
     fireEvent.click(within(actions()).getByRole("button", { name: "Hủy 2 vé" }));
     const dialog = screen.getByRole("alertdialog", { name: "Hủy 2 vé" });
@@ -883,18 +1017,18 @@ describe("Selecting several tickets", () => {
     expect(within(dialog).getByRole("button", { name: "Có, hủy 2 vé" })).toBeDisabled();
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(chosen()).toBe("Đã chọn 2 vé · 2 khách"); // the selection stays
+    expect(chosen()).toBe("2 vé · 2 khách"); // the selection stays
   });
 });
 
 describe("Tickets accessibility", () => {
-  it("breaks no rule as a list or as a week", async () => {
+  it("breaks no rule, with a day chosen and tickets ticked too", async () => {
     await openTab();
     await days();
     await expectNoAxeViolations();
 
-    fireEvent.click(within(panel()).getByRole("radio", { name: "Tuần" }));
-    within(panel()).getByRole("table");
+    fireEvent.click(calendar().getByRole("button", { name: /^Thứ Sáu 16\/10/ }));
+    fireEvent.click(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" }));
     await expectNoAxeViolations();
   });
 });

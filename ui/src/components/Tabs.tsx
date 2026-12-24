@@ -10,9 +10,9 @@ import {
 } from "react-aria-components";
 
 /**
- * Parts of one screen shown one at a time, such as "Danh sách" and "Tuần" of the tickets:
- * arrow keys move between tabs, Tab goes into the part shown. For pages, use the navigation;
- * for a choice that changes what a list shows, a SegmentedControl.
+ * Parts of one screen shown one at a time: arrow keys move between tabs, Tab goes into the
+ * part shown. For pages, use the navigation; for a choice that changes what a list shows, a
+ * SegmentedControl.
  */
 export function Tabs(props: Omit<TabsProps, "className">) {
   return <AriaTabs {...props} className="flex flex-col gap-4" />;

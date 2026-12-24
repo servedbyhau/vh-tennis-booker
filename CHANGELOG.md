@@ -27,12 +27,18 @@ uses [Semantic Versioning](https://semver.org/).
   PC shows in one line leading to where it is set right.
 - On the Schedule page, what stops a machine shows under its name, leading to the page that sets
   it right when that is another.
-
 - The data folder keeps what it records in words (the tickets with each status they took, the
   runs with their slots, events and log lines) the 12 whole months before the current one, in
   place of the tickets through the month after and the runs for ever; a ticket's picture stays
   through the month of its day of play, in place of until that day. The tickets of one month can
   be asked for (`GET /api/tickets?month=2026-12`).
+- The Tickets page shows a month at a time, this month at first, with arrows back through the
+  months kept and on to the next booking's; the month chosen stays while another page shows. A
+  calendar of the month sits beside its tickets by day, a press on a day listing that day's
+  alone; chips choose all, those to come, not sent, played or cancelled, each with its count. A
+  ticket names whose it is and has a dot while not sent, a tick once sent. The week view and
+  the button that took a cancelled ticket off the list are gone, with
+  `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
 
 ### Fixed
 - An account's tickets of the month no longer write over each other on the Quota section, and

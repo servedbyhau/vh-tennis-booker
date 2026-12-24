@@ -1,6 +1,6 @@
 /**
- * What the tickets list shows: the tickets still to use, in days. The backend gives every
- * customer's tickets in one list; picking among them sends no request.
+ * What the tickets list shows: a month's tickets, in days. The backend gives every customer's
+ * tickets of the month in one list; picking among them sends no request.
  */
 import type { Ticket } from "./api/types";
 
@@ -25,55 +25,47 @@ export function ticketCustomers(tickets: readonly Ticket[]): string[] {
   );
 }
 
-/**
- * Return the tickets of `today` ("2026-10-15") and the days after: the cancelled ones too, shown
- * so until taken off the list, as a quota read found them cancelled in the app.
- */
-export function ticketsToUse(tickets: readonly Ticket[], today: string): Ticket[] {
-  return tickets.filter((ticket) => ticket.play_date >= today);
-}
-
 /** Return whether a ticket still holds its slot: any but a cancelled one. */
 export function holdsSlot(ticket: Pick<Ticket, "status">): boolean {
   return ticket.status !== "cancelled";
 }
 
 /**
- * Return whether a ticket is still to send to its customer: not sent, and its slot still to
- * play (neither cancelled, nor used or passed unused).
+ * Return whether a ticket is still to come on `today` ("2026-10-15"): it holds its slot, its day
+ * of play is not over, and it was neither used nor passed unused.
  */
-export function toSend(ticket: Pick<Ticket, "status" | "sent_at">): boolean {
-  return ticket.sent_at === null && !["cancelled", "used", "unused"].includes(ticket.status);
+export function toCome(ticket: Pick<Ticket, "status" | "play_date">, today: string): boolean {
+  return (
+    holdsSlot(ticket) && ticket.play_date >= today && !["used", "unused"].includes(ticket.status)
+  );
 }
 
-/** The tickets of one account on one day. */
-export interface TicketGroup {
-  key: string;
-  tickets: Ticket[];
+/** Return whether a ticket is still to send to its customer: not sent, and still to come. */
+export function toSend(
+  ticket: Pick<Ticket, "status" | "play_date" | "sent_at">,
+  today: string,
+): boolean {
+  return ticket.sent_at === null && toCome(ticket, today);
 }
 
-/** Return whose account a ticket is of: its id, else its names, else the machine that read it. */
-export function accountKey(ticket: Ticket): string {
-  return ticket.account_id ?? ticket.account ?? ticket.customer ?? `device ${ticket.device}`;
-}
+/** What a month's tickets are, each a filter of the list: those to come, played, cancelled. */
+export type TicketKind = "upcoming" | "unsent" | "past" | "cancelled";
 
-/**
- * Group one day's tickets (in slot order) by account, the account of the first slot first; within
- * one, the cancelled tickets come after those that hold their slot.
- */
-export function ticketGroups(tickets: readonly Ticket[]): TicketGroup[] {
-  const groups = new Map<string, Ticket[]>();
-  for (const ticket of tickets) {
-    const key = accountKey(ticket);
-    groups.set(key, [...(groups.get(key) ?? []), ticket]);
+/** Return whether `ticket` is of `kind` on `today`. */
+export function isKind(ticket: Ticket, kind: TicketKind, today: string): boolean {
+  switch (kind) {
+    case "upcoming":
+      return toCome(ticket, today);
+    case "unsent":
+      return toSend(ticket, today);
+    case "past":
+      return holdsSlot(ticket) && !toCome(ticket, today);
+    case "cancelled":
+      return !holdsSlot(ticket);
   }
-  return [...groups].map(([key, list]) => ({
-    key,
-    tickets: [...list].sort((a, b) => Number(!holdsSlot(a)) - Number(!holdsSlot(b))),
-  }));
 }
 
-/** Group tickets by day of play, the next day first. */
+/** Group tickets by day of play, the first day first; within one, by slot. */
 export function ticketDays(tickets: readonly Ticket[]): TicketDay[] {
   const days = new Map<string, Ticket[]>();
   for (const ticket of tickets) {

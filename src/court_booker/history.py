@@ -185,7 +185,8 @@ MIGRATIONS = (
     DROP TABLE prices;
     DROP TABLE money_settings;
     """,
-    # 12: when the user took the ticket off the list (a cancelled one); a read keeps it off.
+    # 12: when the user took the ticket off the list (a cancelled one); unread since a month
+    # shows each of its tickets.
     """
     ALTER TABLE tickets ADD COLUMN hidden_at TEXT;
     """,

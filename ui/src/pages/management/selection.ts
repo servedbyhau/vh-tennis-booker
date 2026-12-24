@@ -3,7 +3,7 @@ import type { Ticket } from "../../api/types";
 
 /**
  * The tickets ticked among those `shown`, in their order: one at a time, a range from the one
- * ticked last with Shift, a day or all of them at once. Escape clears them while `keys` is true
+ * ticked last with Shift, or all of them at once. Escape clears them while `keys` is true
  * (not while a dialog over the page takes the keys). Tickets ticked and then filtered out of
  * the list count no more, and come back when shown again.
  */
