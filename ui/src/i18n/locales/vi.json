@@ -75,8 +75,8 @@
         "text": "Làm lần lượt từng bước. Xong rồi app tự đặt sân lúc 06:00 mỗi sáng, không cần mở.",
         "action": "Tiếp tục thiết lập"
       },
-      "editSchedule": "Sửa lịch đặt",
-      "history": "Xem lịch sử",
+      "editSchedule": "Sửa lịch",
+      "tickets": "Xem vé",
       "state": {
         "ready": "Sẵn sàng",
         "check": "Cần xem",

@@ -199,12 +199,12 @@ red on **Overview** counts what would stop the next 06:00 run.
   setup steps are left and a button to the next one. Then two tables alike, a row per machine
   with a mark before its name, its account, court and slots, and the day of play: the **Last
   run** (the newest 06:00 run; the mark says all booked, some or none, each slot booked or not,
-  why on hover; the machine's name opens its run, **See the history** the rest), then the **Next
+  why on hover; the machine's name opens its run, **See tickets** its tickets), then the **Next
   run** (the mark says ready, to check, not ready, or not booking that day, why on hover). What
   stops the whole PC
   (the daily booking off, Windows keeping the PC from waking, no MuMu Player) shows above it in
   one line that leads where it is set right; the rest is set right on the Schedule page (**Edit
-  the schedule**). How the slots are spread is yours to arrange: two machines on the same court
+  schedule**). How the slots are spread is yours to arrange: two machines on the same court
   and slot, or more slots than an account has left, are not warned of, as one falls back on the
   other.
 - **Lịch đặt / Schedule**: a card per machine on the left, one for each MuMu instance on the

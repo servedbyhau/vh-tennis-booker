@@ -68,7 +68,7 @@ describe("OverviewPage readiness", () => {
     expect(row.getByText("15:00–16:00")).toBeInTheDocument();
     expect(row.getByText("16:00–17:00")).toBeInTheDocument();
     expect(row.getByRole("link", { name: "Máy 1" })).toHaveAttribute("href", "/schedule?machine=1");
-    expect(card.getByRole("link", { name: "Sửa lịch đặt" })).toHaveAttribute("href", "/schedule");
+    expect(card.getByRole("link", { name: "Sửa lịch" })).toHaveAttribute("href", "/schedule");
   });
 
   it("leads to the Settings when the daily booking is off, and counts it in the side bar", async () => {
@@ -215,7 +215,7 @@ describe("OverviewPage this morning", () => {
     expect(await morning.findAllByRole("img", { name: "Đã đặt" })).toHaveLength(2);
     expect(morning.getByRole("img", { name: "2/2 ca đã đặt" })).toBeInTheDocument();
     expect(morning.getByRole("link", { name: "Máy 1" })).toHaveAttribute("href", "/history?run=41");
-    expect(morning.getByRole("link", { name: "Xem lịch sử" })).toHaveAttribute("href", "/history");
+    expect(morning.getByRole("link", { name: "Xem vé" })).toHaveAttribute("href", "/tickets");
     expect(morning.queryByText(/^chơi/)).not.toBeInTheDocument();
   });
 

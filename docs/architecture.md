@@ -623,7 +623,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   slots, the day of play), each with one button: `Morning.tsx`, "Lượt trước", the newest 06:00
   run (none before the first; the mark from the slots booked of those tried, `countTone`), each
   slot booked or not, why one failed on hover (`failureReason`, the run's error when it failed
-  before any slot), the machine's name linking to its run, a button to the History;
+  before any slot), the machine's name linking to its run, a button to the Tickets;
   `NextRun.tsx`, "Lượt tới", the machines switched on, the mark their state (ready, to check,
   not ready, or not booking for one whose days leave out the day of play, its slots and day
   struck through), the blockers' words on hover only, the name linking to the machine on the

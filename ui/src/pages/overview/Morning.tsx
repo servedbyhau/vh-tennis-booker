@@ -71,9 +71,9 @@ export function Morning() {
   return (
     <section aria-labelledby="morning-title" className="flex flex-col gap-3">
       <PartHead id="morning-title" title={title}>
-        <LinkButton to={paths.history} size="small">
-          <Icon name="history" />
-          {t("pages.overview.history")}
+        <LinkButton to={paths.tickets} size="small">
+          <Icon name="ticket" />
+          {t("pages.overview.tickets")}
         </LinkButton>
       </PartHead>
       <MachineTable label={title}>

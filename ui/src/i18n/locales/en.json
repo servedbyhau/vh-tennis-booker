@@ -75,8 +75,8 @@
         "text": "Take them one by one. Then the app books at 06:00 every morning, without being open.",
         "action": "Continue the setup"
       },
-      "editSchedule": "Edit the schedule",
-      "history": "See the history",
+      "editSchedule": "Edit schedule",
+      "tickets": "See tickets",
       "state": {
         "ready": "Ready",
         "check": "To check",
