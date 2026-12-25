@@ -27,6 +27,7 @@
     "schedule": "Schedule",
     "tickets": "Tickets",
     "customers": "Customers",
+    "quota": "Quota",
     "history": "History",
     "settings": "Settings",
     "blocking_one": ", {{count}} thing stops the 06:00 run",
@@ -298,6 +299,7 @@
       }
     },
     "quota": {
+      "title": "Quota",
       "month": "{{month}}",
       "account": "Account",
       "notRead": "Not read since {{time}} {{day}}",
@@ -306,11 +308,10 @@
       "changes": "Statuses of ticket {{code}}",
       "readOn": "Read the quota again on {{machine}}: it logs this account in (the app logs it out on another machine or phone), then its own account again",
       "tickets": "See the tickets",
+      "empty": "No accounts yet. Add customers and their accounts on the Customers page.",
       "batch": {
-        "open": "Read several accounts",
         "title": "Read the quota of several accounts on Machine 1",
         "how": "Machine 1 logs each chosen account in, reads its quota, then logs its own account in again; about a minute an account. The Vinhomes app logs these accounts out on another machine or phone.",
-        "close": "Close",
         "pick": "Quick choice",
         "picks": {
           "all": "All ({{count}})",
@@ -320,6 +321,7 @@
         },
         "choose": "Choose",
         "machine": "Machine",
+        "readAt": "Read at",
         "state": "State",
         "noLogin": "no saved password",
         "unread": "not read",

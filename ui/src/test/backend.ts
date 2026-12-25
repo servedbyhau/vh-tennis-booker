@@ -35,3 +35,14 @@ export function requestsTo(fetch: ReturnType<typeof stubBackend>, key: string): 
     ([request]) => `${request.method} ${new URL(request.url).pathname}` === key,
   ).length;
 }
+
+/** The JSON bodies of the requests a stub received for "METHOD /path", in order. */
+export async function bodiesTo(
+  fetch: ReturnType<typeof stubBackend>,
+  key: string,
+): Promise<unknown[]> {
+  const asked = fetch.mock.calls
+    .map(([request]) => request)
+    .filter((request) => `${request.method} ${new URL(request.url).pathname}` === key);
+  return Promise.all(asked.map((request) => request.clone().json() as Promise<unknown>));
+}

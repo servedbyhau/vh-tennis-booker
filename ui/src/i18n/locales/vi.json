@@ -27,6 +27,7 @@
     "schedule": "Lịch đặt",
     "tickets": "Vé",
     "customers": "Khách",
+    "quota": "Hạn mức",
     "history": "Lịch sử",
     "settings": "Cài đặt",
     "blocking_one": ", {{count}} việc chặn lượt 06:00",
@@ -298,6 +299,7 @@
       }
     },
     "quota": {
+      "title": "Hạn mức",
       "month": "Tháng {{month}}",
       "account": "Tài khoản",
       "notRead": "Chưa đọc được từ {{time}} {{day}}",
@@ -306,11 +308,10 @@
       "changes": "Trạng thái của vé {{code}}",
       "readOn": "Đọc lại hạn mức trên {{machine}}: máy đăng nhập tài khoản này (app sẽ đăng xuất nó ở máy hoặc điện thoại khác), rồi đăng nhập lại tài khoản của máy",
       "tickets": "Xem vé",
+      "empty": "Chưa có tài khoản nào. Thêm khách và tài khoản ở trang Khách.",
       "batch": {
-        "open": "Đọc nhiều tài khoản",
         "title": "Đọc hạn mức nhiều tài khoản trên Máy 1",
         "how": "Máy 1 lần lượt đăng nhập từng tài khoản đã chọn, đọc hạn mức, rồi đăng nhập lại tài khoản của nó; khoảng 1 phút mỗi tài khoản. App Vinhomes sẽ đăng xuất các tài khoản này ở máy hoặc điện thoại khác.",
-        "close": "Đóng",
         "pick": "Chọn nhanh",
         "picks": {
           "all": "Tất cả ({{count}})",
@@ -320,6 +321,7 @@
         },
         "choose": "Chọn",
         "machine": "Máy",
+        "readAt": "Đọc lúc",
         "state": "Trạng thái",
         "noLogin": "chưa lưu mật khẩu",
         "unread": "chưa đọc",

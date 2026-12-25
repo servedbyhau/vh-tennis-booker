@@ -4,6 +4,7 @@ import { Redirect } from "./components/Redirect";
 import { ErrorPage } from "./pages/ErrorPage";
 import { CustomersPage } from "./pages/management/CustomersPage";
 import { HistoryTab } from "./pages/management/HistoryTab";
+import { QuotaPage } from "./pages/management/QuotaPage";
 import { StatsTab } from "./pages/management/StatsTab";
 import { TicketsPage } from "./pages/management/TicketsPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: paths.schedule, element: <SchedulePage /> },
       { path: paths.tickets, element: <TicketsPage /> },
       { path: paths.customers, element: <CustomersPage /> },
+      { path: paths.quota, element: <QuotaPage /> },
       {
         element: <SectionsPage title="nav.history" sections={HISTORY_SECTIONS} />,
         children: [
