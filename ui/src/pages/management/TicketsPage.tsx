@@ -4,6 +4,7 @@ import { ToggleButton } from "react-aria-components";
 import { useSearchParams } from "react-router";
 import { useTickets } from "../../api/queries";
 import type { Ticket } from "../../api/types";
+import { findCourt } from "../../booking";
 import { cn } from "../../cn";
 import { buttonVariants } from "../../components/buttonVariants";
 import { Checkbox } from "../../components/Checkbox";
@@ -31,10 +32,10 @@ import {
 import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
 import { useCancelProgress, useCancelRun } from "./cancelling";
+import { DayStrip } from "./DayStrip";
 import { type TicketSelection, useTicketSelection } from "./selection";
 import { SessionCard } from "./SessionCard";
 import { TicketActions } from "./TicketActions";
-import { TicketCalendar } from "./TicketCalendar";
 import { TicketCancels } from "./TicketCancels";
 import { TicketDialog } from "./TicketDialog";
 import styles from "./TicketsPage.module.css";
@@ -143,6 +144,7 @@ interface ListedDay {
 interface DayTicketsProps {
   listed: ListedDay;
   withCustomer: boolean;
+  withSport: boolean;
   today: string;
   selecting: boolean;
   selection: TicketSelection;
@@ -152,11 +154,12 @@ interface DayTicketsProps {
 }
 
 /**
- * A day of play: its date on the left, large, staying in sight while its sessions scroll
- * ("Hôm nay" and "Ngày mai" marked), then its sessions, then its cancelled tickets.
+ * A day of play: its date over its sessions ("Hôm nay" and "Ngày mai" marked), then its
+ * sessions, then its cancelled tickets.
  */
 function DayTickets(props: DayTicketsProps) {
-  const { listed, withCustomer, today, selecting, selection, onOpen, onCancel, cancelling } = props;
+  const { listed, withCustomer, withSport, today, selecting, selection } = props;
+  const { onOpen, onCancel, cancelling } = props;
   const { day, sessions, cancelled } = listed;
   const { t } = useTranslation();
   const f = useFormat();
@@ -164,13 +167,7 @@ function DayTickets(props: DayTicketsProps) {
   return (
     <section aria-label={f.date(day)} className={styles.day}>
       <h3 className={cn(styles.date, day === today && styles.today, day < today && styles.past)}>
-        <span aria-hidden="true" className={styles.dayNumber}>
-          {Number(day.slice(8))}
-        </span>
-        <span aria-hidden="true" className={styles.weekday}>
-          {f.weekday(day)}
-        </span>
-        <span className="visually-hidden">{f.date(day)}</span>{" "}
+        {f.date(day)}{" "}
         {(near === "today" || near === "tomorrow") && (
           <span className={styles.near}>{t(`pages.tickets.near.${near}`)}</span>
         )}
@@ -184,6 +181,7 @@ function DayTickets(props: DayTicketsProps) {
               key={codes.join(" ")}
               session={session}
               withCustomer={withCustomer}
+              withSport={withSport}
               today={today}
               selecting={selecting}
               ticked={count === 0 ? "none" : count === codes.length ? "all" : "some"}
@@ -207,6 +205,12 @@ function DayTickets(props: DayTicketsProps) {
   );
 }
 
+/** Tell whether `tickets` are of several sports, by their courts: their cards then name it. */
+function severalSports(tickets: readonly Ticket[]): boolean {
+  const sports = tickets.map((ticket) => findCourt(ticket.court)?.sport ?? ticket.sport ?? "");
+  return new Set(sports).size > 1;
+}
+
 /** The sports of `tickets`, as their utilities name them, each once. */
 function ticketSports(tickets: readonly Ticket[]): string[] {
   return [...new Set(tickets.map((ticket) => ticket.sport ?? ""))].filter(Boolean);
@@ -222,11 +226,11 @@ interface TicketMonthProps {
 }
 
 /**
- * A month's tickets: the month and its filters on one bar (how many of each kind, whose, which
- * sport), then the month as a calendar beside its tickets day by day, of the day chosen on it
- * or of every day the filters keep, in sessions; the one opened over them. This month shows the
- * tickets to come at first, another every ticket. "Chọn nhiều" puts a box on each session, to
- * do the same to several at once.
+ * A month's tickets: the month on the left of one bar and on its right the filters (how many of
+ * each kind, whose, which sport) and "Chọn nhiều", which puts a box on each session to do the
+ * same to several at once; under it the month's days in a row, then its tickets day by day, of
+ * the day chosen or of every day the filters keep, in sessions; the one opened over them. This
+ * month shows the tickets to come at first, another every ticket.
  */
 function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMonthProps) {
   const { t } = useTranslation();
@@ -282,6 +286,7 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
   const allCodes = groups.flat();
   const allPicked = allCodes.length > 0 && allCodes.every((code) => selection.has(code));
   const withCustomer = customers.length > 1 && chosen === null;
+  const withSport = severalSports(tickets);
   const kinds = [
     { id: ALL, label: t("pages.tickets.kinds.all"), count: filtered.filter(holdsSlot).length },
     ...KINDS.map((item) => ({
@@ -307,61 +312,54 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
     <>
       <div className={styles.bar}>
         <MonthPicker month={month} onMonth={onMonth} latest={latest} />
-        <FilterSelect
-          label={t("pages.tickets.kinds.label")}
-          items={kinds}
-          selected={kind ?? ALL}
-          onChange={(id) => chooseKind(id === ALL ? null : (id as TicketKind))}
-        />
-        {customers.length > 1 && (
-          <CustomerFilter customers={customers} customer={chosen} onCustomer={onCustomer} />
-        )}
-        {sports.length > 1 && (
+        <span className={styles.filters}>
           <FilterSelect
-            label={t("pages.tickets.sport")}
-            items={[
-              { id: ALL, label: t("pages.tickets.allSports") },
-              ...sports.map((choice) => ({ id: choice, label: sportName(t, choice, choice) })),
-            ]}
-            selected={chosenSport ?? ALL}
-            onChange={(id) => setSport(id === ALL ? null : id)}
+            label={t("pages.tickets.kinds.label")}
+            items={kinds}
+            selected={kind ?? ALL}
+            onChange={(id) => chooseKind(id === ALL ? null : (id as TicketKind))}
           />
-        )}
-      </div>
-      <div className={styles.body}>
-        <div className={styles.side}>
-          <TicketCalendar
-            month={month}
-            tickets={filtered}
-            day={day}
-            onDay={chooseDay}
-            today={today}
-          />
-        </div>
-        <div className={styles.scroll}>
+          {customers.length > 1 && (
+            <CustomerFilter customers={customers} customer={chosen} onCustomer={onCustomer} />
+          )}
+          {sports.length > 1 && (
+            <FilterSelect
+              label={t("pages.tickets.sport")}
+              items={[
+                { id: ALL, label: t("pages.tickets.allSports") },
+                ...sports.map((choice) => ({ id: choice, label: sportName(t, choice, choice) })),
+              ]}
+              selected={chosenSport ?? ALL}
+              onChange={(id) => setSport(id === ALL ? null : id)}
+            />
+          )}
           {groups.length > 0 && (
-            <div className={styles.listHead}>
-              {selecting && (
-                <Checkbox
-                  isSelected={allPicked}
-                  isIndeterminate={!allPicked && selection.selected.length > 0}
-                  onChange={(all) => selection.set(allCodes, all)}
-                >
-                  {t("pages.tickets.select.all")}
-                </Checkbox>
+            <ToggleButton
+              isSelected={selecting}
+              onChange={(on) => (on ? selection.start() : selection.clear())}
+              className={cn(
+                buttonVariants({ variant: "quiet", size: "small" }),
+                "selected:bg-highlight-soft selected:text-info-text",
               )}
-              <ToggleButton
-                isSelected={selecting}
-                onChange={(on) => (on ? selection.start() : selection.clear())}
-                className={cn(
-                  buttonVariants({ variant: "quiet", size: "small" }),
-                  styles.many,
-                  "selected:bg-highlight-soft selected:text-info-text",
-                )}
+            >
+              <Icon name="tasks" />
+              {t("pages.tickets.select.many")}
+            </ToggleButton>
+          )}
+        </span>
+      </div>
+      <DayStrip month={month} tickets={filtered} day={day} onDay={chooseDay} today={today} />
+      <div className={styles.body}>
+        <div className={styles.scroll}>
+          {selecting && groups.length > 0 && (
+            <div className={styles.listHead}>
+              <Checkbox
+                isSelected={allPicked}
+                isIndeterminate={!allPicked && selection.selected.length > 0}
+                onChange={(all) => selection.set(allCodes, all)}
               >
-                <Icon name="tasks" />
-                {t("pages.tickets.select.many")}
-              </ToggleButton>
+                {t("pages.tickets.select.all")}
+              </Checkbox>
             </div>
           )}
           {days.map((item) => (
@@ -369,6 +367,7 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
               key={item.day}
               listed={item}
               withCustomer={withCustomer}
+              withSport={withSport}
               today={today}
               selecting={selecting}
               selection={selection}
@@ -420,8 +419,8 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
 
 /**
  * The Tickets page: the tickets of every customer's accounts, a month at a time, as the runs and
- * the quota reads last read them in the Vinhomes app: the month as a calendar, its tickets by day
- * of play, each opening its picture to send. The address keeps the customer chosen
+ * the quota reads last read them in the Vinhomes app: the month's days in a row, its tickets by
+ * day of play, each opening its picture to send. The address keeps the customer chosen
  * (`?customer=`, by name), so a customer's page links to their tickets. The data folder keeps the
  * tickets a year and their pictures through their month (`retention.py`).
  */
