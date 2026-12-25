@@ -192,7 +192,7 @@
         "unused": "Không sử dụng"
       },
       "photo": "Ảnh vé {{name}}",
-      "photoNone": "Vé này chưa có ảnh. Ảnh chỉ được chụp cho vé vừa đặt trong lượt chạy.",
+      "photoNone": "Chưa có ảnh.",
       "photoFailed": "Không mở được ảnh vé.",
       "place": "{{place}}/{{total}}",
       "previous": "Vé trước",
@@ -204,19 +204,19 @@
       "close": "Đóng",
       "cancel": {
         "button": "Hủy vé",
-        "question": "Hủy vé {{name}}, {{day}}? App Vinhomes trên {{machine}} sẽ đăng nhập tài khoản của vé, hủy vé để hoàn lại hạn mức, rồi đăng nhập lại tài khoản của máy.",
+        "question": "Hủy vé {{name}}, {{day}}? {{machine}} hủy giúp, khoảng 1 phút.",
         "yes": "Có, hủy vé",
         "no": "Không",
-        "running": "Đang hủy vé trong app Vinhomes, khoảng 1 phút…",
+        "running": "Đang hủy… (~1 phút)",
         "done": "Đã hủy vé, hạn mức đã được hoàn.",
         "failed": {
-          "1": "App Vinhomes chưa hủy vé này. Xem nhật ký để biết lý do.",
+          "1": "Chưa hủy được. Xem nhật ký.",
           "2": "Không hủy vé trong giờ đặt sân buổi sáng.",
           "3": "Không mở được MuMu của máy này.",
-          "4": "App Vinhomes trên máy này chưa sẵn sàng, có thể đã bị đăng xuất.",
+          "4": "Máy chưa sẵn sàng (có thể bị đăng xuất).",
           "5": "Máy này đang có một lượt chạy khác. Hãy thử lại sau.",
           "other": "Có lỗi khi hủy vé. Xem nhật ký.",
-          "tooLate": "Đã quá giờ hủy: app Vinhomes không còn cho hủy vé này khi gần đến giờ chơi."
+          "tooLate": "Đã quá giờ hủy."
         }
       },
       "sport": "Môn",
@@ -242,7 +242,7 @@
         "copyFailed": "Không sao chép được, hãy thử lại",
         "copyPhotos": "Sao chép ảnh ({{count}})",
         "copyingPhotos": "Đang sao chép {{count}} ảnh…",
-        "copiedPhotos": "Đã sao chép {{count}} ảnh. Trong Zalo bấm Win+V để dán từng ảnh (bật Lịch sử bộ nhớ đệm của Windows nếu chưa bật).",
+        "copiedPhotos": "Đã sao chép {{count}} ảnh · dán bằng Win+V",
         "line": "{{day}} · {{slot}} · {{court}} · Mã {{code}}",
         "photos": "Tải ảnh ({{count}})",
         "markSent": "Đã gửi ({{count}})",
@@ -252,9 +252,9 @@
       },
       "cancels": {
         "title": "Hủy {{count}} vé",
-        "question": "{{machine}} sẽ lần lượt đăng nhập tài khoản của từng vé (app đăng xuất tài khoản đó ở máy hoặc điện thoại khác), hủy vé để hoàn lại hạn mức, rồi đăng nhập lại tài khoản của máy. Khoảng 1 phút mỗi vé.",
+        "question": "{{machine}} hủy lần lượt, khoảng 1 phút mỗi vé.",
         "warning": "Vé đã hủy thì không lấy lại được.",
-        "many": "Các vé này của nhiều máy khác nhau nên không hủy chung được. Hãy hủy riêng từng vé.",
+        "many": "Vé của nhiều máy: hủy từng vé.",
         "yes": "Có, hủy {{count}} vé",
         "no": "Không",
         "progress": "Đã xong {{done}}/{{count}} vé",
@@ -272,7 +272,6 @@
           "tooLate": "Quá giờ hủy"
         }
       },
-      "emptyHint": "Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức.",
       "kinds": {
         "label": "Loại vé",
         "all": "Tất cả",
