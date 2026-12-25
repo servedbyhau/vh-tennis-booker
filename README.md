@@ -190,9 +190,9 @@ has no administrator rights to remove the clock task (it is harmless if left).
 
 ## Using the app
 
-The app has six pages, one per task, in the bar on the left: **Tổng quan / Overview**,
-**Lịch đặt / Schedule**, **Vé / Tickets**, **Khách / Customers**, **Lịch sử / History** and
-**Cài đặt / Settings**. On a window under 1280 wide the bar keeps only their icons. A number in
+The app has seven pages, one per task, in the bar on the left: **Tổng quan / Overview**,
+**Lịch đặt / Schedule**, **Vé / Tickets**, **Khách / Customers**, **Hạn mức / Quota**,
+**Lịch sử / History** and **Cài đặt / Settings**. On a window under 1280 wide the bar keeps only their icons. A number in
 red on **Overview** counts what would stop the next 06:00 run.
 
 - **Tổng quan / Overview**, shown first, is only to look at. On a new PC it opens with how many
@@ -323,10 +323,7 @@ Two pages hold what was booked and for whom:
   warns when a read failed since (why on hover). A button lists its tickets of the month with
   each status they took, another reads its quota again on machine 1, whichever machine it is on
   or none (machine 1 logs it in, then its own account again; the app logs it out on its other
-  machine or phone). "Read several accounts", beside the month, lists every customer's accounts
-  to tick, by hand or all, those not full or those on no machine at once, and reads them in one
-  go, about a minute each, showing how each goes, with a stop after the account being read and
-  a button that reads the failed ones again. A search over the list finds a customer by name or
+  machine or phone). A search over the list finds a customer by name or
   contact, or an account by its name or phone number (marked once found). The passwords are
   kept by Windows (Credential Manager) for your Windows account; an account's form shows its
   own. The customers export to an Excel file (an account a row, the passwords only when ticked:
@@ -334,6 +331,12 @@ Two pages hold what was booked and for whom:
   template, imports many at once: what it adds, changes and leaves out (with why) shows first. A
   customer is found by name, an account by phone number; a known number gets the file's name
   and password.
+- **Hạn mức / Quota**: every customer's accounts in one table, a month at a time (the same
+  month again), each with its machine, what it has left of each sport and when it was read. Tick
+  accounts, by hand or all, those not full or those on no machine at once, and machine 1 reads
+  their quota again in one go, about a minute each (it logs each in, then its own account
+  again; the app logs them out on their other machine or phone), showing how each goes, with a
+  stop after the account being read and a button that reads the failed ones again.
 
 On the **History** page, two sections, each a month at a time (this month at first, with arrows
 back through the 12 months kept):

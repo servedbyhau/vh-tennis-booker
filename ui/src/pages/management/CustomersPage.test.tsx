@@ -1,12 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Customer, QuotaReading } from "../../api/types";
+import type { Customer } from "../../api/types";
 import i18n from "../../i18n";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
 import { expectNoAxeViolations } from "../../test/axe";
-import { type Reply, reply, requestsTo } from "../../test/backend";
-import { account, customer } from "../../test/customers";
+import { type Reply, bodiesTo, reply, requestsTo } from "../../test/backend";
+import { IDLE_QUOTA, account, customer, quotaRead, quotaTask } from "../../test/customers";
 import { pressBeside } from "../../test/dialog";
 import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
@@ -472,26 +472,13 @@ describe("The customers' file", () => {
   });
 });
 
-function read(sport: string, used: number, month = "2026-10"): QuotaReading {
-  const utility = { tennis: "Sân Tennis", pickleball: "Sân Pickleball" }[sport] ?? sport;
-  return {
-    utility,
-    sport,
-    month,
-    used,
-    month_limit: 8,
-    pending: null,
-    read_at: "2026-10-15T06:03:10.000",
-  };
-}
-
 /** Two customers' accounts with their quota read in October, and September for one. */
 const READ = [
   customer("a1", {
     name: "Anh An",
     accounts: [
-      account("b1", { device: 0, quota: [read("tennis", 2), read("pickleball", 7)] }),
-      account("b2", { label: "Căn B", phone: null, device: null, quota: [read("tennis", 8)] }),
+      account("b1", { device: 0, quota: [quotaRead("tennis", 2), quotaRead("pickleball", 7)] }),
+      account("b2", { label: "Căn B", phone: null, device: null, quota: [quotaRead("tennis", 8)] }),
     ],
   }),
   customer("a2", {
@@ -500,7 +487,7 @@ const READ = [
       account("b3", {
         label: "Căn C",
         phone: "0912345678",
-        quota: [read("tennis", 1), { ...read("tennis", 8, "2026-09"), pending: 0 }],
+        quota: [quotaRead("tennis", 1), { ...quotaRead("tennis", 8, "2026-09"), pending: 0 }],
       }),
     ],
   }),
@@ -579,7 +566,7 @@ describe("A month of the accounts' quota", () => {
 
   it("warns when a read failed after the last whole one", async () => {
     const failed = account("b1", {
-      quota: [read("tennis", 2)],
+      quota: [quotaRead("tennis", 2)],
       read_at: "2026-10-14T21:06:00.000",
       not_read_at: "2026-10-15T21:07:00.000",
       not_read_reason: "MuMu 0 did not answer",
@@ -589,12 +576,6 @@ describe("A month of the accounts' quota", () => {
     expect(
       card("Anh An").getByTitle("Chưa đọc được từ 21:07 T5 15/10 · MuMu 0 did not answer"),
     ).toBeVisible();
-  });
-
-  it("opens on the customer of an old quota address", async () => {
-    const { router } = await openRead({}, "/quota?customer=a2");
-    expect(await screen.findByRole("region", { name: "Chị Bình" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(paths.customers);
   });
 });
 
@@ -665,35 +646,11 @@ describe("The tickets of the month", () => {
   });
 });
 
-/** The quota read before any: nothing going on. */
-const IDLE = { code: null, account_id: null, items: [], machine: null, running: false };
-
-/** The JSON bodies of the requests sent to "METHOD /path". */
-async function bodies(fetch: Awaited<ReturnType<typeof openRead>>["fetch"], key: string) {
-  const asked = fetch.mock.calls
-    .map(([request]) => request)
-    .filter((request) => `${request.method} ${new URL(request.url).pathname}` === key);
-  return Promise.all(asked.map((request) => request.clone().json() as Promise<unknown>));
-}
-
-/** A quota read's state: accounts `keys`, each in its state, going on unless `exit` is given. */
-function task(items: [string, string, string?][], exit: number | null = null) {
-  return {
-    code: null,
-    account_id: null,
-    items: items.map(([key, state, reason]) => ({ key, state, reason: reason ?? null })),
-    machine: 0,
-    started_at: "2026-10-15T09:30:00",
-    running: exit === null,
-    exit_code: exit,
-  };
-}
-
 describe("Reading a quota again", () => {
   it("reads the quota of an account again on machine 1, and says when it is done", async () => {
     const { fetch } = await openRead({
-      "POST /api/machines/quota": reply(task([["b1", "running"]]), 202),
-      "GET /api/machines/quota": reply(task([["b1", "done"]], 0)),
+      "POST /api/machines/quota": reply(quotaTask([["b1", "running"]]), 202),
+      "GET /api/machines/quota": reply(quotaTask([["b1", "done"]], 0)),
     });
 
     fireEvent.click(card("Anh An").getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
@@ -701,14 +658,14 @@ describe("Reading a quota again", () => {
     expect(
       await card("Anh An").findByText("Đã đọc lại hạn mức.", {}, { timeout: 4000 }),
     ).toBeVisible();
-    expect(await bodies(fetch, "POST /api/machines/quota")).toEqual([{ account_ids: ["b1"] }]);
+    expect(await bodiesTo(fetch, "POST /api/machines/quota")).toEqual([{ account_ids: ["b1"] }]);
     await waitFor(() => expect(requestsTo(fetch, "GET /api/customers")).toBeGreaterThan(1));
   });
 
   it("says why when it is refused", async () => {
     await openRead({
       "POST /api/machines/quota": reply({ error: "lock_held", detail: "busy" }, 409),
-      "GET /api/machines/quota": reply(IDLE),
+      "GET /api/machines/quota": reply(IDLE_QUOTA),
     });
 
     fireEvent.click(card("Anh An").getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
@@ -716,115 +673,6 @@ describe("Reading a quota again", () => {
     expect(
       await card("Anh An").findByText("Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại."),
     ).toBeVisible();
-  });
-});
-
-describe("Checking several accounts", () => {
-  const TITLE = "Đọc hạn mức nhiều tài khoản trên Máy 1";
-
-  async function openBatch(extra: Record<string, Reply> = {}) {
-    const { fetch } = await openRead({ "GET /api/machines/quota": reply(IDLE), ...extra });
-    fireEvent.click(screen.getByRole("button", { name: "Đọc nhiều tài khoản" }));
-    const batch = within(await screen.findByRole("region", { name: TITLE }));
-    return Object.assign(batch, { fetch });
-  }
-
-  it("lists every customer's accounts, and picks those on no machine or not full", async () => {
-    const batch = await openBatch();
-
-    expect(batch.getAllByRole("row").map((row) => row.textContent)).toEqual([
-      "ChọnTài khoảnMáyTháng 10/2026Trạng thái",
-      "Anh An · Căn A0900000011Máy 1Tennis còn 6/8 · Pickleball còn 1/8",
-      "Anh An · Căn Bchưa lưu mật khẩu–Tennis còn 0/8",
-      "Chị Bình · Căn C0912345678–Tennis còn 7/8",
-    ]);
-    expect(batch.getByRole("checkbox", { name: "Anh An · Căn B" })).toBeDisabled();
-    expect(listed()).toEqual(["Anh An22 tài khoản", "Chị Bình11 tài khoản"]); // none shown
-
-    fireEvent.click(batch.getByRole("button", { name: "Không gắn máy (1)" }));
-    expect(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeChecked();
-    expect(batch.getByRole("checkbox", { name: "Anh An · Căn A" })).not.toBeChecked();
-
-    fireEvent.click(batch.getByRole("button", { name: "Chưa hết (2)" }));
-    expect(batch.getByRole("checkbox", { name: "Anh An · Căn A" })).toBeChecked();
-    expect(batch.getByText("Đã chọn 2 tài khoản, khoảng 2 phút")).toBeVisible();
-
-    fireEvent.click(batch.getByRole("button", { name: "Bỏ chọn" }));
-    expect(batch.getByRole("button", { name: "Đọc hạn mức (0)" })).toBeDisabled();
-
-    fireEvent.click(batch.getByRole("button", { name: "Đóng" }));
-    expect(screen.getByRole("region", { name: "Anh An" })).toBeInTheDocument();
-  });
-
-  it("reads the accounts ticked in one go, and shows how each goes", async () => {
-    const batch = await openBatch({
-      "POST /api/machines/quota": reply(
-        task([
-          ["b1", "running"],
-          ["b3", "waiting"],
-        ]),
-        202,
-      ),
-    });
-    fireEvent.click(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
-    fireEvent.click(batch.getByRole("checkbox", { name: "Anh An · Căn A" }));
-
-    fireEvent.click(batch.getByRole("button", { name: "Đọc hạn mức (2)" }));
-
-    expect(await batch.findByText("Đã đọc 0/2 tài khoản")).toBeVisible();
-    expect(batch.getByText("Chờ đọc")).toBeVisible();
-    expect(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeDisabled();
-    expect(await bodies(batch.fetch, "POST /api/machines/quota")).toEqual([
-      { account_ids: ["b3", "b1"] },
-    ]);
-  });
-
-  it("shows a read of several going on by itself, and stops it after its account", async () => {
-    const { fetch } = await openRead({
-      "GET /api/machines/quota": reply(
-        task([
-          ["b1", "done"],
-          ["b3", "running"],
-        ]),
-      ),
-      "POST /api/machines/quota/stop": reply(null, 204),
-    });
-    const batch = within(await screen.findByRole("region", { name: TITLE }));
-
-    expect(await batch.findByText("Đã đọc 1/2 tài khoản")).toBeVisible();
-    expect(batch.queryByRole("button", { name: "Đóng" })).not.toBeInTheDocument();
-    fireEvent.click(batch.getByRole("button", { name: "Dừng" }));
-
-    expect(
-      await batch.findByRole("button", { name: "Sẽ dừng sau tài khoản đang đọc…" }),
-    ).toBeDisabled();
-    expect(requestsTo(fetch, "POST /api/machines/quota/stop")).toBe(1);
-  });
-
-  it("says how a read of several ended, and offers the failed ones again", async () => {
-    const ended = task(
-      [
-        ["b1", "done"],
-        ["b3", "failed", "Stopped by the user"],
-      ],
-      1,
-    );
-    const batch = await openBatch({
-      "GET /api/machines/quota": reply(ended),
-      "POST /api/machines/quota": reply(task([["b3", "running"]]), 202),
-    });
-    // Started on this page: once over, how it ended still shows.
-    fireEvent.click(batch.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
-    fireEvent.click(batch.getByRole("button", { name: "Đọc hạn mức (1)" }));
-    await waitFor(() => expect(requestsTo(batch.fetch, "POST /api/machines/quota")).toBe(1));
-
-    expect(await batch.findByText("Xong: 1 đọc được, 1 lỗi", {}, { timeout: 4000 })).toBeVisible();
-    expect(batch.getByText("Đã dừng, chưa đọc")).toBeVisible();
-    fireEvent.click(batch.getByRole("button", { name: "Đọc lại 1 tài khoản lỗi" }));
-    await waitFor(() => expect(requestsTo(batch.fetch, "POST /api/machines/quota")).toBe(2));
-    expect((await bodies(batch.fetch, "POST /api/machines/quota"))[1]).toEqual({
-      account_ids: ["b3"],
-    });
   });
 });
 

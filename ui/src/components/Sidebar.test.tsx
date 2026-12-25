@@ -43,6 +43,7 @@ describe("Sidebar", () => {
   it.each([
     [paths.tickets, "Vé"],
     [paths.customers, "Khách"],
+    [paths.quota, "Hạn mức"],
     [paths.stats, "Lịch sử"],
     [paths.setup, "Cài đặt"],
     [paths.schedule, "Lịch đặt"],

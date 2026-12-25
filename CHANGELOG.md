@@ -38,12 +38,13 @@ uses [Semantic Versioning](https://semver.org/).
   alone; a filter chooses all, those to come, not sent, played or cancelled, each with its count. The
   week view and the button that took a cancelled ticket off the list are gone, with
   `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
-- The Quota section is part of Customers, by month (the same month as the tickets): each
-  account shows what it has left of each sport, or a lock at the limit, with what it used and
-  when it was read on hover, a sign when a read failed since, its tickets of the month and a
-  read again on machine 1; "Read several accounts" sits beside the month and shows what is
-  left. No customer is marked as running out any more. The old quota address leads to the
-  customers.
+- Each account on Customers shows, by month (the same month as the tickets), what it has left
+  of each sport, or a lock at the limit, with what it used and when it was read on hover, a
+  sign when a read failed since, its tickets of the month and a read again on machine 1. No
+  customer is marked as running out any more.
+- Quota ("Hạn mức") is a page of its own in the side bar, by month too: every customer's
+  accounts in one table, each with its machine, what it has left of each sport and when it was
+  read, to tick and read again in one go on machine 1.
 - The History page shows a month at a time too, with the same month as the tickets: the runs
   that started in it, in place of ten days at a time with "Show more", and the statistics of
   its 06:00 runs, in place of the last 30 days. Runs can be asked for by the month they started

@@ -1,23 +1,6 @@
-/*
- * A task on several accounts or tickets (the quota read, the cancel): its card, which scrolls
- * inside, its foot, and how each item goes.
- */
-.body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-7);
-}
+/* A task on several accounts or tickets (the quota read, the cancel): its foot, how each goes. */
 
-/* The end of a card's head, such as the batch read's close. */
-.end {
-  margin-left: auto;
-}
-
-/* The batch read's count and buttons, under its accounts. */
+/* The quota read's count and buttons, under its accounts. */
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -31,7 +14,7 @@
   margin-right: auto;
 }
 
-/* How an account of the batch read goes. */
+/* How an account or ticket goes. */
 .waiting {
   color: var(--color-muted);
 }

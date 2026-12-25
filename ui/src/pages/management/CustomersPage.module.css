@@ -6,7 +6,7 @@
   flex-direction: column;
 }
 
-/* The month and the read of several accounts, over the columns. */
+/* The month, over the columns. */
 .bar {
   flex: none;
   display: flex;

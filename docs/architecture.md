@@ -563,7 +563,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 
 - Vite, React 19, strict TypeScript, ESLint (type-aware), Prettier, Vitest + Testing Library
   (jsdom). Version holds that need Node 22.22 (jsdom 30, React Router 8) are skipped by Dependabot.
-- `src/paths.ts` names the three pages and the old addresses that lead to them, keeping
+- `src/paths.ts` names every page and the old addresses that lead to them, keeping
   `?run=`; `routes.tsx` maps them to `pages/`. `i18n/` (Vietnamese
   default, English; same keys, checked by a test). `styles/` holds the tokens in three tiers, tiers 1 and 2 as
   Tailwind CSS's theme (`index.css` loads Tailwind's theme and utilities, without its preflight,
@@ -592,10 +592,10 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `steps.ts` words each event kind (a new kind fails the type check); `reasons.ts` turns the
   engine's English reasons into a few words (`notify.REASONS` holds the same words; a test
   compares them).
-- Six pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
+- Seven pages by task, named in the side bar in the order of a day (`components/Sidebar.tsx`,
   `paths.ts`; the addresses of the pages there were before redirect, keeping the query,
-  `OLD_PATHS`): Tổng quan `/`, Lịch đặt `/schedule`, Vé `/tickets`, Khách `/customers` (`/quota`
-  leads there), Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
+  `OLD_PATHS`): Tổng quan `/`, Lịch đặt `/schedule`, Vé `/tickets`, Khách `/customers`, Hạn mức
+  `/quota`, Lịch sử (`/history`, `/history/stats`) and Cài đặt (`/settings`, its steps at
   `/settings/setup`). The pages of a list beside its detail fill the window, each part
   scrolling on its own (`App.tsx`); the others scroll as a whole. Every page works from 1024 px
   wide (`--app-min-width`) and is at most 1360 wide beside the side bar, which keeps only its
@@ -715,10 +715,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   closes it only while no cancel runs, and it shows by itself while one does. The address keeps
   the customer chosen (`?customer=`, by name), where a customer's link to their tickets leads.
 - `pages/management/CustomersPage.tsx`, Khách: a month at a time, the month of `useMonth` shared
-  with the tickets: `MonthPicker` and a button that opens `QuotaBatch` on a bar over the
-  columns (every customer's accounts ticked by hand or by a quick choice: all, not full, on no
-  machine; what each has left of the month; how each goes, a stop, the failed ones again; open
-  by itself while a read of several goes on); `CustomerList` with its search beside a button
+  with the tickets: `MonthPicker` on a bar over the columns; `CustomerList` with its search beside a button
   that adds a customer and one that opens `CustomerFile` beside the list (its heading for screen
   readers alone, as the page's title names it), the export
   and the import with what a file changes shown before it is applied; `customerSearch.ts`: by
@@ -736,6 +733,13 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   changes, an account's filled with its saved login, read then and kept nowhere else; a removal
   asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the machines
   left without one.
+- `pages/management/QuotaPage.tsx`, Hạn mức: the month of `useMonth` too, then every customer's
+  accounts in one table: machine, what each has left of each sport read in the month and when
+  it was last read, and how each goes in a read (`quotaRefresh.ts`). Accounts with a saved
+  login are ticked by hand or by a quick choice (all, not full, on no machine) and read again
+  in one go on machine 1, with a stop that waits for the account being read and a read again of
+  the failed ones; the choices are closed while a read goes on. `useQuotaProgress` reads the
+  customers again after each account, here as on Khách.
 - `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
   a switch of links beside its title; what the sections share (whether dry runs show,
   `state.ts`) is kept while another shows. Lịch sử: `HistoryTab` (the runs that started in the
