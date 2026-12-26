@@ -115,9 +115,39 @@
   border: var(--border-hairline) solid var(--color-hairline);
   border-radius: var(--radius-card);
   background: var(--color-paper);
+  transition:
+    border-color 120ms,
+    background-color 120ms;
 }
 
-.picked {
+/* Pointed at: its edge, ground and hour stand out, as something to press. */
+.card:hover {
+  border-color: var(--color-faint);
+  background: var(--color-ground);
+}
+
+.toDo:hover .time {
+  background: color-mix(in srgb, var(--color-warning-bg), var(--color-warning-border) 30%);
+}
+
+.done:hover .time {
+  background: color-mix(in srgb, var(--color-success-bg), var(--color-success-border) 30%);
+}
+
+.over:hover .time {
+  background: color-mix(in srgb, var(--color-tint), var(--color-faint) 30%);
+}
+
+/* A day listed without tickets: one quiet line. */
+.noTickets {
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.picked,
+.picked:hover {
   border-color: var(--color-stamp);
   background: var(--color-highlight-soft);
 }
@@ -137,10 +167,6 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-}
-
-.open:hover .court {
-  text-decoration: underline;
 }
 
 .open:focus-visible {

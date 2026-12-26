@@ -223,11 +223,13 @@
       "allSports": "Mọi môn",
       "sent": "Đã gửi cho khách",
       "noneKept": "Không có vé nào khớp lựa chọn.",
+      "noneThatDay": "Chưa có vé.",
       "unsentCount": "{{count}} chưa gửi",
       "cancelledCount": "{{count}} đã hủy",
       "near": {
         "today": "Hôm nay",
-        "tomorrow": "Ngày mai"
+        "tomorrow": "Ngày mai",
+        "dayAfter": "Ngày kia"
       },
       "select": {
         "actions": "Vé đã chọn",

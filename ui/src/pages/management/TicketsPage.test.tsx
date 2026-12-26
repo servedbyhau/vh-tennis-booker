@@ -78,7 +78,10 @@ function seen(element: Element): string {
   return words.join(" ");
 }
 
-/** Each day listed: its date, then the words of each of its cards, its cancelled ones last. */
+/**
+ * Each day listed: its date, then the words of each of its cards, its cancelled ones last, or
+ * the line saying it has none.
+ */
 async function days() {
   await within(panel()).findByRole("list", { name: "Các ngày trong tháng" });
   return within(panel())
@@ -88,7 +91,22 @@ async function days() {
       day.getAttribute("aria-label"),
       ...within(day).queryAllByRole("article").map(seen),
       ...within(day).queryAllByRole("group", { name: "Đã hủy" }).map(seen),
+      ...within(day).queryAllByText(NONE).map(seen),
     ]);
+}
+
+/** The line of a day listed without tickets. */
+const NONE = "Chưa có vé.";
+
+/** The dates of the days listed with tickets. */
+async function filledDays() {
+  return (await days()).filter((day) => day[1] !== NONE && day.length > 1).map(([day]) => day);
+}
+
+/** The words of each card of the day `date` ("Thứ Sáu 16/10"). */
+async function cardsOf(date: string) {
+  await days();
+  return listedDay(date).queryAllByRole("article").map(seen);
 }
 
 /** The dates of the days listed. */
@@ -228,12 +246,17 @@ describe("Tickets of a month", () => {
     await openTab();
 
     expect(await days()).toEqual([
+      // Today and the two days after it, each listed.
+      ["Thứ Năm 15/10", NONE],
       // A card an hour; a status only when not plainly booked.
       ["Thứ Sáu 16/10", CARDS.s6, CARDS.s6Late],
       ["Thứ Bảy 17/10", CARDS.s9],
     ]);
     expect(listedDay("Thứ Sáu 16/10").getByRole("heading", { level: 3 })).toHaveAccessibleName(
       "Thứ Sáu 16/10 Ngày mai",
+    );
+    expect(listedDay("Thứ Bảy 17/10").getByRole("heading", { level: 3 })).toHaveAccessibleName(
+      "Thứ Bảy 17/10 Ngày kia",
     );
     expect(choices(FILTERS.kind)).toEqual(["Tất cả", "Sắp tới", "Chưa gửi", "Đã qua", "Đã hủy"]);
     expect(inForce(FILTERS.kind)).toBe("Sắp tới");
@@ -321,7 +344,7 @@ describe("Tickets of a month", () => {
     expect(monthsRead(app.fetch)).toEqual(["2026-10", "2026-09"]);
 
     fireEvent.click(picker().getByRole("button", { name: "Tháng này" }));
-    expect(await dayNames()).toEqual(["Thứ Sáu 16/10", "Thứ Bảy 17/10"]);
+    expect(await filledDays()).toEqual(["Thứ Sáu 16/10", "Thứ Bảy 17/10"]);
   });
 
   it("goes back no further than the months kept", async () => {
@@ -348,7 +371,7 @@ describe("Tickets of a month", () => {
 
   it("lists a status of the app's own in its words", async () => {
     await openTab([ticket("1000000", { status: "other", status_text: "Chờ hoàn tiền" })]);
-    expect((await days())[0]?.[1]).toContain("Chờ hoàn tiền");
+    expect((await cardsOf("Thứ Sáu 16/10"))[0]).toContain("Chờ hoàn tiền");
   });
 
   it("tells a slot passed unused from one played", async () => {
@@ -376,11 +399,12 @@ describe("Tickets of a month", () => {
     ]);
 
     choose(FILTERS.customer, "Chị Bình");
-    expect(await dayNames()).toEqual(["Thứ Bảy 17/10"]);
+    expect(await filledDays()).toEqual(["Thứ Bảy 17/10"]);
 
     choose(FILTERS.customer, "Không rõ khách");
-    expect((await days()).map((day) => day.slice(1))).toEqual([
-      ["06:00–07:00 Tennis S6 Máy 2"], // the machine read on
+    expect(await filledDays()).toEqual(["Thứ Sáu 16/10"]);
+    expect(await cardsOf("Thứ Sáu 16/10")).toEqual([
+      "06:00–07:00 Tennis S6 Máy 2", // the machine read on
     ]);
   });
 
@@ -394,7 +418,7 @@ describe("Tickets of a month", () => {
 
   it("names the MuMu instance of a machine that has no tab any more", async () => {
     await openTab([ticket("1000002", { device: 7 })]);
-    expect((await days())[0]?.[1]).toContain("MuMu 7");
+    expect((await cardsOf("Thứ Sáu 16/10"))[0]).toContain("MuMu 7");
   });
 
   it("names the account of each hour", async () => {
@@ -402,7 +426,10 @@ describe("Tickets of a month", () => {
       ticket("1000002", AN),
       ticket("1000003", { slot: "19:00 - 20:00", ...AN, account: "Căn B" }),
     ]);
-    expect((await days())[0]?.slice(1)).toEqual(["18:00–19:00 S6 Căn A", "19:00–20:00 S6 Căn B"]);
+    expect(await cardsOf("Thứ Sáu 16/10")).toEqual([
+      "18:00–19:00 S6 Căn A",
+      "19:00–20:00 S6 Căn B",
+    ]);
   });
 
   it("keeps the customer chosen in the address, and every customer's without one", async () => {
@@ -422,7 +449,7 @@ describe("Tickets of a month", () => {
       "GET /api/tickets": reply(TICKETS),
     });
 
-    expect(await dayNames()).toEqual(["Thứ Bảy 17/10"]);
+    expect(await filledDays()).toEqual(["Thứ Bảy 17/10"]);
     expect(inForce(FILTERS.customer)).toBe("Chị Bình");
   });
 
@@ -440,7 +467,7 @@ describe("Tickets of a month", () => {
       live.current().send(step(9, { kind: "tickets_saved", category: "step", data: {} }));
     });
 
-    await waitFor(async () => expect(await dayNames()).toEqual(["Thứ Sáu 16/10"]));
+    await waitFor(async () => expect(await filledDays()).toEqual(["Thứ Sáu 16/10"]));
   });
 
   it("says when the month has no ticket yet", async () => {
@@ -1015,7 +1042,7 @@ describe("Tickets of a customer", () => {
 
     fireEvent.click(await screen.findByRole("link", { name: "Xem vé" }));
 
-    expect(await dayNames()).toEqual(["Thứ Bảy 17/10"]);
+    expect(await filledDays()).toEqual(["Thứ Bảy 17/10"]);
   });
 });
 

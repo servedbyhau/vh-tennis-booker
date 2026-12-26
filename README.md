@@ -287,8 +287,10 @@ Two pages hold what was booked and for whom:
   in sight (the arrows either side, a wheel or a swipe move it; it opens with today in the
   middle), each with its weekday and a dot while a ticket is not sent yet, a day without
   tickets faded; a press on a day lists its tickets alone, the cancelled ones too, a press
-  again the whole month. Then the tickets by day of play, under their date ("Today" and
-  "Tomorrow" marked), a card of one line an hour: its time ("18:00–19:00") on a block in amber
+  again the whole month. Then the tickets by day of play, under their date ("Today",
+  "Tomorrow" and "In 2 days" marked; those to come always list these three days, "No tickets
+  yet" under one without), by court and then hour, a card of one line an hour, which stands
+  out when pointed at: its time ("18:00–19:00") on a block in amber
   while it is to send, green once sent, grey once played, its court (its sport named only when
   the month holds several) and whose it is, with the ticket's status when it is not plainly
   booked or played (processing, not used, or the app's own words for another), read again at

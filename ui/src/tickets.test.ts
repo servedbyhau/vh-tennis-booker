@@ -43,13 +43,23 @@ describe("isKind", () => {
 });
 
 describe("ticketDays", () => {
-  it("lists the first day first, by slot and then by machine", () => {
+  it("lists the first day first, by court, slot and then by machine", () => {
     const days = ticketDays(TICKETS.slice(0, 5));
     expect(days.map(({ day, tickets }) => [day, tickets.map((item) => item.code)])).toEqual([
       ["2026-10-15", ["1"]],
       ["2026-10-16", ["2", "3", "4"]],
       ["2026-10-17", ["5"]],
     ]);
+  });
+
+  it("lists a day's courts in their numbers' order, each from its earliest slot", () => {
+    const days = ticketDays([
+      ticket("1", { slot: "18:00 - 19:00", court: "S10 - Sân Tennis" }),
+      ticket("2", { slot: "19:00 - 20:00", court: "S6 - Sân Tennis" }),
+      ticket("3", { slot: "17:00 - 18:00", court: "S10 - Sân Tennis" }),
+      ticket("4", { slot: "18:00 - 19:00", court: "S6 - Sân Tennis" }),
+    ]);
+    expect(days[0]?.tickets.map((item) => item.code)).toEqual(["4", "2", "3", "1"]);
   });
 
   it("lists the newer ticket of a slot booked again first", () => {

@@ -684,8 +684,11 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   with today in the middle, in another month its first day with a ticket; each day a button with
   its weekday, number and a dot while a ticket is to send, how many tickets in its words for
   screen readers alone, a day without tickets faded and disabled) chooses a day, which lists its every ticket, a press again the
-  month; then the tickets by day of play under their date ("Hôm nay" and "Ngày mai" marked),
-  each ticket that holds its slot a `TicketCard` of one line, by slot then court: its hour on a
+  month; then the tickets by day of play under their date ("Hôm nay", "Ngày mai" and "Ngày kia"
+  marked; with the kind to come and no day chosen, today and the two days after it in the month
+  are listed, "Chưa có vé." under one without), each ticket that holds its slot a `TicketCard`
+  of one line, by court (numbers in order) then slot, its edge, ground and hour darker when
+  pointed at: its hour on a
   block in the tone of its state (amber while it is to send, green once it went, grey once
   played or passed), its court (`f.courtLabel`, or `f.court` with its sport when the month's
   courts are of several, `findCourt`) and holder (the account, and its customer while several

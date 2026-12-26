@@ -223,11 +223,13 @@
       "allSports": "Every sport",
       "sent": "Sent to the customer",
       "noneKept": "No ticket matches the choices.",
+      "noneThatDay": "No tickets yet.",
       "unsentCount": "{{count}} not sent",
       "cancelledCount": "{{count}} cancelled",
       "near": {
         "today": "Today",
-        "tomorrow": "Tomorrow"
+        "tomorrow": "Tomorrow",
+        "dayAfter": "In 2 days"
       },
       "select": {
         "actions": "Selected tickets",
