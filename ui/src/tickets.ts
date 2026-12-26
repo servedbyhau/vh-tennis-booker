@@ -65,7 +65,7 @@ export function isKind(ticket: Ticket, kind: TicketKind, today: string): boolean
   }
 }
 
-/** Group tickets by day of play, the first day first; within one, by slot, then court. */
+/** Group tickets by day of play, the first day first; within one, by court, then slot. */
 export function ticketDays(tickets: readonly Ticket[]): TicketDay[] {
   const days = new Map<string, Ticket[]>();
   for (const ticket of tickets) {
@@ -77,8 +77,8 @@ export function ticketDays(tickets: readonly Ticket[]): TicketDay[] {
       day,
       tickets: list.sort(
         (a, b) =>
+          a.court.localeCompare(b.court, "vi", { numeric: true }) ||
           a.slot.localeCompare(b.slot) ||
-          a.court.localeCompare(b.court) ||
           a.device - b.device ||
           // A slot booked again: the newer ticket first.
           b.code.localeCompare(a.code),

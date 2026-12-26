@@ -54,6 +54,8 @@ uses [Semantic Versioning](https://semver.org/).
   with no switch between them; the customer chosen on the tickets stays in the address, where a
   customer's link to their tickets leads. The customers' search sits beside its buttons, in the
   words of the account picker's.
+- The tickets to come list today, tomorrow and the day after ("Ngày kia"), one without tickets
+  saying so; a day's tickets go by court, then hour; a card stands out when pointed at.
 - Each ticket shows as a card of one line under its day's date: its hour on a block in amber
   while it is to send, green once sent, grey once played, its court (its sport named only when
   the month holds several) and whose it is, a press opening it. While it is to play, a check on

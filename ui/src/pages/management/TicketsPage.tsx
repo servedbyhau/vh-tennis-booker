@@ -41,6 +41,9 @@ import styles from "./TicketsPage.module.css";
 /** The choice of every customer, sport or kind: no filter. */
 const ALL = "\u0000all";
 
+/** How many days the tickets to come list, today first, each even without tickets (06:00 books today + 2). */
+const DAYS_AHEAD = 3;
+
 /** The kinds of tickets to choose among, in the order their list shows them. */
 const KINDS: readonly TicketKind[] = ["upcoming", "unsent", "past", "cancelled"];
 
@@ -139,8 +142,18 @@ interface ListedDay {
   cancelled: Ticket[];
 }
 
+/** Return `count` days from `today` on, today first, as the backend writes them. */
+function daysFrom(today: string, count: number): string[] {
+  const [year = 0, month = 1, day = 1] = today.split("-").map(Number);
+  return Array.from({ length: count }, (_, step) =>
+    localToday(new Date(year, month - 1, day + step)),
+  );
+}
+
 interface DayTicketsProps {
   listed: ListedDay;
+  /** The day after tomorrow, marked "Ngày kia". */
+  dayAfter: string;
   withCustomer: boolean;
   withSport: boolean;
   today: string;
@@ -152,23 +165,27 @@ interface DayTicketsProps {
 }
 
 /**
- * A day of play: its date over its tickets ("Hôm nay" and "Ngày mai" marked), a card an hour,
- * then its cancelled tickets.
+ * A day of play: its date over its tickets ("Hôm nay", "Ngày mai" and "Ngày kia" marked), a
+ * card an hour, then its cancelled tickets; a line saying it has none when it is listed empty.
  */
 function DayTickets(props: DayTicketsProps) {
-  const { listed, withCustomer, withSport, today, selecting, selection } = props;
+  const { listed, dayAfter, withCustomer, withSport, today, selecting, selection } = props;
   const { onOpen, onCancel, cancelling } = props;
   const { day, held, cancelled } = listed;
   const { t } = useTranslation();
   const f = useFormat();
-  const near = relativeDay(day, today);
+  const relative = relativeDay(day, today);
+  const near =
+    relative === "today" || relative === "tomorrow"
+      ? relative
+      : day === dayAfter
+        ? "dayAfter"
+        : null;
   return (
     <section aria-label={f.date(day)} className={styles.day}>
       <h3 className={cn(styles.date, day === today && styles.today, day < today && styles.past)}>
         {f.date(day)}{" "}
-        {(near === "today" || near === "tomorrow") && (
-          <span className={styles.near}>{t(`pages.tickets.near.${near}`)}</span>
-        )}
+        {near !== null && <span className={styles.near}>{t(`pages.tickets.near.${near}`)}</span>}
       </h3>
       <div className={styles.cards}>
         {held.map((ticket) => (
@@ -193,6 +210,9 @@ function DayTickets(props: DayTicketsProps) {
             withCustomer={withCustomer}
             onOpen={onOpen}
           />
+        )}
+        {held.length === 0 && cancelled.length === 0 && (
+          <p className={styles.noTickets}>{t("pages.tickets.noneThatDay")}</p>
         )}
       </div>
     </section>
@@ -224,7 +244,8 @@ interface TicketMonthProps {
  * whose, which sport) and "Chọn nhiều" as an icon, which puts a box on each ticket to do the
  * same to several at once; under it the month's days in a row, then its tickets day by day, of
  * the day chosen or of every day the filters keep, a card an hour; the one opened over them.
- * This month shows the tickets to come at first, another every ticket.
+ * This month shows the tickets to come at first, today and the two days after it each listed,
+ * another month every ticket.
  */
 function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMonthProps) {
   const { t } = useTranslation();
@@ -253,11 +274,19 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
     (ticket) =>
       (day === null || ticket.play_date === day) && (kind === null || isKind(ticket, kind, today)),
   );
-  const days: ListedDay[] = ticketDays(kept).map((item) => ({
-    day: item.day,
-    held: item.tickets.filter(holdsSlot),
-    cancelled: item.tickets.filter((ticket) => !holdsSlot(ticket)),
-  }));
+  const ahead = daysFrom(today, DAYS_AHEAD);
+  // The tickets to come list today and the two days after it, those of the month, each always.
+  const always =
+    kind === "upcoming" && day === null ? ahead.filter((date) => date.startsWith(month)) : [];
+  const byDay = new Map(ticketDays(kept).map((item) => [item.day, item.tickets]));
+  const days: ListedDay[] = [...new Set([...always, ...byDay.keys()])].sort().map((date) => {
+    const list = byDay.get(date) ?? [];
+    return {
+      day: date,
+      held: list.filter(holdsSlot),
+      cancelled: list.filter((ticket) => !holdsSlot(ticket)),
+    };
+  });
   // In the order they show, for the dialog to move through.
   const shown = days.flatMap((item) => [...item.held, ...item.cancelled]);
   // The tickets that can be ticked, each on its own.
@@ -358,6 +387,7 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
             <DayTickets
               key={item.day}
               listed={item}
+              dayAfter={ahead[DAYS_AHEAD - 1] ?? ""}
               withCustomer={withCustomer}
               withSport={withSport}
               today={today}
