@@ -65,6 +65,8 @@ uses [Semantic Versioning](https://semver.org/).
 - The Tickets page's filters (which tickets, whose, which sport) drop down from one button
   each, as Windows' lists do, the button showing the choice in force and the list each choice's
   count, in place of rows of chips.
+- The Tickets page's messages are short: a cancel asks in one line and says how long it takes,
+  its failures name the cause alone, and an empty month says only that it holds no tickets.
 
 ### Fixed
 - An account's tickets of the month no longer write over each other on the Quota section, and

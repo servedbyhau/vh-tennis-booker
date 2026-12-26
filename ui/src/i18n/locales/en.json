@@ -192,7 +192,7 @@
         "unused": "Not used"
       },
       "photo": "Picture of ticket {{name}}",
-      "photoNone": "No picture of this ticket. Only a ticket just booked by a run is pictured.",
+      "photoNone": "No picture yet.",
       "photoFailed": "The picture could not be opened.",
       "place": "{{place}}/{{total}}",
       "previous": "Previous ticket",
@@ -204,19 +204,19 @@
       "close": "Close",
       "cancel": {
         "button": "Cancel ticket",
-        "question": "Cancel {{name}}, {{day}}? The Vinhomes app on {{machine}} logs the ticket's account in, cancels it to give the quota back, then logs the machine's own account in again.",
+        "question": "Cancel {{name}}, {{day}}? {{machine}} cancels it, about a minute.",
         "yes": "Yes, cancel it",
         "no": "No",
-        "running": "Cancelling the ticket in the Vinhomes app, about a minute…",
+        "running": "Cancelling… (~1 minute)",
         "done": "Ticket cancelled, the quota is given back.",
         "failed": {
-          "1": "The Vinhomes app did not cancel this ticket. The activity log tells why.",
+          "1": "Not cancelled. See the log.",
           "2": "No cancel during the morning booking.",
           "3": "This machine's MuMu did not open.",
-          "4": "The Vinhomes app on this machine is not ready; it may be logged out.",
+          "4": "The machine is not ready (it may be logged out).",
           "5": "This machine is busy with another run. Try again later.",
           "other": "Something went wrong with the cancel. See the activity log.",
-          "tooLate": "Too late to cancel: the Vinhomes app no longer lets this ticket be cancelled this close to its time."
+          "tooLate": "Too late to cancel."
         }
       },
       "sport": "Sport",
@@ -242,7 +242,7 @@
         "copyFailed": "Could not copy, try again",
         "copyPhotos": "Copy pictures ({{count}})",
         "copyingPhotos": "Copying {{count}} pictures…",
-        "copiedPhotos": "Copied {{count}} pictures. In Zalo press Win+V to paste each one (switch on Windows' clipboard history if it is off).",
+        "copiedPhotos": "Copied {{count}} pictures · paste with Win+V",
         "line": "{{day}} · {{slot}} · {{court}} · Code {{code}}",
         "photos": "Download pictures ({{count}})",
         "markSent": "Sent ({{count}})",
@@ -252,9 +252,9 @@
       },
       "cancels": {
         "title": "Cancel {{count}} ticket(s)",
-        "question": "{{machine}} logs each ticket's account in in turn (the app logs that account out on another machine or phone), cancels the ticket to give the quota back, then logs its own account in again. About a minute a ticket.",
+        "question": "{{machine}} cancels them in turn, about a minute a ticket.",
         "warning": "A cancelled ticket cannot be brought back.",
-        "many": "These tickets belong to different machines, so they cannot be cancelled together. Cancel them one by one.",
+        "many": "Tickets of several machines: cancel one at a time.",
         "yes": "Yes, cancel {{count}} ticket(s)",
         "no": "No",
         "progress": "{{done}}/{{count}} tickets done",
@@ -272,7 +272,6 @@
           "tooLate": "Too late to cancel"
         }
       },
-      "emptyHint": "Tickets show here after each booking and each quota read.",
       "kinds": {
         "label": "Which tickets",
         "all": "All",

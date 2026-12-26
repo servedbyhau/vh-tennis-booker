@@ -379,7 +379,6 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
           {days.length === 0 && (
             <EmptyState
               title={t(tickets.length === 0 ? "pages.tickets.empty" : "pages.tickets.noneKept")}
-              description={tickets.length === 0 ? t("pages.tickets.emptyHint") : undefined}
             />
           )}
         </div>

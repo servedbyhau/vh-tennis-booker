@@ -448,9 +448,6 @@ describe("Tickets of a month", () => {
   it("says when the month has no ticket yet", async () => {
     await openTab([]);
     expect(await within(panel()).findByText("Tháng này chưa có vé.")).toBeVisible();
-    expect(
-      within(panel()).getByText("Vé hiện ở đây sau mỗi lượt đặt sân và mỗi lần đọc hạn mức."),
-    ).toBeVisible();
     expect(within(panel()).queryByRole("button", { name: "Chọn nhiều" })).not.toBeInTheDocument();
   });
 
@@ -597,7 +594,7 @@ describe("Ticket dialog", () => {
 
       expect(
         await within(bar).findByText(
-          /^Đã sao chép 2 ảnh\. Trong Zalo bấm Win\+V/,
+          "Đã sao chép 2 ảnh · dán bằng Win+V",
           {},
           {
             timeout: 4000,
@@ -667,7 +664,7 @@ describe("Ticket dialog", () => {
     await openTab();
     const dialog = await openTicket(S6, "19:00");
     expect(within(dialog).queryByRole("img")).not.toBeInTheDocument();
-    expect(within(dialog).getByText(/^Vé này chưa có ảnh\./)).toBeInTheDocument();
+    expect(within(dialog).getByText("Chưa có ảnh.")).toBeInTheDocument();
     expect(within(dialog).queryByRole("link")).not.toBeInTheDocument(); // nothing to save
   });
 
@@ -751,13 +748,13 @@ describe("Cancelling a ticket", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Hủy vé" }));
     const asked = within(dialog).getByRole("region", { name: "Hủy vé" });
     expect(asked.textContent).toContain(
-      "Hủy vé 18:00–19:00 · Tennis S6, Thứ Sáu 16/10? App Vinhomes trên Máy 1 sẽ đăng nhập tài khoản của vé",
+      "Hủy vé 18:00–19:00 · Tennis S6, Thứ Sáu 16/10? Máy 1 hủy giúp, khoảng 1 phút.",
     );
     expect(requestsTo(app.fetch, "POST /api/tickets/1000002/cancel")).toBe(0);
 
     fireEvent.click(within(asked).getByRole("button", { name: "Có, hủy vé" }));
 
-    expect(await within(dialog).findByText(/^Đang hủy vé trong app Vinhomes/)).toBeVisible();
+    expect(await within(dialog).findByText("Đang hủy… (~1 phút)")).toBeVisible();
     expect(
       await within(dialog).findByText("Đã hủy vé, hạn mức đã được hoàn.", {}, { timeout: 4000 }),
     ).toBeVisible();
@@ -780,7 +777,7 @@ describe("Cancelling a ticket", () => {
 
     expect(
       await within(dialog).findByText(
-        /^Đã quá giờ hủy: app Vinhomes không còn cho hủy vé này/,
+        "Đã quá giờ hủy.",
         {},
         {
           timeout: 4000,
@@ -1219,7 +1216,7 @@ describe("Selecting several tickets", () => {
     // The one played is left out.
     fireEvent.click(within(actions()).getByRole("button", { name: "Hủy 3 vé" }));
     const dialog = screen.getByRole("alertdialog", { name: "Hủy 3 vé" });
-    expect(dialog.textContent).toContain("Máy 1 sẽ lần lượt đăng nhập tài khoản của từng vé");
+    expect(dialog.textContent).toContain("Máy 1 hủy lần lượt, khoảng 1 phút mỗi vé.");
     expect(dialog.textContent).toContain("Vé đã hủy thì không lấy lại được.");
     expect(requestsTo(app.fetch, "POST /api/tickets/cancel")).toBe(0);
 
@@ -1282,7 +1279,7 @@ describe("Selecting several tickets", () => {
     fireEvent.click(within(actions()).getByRole("button", { name: "Hủy 2 vé" }));
     const dialog = screen.getByRole("alertdialog", { name: "Hủy 2 vé" });
 
-    expect(dialog.textContent).toContain("Các vé này của nhiều máy khác nhau");
+    expect(dialog.textContent).toContain("Vé của nhiều máy: hủy từng vé.");
     expect(within(dialog).getByRole("button", { name: "Có, hủy 2 vé" })).toBeDisabled();
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
