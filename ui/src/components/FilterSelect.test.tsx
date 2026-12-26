@@ -4,9 +4,9 @@ import { expectNoAxeViolations } from "../test/axe";
 import { FilterSelect } from "./FilterSelect";
 
 const KINDS = [
-  { id: "all", label: "Tất cả", count: 4 },
-  { id: "upcoming", label: "Sắp tới", count: 3 },
-  { id: "cancelled", label: "Đã hủy", count: 1 },
+  { id: "all", label: "Tất cả" },
+  { id: "upcoming", label: "Sắp tới" },
+  { id: "cancelled", label: "Đã hủy" },
 ] as const;
 
 function renderSelect(onChange = vi.fn()) {
@@ -19,14 +19,14 @@ function button() {
 }
 
 describe("FilterSelect", () => {
-  it("shows the choice in force and its count, named by what it filters", () => {
+  it("shows the choice in force, named by what it filters", () => {
     renderSelect();
 
-    expect(button()).toHaveAccessibleName("Sắp tới 3 Loại vé");
+    expect(button()).toHaveAccessibleName("Sắp tới Loại vé");
     expect(button()).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("drops down every choice with its count, the one in force ticked", () => {
+  it("drops down every choice, the one in force ticked", () => {
     renderSelect();
 
     fireEvent.click(button());
@@ -36,8 +36,8 @@ describe("FilterSelect", () => {
       within(list)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["Tất cả 4", "Sắp tới 3", "Đã hủy 1"]);
-    expect(within(list).getByRole("option", { name: "Sắp tới 3" })).toHaveAttribute(
+    ).toEqual(["Tất cả", "Sắp tới", "Đã hủy"]);
+    expect(within(list).getByRole("option", { name: "Sắp tới" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -47,7 +47,7 @@ describe("FilterSelect", () => {
     const onChange = renderSelect();
 
     fireEvent.click(button());
-    fireEvent.click(screen.getByRole("option", { name: "Đã hủy 1" }));
+    fireEvent.click(screen.getByRole("option", { name: "Đã hủy" }));
 
     expect(onChange).toHaveBeenCalledWith("cancelled");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();

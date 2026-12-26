@@ -281,31 +281,31 @@ Two pages hold what was booked and for whom:
 - **Vé / Tickets**: a month's tickets, this month at first: the arrows beside the month go
   back through the months kept (and on to next month's near its end); the month chosen stays
   while another page shows. On the right of the same bar, lists that drop down pick which
-  tickets (all, to come, not sent yet, played, cancelled, each with its count; this month
-  starts on those to come), whose (every customer or one) and which sport, each button showing
-  the choice in force, then **Chọn nhiều / Select several**. Under it the month's days run in a
-  row, two weeks in sight (the arrows either side, a wheel or a swipe move it; it opens with
-  today in the middle), each with its weekday, how many tickets hold their slot and a dot while
-  one is not sent yet; a press on a day lists its tickets alone, the cancelled ones too, a press
+  tickets (all, upcoming, not sent yet, played, cancelled; this month starts on those to come),
+  whose (every customer or one) and which sport, each button showing the choice in force, then
+  the **Chọn nhiều / Select several** icon. Under it the month's days run in a row, two weeks
+  in sight (the arrows either side, a wheel or a swipe move it; it opens with today in the
+  middle), each with its weekday and a dot while a ticket is not sent yet, a day without
+  tickets faded; a press on a day lists its tickets alone, the cancelled ones too, a press
   again the whole month. Then the tickets by day of play, under their date ("Today" and
-  "Tomorrow" marked). A customer's hours back to back on one court make one card of one line:
-  its time ("18:00–20:00") on a block in amber while its tickets are to send, green once sent,
-  grey once played, its court (its sport named only when the month holds several) and whose it
-  is, with the ticket's status when it is not plainly booked or played (processing, not used,
-  or the app's own words for another), read again at 06:00 and 21:05. While the card is to
-  play, a check on it says whether its tickets went to their customer (an empty ring, or filled
-  green once sent), a press changing it, and the icon beside it copies its pictures; the ⋯
-  button holds the rest: save the pictures, copy the details, cancel the tickets still to play.
+  "Tomorrow" marked), a card of one line an hour: its time ("18:00–19:00") on a block in amber
+  while it is to send, green once sent, grey once played, its court (its sport named only when
+  the month holds several) and whose it is, with the ticket's status when it is not plainly
+  booked or played (processing, not used, or the app's own words for another), read again at
+  06:00 and 21:05. While the ticket is to play, a check on its card says whether it went to its
+  customer (an empty ring, or filled green once sent), a press changing it, and the icon beside
+  it copies its picture; the ⋯ button holds the rest: save the picture, copy the details,
+  cancel it.
   A day's cancelled tickets (in the Vinhomes app by hand, or by the management after rain, seen
   from the next quota read on) fold into one line at its foot, "1 đã hủy / 1 cancelled", a press
-  listing them. A press on a card opens its first ticket's picture (the arrows move to its other
-  hours), where a button marks it sent or not,
+  listing them. A press on a card opens its ticket's picture (the arrows move to the others
+  listed), where a button marks it sent or not,
   with its QR code, and buttons save it as a file and copy it, to paste it where it is sent. A
   ticket still to play has a button that cancels it in the Vinhomes app, after a question:
   machine 1 logs its account in, cancels it (about a minute) and logs its own account in again,
   and the quota comes back; the app logs that account out on its other machine or phone, whose
-  next run logs it in again. "Chọn nhiều / Select several" puts a box on each card (a card
-  ticks whole, Shift ticks a range, "Chọn tất cả" every one listed, Escape ends); a bar at the
+  next run logs it in again. "Chọn nhiều / Select several" puts a box on each card (Shift
+  ticks a range, "Chọn tất cả" every one listed, Escape ends); a bar at the
   foot then copies the tickets ticked, by customer or their codes alone,
   to paste in Zalo, copies their pictures one after another (with Windows' clipboard history
   on, Win+V in Zalo pastes each), saves their pictures in one zip, marks them sent or not, or

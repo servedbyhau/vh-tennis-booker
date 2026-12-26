@@ -7,8 +7,6 @@ import { Icon } from "./Icon";
 export interface FilterItem<T extends Key> {
   id: T;
   label: string;
-  /** How many the choice keeps, beside its words. */
-  count?: number;
 }
 
 interface FilterSelectProps<T extends Key> {
@@ -20,25 +18,9 @@ interface FilterSelectProps<T extends Key> {
   onChange: (id: T) => void;
 }
 
-/** A choice's words and its count, as the button and the list show them. */
-function Choice({ item }: { item: FilterItem<Key> }) {
-  return (
-    <>
-      <span className="truncate">{item.label}</span>
-      {item.count !== undefined && (
-        <>
-          {" "}
-          <span className="ml-auto pl-3 text-muted tabular-nums">{item.count}</span>
-        </>
-      )}
-    </>
-  );
-}
-
 /**
  * A filter of a list as the dropdown of Windows and the WAI-ARIA select: a button showing the
- * choice in force, a press dropping down every choice under it, each with how many it keeps,
- * the one in force ticked. Arrow keys move through them, a letter jumps to one, Escape closes.
+ * choice in force, a press dropping down every choice under it, the one in force ticked. Arrow keys move through them, a letter jumps to one, Escape closes.
  * Nothing is saved: the list only shows less.
  */
 export function FilterSelect<T extends Key>({
@@ -66,7 +48,7 @@ export function FilterSelect<T extends Key>({
         )}
       >
         <SelectValue className="flex min-w-0 items-center">
-          {current !== undefined && <Choice item={current} />}
+          {current !== undefined && <span className="truncate">{current.label}</span>}
         </SelectValue>
         <Icon name="choose" />
       </Button>
@@ -87,7 +69,7 @@ export function FilterSelect<T extends Key>({
                   <span className="flex w-4 flex-none text-stamp">
                     {isSelected && <Icon name="check" />}
                   </span>
-                  <Choice item={item} />
+                  <span className="truncate">{item.label}</span>
                 </>
               )}
             </ListBoxItem>

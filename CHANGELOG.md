@@ -35,7 +35,8 @@ uses [Semantic Versioning](https://semver.org/).
 - The Tickets page shows a month at a time, this month at first, with arrows back through the
   months kept and on to the next booking's; the month chosen stays while another page shows. Its
   days run in a row over its tickets, two weeks in sight (arrows, a wheel or a swipe move it),
-  a press on a day listing that day's alone; a filter chooses all, those to come, not sent, played or cancelled, each with its count. The
+  a dot on a day while a ticket is to send, a day without tickets faded, a press on a day
+  listing that day's alone; a filter chooses all, those to come, not sent, played or cancelled. The
   week view and the button that took a cancelled ticket off the list are gone, with
   `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
 - Each account on Customers shows, by month (the same month as the tickets), what it has left
@@ -53,18 +54,17 @@ uses [Semantic Versioning](https://semver.org/).
   with no switch between them; the customer chosen on the tickets stays in the address, where a
   customer's link to their tickets leads. The customers' search sits beside its buttons, in the
   words of the account picker's.
-- The tickets show as sessions: a customer's hours back to back on one court make one card of
-  one line under its day's date: its time on a block in amber while its tickets are to send,
-  green once sent, grey once played, its court (its sport named only when the month holds
-  several) and whose it is, a press opening its first ticket. While it is to play, a check on
-  the card says whether its tickets were sent, a press changing it; the copy of its pictures
-  sits beside it and the rest (save the pictures, copy the details, cancel) in a ⋯ menu. A
-  day's cancelled tickets fold into one line at its foot. The filters and "Chọn nhiều" (Select
-  several), which puts the boxes on the cards, Escape taking them away, sit on the right of
-  the month's bar.
+- Each ticket shows as a card of one line under its day's date: its hour on a block in amber
+  while it is to send, green once sent, grey once played, its court (its sport named only when
+  the month holds several) and whose it is, a press opening it. While it is to play, a check on
+  the card says whether it was sent, a press changing it; the copy of its picture sits beside
+  it and the rest (save the picture, copy the details, cancel) in a ⋯ menu. A day's cancelled
+  tickets fold into one line at its foot. The filters and "Chọn nhiều" (Select several), an
+  icon that puts the boxes on the cards, Escape taking them away, sit on the right of the
+  month's bar.
 - The Tickets page's filters (which tickets, whose, which sport) drop down from one button
-  each, as Windows' lists do, the button showing the choice in force and the list each choice's
-  count, in place of rows of chips.
+  each, as Windows' lists do, the button showing the choice in force, in place of rows of chips;
+  "To come" reads "Upcoming".
 - The Tickets page's messages are short: a cancel asks in one line and says how long it takes,
   its failures name the cause alone, and an empty month says only that it holds no tickets.
 
