@@ -5,10 +5,8 @@ import {
   isKind,
   photoFileName,
   photoUrl,
-  slotEnd,
   ticketCustomers,
   ticketDays,
-  ticketSessions,
   toSend,
   UNKNOWN,
 } from "./tickets";
@@ -57,61 +55,6 @@ describe("ticketDays", () => {
   it("lists the newer ticket of a slot booked again first", () => {
     const days = ticketDays([ticket("100"), ticket("101")]);
     expect(days[0]?.tickets.map((item) => item.code)).toEqual(["101", "100"]);
-  });
-});
-
-describe("ticketSessions", () => {
-  /** Each session as its slot and its tickets' codes. */
-  function sessions(list: Ticket[]) {
-    return ticketSessions(list).map(({ slot, tickets }) => [slot, tickets.map(({ code }) => code)]);
-  }
-
-  it("joins the slots of a court and customer played back to back, the earliest first", () => {
-    const AN = { customer: "Anh An" };
-    expect(
-      sessions([
-        ticket("4", { slot: "20:00 - 21:00", ...AN }),
-        ticket("2", { slot: "18:00 - 19:00", ...AN, account: "Căn A" }),
-        ticket("3", { slot: "19:00 - 20:00", ...AN, account: "Căn B" }),
-        ticket("1", { slot: "15:00 - 16:00", court: "S10 - Sân tennis", ...AN }),
-      ]),
-    ).toEqual([
-      ["15:00 - 16:00", ["1"]],
-      ["18:00 - 21:00", ["2", "3", "4"]],
-    ]);
-  });
-
-  it("parts the slots of another court or customer, and those with a gap between", () => {
-    expect(
-      sessions([
-        ticket("1", { slot: "18:00 - 19:00", customer: "Anh An" }),
-        ticket("2", { slot: "19:00 - 20:00", customer: "Chị Bình" }),
-        ticket("3", { slot: "19:00 - 20:00", customer: "Anh An", court: "S10 - Sân tennis" }),
-        ticket("4", { slot: "21:00 - 22:00", customer: "Anh An" }),
-      ]),
-    ).toEqual([
-      ["18:00 - 19:00", ["1"]],
-      ["19:00 - 20:00", ["3"]],
-      ["19:00 - 20:00", ["2"]],
-      ["21:00 - 22:00", ["4"]],
-    ]);
-  });
-
-  it("leaves the cancelled tickets out", () => {
-    expect(
-      sessions([
-        ticket("1", { slot: "18:00 - 19:00" }),
-        ticket("2", { slot: "19:00 - 20:00", status: "cancelled" }),
-        ticket("3", { slot: "20:00 - 21:00" }),
-      ]),
-    ).toEqual([
-      ["18:00 - 19:00", ["1"]],
-      ["20:00 - 21:00", ["3"]],
-    ]);
-  });
-
-  it("reads where a slot ends", () => {
-    expect(slotEnd("18:00 - 19:00")).toBe("19:00");
   });
 });
 

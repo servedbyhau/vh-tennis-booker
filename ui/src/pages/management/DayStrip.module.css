@@ -30,11 +30,11 @@
   scroll-snap-align: start;
 }
 
-/* A day: its weekday, its number, how many tickets; a dot while one is to send. */
+/* A day: its weekday and number; a dot while a ticket is to send. */
 .day {
   position: relative;
   width: 100%;
-  min-height: 64px;
+  min-height: 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -53,9 +53,15 @@
   border-color: var(--color-faint);
 }
 
+/* A day without tickets: nothing to press. */
 .day:disabled {
   background: transparent;
   cursor: default;
+}
+
+.day:disabled .number,
+.day:disabled .weekday {
+  color: var(--color-faint);
 }
 
 .weekday {
@@ -68,13 +74,6 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   line-height: 1.1;
-}
-
-.count {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
 }
 
 /* A day over: its tickets were played, or not. */

@@ -8,11 +8,11 @@ const meta = {
   args: {
     label: "Loại vé",
     items: [
-      { id: "all", label: "Tất cả", count: 56 },
-      { id: "upcoming", label: "Sắp tới", count: 6 },
-      { id: "unsent", label: "Chưa gửi", count: 2 },
-      { id: "past", label: "Đã qua", count: 50 },
-      { id: "cancelled", label: "Đã hủy", count: 4 },
+      { id: "all", label: "Tất cả" },
+      { id: "upcoming", label: "Sắp tới" },
+      { id: "unsent", label: "Chưa gửi" },
+      { id: "past", label: "Đã qua" },
+      { id: "cancelled", label: "Đã hủy" },
     ],
     selected: "upcoming",
     onChange: () => {},

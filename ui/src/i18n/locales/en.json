@@ -275,7 +275,7 @@
       "kinds": {
         "label": "Which tickets",
         "all": "All",
-        "upcoming": "To come",
+        "upcoming": "Upcoming",
         "unsent": "Not sent",
         "past": "Played",
         "cancelled": "Cancelled"
@@ -286,15 +286,13 @@
         "earlier": "Week before",
         "later": "Week after"
       },
-      "session": {
+      "card": {
         "unsent": "Not sent",
         "sent": "Sent",
-        "markSent": "Press once the tickets are sent to the customer",
-        "markUnsent": "Press if the tickets are not sent yet",
-        "copyPhotos_one": "Copy {{count}} picture",
-        "copyPhotos_other": "Copy {{count}} pictures",
-        "save_one": "Save {{count}} picture",
-        "save_other": "Save {{count}} pictures",
+        "markSent": "Press once the ticket is sent to the customer",
+        "markUnsent": "Press if the ticket is not sent yet",
+        "copyPhoto": "Copy the picture",
+        "save": "Save the picture",
         "more": "More"
       }
     },

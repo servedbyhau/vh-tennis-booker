@@ -286,15 +286,13 @@
         "earlier": "Tuần trước",
         "later": "Tuần sau"
       },
-      "session": {
+      "card": {
         "unsent": "Chưa gửi",
         "sent": "Đã gửi",
         "markSent": "Bấm khi đã gửi vé cho khách",
         "markUnsent": "Bấm nếu chưa gửi vé cho khách",
-        "copyPhotos_one": "Sao chép {{count}} ảnh",
-        "copyPhotos_other": "Sao chép {{count}} ảnh",
-        "save_one": "Lưu {{count}} ảnh",
-        "save_other": "Lưu {{count}} ảnh",
+        "copyPhoto": "Sao chép ảnh",
+        "save": "Lưu ảnh",
         "more": "Việc khác"
       }
     },

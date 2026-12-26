@@ -677,38 +677,35 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   shows), changed by `MonthPicker` from the first month kept,
   `KEPT_MONTHS` before this one as `retention.py` keeps them, to the next booking's month; a
   bar of `FilterSelect`s, dropdowns (React Aria `Select`), for the kind (`TicketKind` in `tickets.ts`: all that hold their slot,
-  to come, `toSend`, played, cancelled, each with its count; this month starts on those to
-  come, another on all), the customer and the sport, then the "Chọn nhiều" toggle, on the right
-  of the month; `DayStrip` (the month's days in a row that scrolls sideways, two weeks in sight
+  to come, `toSend`, played, cancelled; this month starts on those to come, another on all),
+  the customer and the sport, then the "Chọn nhiều" toggle, an icon with its words in a tooltip,
+  on the right of the month; `DayStrip` (the month's days in a row that scrolls sideways, two weeks in sight
   whatever the width, `IconButton` arrows a week either way, a wheel turned sideways; it opens
   with today in the middle, in another month its first day with a ticket; each day a button with
-  its weekday, number, how many tickets hold their slot and a dot while one is to send, a day
-  without tickets disabled) chooses a day, which lists its every ticket, a press again the
+  its weekday, number and a dot while a ticket is to send, how many tickets in its words for
+  screen readers alone, a day without tickets faded and disabled) chooses a day, which lists its every ticket, a press again the
   month; then the tickets by day of play under their date ("Hôm nay" and "Ngày mai" marked),
-  its tickets that hold their slot in sessions (`ticketSessions` in `tickets.ts`: one
-  customer's slots back to back on one court), each a `SessionCard` of one line: its time on a
-  block in the tone of its state (amber while one of its tickets is to send, green once all
-  went, grey once played or passed), its court (`f.courtLabel`, or `f.court` with its sport when
-  the month's courts are of several, `findCourt`) and holder (the account, and its customer
-  while several show, or the machine that read it; each account's when they differ), the stamp
-  of a status not plainly booked or used (`TicketStamp`, the app's words for `other`), all one
-  button that opens its first ticket; while it is to come (`toCome`) a check of whether it was
-  sent (an empty ring while one is to send, a press marking them sent; filled green, a press
-  marking them not sent; named "Chưa gửi" or "Đã gửi", what a press does in its tooltip;
-  `useMarkManySent`) and an `IconButton` copying its pictures (`useTicketCopy` in
-  `ticketCopy.ts`); and a `Menu` of the rest: that copy once it is played, save the pictures
-  (one under `photoFileName`, several in one zip), copy the details, cancel the tickets still to
-  come (`TicketCancels`). A day's cancelled tickets fold into one line at its foot, a press listing
+  each ticket that holds its slot a `TicketCard` of one line, by slot then court: its hour on a
+  block in the tone of its state (amber while it is to send, green once it went, grey once
+  played or passed), its court (`f.courtLabel`, or `f.court` with its sport when the month's
+  courts are of several, `findCourt`) and holder (the account, and its customer while several
+  show, or the machine that read it), the stamp of a status not plainly booked or used
+  (`TicketStamp`, the app's words for `other`), all one button that opens it; while it is to
+  come (`toCome`) a check of whether it was sent (an empty ring, a press marking it sent;
+  filled green, a press marking it not sent; named "Chưa gửi" or "Đã gửi", what a press does
+  in its tooltip; `useMarkManySent`) and an `IconButton` copying its picture (`useTicketCopy` in
+  `ticketCopy.ts`); and a `Menu` of the rest: that copy once it is played, save the picture
+  (under `photoFileName`), copy the details, cancel it (`TicketCancels`). A day's cancelled tickets fold into one line at its foot, a press listing
   them, listed at once when the day has nothing else. A press on a ticket opens `TicketDialog`
   (a `Dialog`: the ticket and its place in the list on top, the picture between the arrows to
-  the ones before and after, the sessions' tickets then the day's cancelled ones, and at the
+  the ones before and after, a day's cards then its cancelled ones, and at the
   foot, in words, a download link that saves it under `photoFileName`, a copy, the sent mark
   and the cancel); read again after `tickets_saved`. A
   ticket whose slot is still to come has a cancel button there: a question first
   (`TicketCancel`, naming the machine that logs the account in), then how it goes, read every
   2 s (`cancelling.ts`), and how it ended; the customers' quotas are read again once it is over.
-  "Chọn nhiều", a `ToggleButton`, puts a box on each session (`selection.ts`: a session ticks
-  whole, Shift a range of sessions from the one ticked last, "Chọn tất cả" every one listed,
+  "Chọn nhiều", a `ToggleButton`, puts a box on each card (`selection.ts`: Shift ticks a range
+  from the one ticked last, "Chọn tất cả" every one listed,
   Escape unticks them and takes the boxes away; those filtered out count no more, and cancelled
   tickets tick not); `TicketActions` at the foot then copies their details by customer or their codes, copies their pictures one
   after another, the last first, `PICTURE_GAP_MS` apart, so Windows' clipboard history (Win+V)

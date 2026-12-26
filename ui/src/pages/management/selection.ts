@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Ticket } from "../../api/types";
 
 /**
- * The tickets ticked among those `shown`, in their order, a group at a time (the tickets of a
- * session, `groups` in the order they show): one group, a range of groups from the one ticked
+ * The tickets ticked among those `shown`, in their order, a group at a time (`groups` in the
+ * order they show, a ticket each on the Tickets page): one group, a range of groups from the one ticked
  * last with Shift, or every group at once, while selecting ("Chọn nhiều") is on. Escape clears
  * them and ends it while `keys` is true (not while a dialog over the page takes the keys).
  * Tickets ticked and then filtered out of the list count no more, and come back when shown again.

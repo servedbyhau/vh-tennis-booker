@@ -31,13 +31,15 @@ const TICKETS = [
   ticket("1000000", { play_date: "2026-10-12", status: "other", status_text: "Đã sử dụng" }),
 ];
 
-/** The sessions of TICKETS to come: Anh An's two hours on 16/10, Chị Bình's hour on 17/10. */
-const S6 = "18:00–20:00 · Tennis S6";
+/** The tickets of TICKETS to come, a card each: Anh An's two hours on 16/10, Chị Bình's on 17/10. */
+const S6 = "18:00–19:00 · Tennis S6";
+const S6_LATE = "19:00–20:00 · Tennis S6";
 const S9 = "18:00–19:00 · Pickleball S9";
 
-/** Their cards, as their words show: time, court (with its sport: the month holds two), whose. */
+/** Their cards, as their words show: hour, court (with its sport: the month holds two), whose. */
 const CARDS = {
-  s6: "18:00–20:00 Tennis S6 Căn A · Anh An Đang xử lý",
+  s6: "18:00–19:00 Tennis S6 Căn A · Anh An",
+  s6Late: "19:00–20:00 Tennis S6 Căn A · Anh An Đang xử lý",
   s9: "18:00–19:00 Pickleball S9 0900000044 · Chị Bình",
 };
 
@@ -76,7 +78,7 @@ function seen(element: Element): string {
   return words.join(" ");
 }
 
-/** Each day listed: its date, then the words of each of its sessions, its cancelled ones last. */
+/** Each day listed: its date, then the words of each of its cards, its cancelled ones last. */
 async function days() {
   await within(panel()).findByRole("list", { name: "Các ngày trong tháng" });
   return within(panel())
@@ -99,12 +101,12 @@ function listedDay(date: string) {
   return within(within(panel()).getByRole("region", { name: date }));
 }
 
-/** The card of the session `name` ("18:00–20:00 · Tennis S6"). */
+/** The card of the ticket `name` ("18:00–19:00 · Tennis S6"). */
 function card(name: string) {
   return within(within(panel()).getByRole("article", { name }));
 }
 
-/** The menu of the session `name`, opened. */
+/** The menu of the ticket `name`, opened. */
 function menuOf(name: string) {
   fireEvent.click(card(name).getByRole("button", { name: "Việc khác" }));
   return within(screen.getByRole("menu", { name: "Việc khác" }));
@@ -128,12 +130,12 @@ function filter(name: string) {
   return within(panel()).getByRole("button", { name: new RegExp(` ${name}$`) });
 }
 
-/** The choice in force of the filter `name`, as it shows: "Sắp tới 3". */
+/** The choice in force of the filter `name`, as it shows: "Sắp tới". */
 function inForce(name: string) {
   return seen(filter(name));
 }
 
-/** Choose `option` ("Tất cả 4") in the filter `name`. */
+/** Choose `option` ("Tất cả") in the filter `name`. */
 function choose(name: string, option: string) {
   fireEvent.click(filter(name));
   fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: option }));
@@ -166,15 +168,15 @@ function bodies(fetch: ReturnType<typeof renderApp>["fetch"], method: string) {
   );
 }
 
-/** The part of the card of the session `session` that opens its first ticket. */
-async function opener(session: string) {
-  const found = await within(panel()).findByRole("article", { name: session });
-  return within(found).getByRole("button", { name: new RegExp(`^${session.slice(0, 5)}`) });
+/** The part of the card of the ticket `name` that opens it. */
+async function opener(name: string) {
+  const found = await within(panel()).findByRole("article", { name });
+  return within(found).getByRole("button", { name: new RegExp(`^${name.slice(0, 5)}`) });
 }
 
-/** Open the ticket of `hour` ("19:00", the session's first by default) of `session`. */
-async function openTicket(session: string, hour?: string) {
-  fireEvent.click(await opener(session));
+/** Open the ticket `name`, then move on to the one of `hour` ("19:00") if given. */
+async function openTicket(name: string, hour?: string) {
+  fireEvent.click(await opener(name));
   const dialog = screen.getByRole("dialog");
   // Its other hours are a step on in the dialog.
   for (let step = 0; hour !== undefined && step < 5; step++) {
@@ -186,12 +188,12 @@ async function openTicket(session: string, hour?: string) {
   return dialog;
 }
 
-/** Put a box on each session ("Chọn nhiều"), or take them away. */
+/** Put a box on each ticket ("Chọn nhiều"), or take them away. */
 function selectMany() {
   fireEvent.click(within(panel()).getByRole("button", { name: "Chọn nhiều" }));
 }
 
-/** Tick every session listed, their boxes put on first if need be. */
+/** Tick every ticket listed, their boxes put on first if need be. */
 function tickAll() {
   if (within(panel()).queryByRole("checkbox", { name: "Chọn tất cả" }) === null) {
     selectMany();
@@ -222,36 +224,30 @@ afterEach(() => {
 });
 
 describe("Tickets of a month", () => {
-  it("lists this month's tickets to come by day at first, each session on a card", async () => {
+  it("lists this month's tickets to come by day at first, each on a card", async () => {
     await openTab();
 
     expect(await days()).toEqual([
-      // Back-to-back hours on a court, one card; a status only when not plainly booked.
-      ["Thứ Sáu 16/10", CARDS.s6],
+      // A card an hour; a status only when not plainly booked.
+      ["Thứ Sáu 16/10", CARDS.s6, CARDS.s6Late],
       ["Thứ Bảy 17/10", CARDS.s9],
     ]);
     expect(listedDay("Thứ Sáu 16/10").getByRole("heading", { level: 3 })).toHaveAccessibleName(
       "Thứ Sáu 16/10 Ngày mai",
     );
-    expect(choices(FILTERS.kind)).toEqual([
-      "Tất cả 4", // those that hold their slot
-      "Sắp tới 3",
-      "Chưa gửi 3",
-      "Đã qua 1",
-      "Đã hủy 1",
-    ]);
-    expect(inForce(FILTERS.kind)).toBe("Sắp tới 3");
+    expect(choices(FILTERS.kind)).toEqual(["Tất cả", "Sắp tới", "Chưa gửi", "Đã qua", "Đã hủy"]);
+    expect(inForce(FILTERS.kind)).toBe("Sắp tới");
   });
 
   it("lists every ticket of the month, a day's cancelled ones folded last, or a kind", async () => {
     await openTab();
     await days();
 
-    choose(FILTERS.kind, "Tất cả 4");
+    choose(FILTERS.kind, "Tất cả");
     expect(await days()).toEqual([
       // The machine it was read on; played, nothing is left to send.
       ["Thứ Hai 12/10", "18:00–19:00 Tennis S6 Máy 1 Đã sử dụng"],
-      ["Thứ Sáu 16/10", CARDS.s6, "1 đã hủy"],
+      ["Thứ Sáu 16/10", CARDS.s6, CARDS.s6Late, "1 đã hủy"],
       ["Thứ Bảy 17/10", CARDS.s9],
     ]);
     const fold = listedDay("Thứ Sáu 16/10").getByRole("button", { name: "1 đã hủy" });
@@ -260,19 +256,19 @@ describe("Tickets of a month", () => {
     expect(fold).toHaveAttribute("aria-expanded", "true");
     expect((await days())[1]?.at(-1)).toBe("1 đã hủy 08:00–09:00 Tennis S6 Căn A · Anh An");
 
-    choose(FILTERS.kind, "Đã hủy 1");
+    choose(FILTERS.kind, "Đã hủy");
     expect(await days()).toEqual([
       // Listed at once: the day has nothing else.
       ["Thứ Sáu 16/10", "1 đã hủy 08:00–09:00 Tennis S6 Căn A · Anh An"],
     ]);
-    choose(FILTERS.kind, "Đã qua 1");
+    choose(FILTERS.kind, "Đã qua");
     expect(await dayNames()).toEqual(["Thứ Hai 12/10"]);
   });
 
   it("shows every ticket of the month when none is to come", async () => {
     await openTab([TICKETS[4]!]);
     expect(await dayNames()).toEqual(["Thứ Hai 12/10"]);
-    expect(inForce(FILTERS.kind)).toBe("Tất cả 1");
+    expect(inForce(FILTERS.kind)).toBe("Tất cả");
   });
 
   it("lists the tickets of a day chosen in the row, and the month on a press again", async () => {
@@ -285,21 +281,21 @@ describe("Tickets of a month", () => {
     fireEvent.click(day);
 
     expect(day).toHaveAttribute("aria-pressed", "true");
-    expect(await days()).toEqual([["Thứ Sáu 16/10", CARDS.s6, "1 đã hủy"]]);
-    expect(inForce(FILTERS.kind)).toBe("Tất cả 4");
+    expect(await days()).toEqual([["Thứ Sáu 16/10", CARDS.s6, CARDS.s6Late, "1 đã hủy"]]);
+    expect(inForce(FILTERS.kind)).toBe("Tất cả");
 
     fireEvent.click(day);
     expect(day).toHaveAttribute("aria-pressed", "false");
     expect(await dayNames()).toEqual(ALL_DAYS);
   });
 
-  it("shows the days in a row, each with its weekday and count, and arrows either side", async () => {
+  it("shows the days in a row, each with its weekday, and arrows either side", async () => {
     await openTab();
     await days();
 
     const day = calendar().getByRole("button", { name: "Thứ Sáu 16/10, 2 vé, 2 chưa gửi" });
-    expect(seen(day)).toBe("T6 16 2 vé");
-    expect(seen(calendar().getByRole("button", { name: "Thứ Năm 15/10, 0 vé" }))).toBe("T5 15 ·");
+    expect(seen(day)).toBe("T6 16");
+    expect(seen(calendar().getByRole("button", { name: "Thứ Năm 15/10, 0 vé" }))).toBe("T5 15");
     expect(within(panel()).getByRole("button", { name: "Tuần trước" })).toBeInTheDocument();
     expect(within(panel()).getByRole("button", { name: "Tuần sau" })).toBeInTheDocument();
   });
@@ -362,8 +358,10 @@ describe("Tickets of a month", () => {
       ticket("1000003", { slot: "20:00 - 21:00", status: "unused", status_text: "Không sử dụng" }),
     ]);
     expect((await days())[0]?.slice(1)).toEqual([
-      // One sport: the court alone; a status the hours share, once.
-      "18:00–21:00 S6 Máy 1 Không sử dụng",
+      // One sport: the court alone; played, no status.
+      "18:00–19:00 S6 Máy 1",
+      "19:00–20:00 S6 Máy 1 Không sử dụng",
+      "20:00–21:00 S6 Máy 1 Không sử dụng",
     ]);
   });
 
@@ -399,12 +397,12 @@ describe("Tickets of a month", () => {
     expect((await days())[0]?.[1]).toContain("MuMu 7");
   });
 
-  it("names each holder of a session that several accounts' tickets make", async () => {
+  it("names the account of each hour", async () => {
     await openTab([
       ticket("1000002", AN),
       ticket("1000003", { slot: "19:00 - 20:00", ...AN, account: "Căn B" }),
     ]);
-    expect((await days())[0]?.[1]).toBe("18:00–20:00 S6 Căn A, Căn B");
+    expect((await days())[0]?.slice(1)).toEqual(["18:00–19:00 S6 Căn A", "19:00–20:00 S6 Căn B"]);
   });
 
   it("keeps the customer chosen in the address, and every customer's without one", async () => {
@@ -454,11 +452,11 @@ describe("Tickets of a month", () => {
   it("says when no ticket is of the kind and customer chosen", async () => {
     await openTab();
     await days();
-    choose(FILTERS.kind, "Đã hủy 1");
+    choose(FILTERS.kind, "Đã hủy");
     choose(FILTERS.customer, "Chị Bình");
 
     expect(await within(panel()).findByText("Không có vé nào khớp lựa chọn.")).toBeVisible();
-    expect(inForce(FILTERS.kind)).toBe("Đã hủy 0"); // to choose another
+    expect(inForce(FILTERS.kind)).toBe("Đã hủy"); // to choose another
   });
 
   it("offers to try again when the tickets cannot be read", async () => {
@@ -492,11 +490,11 @@ describe("Tickets of a month", () => {
       await screen.findByRole("list", { name: "The days of the month" });
       const s6 = within(screen.getByRole("article", { name: S6 }));
       expect(s6.getByRole("button", { name: "Not sent" })).toBeInTheDocument();
-      expect(s6.getByRole("button", { name: "Copy 1 picture" })).toBeInTheDocument();
+      expect(s6.getByRole("button", { name: "Copy the picture" })).toBeInTheDocument();
       expect(s6.getByRole("button", { name: "More" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Select several" })).toBeInTheDocument();
       expect(screen.getByRole("group", { name: "Month" })).toHaveTextContent("10/2026");
-      expect(screen.getByRole("button", { name: "To come 3 Which tickets" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Upcoming Which tickets" })).toBeInTheDocument();
     } finally {
       await i18n.changeLanguage("vi");
     }
@@ -568,12 +566,12 @@ describe("Ticket dialog", () => {
       ).toBeVisible();
     });
 
-    it("copies a session's picture from its card while it is to come", async () => {
+    it("copies a ticket's picture from its card while it is to come", async () => {
       await openTab(TICKETS, { "GET /api/tickets/1000002/photo": reply("a picture") });
       await days();
       write.mockResolvedValue();
 
-      fireEvent.click(card(S6).getByRole("button", { name: "Sao chép 1 ảnh" }));
+      fireEvent.click(card(S6).getByRole("button", { name: "Sao chép ảnh" }));
 
       expect(await card(S6).findByText("Đã sao chép ảnh, dán vào Zalo")).toBeVisible();
       const [items] = write.mock.calls[0]!;
@@ -652,7 +650,7 @@ describe("Ticket dialog", () => {
   it("opens a cancelled ticket from the day's fold", async () => {
     await openTab();
     await days();
-    choose(FILTERS.kind, "Tất cả 4");
+    choose(FILTERS.kind, "Tất cả");
     fireEvent.click(listedDay("Thứ Sáu 16/10").getByRole("button", { name: "1 đã hủy" }));
 
     fireEvent.click(listedDay("Thứ Sáu 16/10").getByRole("button", { name: /^08:00–09:00/ }));
@@ -853,15 +851,15 @@ describe("Tickets sent to their customers", () => {
     ]);
     await days();
 
-    choose(FILTERS.kind, "Chưa gửi 1");
+    choose(FILTERS.kind, "Chưa gửi");
     expect((await days()).flat().join(" ")).not.toContain("18:00–19:00");
 
-    choose(FILTERS.kind, "Tất cả 2");
+    choose(FILTERS.kind, "Tất cả");
     choose(FILTERS.sport, "Tennis");
     expect((await days()).flat().join(" ")).not.toContain("Pickleball");
   });
 
-  it("says on each session to come whether its tickets went to their customer", async () => {
+  it("says on each ticket to come whether it went to its customer", async () => {
     await openTab([
       ticket("1000002", AN),
       ticket("1000003", { slot: "19:00 - 20:00", sent_at: "x", ...AN }),
@@ -869,16 +867,18 @@ describe("Tickets sent to their customers", () => {
       ticket("1000000", { play_date: "2026-10-12", sent_at: "x", ...AN }),
     ]);
     await days();
-    choose(FILTERS.kind, "Tất cả 4");
+    choose(FILTERS.kind, "Tất cả");
 
-    // One of its tickets still to send: the session is not sent.
-    expect(listedDay("Thứ Sáu 16/10").getByRole("button", { name: "Chưa gửi" })).toBeVisible();
+    const friday = (name: string) =>
+      within(listedDay("Thứ Sáu 16/10").getByRole("article", { name }));
+    expect(friday(S6).getByRole("button", { name: "Chưa gửi" })).toBeVisible();
+    expect(friday(S6_LATE).getByRole("button", { name: "Đã gửi" })).toBeVisible();
     expect(listedDay("Thứ Bảy 17/10").getByRole("button", { name: "Đã gửi" })).toBeVisible();
     // Played, it is neither: nothing is left to do.
     expect(listedDay("Thứ Hai 12/10").queryByRole("button", { name: /gửi$/ })).toBeNull();
   });
 
-  it("marks a session's tickets not sent yet sent, with one press", async () => {
+  it("marks a ticket not sent yet sent, with one press", async () => {
     const app = await openTab(
       [ticket("1000002", AN), ticket("1000003", { slot: "19:00 - 20:00", sent_at: "x", ...AN })],
       { "PUT /api/tickets/1000002/sent": { status: 204, body: null } },
@@ -892,7 +892,7 @@ describe("Tickets sent to their customers", () => {
     expect(await bodies(app.fetch, "PUT")).toEqual([{ sent: true }]);
   });
 
-  it("marks a session sent as not sent, with another press", async () => {
+  it("marks a ticket sent as not sent, with another press", async () => {
     const app = await openTab(
       [
         ticket("1000002", { sent_at: "x", ...AN }),
@@ -907,8 +907,9 @@ describe("Tickets sent to their customers", () => {
 
     fireEvent.click(card(S6).getByRole("button", { name: "Đã gửi" }));
 
-    await waitFor(() => expect(requestsTo(app.fetch, "PUT /api/tickets/1000003/sent")).toBe(1));
-    expect(await bodies(app.fetch, "PUT")).toEqual([{ sent: false }, { sent: false }]);
+    await waitFor(() => expect(requestsTo(app.fetch, "PUT /api/tickets/1000002/sent")).toBe(1));
+    expect(requestsTo(app.fetch, "PUT /api/tickets/1000003/sent")).toBe(0);
+    expect(await bodies(app.fetch, "PUT")).toEqual([{ sent: false }]);
   });
 
   it("marks a ticket sent from its picture", async () => {
@@ -925,20 +926,20 @@ describe("Tickets sent to their customers", () => {
   });
 });
 
-describe("A session's menu", () => {
-  it("lists what else a session's tickets take, their cancel last", async () => {
+describe("A ticket's menu", () => {
+  it("lists what else a ticket takes, its cancel last", async () => {
     await openTab();
     await days();
 
     const menu = menuOf(S6);
 
     expect(menu.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      "Lưu 1 ảnh",
+      "Lưu ảnh",
       "Sao chép thông tin",
-      "Hủy 2 vé",
+      "Hủy 1 vé",
     ]);
-    // The picture of the one ticket that has one, under a name that tells it.
-    const save = menu.getByRole("menuitem", { name: "Lưu 1 ảnh" });
+    // Its picture, under a name that tells it.
+    const save = menu.getByRole("menuitem", { name: "Lưu ảnh" });
     expect(save).toHaveAttribute(
       "href",
       "/api/tickets/1000002/photo?seen=2026-10-14T06%3A01%3A12.000",
@@ -946,17 +947,7 @@ describe("A session's menu", () => {
     expect(save).toHaveAttribute("download", "2026-10-16 18h00-19h00 Tennis S6 1000002.png");
   });
 
-  it("saves a session's pictures in one zip", async () => {
-    await openTab([ticket("1000002", AN), ticket("1000003", { slot: "19:00 - 20:00", ...AN })]);
-    await days();
-
-    const save = menuOf(S6).getByRole("menuitem", { name: "Lưu 2 ảnh" });
-
-    expect(save).toHaveAttribute("href", "/api/tickets/photos?code=1000002&code=1000003");
-    expect(save).toHaveAttribute("download");
-  });
-
-  it("copies a session's details, to paste where they are sent", async () => {
+  it("copies a ticket's details, to paste where they are sent", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     try {
@@ -965,50 +956,32 @@ describe("A session's menu", () => {
 
       fireEvent.click(menuOf(S6).getByRole("menuitem", { name: "Sao chép thông tin" }));
 
-      expect(await card(S6).findByText("Đã sao chép 2 vé, dán vào Zalo")).toBeVisible();
+      expect(await card(S6).findByText("Đã sao chép 1 vé, dán vào Zalo")).toBeVisible();
       expect(writeText).toHaveBeenCalledWith(
-        [
-          "Anh An",
-          "Thứ Sáu 16/10 · 18:00–19:00 · Tennis S6 · Mã 1000002",
-          "Thứ Sáu 16/10 · 19:00–20:00 · Tennis S6 · Mã 1000003",
-        ].join("\n"),
+        ["Anh An", "Thứ Sáu 16/10 · 18:00–19:00 · Tennis S6 · Mã 1000002"].join("\n"),
       );
     } finally {
       Reflect.deleteProperty(navigator, "clipboard");
     }
   });
 
-  it("cancels a session's tickets to come once asked", async () => {
+  it("cancels a ticket to come once asked", async () => {
     const app = await openTab(TICKETS, {
-      "POST /api/tickets/cancel": reply(
-        cancels([
-          ["1000002", "running"],
-          ["1000003", "waiting"],
-        ]),
-        202,
-      ),
-      "GET /api/tickets/cancel": reply(
-        cancels(
-          [
-            ["1000002", "done"],
-            ["1000003", "done"],
-          ],
-          0,
-        ),
-      ),
+      "POST /api/tickets/cancel": reply(cancels([["1000002", "running"]]), 202),
+      "GET /api/tickets/cancel": reply(cancels([["1000002", "done"]], 0)),
     });
     await days();
 
-    fireEvent.click(menuOf(S6).getByRole("menuitem", { name: "Hủy 2 vé" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Hủy 2 vé" });
+    fireEvent.click(menuOf(S6).getByRole("menuitem", { name: "Hủy 1 vé" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Hủy 1 vé" });
     expect(requestsTo(app.fetch, "POST /api/tickets/cancel")).toBe(0);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Có, hủy 2 vé" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Có, hủy 1 vé" }));
 
     await waitFor(() => expect(requestsTo(app.fetch, "POST /api/tickets/cancel")).toBe(1));
-    expect(await bodies(app.fetch, "POST")).toEqual([{ codes: ["1000002", "1000003"] }]);
+    expect(await bodies(app.fetch, "POST")).toEqual([{ codes: ["1000002"] }]);
   });
 
-  it("holds the copy of a played session's pictures, and no cancel", async () => {
+  it("holds the copy of a played ticket's picture, and no cancel", async () => {
     await openTab([TICKETS[4]!]);
     await days();
     const played = "18:00–19:00 · Tennis S6";
@@ -1018,7 +991,7 @@ describe("A session's menu", () => {
       menuOf(played)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Sao chép 1 ảnh", "Lưu 1 ảnh", "Sao chép thông tin"]);
+    ).toEqual(["Sao chép ảnh", "Lưu ảnh", "Sao chép thông tin"]);
   });
 });
 
@@ -1066,7 +1039,7 @@ describe("Selecting several tickets", () => {
     return screen.getByRole("region", { name: "Vé đã chọn" });
   }
 
-  it("puts a box on each session once asked, and takes them away again", async () => {
+  it("puts a box on each ticket once asked, and takes them away again", async () => {
     await openTab();
     await days();
     const many = within(panel()).getByRole("button", { name: "Chọn nhiều" });
@@ -1076,7 +1049,7 @@ describe("Selecting several tickets", () => {
     fireEvent.click(many);
 
     expect(many).toHaveAttribute("aria-pressed", "true");
-    expect(boxes()).toHaveLength(3);
+    expect(boxes()).toHaveLength(4); // and "Chọn tất cả"
     expect(within(panel()).getByRole("checkbox", { name: "Chọn tất cả" })).not.toBeChecked();
     expect(within(panel()).getByRole("checkbox", { name: BOXES.s6 })).not.toBeChecked();
 
@@ -1084,15 +1057,15 @@ describe("Selecting several tickets", () => {
     expect(boxes()).toEqual([]);
   });
 
-  it("ticks a session whole, a range with Shift, all listed, and ends with Escape", async () => {
+  it("ticks a ticket, a range with Shift, all listed, and ends with Escape", async () => {
     await openTab();
     await days();
     selectMany();
     expect(chosen()).toBeNull();
 
     tick(BOXES.s6);
-    expect(chosen()).toBe("2 vé · 1 khách"); // both its hours
-    tick(BOXES.s9, true); // every session from the one ticked last
+    expect(chosen()).toBe("1 vé · 1 khách");
+    tick(BOXES.s9, true); // every ticket from the one ticked last
     expect(chosen()).toBe("3 vé · 2 khách");
 
     fireEvent.keyDown(document, { key: "Escape" });
@@ -1103,7 +1076,7 @@ describe("Selecting several tickets", () => {
     expect(chosen()).toBe("3 vé · 2 khách");
     tickAll(); // all unticked, their boxes still there
     expect(chosen()).toBeNull();
-    expect(boxes()).toHaveLength(3);
+    expect(boxes()).toHaveLength(4);
 
     tickAll();
     fireEvent.click(within(actions()).getByRole("button", { name: "Bỏ chọn" }));
@@ -1209,7 +1182,7 @@ describe("Selecting several tickets", () => {
       ),
     });
     await days();
-    choose(FILTERS.kind, "Tất cả 4");
+    choose(FILTERS.kind, "Tất cả");
     tickAll();
     expect(chosen()).toBe("4 vé · 3 khách");
 

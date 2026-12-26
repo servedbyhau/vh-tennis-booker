@@ -48,7 +48,7 @@
   padding: var(--space-4) 0;
 }
 
-/* While ticking: every session ticked at once, over the list. */
+/* While ticking: every ticket ticked at once, over the list. */
 .listHead {
   display: flex;
   align-items: center;
@@ -57,7 +57,7 @@
   padding: 0 var(--space-5) var(--space-2);
 }
 
-/* A day: its date over its sessions. */
+/* A day: its date over its tickets. */
 .day {
   display: flex;
   flex-direction: column;
@@ -96,7 +96,7 @@
   white-space: nowrap;
 }
 
-.sessions {
+.cards {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -104,10 +104,10 @@
 }
 
 /*
- * A session on one line: its time on a block in the tone of its state, amber while one is to
- * send, green once all went, grey once played; one ticked in blue.
+ * A ticket on one line: its hour on a block in the tone of its state, amber while it is to
+ * send, green once it went, grey once played; one ticked in blue.
  */
-.session {
+.card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -122,7 +122,7 @@
   background: var(--color-highlight-soft);
 }
 
-/* Its time, court and whose it is: a press opens its first ticket. */
+/* Its hour, court and whose it is: a press opens its picture. */
 .open {
   flex: 1 1 0;
   min-width: 0;
@@ -193,7 +193,7 @@
   white-space: nowrap;
 }
 
-.sessionActions {
+.cardActions {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -241,7 +241,7 @@
   font-size: var(--text-sm);
 }
 
-.sessionNotice {
+.cardNotice {
   flex-basis: 100%;
   margin: 0;
   padding: 0 var(--space-4) var(--space-2);
@@ -249,11 +249,11 @@
   font-size: var(--text-sm);
 }
 
-.sessionNotice:empty {
+.cardNotice:empty {
   display: none;
 }
 
-/* The box that ticks a session, at the start of its card. */
+/* The box that ticks a ticket, at the start of its card. */
 .pick {
   flex: none;
   display: flex;

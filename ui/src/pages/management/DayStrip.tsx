@@ -29,9 +29,9 @@ function firstShown(days: readonly string[], tickets: readonly Ticket[], today: 
 }
 
 /**
- * The days of the month in a row, two weeks in sight: each with its weekday, number and how
- * many tickets hold a slot, and an amber dot while one is still to send to its customer. A
- * day over is faded, today ringed. The arrows, a wheel or a swipe move it; it opens with today
+ * The days of the month in a row, two weeks in sight: each with its weekday and number, and an
+ * amber dot while a ticket is still to send to its customer. A day without tickets is faded and
+ * cannot be pressed, a day over greyed, today ringed. The arrows, a wheel or a swipe move it; it opens with today
  * in the middle (in another month its first day with a ticket). A press on a day lists its
  * tickets alone, a press again the whole month.
  */
@@ -119,16 +119,13 @@ export function DayStrip({ month, tickets, day, onDay, today }: DayStripProps) {
                 )}
                 onClick={() => onDay(day === date ? null : date)}
               >
-                {/* Named in words that hold the numbers shown (WCAG 2.5.3). */}
+                {/* Named in words that hold the number shown (WCAG 2.5.3). */}
                 <span className="sr-only">{words.filter(Boolean).join(", ")}</span>
                 <span aria-hidden="true" className={styles.weekday}>
                   {weekday}
                 </span>
                 <span aria-hidden="true" className={styles.number}>
                   {Number(date.slice(8))}
-                </span>
-                <span aria-hidden="true" className={styles.count}>
-                  {list.length > 0 ? t("pages.tickets.count", { count: held }) : "·"}
                 </span>
                 {unsent > 0 && <span className={styles.dot} />}
               </button>
