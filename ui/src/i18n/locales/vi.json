@@ -281,12 +281,13 @@
         "past": "Đã qua",
         "cancelled": "Đã hủy"
       },
-      "calendar": {
+      "days": {
         "label": "Các ngày trong tháng",
-        "weekdays": "T2,T3,T4,T5,T6,T7,CN"
+        "weekdays": "T2,T3,T4,T5,T6,T7,CN",
+        "earlier": "Tuần trước",
+        "later": "Tuần sau"
       },
       "session": {
-        "tickets": "Các vé",
         "unsent": "Chưa gửi",
         "sent": "Đã gửi",
         "markSent": "Bấm khi đã gửi vé cho khách",

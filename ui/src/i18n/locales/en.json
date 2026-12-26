@@ -281,12 +281,13 @@
         "past": "Played",
         "cancelled": "Cancelled"
       },
-      "calendar": {
+      "days": {
         "label": "The days of the month",
-        "weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+        "weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+        "earlier": "Week before",
+        "later": "Week after"
       },
       "session": {
-        "tickets": "Tickets",
         "unsent": "Not sent",
         "sent": "Sent",
         "markSent": "Press once the tickets are sent to the customer",

@@ -35,10 +35,10 @@ const TICKETS = [
 const S6 = "18:00–20:00 · Tennis S6";
 const S9 = "18:00–19:00 · Pickleball S9";
 
-/** Their cards, as their words show: time, court, whose, not sent, each hour, the copy. */
+/** Their cards, as their words show: time, court (with its sport: the month holds two), whose. */
 const CARDS = {
-  s6: "18:00–20:00 Tennis S6 Căn A · Anh An Chưa gửi 18:00 19:00 Đang xử lý Sao chép 1 ảnh",
-  s9: "18:00–19:00 Pickleball S9 0900000044 · Chị Bình Chưa gửi 18:00 Sao chép 1 ảnh",
+  s6: "18:00–20:00 Tennis S6 Căn A · Anh An Đang xử lý",
+  s9: "18:00–19:00 Pickleball S9 0900000044 · Chị Bình",
 };
 
 /** The days of TICKETS, as their kind "All" lists them. */
@@ -110,7 +110,7 @@ function menuOf(name: string) {
   return within(screen.getByRole("menu", { name: "Việc khác" }));
 }
 
-/** The month as a calendar. */
+/** The days of the month in a row. */
 function calendar() {
   return within(within(panel()).getByRole("list", { name: "Các ngày trong tháng" }));
 }
@@ -166,18 +166,24 @@ function bodies(fetch: ReturnType<typeof renderApp>["fetch"], method: string) {
   );
 }
 
-/** The button of the ticket of `hour` ("19:00") on the card of the session `session`. */
-async function ticketButton(session: string, hour = session.slice(0, 5)) {
+/** The part of the card of the session `session` that opens its first ticket. */
+async function opener(session: string) {
   const found = await within(panel()).findByRole("article", { name: session });
-  return within(within(found).getByRole("list", { name: "Các vé" })).getByRole("button", {
-    name: new RegExp(`^${hour}`),
-  });
+  return within(found).getByRole("button", { name: new RegExp(`^${session.slice(0, 5)}`) });
 }
 
 /** Open the ticket of `hour` ("19:00", the session's first by default) of `session`. */
 async function openTicket(session: string, hour?: string) {
-  fireEvent.click(await ticketButton(session, hour));
-  return screen.getByRole("dialog");
+  fireEvent.click(await opener(session));
+  const dialog = screen.getByRole("dialog");
+  // Its other hours are a step on in the dialog.
+  for (let step = 0; hour !== undefined && step < 5; step++) {
+    if (screen.queryByRole("dialog", { name: new RegExp(`^${hour}`) }) !== null) {
+      break;
+    }
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
+  }
+  return dialog;
 }
 
 /** Put a box on each session ("Chọn nhiều"), or take them away. */
@@ -244,7 +250,7 @@ describe("Tickets of a month", () => {
     choose(FILTERS.kind, "Tất cả 4");
     expect(await days()).toEqual([
       // The machine it was read on; played, nothing is left to send.
-      ["Thứ Hai 12/10", "18:00–19:00 Tennis S6 Máy 1 18:00 Đã sử dụng"],
+      ["Thứ Hai 12/10", "18:00–19:00 Tennis S6 Máy 1 Đã sử dụng"],
       ["Thứ Sáu 16/10", CARDS.s6, "1 đã hủy"],
       ["Thứ Bảy 17/10", CARDS.s9],
     ]);
@@ -269,7 +275,7 @@ describe("Tickets of a month", () => {
     expect(inForce(FILTERS.kind)).toBe("Tất cả 1");
   });
 
-  it("lists the tickets of a day chosen on the calendar, and the month on a press again", async () => {
+  it("lists the tickets of a day chosen in the row, and the month on a press again", async () => {
     await openTab();
     await days();
     expect(calendar().getAllByRole("button")).toHaveLength(31);
@@ -285,6 +291,17 @@ describe("Tickets of a month", () => {
     fireEvent.click(day);
     expect(day).toHaveAttribute("aria-pressed", "false");
     expect(await dayNames()).toEqual(ALL_DAYS);
+  });
+
+  it("shows the days in a row, each with its weekday and count, and arrows either side", async () => {
+    await openTab();
+    await days();
+
+    const day = calendar().getByRole("button", { name: "Thứ Sáu 16/10, 2 vé, 2 chưa gửi" });
+    expect(seen(day)).toBe("T6 16 2 vé");
+    expect(seen(calendar().getByRole("button", { name: "Thứ Năm 15/10, 0 vé" }))).toBe("T5 15 ·");
+    expect(within(panel()).getByRole("button", { name: "Tuần trước" })).toBeInTheDocument();
+    expect(within(panel()).getByRole("button", { name: "Tuần sau" })).toBeInTheDocument();
   });
 
   it("goes to another month kept and reads its tickets, and back to this month", async () => {
@@ -342,9 +359,11 @@ describe("Tickets of a month", () => {
     await openTab([
       ticket("1000001", { status: "used", status_text: "Đã sử dụng" }),
       ticket("1000002", { slot: "19:00 - 20:00", status: "unused", status_text: "Không sử dụng" }),
+      ticket("1000003", { slot: "20:00 - 21:00", status: "unused", status_text: "Không sử dụng" }),
     ]);
     expect((await days())[0]?.slice(1)).toEqual([
-      "18:00–20:00 Tennis S6 Máy 1 18:00 19:00 Không sử dụng",
+      // One sport: the court alone; a status the hours share, once.
+      "18:00–21:00 S6 Máy 1 Không sử dụng",
     ]);
   });
 
@@ -363,7 +382,7 @@ describe("Tickets of a month", () => {
 
     choose(FILTERS.customer, "Không rõ khách");
     expect((await days()).map((day) => day.slice(1))).toEqual([
-      ["06:00–07:00 Tennis S6 Máy 2 Chưa gửi 06:00 Sao chép 1 ảnh"], // the machine read on
+      ["06:00–07:00 Tennis S6 Máy 2"], // the machine read on
     ]);
   });
 
@@ -385,9 +404,7 @@ describe("Tickets of a month", () => {
       ticket("1000002", AN),
       ticket("1000003", { slot: "19:00 - 20:00", ...AN, account: "Căn B" }),
     ]);
-    expect((await days())[0]?.[1]).toBe(
-      "18:00–20:00 Tennis S6 Chưa gửi 18:00 Căn A 19:00 Căn B Sao chép 2 ảnh",
-    );
+    expect((await days())[0]?.[1]).toBe("18:00–20:00 S6 Căn A, Căn B");
   });
 
   it("keeps the customer chosen in the address, and every customer's without one", async () => {
@@ -477,7 +494,6 @@ describe("Tickets of a month", () => {
       });
       await screen.findByRole("list", { name: "The days of the month" });
       const s6 = within(screen.getByRole("article", { name: S6 }));
-      expect(s6.getByRole("list", { name: "Tickets" })).toBeInTheDocument();
       expect(s6.getByRole("button", { name: "Not sent" })).toBeInTheDocument();
       expect(s6.getByRole("button", { name: "Copy 1 picture" })).toBeInTheDocument();
       expect(s6.getByRole("button", { name: "More" })).toBeInTheDocument();
@@ -669,19 +685,19 @@ describe("Ticket dialog", () => {
 
   it("closes with its button, Escape and a press beside it, and gives the focus back", async () => {
     await openTab();
-    const opener = await ticketButton(S6);
-    opener.focus();
-    fireEvent.click(opener);
+    const open = await opener(S6);
+    open.focus();
+    fireEvent.click(open);
     expect(screen.getByRole("dialog")).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => expect(opener).toHaveFocus());
+    await waitFor(() => expect(open).toHaveFocus());
 
-    fireEvent.click(opener);
+    fireEvent.click(open);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(opener);
+    fireEvent.click(open);
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("img"));
     expect(screen.getByRole("dialog")).toBeInTheDocument(); // a press inside keeps it
     pressBeside(screen.getByRole("dialog"));
