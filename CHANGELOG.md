@@ -71,6 +71,10 @@ uses [Semantic Versioning](https://semver.org/).
   its failures name the cause alone, and an empty month says only that it holds no tickets.
 
 ### Fixed
+- A saved password the Vinhomes app refuses (its owner changed it) is no longer typed in again
+  each evening, which could lock the account after 5 wrong ones: it waits until the password is
+  saved again on Customers, a Windows notification says so once, and Customers and Quota show
+  "Wrong password" on the account. A server error at login is not taken for a wrong password.
 - An account's tickets of the month no longer write over each other on the Quota section, and
   their slot and court read as elsewhere ("18:00–19:00 · Tennis S6").
 

@@ -36,6 +36,7 @@ const REASONS: [RegExp, Phrase][] = [
     /^The app refused the saved login: (.*); save it again/s,
     (t, _f, match) => t("reasons.loginRefused", { message: match[1] ?? "" }),
   ],
+  [/^The saved login was refused before/, (t) => t("reasons.loginKept")],
   [
     /stayed disabled after typing the login$|\(\d+ tap\(s\)\); check the app$|^The app logged out again/,
     (t) => t("reasons.loginFailed"),

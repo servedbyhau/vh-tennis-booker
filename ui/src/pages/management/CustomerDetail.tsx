@@ -7,7 +7,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { IconButton } from "../../components/IconButton";
 import { paths } from "../../paths";
 import { sportsOf } from "../../quota";
-import { MonthTickets, QuotaMarks, ReadProblem } from "./AccountQuota";
+import { LoginRefused, MonthTickets, QuotaMarks, ReadProblem } from "./AccountQuota";
 import styles from "./CustomerDetail.module.css";
 import { AccountForm, CustomerForm } from "./CustomerForms";
 import { accountFound } from "./customerSearch";
@@ -149,6 +149,7 @@ function AccountRow(props: AccountRowProps) {
           </span>
         )}
         <span className={styles.quota}>
+          <LoginRefused account={account} />
           <ReadProblem account={account} />
           <QuotaMarks account={account} month={month} sports={sports} />
         </span>

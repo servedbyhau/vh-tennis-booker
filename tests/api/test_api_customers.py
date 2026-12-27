@@ -3,11 +3,12 @@
 import contextlib
 import json
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
-from court_booker.credentials import CredentialError, Login
+from court_booker.credentials import CredentialError, Login, MemoryStore
+from court_booker.customers import CustomerBook
 from court_booker.history import connect
 from court_booker.lock import RunLock
 
@@ -374,6 +375,20 @@ def test_an_account_shows_when_its_page_was_read_and_a_read_that_failed_after(
         f"{month}-24T21:05:00.000",
         "MuMu 0 did not answer",
     )
+
+
+def test_an_account_shows_its_refused_login_until_it_is_saved_again(client, context, account):
+    with contextlib.closing(connect(context.data.database)) as db:
+        CustomerBook(db, MemoryStore()).refuse(account["id"], datetime(2026, 12, 27, 1, 9, 20))
+
+    (shown,) = client.get("/api/customers").json()[0]["accounts"]
+    assert shown["login_refused_at"] == "2026-12-27T01:09:20"
+
+    changed = client.put(
+        f"/api/customer-accounts/{account['id']}", json={"label": "", "password": "new"}
+    )
+    assert changed.status_code == 200
+    assert changed.json()["accounts"][0]["login_refused_at"] is None
 
 
 def test_a_read_whole_clears_the_failed_one_before(client, context, account):

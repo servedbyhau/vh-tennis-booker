@@ -221,6 +221,14 @@ MIGRATIONS = (
         released_at TEXT NOT NULL
     );
     """,
+    # 15: the account whose saved login the app refused, kept until it is saved again
+    # (court_booker.refusals); its login is never typed in again until then.
+    """
+    CREATE TABLE refused_logins (
+        account_id TEXT PRIMARY KEY,
+        refused_at TEXT NOT NULL
+    );
+    """,
 )
 """Schema changes in order; ``PRAGMA user_version`` counts the ones applied."""
 

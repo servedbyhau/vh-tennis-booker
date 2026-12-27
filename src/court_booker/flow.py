@@ -19,7 +19,7 @@ import re
 import time
 from dataclasses import asdict, dataclass
 from datetime import date
-from typing import Any, Callable, Optional, TypeVar
+from typing import Any, Callable, Optional, Protocol, TypeVar
 
 from court_booker import catalog
 from court_booker.app_language import AppLanguage, app_languages
@@ -33,6 +33,7 @@ from court_booker.errors import (
     ElementNotFoundError,
     LoggedOutError,
     LoginFailedError,
+    LoginRefusedError,
     LoginStalledError,
     NavigationError,
     QuotaFullError,
@@ -177,6 +178,14 @@ QUIET_SETTINGS = (
 notification banners that would drop over the top of the app."""
 
 
+class Refusals(Protocol):
+    """The saved logins the app refused (:mod:`court_booker.refusals`); never raises."""
+
+    def refused_at(self, login: Login) -> str | None: ...
+
+    def record(self, login: Login) -> None: ...
+
+
 @dataclass
 class Booked:
     """What the app showed for a round that went through, for the log and the history.
@@ -209,6 +218,7 @@ class Booker:
         report: Reporter | None = None,
         login_for: Callable[[], Login | None] | None = None,
         account_seen: Callable[[], str | None] | None = None,
+        refusals: Refusals | None = None,
     ) -> None:
         self.device = device
         self.config = config
@@ -216,6 +226,8 @@ class Booker:
         """Receives the steps of each round; reporting sends no device commands."""
         self._login_for = login_for
         """Read the saved login of this MuMu instance, the one its app must be logged in with."""
+        self._refusals = refusals
+        """The saved logins the app refused, never typed in again; ``None`` keeps none."""
         self._account_seen = account_seen
         """Read the masked phone number an earlier run last saw on this MuMu instance."""
         self.hurry = False
@@ -387,6 +399,7 @@ class Booker:
                 mask_phone(phone),
                 login.masked_phone,
             )
+            self._not_refused(login)  # before the logout: the app is left as it is
             home = self._settle_home(self.log_in(self._log_out(page)))
             page = self._account_page(home)
             phone = None if page is None else self._phone_on(page)
@@ -530,7 +543,9 @@ class Booker:
         while the login screen stays exactly as it was (the app missed the tap), at most
         :data:`_LOGIN_TAPS` times: the app locks an account after 5 wrong passwords. The home
         screen (or the popup over it) means logged in; a notice or a
-        message in a field means refused, and the run stops with :class:`LoginFailedError`.
+        message in a field means refused, and the run stops with :class:`LoginFailedError`;
+        one that says the password is wrong is kept (``refusals``), and that login is not typed
+        in again, here or before a logout, until it is saved again (:class:`LoginRefusedError`).
         No answer within :data:`_LOGIN_TIMEOUT` raises :class:`LoginStalledError`, which may
         send the login again once MuMu is restarted.
         One notice alone is not a refusal: that the old session expired, which the app shows
@@ -547,6 +562,7 @@ class Booker:
             )
         if self._logged_in:
             raise LoginFailedError("The app logged out again right after the saved login")
+        self._not_refused(login)
         self._logged_in = True
         outcome = self._send_login(screen, login)
         message = self._login_message(outcome)
@@ -566,13 +582,35 @@ class Booker:
             else:
                 message = None  # the login sent before the notice went through
         if message is not None:
-            raise LoginFailedError(
+            wrong = self._wrong_login(message)
+            if wrong and self._refusals is not None:
+                self._refusals.record(login)
+            raise (LoginRefusedError if wrong else LoginFailedError)(
                 f"The app refused the saved login: {message or 'no message'}; save it again "
                 "in the app's setup (the app locks an account after 5 wrong passwords)"
             )
         logger.info("Logged in again")
         self.report(EventKind.LOGGED_IN)
         return outcome
+
+    def _wrong_login(self, message: str) -> bool:
+        """Return whether ``message`` says the phone number or password is wrong: a server
+        error is answered the same way (a 503 on 2026-12-06), and is no reason to keep the
+        login from being typed in again."""
+        shown = message.casefold()
+        return any(
+            part.casefold() in shown for language in self.languages for part in language.wrong_login
+        )
+
+    def _not_refused(self, login: Login) -> None:
+        """Raise :class:`LoginRefusedError` if the app refused ``login`` since it was saved."""
+        refused = None if self._refusals is None else self._refusals.refused_at(login)
+        if refused is not None:
+            raise LoginRefusedError(
+                f"The saved login was refused before ({login.masked_phone}, {refused}): it is not "
+                "typed in again until it is saved again in the app's setup (the app locks an "
+                "account after 5 wrong passwords)"
+            )
 
     def _login_message(self, screen: Screen) -> str | None:
         """Return the notice or field message ``screen`` shows after a login, or ``None``."""

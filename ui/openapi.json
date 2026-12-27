@@ -3486,6 +3486,17 @@
               }
             ],
             "title": "Not Read Reason"
+          },
+          "login_refused_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login Refused At"
           }
         },
         "type": "object",

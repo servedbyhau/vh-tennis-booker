@@ -119,6 +119,14 @@ class LoginFailedError(AppNotReadyError):
     """The saved login was typed in once and the app did not take it; never tried again."""
 
 
+class LoginRefusedError(LoginFailedError):
+    """The app refused the saved login, now or before: not typed again until saved again.
+
+    The app locks an account after 5 wrong passwords, and a saved one goes wrong when its owner
+    changes it (:mod:`court_booker.refusals`).
+    """
+
+
 class LoginStalledError(AppNotReadyError):
     """The login screen stayed as it was after the login was sent, with no message.
 

@@ -577,6 +577,22 @@ describe("A month of the accounts' quota", () => {
       card("Anh An").getByTitle("Chưa đọc được từ 21:07 T5 15/10 · MuMu 0 did not answer"),
     ).toBeVisible();
   });
+
+  it("says the saved password was refused, in place of the failed reads it causes", async () => {
+    const refused = account("b1", {
+      quota: [quotaRead("tennis", 2)],
+      not_read_at: "2026-10-15T01:09:30.000",
+      not_read_reason: "The app refused the saved login: Tên đăng nhập hoặc mật khẩu không đúng",
+      login_refused_at: "2026-10-15T01:09:20",
+    });
+    await openRead({ "GET /api/customers": reply([customer("a1", { accounts: [refused] })]) });
+
+    const pill = card("Anh An").getByTitle(
+      /^App Vinhomes báo sai mật khẩu đã lưu lúc 01:09 T5 15\/10/,
+    );
+    expect(pill).toHaveTextContent(/^Sai mật khẩu/);
+    expect(card("Anh An").queryByTitle(/^Chưa đọc được từ/)).toBeNull();
+  });
 });
 
 describe("The tickets of the month", () => {

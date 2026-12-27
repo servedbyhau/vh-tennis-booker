@@ -62,6 +62,12 @@ describe("failureReason", () => {
         "app's setup (the app locks an account after 5 wrong passwords)",
       "App từ chối tài khoản đã lưu: Sai mật khẩu. Vui lòng thử lại",
     ],
+    [
+      "The saved login was refused before (09••••••16, 2026-12-27T01:09:20): it is not typed in " +
+        "again until it is saved again in the app's setup (the app locks an account after 5 " +
+        "wrong passwords)",
+      "Mật khẩu đã lưu bị từ chối trước đó: lưu lại ở trang Khách",
+    ],
     ["'Đăng nhập' stayed disabled after typing the login", "Chưa tự đăng nhập lại được"],
     [
       "Neither the home screen nor a message showed 30 s after 'Đăng nhập' (3 tap(s)); " +

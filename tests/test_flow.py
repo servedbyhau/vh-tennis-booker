@@ -19,6 +19,7 @@ from court_booker.errors import (
     ElementNotFoundError,
     LoggedOutError,
     LoginFailedError,
+    LoginRefusedError,
     LoginStalledError,
     NavigationError,
     QuotaFullError,
@@ -1744,6 +1745,97 @@ def test_a_refused_password_is_never_typed_again():
     assert failure_reason(str(raised.value)) == words
 
     assert app.taps == ["Đăng nhập"]  # once: the app locks an account after 5 wrong passwords
+
+
+class FakeRefusals:
+    """The saved logins the app refused, by phone number, as :mod:`court_booker.refusals`."""
+
+    def __init__(self, refused=None):
+        self.refused = dict(refused or {})
+        self.recorded = []
+
+    def refused_at(self, login):
+        return self.refused.get(login.phone)
+
+    def record(self, login):
+        self.recorded.append(login)
+
+
+def test_a_wrong_password_is_kept_as_refused():
+    app = logged_out_app(after_login="wrong")  # "Sai mật khẩu. Vui lòng thử lại"
+    refusals = FakeRefusals()
+
+    with pytest.raises(LoginRefusedError, match="refused the saved login: Sai mật khẩu"):
+        Booker(app, Config(), login_for=lambda: SAVED, refusals=refusals).prepare()
+
+    assert refusals.recorded == [SAVED]
+    assert app.taps == ["Đăng nhập"]
+
+
+def test_the_notice_of_a_wrong_login_is_kept_as_refused():
+    """The notice read on 2026-12-27, when a customer had changed their password."""
+    app = logged_out_app(after_login="refused")
+    message = "Tên đăng nhập hoặc mật khẩu không đúng"
+    app.screens["refused"] = [
+        (message if found[0] == QUOTA_MESSAGE else found[0], *found[1:]) for found in NOTICE
+    ]
+    refusals = FakeRefusals()
+
+    with pytest.raises(LoginRefusedError):
+        Booker(app, Config(), login_for=lambda: SAVED, refusals=refusals).prepare()
+
+    assert refusals.recorded == [SAVED]
+
+
+def test_a_server_error_after_the_login_is_not_kept_as_refused():
+    """A 503 notice ended the login on 2026-12-06: the password may be right."""
+    app = logged_out_app(after_login="refused")
+    message = '503 Service Temporarily Unavailable on POST request for "https://vh.vinhomes.vn"'
+    app.screens["refused"] = [
+        (message if found[0] == QUOTA_MESSAGE else found[0], *found[1:]) for found in NOTICE
+    ]
+    refusals = FakeRefusals()
+
+    with pytest.raises(LoginFailedError, match="503") as raised:
+        Booker(app, Config(), login_for=lambda: SAVED, refusals=refusals).prepare()
+
+    assert not isinstance(raised.value, LoginRefusedError)
+    assert refusals.recorded == []
+
+
+def test_a_login_refused_before_is_not_typed_again(fake_time):
+    app = logged_out_app()
+    refusals = FakeRefusals({SAVED.phone: "2026-12-27T01:09:20"})
+
+    with pytest.raises(LoginRefusedError, match="refused before") as raised:
+        Booker(app, Config(), login_for=lambda: SAVED, refusals=refusals).prepare()
+
+    assert failure_reason(str(raised.value)).startswith("Mật khẩu đã lưu bị từ chối trước đó")
+    assert app.typed == [] and app.taps == []
+    assert SAVED.phone not in str(raised.value)
+    assert refusals.recorded == []
+
+
+def test_another_account_stays_logged_in_when_the_saved_login_was_refused():
+    """The check is made before the logout, so the app is left as it was."""
+    app = wrong_account_app(after_login="home_after")
+    refusals = FakeRefusals({SAVED.phone: "2026-12-27T01:09:20"})
+
+    with pytest.raises(LoginRefusedError):
+        Booker(app, Config(), login_for=lambda: SAVED, refusals=refusals).prepare()
+
+    assert "Đăng xuất" not in app.taps
+    assert app.typed == []
+
+
+def test_a_login_refused_for_another_account_is_typed_in():
+    app = logged_out_app()
+    refusals = FakeRefusals({"0911111111": "2026-12-27T01:09:20"})
+
+    Booker(app, Config(), login_for=lambda: SAVED, refusals=refusals).prepare()
+
+    assert app.screen == "home"
+    assert [text for _, _, text in app.typed] == [SAVED.phone, SAVED.password]
 
 
 def test_a_login_tap_the_app_missed_is_tapped_again(fake_time):

@@ -72,6 +72,7 @@ def tables(connection):
 
 
 TABLES = {
+    "refused_logins",
     "runs",
     "run_slots",
     "events",

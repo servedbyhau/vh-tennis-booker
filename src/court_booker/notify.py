@@ -61,6 +61,9 @@ TEXTS = {
         " Máy không đặt cho tới khi chọn tài khoản khác.",
         "held": "tạm hết, có thể được hoàn",
         "used_up": "hết hẳn",
+        "refused_title": "Mật khẩu đã lưu bị từ chối",
+        "refused_body": "{account}: app Vinhomes báo sai mật khẩu. Court Booker không thử lại"
+        " cho tới khi lưu lại mật khẩu ở trang Khách (sai 5 lần app sẽ khoá tài khoản).",
         "test_title": "Thông báo thử",
         "test_body": "Court Booker sẽ báo kết quả ở đây sau mỗi lượt đặt sân.",
         "chat_test": "Court Booker đã kết nối. Kết quả mỗi lần đặt sân và ảnh vé sẽ gửi về đây.",
@@ -77,6 +80,10 @@ TEXTS = {
         " The machine books nothing until another account is chosen.",
         "held": "full for now, may be refunded",
         "used_up": "used up",
+        "refused_title": "Saved password refused",
+        "refused_body": "{account}: the Vinhomes app says the password is wrong. Court Booker"
+        " does not try it again until it is saved again on Customers (5 wrong ones lock the"
+        " account).",
         "test_title": "Test notification",
         "test_body": "Court Booker will report here after every booking run.",
         "chat_test": "Court Booker is linked. Each booking and its tickets will come here.",
@@ -100,6 +107,7 @@ REASONS = {
         "busy": "Đang có lượt chạy khác",
         "loggedOut": "App Vinhomes bị đăng xuất, chưa lưu tài khoản để tự đăng nhập",
         "loginRefused": "App từ chối tài khoản đã lưu: {message}",
+        "loginKept": "Mật khẩu đã lưu bị từ chối trước đó: lưu lại ở trang Khách",
         "loginFailed": "Chưa tự đăng nhập lại được",
         "wrongAccount": "Không chắc Vinhomes đang ở đúng tài khoản, nên không đặt",
         "notReady": "App Vinhomes chưa mở được",
@@ -118,6 +126,7 @@ REASONS = {
         "busy": "Another run was in progress",
         "loggedOut": "The Vinhomes app is logged out and no login is saved",
         "loginRefused": "The app refused the saved login: {message}",
+        "loginKept": "The saved password was refused before: save it again on Customers",
         "loginFailed": "Could not log in again",
         "wrongAccount": "Not sure Vinhomes is in the right account, so nothing was booked",
         "notReady": "The Vinhomes app did not open",
@@ -142,6 +151,7 @@ _PATTERNS = [
         re.compile(r"^The app refused the saved login: (?P<message>.*); save it again", re.DOTALL),
         "loginRefused",
     ),
+    (re.compile(r"^The saved login was refused before"), "loginKept"),
     (
         re.compile(
             r"stayed disabled after typing the login$|\(\d+ tap\(s\)\); check the app$"
@@ -279,6 +289,18 @@ def format_account_released(
         state=texts[lock],
     )
     return title, body
+
+
+def format_login_refused(
+    *, account: str, language: str = DEFAULT_LANGUAGE, instance: int | None = None
+) -> tuple[str, str]:
+    """Return the title and the text of the notice that the app refused ``account``'s saved
+    login, which is not typed in again until it is saved again (:mod:`court_booker.refusals`)."""
+    texts = TEXTS[language if language in TEXTS else DEFAULT_LANGUAGE]
+    title = texts["refused_title"]
+    if instance is not None:
+        title = f"MuMu {instance} · {title}"
+    return title, texts["refused_body"].format(account=account)
 
 
 def _day(day: date, language: str) -> str:

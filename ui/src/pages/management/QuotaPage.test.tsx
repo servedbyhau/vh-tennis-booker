@@ -77,6 +77,19 @@ describe("The Quota page", () => {
     expect(board.getByRole("checkbox", { name: "Anh An · Căn B" })).toBeDisabled();
   });
 
+  it("marks an account whose saved password the app refused", async () => {
+    const [first, second] = READ;
+    const refused = { ...second!.accounts[0]!, login_refused_at: "2026-10-15T01:09:20" };
+    const board = await openQuota({
+      "GET /api/customers": reply([first, { ...second!, accounts: [refused] }]),
+    });
+
+    const row = within(board.getByRole("row", { name: /Chị Bình · Căn C/ }));
+    expect(
+      row.getByTitle(/^App Vinhomes báo sai mật khẩu đã lưu lúc 01:09 T5 15\/10/),
+    ).toHaveTextContent(/^Sai mật khẩu/);
+  });
+
   it("shows another month's, or that it was not read", async () => {
     const board = await openQuota();
     const picker = within(screen.getByRole("group", { name: "Tháng" }));
