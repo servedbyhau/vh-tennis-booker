@@ -185,6 +185,11 @@ class CustomerBook:
         for account in customer.accounts:
             self.store.delete(account.id)
         with self.db:
+            self.db.execute(
+                "DELETE FROM refused_logins WHERE account_id IN"
+                " (SELECT id FROM accounts WHERE customer_id = ?)",
+                (customer_id,),
+            )
             self.db.execute("DELETE FROM accounts WHERE customer_id = ?", (customer_id,))
             self.db.execute("DELETE FROM customers WHERE id = ?", (customer_id,))
 
@@ -239,6 +244,9 @@ class CustomerBook:
                     raise
         with self.db:
             self.db.execute("UPDATE accounts SET label = ? WHERE id = ?", (label, account_id))
+            if phone is not None or password is not None:
+                # Saved again: a login the app refused is typed in again (court_booker.refusals).
+                self.db.execute("DELETE FROM refused_logins WHERE account_id = ?", (account_id,))
         return self.account(account_id)
 
     def remove_account(self, account_id: str, detach: bool = False) -> None:
@@ -249,6 +257,7 @@ class CustomerBook:
         self._free(self.account(account_id), detach)
         self.store.delete(account_id)
         with self.db:
+            self.db.execute("DELETE FROM refused_logins WHERE account_id = ?", (account_id,))
             self.db.execute("DELETE FROM accounts WHERE id = ?", (account_id,))
 
     def _check_free(self, phone: str, account_id: str | None = None) -> None:
@@ -265,6 +274,23 @@ class CustomerBook:
             raise AccountAttachedError(f"The account is attached to MuMu {account.device}")
         self.store.delete(account.device)
         self._forget_release(account.device)
+
+    # Refused logins ----------------------------------------------------------
+
+    def refusals(self) -> dict[str, str]:
+        """Return when the app refused each account's saved login, if it did since the login
+        was saved (:mod:`court_booker.refusals`), local time."""
+        return dict(self.db.execute("SELECT account_id, refused_at FROM refused_logins"))
+
+    def refuse(self, account_id: str, at: datetime) -> bool:
+        """Keep that the app refused the account's saved login at ``at``, until it is saved
+        again; returns whether that was not known yet."""
+        with self.db:
+            cursor = self.db.execute(
+                "INSERT OR IGNORE INTO refused_logins (account_id, refused_at) VALUES (?, ?)",
+                (account_id, at.isoformat(timespec="seconds")),
+            )
+        return cursor.rowcount == 1
 
     # Machines ----------------------------------------------------------------
 
@@ -347,6 +373,12 @@ def holder_of(path: Path, store: CredentialStore, account_id: str) -> Holder | N
     ``path`` is the database.
     """
     return _holder(path, store, lambda account: account.id == account_id)
+
+
+def holder_with(path: Path, store: CredentialStore, phone: str) -> Holder | None:
+    """Return the holder of the account whose saved login has the phone number ``phone``,
+    ``None`` if none has. ``path`` is the database."""
+    return _holder(path, store, lambda account: account.phone == phone)
 
 
 def attached(path: Path, store: CredentialStore) -> dict[str, int]:

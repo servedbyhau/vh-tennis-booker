@@ -50,6 +50,7 @@ from court_booker.paths import data_folder
 from court_booker.power import keep_awake
 from court_booker.quota import AFTER, read_quota
 from court_booker.ready import AUTO_DRIVER, DRIVERS, Supervisor
+from court_booker.refusals import saved_refusals
 from court_booker.retention import forget_expired
 from court_booker.runner import RoundResult, run_booking
 from court_booker.tickets import Ticket, TicketReader, Wanted
@@ -756,6 +757,7 @@ def main(argv: list[str] | None = None) -> int:
                     screens=None if log_dir is None else log_dir / "screens",
                     on_booker=bookers.append,
                     on_race=None if history is None else history.hold,
+                    refusals=saved_refusals(folder.database, credentials.default_store(), config),
                 )
         code = EXIT_OK if all(result.ok for result in results) else EXIT_ROUND_FAILED
     except KeyboardInterrupt:

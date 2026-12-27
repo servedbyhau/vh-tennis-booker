@@ -13,6 +13,7 @@ import { useLatestMonth, useMonth } from "../../months";
 import { leftOf, sportName } from "../../quota";
 import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
+import { LoginRefused } from "./AccountQuota";
 import styles from "./Board.module.css";
 import own from "./Batch.module.css";
 import { useQuotaProgress, useQuotaRun } from "./quotaRefresh";
@@ -152,6 +153,12 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
                       <span className={`${styles.muted} ${styles.mono}`}>
                         {account.phone ?? t("pages.quota.batch.noLogin")}
                       </span>
+                      {(account.login_refused_at ?? null) !== null && (
+                        <>
+                          {" "}
+                          <LoginRefused account={account} />
+                        </>
+                      )}
                     </td>
                     <td>
                       {account.device === null ? "–" : machineName(t, machines, account.device)}

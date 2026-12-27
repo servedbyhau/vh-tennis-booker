@@ -202,8 +202,12 @@ limit, and no apartment to choose after a login (the user, 2026-11-18).
   button disabled: the app's own check, nothing sent (no button was tapped).
 - In English: "Login account", "Please enter your information", "Forgot password", "Login",
   "Register", and "Wrong password. Please try again".
-- The app locks an account after 5 wrong passwords (the user); what a wrong one answers after
-  "Đăng nhập" is not seen, so both a notice and a message in a field end the login.
+- The app locks an account after 5 wrong passwords (the user). A wrong one is answered with a
+  "Thông báo" notice: "Tên đăng nhập hoặc mật khẩu không đúng", button "Đóng" (01:09 on
+  2026-12-27, a customer had changed their password). A server error is answered the same way
+  ("503 Service Temporarily Unavailable on POST request for ...", 21:05 on 2026-12-06), so both a
+  notice and a message in a field end the login, and only one about the password is kept as a
+  refusal.
 - Logged in by a run (12:57 on 2026-11-18, MuMu 1 logged out by hand): each field takes its
   text only once tapped (the driver taps it, waits 0.3 s, then sets it; without the tap the
   button stayed disabled). One tap on "Đăng nhập" 0.3 s after it turned enabled; the home

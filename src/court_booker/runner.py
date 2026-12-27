@@ -20,7 +20,7 @@ from court_booker.errors import (
     SlotUnavailableError,
 )
 from court_booker.events import EventKind, Reporter
-from court_booker.flow import Booker, log_screen
+from court_booker.flow import Booker, Refusals, log_screen
 from court_booker.opening import DeviceClock, Opening, OpeningWatch, read_device_clock
 from court_booker.ready import Supervisor, setup_deadline
 
@@ -119,6 +119,7 @@ def run_booking(
     supervisor: Supervisor | None = None,
     on_booker: Callable[[Booker], None] | None = None,
     on_race: Callable[[], None] | None = None,
+    refusals: Refusals | None = None,
 ) -> list[RoundResult]:
     """Get ready, wait for ``start`` if given, then book every configured slot.
 
@@ -132,6 +133,7 @@ def run_booking(
     so an interrupted caller still sees them; progress goes to ``report`` as events.
     ``login_for`` reads the saved login: the app is logged in with it if it is logged out or
     with another account. ``account_seen`` reads the masked phone number an earlier run saw.
+    ``refusals`` keeps the saved logins the app refused, never typed in again.
 
     A real run that stops on a failure the app did not explain saves the screen in
     ``screens`` (:func:`save_screen`): when the app is not made ready, or when such a failure
@@ -151,7 +153,9 @@ def run_booking(
     if supervisor is None:
         supervisor = Supervisor(config, report=report, device=device, now=clock.now)
     device = supervisor.device
-    booker = Booker(device, config, report, login_for=login_for, account_seen=account_seen)
+    booker = Booker(
+        device, config, report, login_for=login_for, account_seen=account_seen, refusals=refusals
+    )
     if on_booker is not None:
         on_booker(booker)
     shots = None if dry_run else screens

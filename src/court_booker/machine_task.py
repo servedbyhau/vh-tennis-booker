@@ -41,6 +41,7 @@ from court_booker.lock import RunLock, check_quiet_time
 from court_booker.logging_setup import add_file_handler, configure_logging
 from court_booker.paths import data_folder
 from court_booker.ready import AUTO_DRIVER, Supervisor
+from court_booker.refusals import saved_refusals
 
 logger = logging.getLogger(__name__)
 
@@ -228,6 +229,7 @@ def on_machine(
                             account_seen=lambda: (
                                 None if history is None else history.last_account(config.mumu_index)
                             ),
+                            refusals=saved_refusals(folder.database, store, config),
                         )
                         repairing = True
                         supervisor.prepare(booker, _deadline())

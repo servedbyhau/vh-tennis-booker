@@ -114,7 +114,10 @@ Details live in the docstrings; this page says where things are and what must st
   `LoggedOutError` at once. Else it types the phone and the password (`type_text`), taps the
   enabled login button, once more only if nothing changed for 20 s (the app locks an account after
   5 wrong passwords and was seen to take 11 s to answer), and waits for the home screen (`logged_in` step) or a refusal, a notice or a message inside
-  a field: `LoginFailedError`. The one notice that is no refusal, that the old session
+  a field: `LoginFailedError`. One that says the password is wrong (`AppLanguage.wrong_login`;
+  a server error is not, such as the 503 of 2026-12-06) is `LoginRefusedError`, and is kept
+  (`refusals.py`, below): that login is not typed in again, by `log_in` or before the logout of
+  another account in `check_account`, until it is saved again. The one notice that is no refusal, that the old session
   expired (`AppLanguage.session_expired`, Vietnamese only), is closed with Back and the login
   typed in once more. Neither the home screen nor a message within 40 s is no refusal either:
   `LoginStalledError`, which the supervisor repairs as a frozen MuMu (below), so the login is
@@ -295,6 +298,15 @@ Details live in the docstrings; this page says where things are and what must st
   password. The run reads its own instance's (`cli` → `run_booking(login_for=...)`).
   The link to the user's Zalo bot is kept there too (`ZALO`, `CourtBooker/zalo`), and their
   Discord webhook (`DISCORD`, `CourtBooker/discord`).
+- `refusals.py`: the saved logins the app refused as a wrong password, in `refused_logins`, by
+  the account whose saved login has the refused phone number (a login of no account is not
+  kept). The run (`run_booking(refusals=...)`) and the machine tasks give it to `Booker`; a
+  password changed in the app is never typed in again until the account's login is saved again
+  (`CustomerBook.change_account` with a phone number or password forgets it, so does removing
+  the account), so the evening reads cannot reach the app's lock after 5 wrong passwords. The
+  user is told once, by a Windows notification when those are on (`format_login_refused`), and
+  the Customers and Quota pages show "Wrong password" (`login_refused_at`). A database that
+  cannot be read tells of no refusal.
 - `zalo.py`: the user's own Zalo Bot (bot.zapps.me, free; the token from the "Zalo Bot Creator"
   mini app). Zalo lets a bot write only to someone who wrote to it, so linking reads who wrote
   to the bot last (`getUpdates`, waiting up to 10 s), writes back, and only then keeps the token

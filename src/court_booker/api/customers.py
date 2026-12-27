@@ -88,6 +88,9 @@ class CustomerAccount(BaseModel):
     date; ``None`` if none did."""
     not_read_reason: Optional[str] = None
     """Why that read failed, in the engine's words."""
+    login_refused_at: Optional[str] = None
+    """When the app refused its saved login as a wrong password, local time; it is not typed in
+    again until it is saved again (``court_booker.refusals``). ``None`` if it was not."""
 
 
 class CustomerRecord(BaseModel):
@@ -202,15 +205,18 @@ def readings(book: CustomerBook) -> Readings:
 
 
 class Known(NamedTuple):
-    """What the history knows of the accounts: their quota reads and how fresh those are."""
+    """What the history knows of the accounts: their quota reads, how fresh those are, and
+    the saved logins the app refused."""
 
     quota: Readings
     reads: Mapping[str, Mapping[str, Optional[str]]]
+    refused: Mapping[str, str]
 
 
 def known(book: CustomerBook) -> Known:
-    """Return each account's quota reads (:func:`readings`) and when its page was last read."""
-    return Known(readings(book), account_reads(book.db))
+    """Return each account's quota reads (:func:`readings`), when its page was last read and
+    when its saved login was refused."""
+    return Known(readings(book), account_reads(book.db), book.refusals())
 
 
 def shown_account(account: Account, read: Known) -> CustomerAccount:
@@ -221,6 +227,7 @@ def shown_account(account: Account, read: Known) -> CustomerAccount:
         device=account.device,
         quota=[QuotaReading(**reading) for reading in read.quota.get(account.id, [])],
         **read.reads.get(account.id, {}),
+        login_refused_at=read.refused.get(account.id),
     )
 
 

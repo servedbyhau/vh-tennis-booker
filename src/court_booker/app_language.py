@@ -92,6 +92,9 @@ class AppLanguage:
     skip: str = ""
     """The button that closes a notice over the home screen, such as the one about bills due
     (field notes); "" where none is closed."""
+    wrong_login: tuple[str, ...] = ()
+    """Parts of what the app answers a wrong phone number or password; a message after the login
+    with none of them, such as a server error, is not kept as a refusal."""
 
     @property
     def any_day(self) -> str:
@@ -134,6 +137,8 @@ def app_languages(labels: Labels, sport: str = "tennis") -> tuple[AppLanguage, .
             tuple(str(month) for month in range(1, 13)),
             "Phiên đăng nhập của bạn đã hết hạn",  # read on 2026-11-11 and 2026-12-01
             "Bỏ qua",  # read on 2026-12-06
+            # The notice read on 2026-12-27, the field's message on 2026-11-18.
+            ("mật khẩu không đúng", "Sai mật khẩu"),
         ),
         AppLanguage(
             "English",
@@ -142,5 +147,7 @@ def app_languages(labels: Labels, sport: str = "tennis") -> tuple[AppLanguage, .
             ENGLISH_MONTHS,
             "",  # not seen in English: the notice ends the login there
             "Skip",  # a guess: the notice was read in Vietnamese only
+            # The field's message, and a guess at the notice (read in Vietnamese only).
+            ("Wrong password", "password is incorrect"),
         ),
     )

@@ -106,7 +106,8 @@ export function ReadProblem({ account }: { account: CustomerAccount }) {
   const { t } = useTranslation();
   const f = useFormat();
   const failed = account.not_read_at ?? null;
-  if (failed === null) {
+  // A refused login says more, and is why each read fails until the login is saved again.
+  if (failed === null || (account.login_refused_at ?? null) !== null) {
     return null;
   }
   const words = t("pages.quota.notRead", { time: f.time(failed), day: f.date(failed, "short") });
@@ -118,6 +119,31 @@ export function ReadProblem({ account }: { account: CustomerAccount }) {
         {words}
         {reason !== "" && ` (${reason})`}
       </span>
+    </span>
+  );
+}
+
+/**
+ * The app refused the account's saved login as a wrong password: Court Booker does not type it
+ * in again until it is saved again, so the user must act. A red pill, when and what to do on
+ * hover and for a screen reader.
+ */
+export function LoginRefused({ account }: { account: CustomerAccount }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const refused = account.login_refused_at ?? null;
+  if (refused === null) {
+    return null;
+  }
+  const hint = t("pages.quota.refusedHint", {
+    time: f.time(refused),
+    day: f.date(refused, "short"),
+  });
+  return (
+    <span className={cn(styles.left, styles.usedUp)} title={hint}>
+      <Icon name="warn" />
+      {t("pages.quota.refused")}
+      <span className="visually-hidden">{hint}</span>
     </span>
   );
 }

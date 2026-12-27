@@ -1206,6 +1206,8 @@ export interface components {
             not_read_at?: string | null;
             /** Not Read Reason */
             not_read_reason?: string | null;
+            /** Login Refused At */
+            login_refused_at?: string | null;
         };
         /**
          * CustomerFields

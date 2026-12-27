@@ -26,7 +26,9 @@ FULL_SLOT = Node("18:00 - 19:00\nHết chỗ", (38, 1178, 263, 1262), True)
 
 
 class FakeBooker:
-    def __init__(self, device, config, report=None, login_for=None, account_seen=None):
+    def __init__(
+        self, device, config, report=None, login_for=None, account_seen=None, refusals=None
+    ):
         self.report = report
         self.login_for = login_for
         self.booked = []
@@ -90,7 +92,7 @@ def test_entry_is_located_just_before_the_start_time(monkeypatch, caplog):
     caplog.set_level(logging.INFO, logger="court_booker")
     events = []
 
-    def make_booker(device, config, report=None, login_for=None, account_seen=None):
+    def make_booker(device, config, report=None, login_for=None, account_seen=None, refusals=None):
         booker = FakeBooker(device, config, report)
         booker.events = events
         return booker
@@ -216,7 +218,7 @@ def test_failed_warm_up_is_retried_just_before_the_start(monkeypatch, caplog):
 
     bookers = []
 
-    def make_booker(device, config, report=None, login_for=None, account_seen=None):
+    def make_booker(device, config, report=None, login_for=None, account_seen=None, refusals=None):
         bookers.append(SlowListBooker(device, config, report))
         return bookers[-1]
 
@@ -460,7 +462,7 @@ def test_the_quota_notice_skips_the_rounds_left(monkeypatch, caplog, failing):
 def test_a_run_begun_near_its_start_hurries(monkeypatch, ahead, hurry):
     made = []
 
-    def make_booker(device, config, report=None, login_for=None, account_seen=None):
+    def make_booker(device, config, report=None, login_for=None, account_seen=None, refusals=None):
         made.append(FakeBooker(device, config, report, login_for, account_seen))
         return made[-1]
 
