@@ -22,7 +22,6 @@ import {
   listEvents,
   listRuns,
   listCustomers,
-  listMonthTickets,
   listTickets,
   type RunsQuery,
 } from "./endpoints";
@@ -48,9 +47,6 @@ export const queryKeys = {
   tickets: ["tickets"] as const,
   /** Under `tickets`, so what reads the tickets again reads these too. */
   monthOfTickets: (month: string) => ["tickets", "every", month] as const,
-  /** Under `tickets`, so what reads the tickets again reads these too. */
-  monthTickets: (accountId: string, month: string) =>
-    ["tickets", "month", accountId, month] as const,
   cancel: ["cancel"] as const,
   quotaTask: ["quotaTask"] as const,
   newMachineTask: ["newMachineTask"] as const,
@@ -256,15 +252,6 @@ export function useAccountLogin(id: string) {
     queryFn: () => getAccountLogin(id),
     staleTime: 0,
     gcTime: 0,
-  });
-}
-
-/** Read an account's tickets of `month`, with their statuses, while `enabled` (shown). */
-export function useMonthTickets(accountId: string, month: string, enabled: boolean) {
-  return useQuery({
-    queryKey: queryKeys.monthTickets(accountId, month),
-    queryFn: () => listMonthTickets(accountId, month),
-    enabled,
   });
 }
 

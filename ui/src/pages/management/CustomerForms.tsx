@@ -40,11 +40,19 @@ interface FormProps {
   error: unknown;
   onSave: () => void;
   onClose: () => void;
+  /** Ask before removing what the form changes; none for something new. */
+  onRemove?: () => void;
+  /** What the remove button says, such as "Xóa tài khoản". */
+  removeLabel?: string;
   children: ReactNode;
 }
 
-/** The frame of both forms: the fields, Save and Cancel, and why a save failed. */
-function EditForm({ title, pending, error, onSave, onClose, children }: FormProps) {
+/**
+ * The frame of both forms: the fields, Save and Cancel, then Remove at the far end, away from
+ * Save, and why a save failed.
+ */
+function EditForm(props: FormProps) {
+  const { title, pending, error, onSave, onClose, onRemove, removeLabel, children } = props;
   const { t } = useTranslation();
   const form = useRef<HTMLFormElement>(null);
   // It may open below the window's edge.
@@ -68,6 +76,12 @@ function EditForm({ title, pending, error, onSave, onClose, children }: FormProp
           <Icon name="close" />
           {t("pages.customers.cancel")}
         </Button>
+        {onRemove !== undefined && (
+          <Button variant="danger" className={styles.remove} onPress={onRemove}>
+            <Icon name="remove" />
+            {removeLabel}
+          </Button>
+        )}
       </div>
       {error !== null && (
         <p role="alert" className={styles.error}>
@@ -83,10 +97,12 @@ interface CustomerFormProps {
   onClose: () => void;
   /** Gets a new customer once saved, in place of `onClose`. */
   onSaved?: (customer: Customer) => void;
+  /** Ask before removing the customer; none for a new one. */
+  onRemove?: () => void;
 }
 
 /** Who a customer is. */
-export function CustomerForm({ customer, onClose, onSaved }: CustomerFormProps) {
+export function CustomerForm({ customer, onClose, onSaved, onRemove }: CustomerFormProps) {
   const { t } = useTranslation();
   const add = useAddCustomer();
   const change = useChangeCustomer();
@@ -112,6 +128,8 @@ export function CustomerForm({ customer, onClose, onSaved }: CustomerFormProps) 
       error={save.error}
       onSave={onSave}
       onClose={onClose}
+      onRemove={customer === null ? undefined : onRemove}
+      removeLabel={t("pages.customers.removeCustomer")}
     >
       <Field label={t("pages.customers.name")}>
         <input
@@ -155,6 +173,8 @@ interface AccountFormProps {
   customerId: string;
   account: CustomerAccount | null;
   onClose: () => void;
+  /** Ask before removing the account; none for a new one. */
+  onRemove?: () => void;
 }
 
 interface AccountFieldsProps extends AccountFormProps {
@@ -162,7 +182,8 @@ interface AccountFieldsProps extends AccountFormProps {
   login: AccountLogin | null;
 }
 
-function AccountFields({ customerId, account, login, onClose }: AccountFieldsProps) {
+function AccountFields(props: AccountFieldsProps) {
+  const { customerId, account, login, onClose, onRemove } = props;
   const { t } = useTranslation();
   const add = useAddAccount();
   const change = useChangeAccount();
@@ -192,6 +213,8 @@ function AccountFields({ customerId, account, login, onClose }: AccountFieldsPro
       error={save.error}
       onSave={onSave}
       onClose={onClose}
+      onRemove={account === null ? undefined : onRemove}
+      removeLabel={t("pages.customers.removeAccount")}
     >
       <Field label={t("pages.customers.label")}>
         <input

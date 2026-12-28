@@ -39,9 +39,10 @@ uses [Semantic Versioning](https://semver.org/).
   listing that day's alone; a filter chooses all, those to come, not sent, played or cancelled. The
   week view and the button that took a cancelled ticket off the list are gone, with
   `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
-- Each account on Customers shows, by month (the same month as the tickets), what it has left
-  of each sport, or a lock at the limit, with what it used and when it was read on hover, a
-  sign when a read failed since, its tickets of the month and a read again on machine 1. No
+- Customers shows who each customer is and the accounts they gave, with no month: each account
+  its initials (a key without a name), its phone number with a copy button that turns into a
+  check, and "Wrong password" while its saved one is refused. What an account has left shows on
+  Quota, its tickets on Tickets; removing a customer or an account is a button in its form. No
   customer is marked as running out any more.
 - Quota ("Hạn mức") is a page of its own in the side bar, by month too: every customer's
   accounts in one table, each with its machine, what it has left of each sport and when it was
@@ -51,8 +52,8 @@ uses [Semantic Versioning](https://semver.org/).
   its 06:00 runs, in place of the last 30 days. Runs can be asked for by the month they started
   (`GET /api/runs?started=2026-12`), no longer by a number of days.
 - "Tickets and customers" is two pages in the side bar, Tickets ("Vé") and Customers ("Khách"),
-  with no switch between them; the customer chosen on the tickets stays in the address, where a
-  customer's link to their tickets leads. The customers' search sits beside its buttons, in the
+  with no switch between them; the customer chosen on the tickets stays in the address. The
+  customers' search sits beside its buttons, in the
   words of the account picker's.
 - The tickets to come list today, tomorrow and the day after ("Ngày kia"), one without tickets
   saying so; a day's tickets go by court, then hour; a card stands out when pointed at.
@@ -70,13 +71,15 @@ uses [Semantic Versioning](https://semver.org/).
 - The Tickets page's messages are short: a cancel asks in one line and says how long it takes,
   its failures name the cause alone, and an empty month says only that it holds no tickets.
 
+### Removed
+- An account's tickets of the month listed under it, with
+  `GET /api/customer-accounts/{id}/tickets`: Tickets shows every ticket of a month.
+
 ### Fixed
 - A saved password the Vinhomes app refuses (its owner changed it) is no longer typed in again
   each evening, which could lock the account after 5 wrong ones: it waits until the password is
   saved again on Customers, a Windows notification says so once, and Customers and Quota show
   "Wrong password" on the account. A server error at login is not taken for a wrong password.
-- An account's tickets of the month no longer write over each other on the Quota section, and
-  their slot and court read as elsewhere ("18:00–19:00 · Tennis S6").
 
 ## [1.3.0] - 2026-12-19
 

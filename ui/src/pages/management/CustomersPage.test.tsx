@@ -5,8 +5,8 @@ import i18n from "../../i18n";
 import { paths } from "../../paths";
 import { renderApp } from "../../test/app";
 import { expectNoAxeViolations } from "../../test/axe";
-import { type Reply, bodiesTo, reply, requestsTo } from "../../test/backend";
-import { IDLE_QUOTA, account, customer, quotaRead, quotaTask } from "../../test/customers";
+import { type Reply, reply, requestsTo } from "../../test/backend";
+import { account, customer } from "../../test/customers";
 import { pressBeside } from "../../test/dialog";
 import { overview } from "../../test/overview";
 import { settings } from "../../test/settings";
@@ -60,6 +60,8 @@ function listed() {
     );
 }
 
+const LOGIN_B1 = reply({ phone: "0900000011", password: "cu" });
+
 function choose(name: RegExp) {
   fireEvent.click(
     within(screen.getByRole("navigation", { name: "Danh sách khách" })).getByRole("button", {
@@ -94,10 +96,18 @@ describe("Management customers", () => {
       "Zalo An",
       "gọi trước",
     ]);
+    // The initials of a name, a key for an account without one.
     expect(card("Anh An").getAllByRole("listitem").map(seen)).toEqual([
-      "0900000011Căn A?", // the month's quota not read
-      "0900000022?",
+      "CA0900000011Căn A",
+      "0900000022",
     ]);
+    // What is left and the tickets show on their own pages.
+    expect(screen.queryByRole("group", { name: "Tháng" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Xem vé" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Đọc lại hạn mức/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Vé trong tháng" })).not.toBeInTheDocument();
+    // Removing is in the form, not beside it.
+    expect(screen.queryByRole("button", { name: /^Xóa/ })).not.toBeInTheDocument();
   });
 
   it("shows the one pressed, with no form left open, and keeps it in the address", async () => {
@@ -160,9 +170,10 @@ describe("Management customers", () => {
     });
   });
 
-  it("asks before it removes one, and says what is lost", async () => {
+  it("asks before it removes one from its form, and says what is lost", async () => {
     const { fetch } = await openPage([AN], { "DELETE /api/customers/a1": reply(null, 204) });
-    press("Xóa");
+    press("Sửa");
+    press("Xóa khách");
     const question = screen.getByRole("alertdialog", { name: "Xóa Anh An?" });
     // Over the page, with keeping it in focus: Enter removes nothing.
     await waitFor(() =>
@@ -179,8 +190,10 @@ describe("Management customers", () => {
     fireEvent.click(within(question).getByRole("button", { name: "Giữ lại" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(requestsTo(fetch, "DELETE /api/customers/a1")).toBe(0);
+    // Kept: back to the form.
+    expect(screen.getByLabelText("Tên khách hoặc nhóm")).toHaveValue("Anh An");
 
-    press("Xóa");
+    press("Xóa khách");
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Xóa" }));
     await waitFor(() => expect(requestsTo(fetch, "DELETE /api/customers/a1")).toBe(1));
     const [request] = fetch.mock.calls
@@ -191,9 +204,10 @@ describe("Management customers", () => {
 
   it("is kept with Escape, not a press beside it, and gives the focus back", async () => {
     const { fetch } = await openPage([BINH]);
-    const trash = screen.getByRole("button", { name: "Xóa" });
+    press("Sửa");
+    const trash = screen.getByRole("button", { name: "Xóa khách" });
     trash.focus();
-    press("Xóa");
+    press("Xóa khách");
     const question = screen.getByRole("alertdialog", { name: "Xóa Chị Bình?" });
     expect(question).toHaveTextContent("Thông tin của khách cũng mất, không lấy lại được.");
     const keep = within(question).getByRole("button", { name: "Giữ lại" });
@@ -211,7 +225,8 @@ describe("Management customers", () => {
     await openPage([AN], {
       "DELETE /api/customers/a1": reply({ error: "lock_held", detail: "running" }, 409),
     });
-    press("Xóa");
+    press("Sửa");
+    press("Xóa khách");
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Xóa" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại.",
@@ -317,11 +332,18 @@ describe("Management accounts", () => {
     expect(screen.getByLabelText("Mật khẩu")).toBeRequired();
   });
 
-  it("removes one after a question", async () => {
+  it("removes one from its form after a question", async () => {
     const { fetch } = await openPage([AN], {
+      "GET /api/customer-accounts/b2/login": LOGIN,
       "DELETE /api/customer-accounts/b2": reply(null, 204),
     });
-    press("Xóa", 2); // the customer's, then one per account
+    press("Sửa", 2); // the customer's, then one per account
+    fireEvent.click(await screen.findByRole("button", { name: "Xóa tài khoản" }));
+    expect(screen.getByRole("alertdialog", { name: "Xóa 0900000022?" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Giữ lại" }));
+    expect(screen.getByRole("form")).toBeVisible(); // kept: back to the form
+
+    fireEvent.click(screen.getByRole("button", { name: "Xóa tài khoản" }));
     const question = screen.getByRole("alertdialog", { name: "Xóa 0900000022?" });
     expect(question).toHaveTextContent("Mật khẩu đã lưu cũng mất, không lấy lại được.");
     expect(question).not.toHaveTextContent("đang dùng");
@@ -329,6 +351,14 @@ describe("Management accounts", () => {
     fireEvent.click(within(question).getByRole("button", { name: "Xóa" }));
     await waitFor(() => expect(requestsTo(fetch, "DELETE /api/customer-accounts/b2")).toBe(1));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+  });
+
+  it("offers no removal while one is added", async () => {
+    await openPage([BINH]);
+    press("Thêm tài khoản");
+    expect(screen.getByRole("form")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Xóa/ })).not.toBeInTheDocument();
   });
 
   it("opens an account's form under it, and shuts it on a second press", async () => {
@@ -414,7 +444,9 @@ describe("An account's phone number", () => {
 
     fireEvent.click(row.getByRole("button", { name: "Sao chép số điện thoại" }));
 
-    expect(await row.findByText("Đã sao chép")).toBeVisible();
+    // A check in place of the copy, and the words for a screen reader.
+    expect(await row.findByRole("button", { name: "Đã sao chép" })).toBeVisible();
+    expect(row.getByRole("status")).toHaveTextContent("Đã sao chép");
     expect(writeText).toHaveBeenCalledWith("0900000011");
   });
 });
@@ -472,120 +504,14 @@ describe("The customers' file", () => {
   });
 });
 
-/** Two customers' accounts with their quota read in October, and September for one. */
-const READ = [
-  customer("a1", {
-    name: "Anh An",
-    accounts: [
-      account("b1", { device: 0, quota: [quotaRead("tennis", 2), quotaRead("pickleball", 7)] }),
-      account("b2", { label: "Căn B", phone: null, device: null, quota: [quotaRead("tennis", 8)] }),
-    ],
-  }),
-  customer("a2", {
-    name: "Chị Bình",
-    accounts: [
-      account("b3", {
-        label: "Căn C",
-        phone: "0912345678",
-        quota: [quotaRead("tennis", 1), { ...quotaRead("tennis", 8, "2026-09"), pending: 0 }],
-      }),
-    ],
-  }),
-];
-
-/** Open the customers with their quota read, at `address`; the stand-in fetch with it. */
-async function openRead(extra: Record<string, Reply> = {}, address: string = paths.customers) {
-  const app = renderApp(address, {
-    "GET /api/status": reply(overview()),
-    "GET /api/settings": reply(settings()),
-    "GET /api/customers": reply(READ),
-    ...extra,
-  });
-  await screen.findByRole("button", { name: "Thêm khách" });
-  return app;
-}
-
-/** The rows of the accounts of the customer shown. */
-function accounts(name: string) {
-  return within(card(name).getByRole("list", { name: "Tài khoản Vinhomes" }));
-}
-
-describe("A month of the accounts' quota", () => {
-  it("shows what each account has left of each sport this month, locked at the limit", async () => {
-    await openRead();
-    const [first, second] = accounts("Anh An").getAllByRole("listitem");
-
-    // Two sports read: each named.
-    expect(
-      within(first!).getByTitle(
-        "Còn 6 lượt tháng 10/2026 · Tennis: đã dùng 2/8 của tháng 10/2026, đọc lúc 06:03 T5 15/10",
-      ),
-    ).toHaveTextContent(/^Tennis 6 \(/);
-    expect(within(first!).getByTitle(/^Còn 1 lượt tháng 10\/2026/)).toHaveTextContent(
-      /^Pickleball 1 \(/,
-    );
-    // Every booking used, one ticket maybe still cancelled: held, a lock.
-    expect(
-      within(second!).getByTitle(/^Đã dùng 8\/8, nhưng còn vé có thể được hủy/),
-    ).toHaveTextContent(/^TennisTạm hết/);
-    // Read again on machine 1, for each account with a saved password.
-    expect(card("Anh An").getAllByRole("button", { name: /^Đọc lại hạn mức trên/ })).toHaveLength(
-      1,
-    );
-    expect(
-      within(first!).getByRole("button", { name: /^Đọc lại hạn mức trên/ }),
-    ).toHaveAccessibleName(
-      "Đọc lại hạn mức trên Máy 1: máy đăng nhập tài khoản này (app sẽ đăng xuất nó ở máy hoặc điện thoại khác), rồi đăng nhập lại tài khoản của máy",
-    );
-  });
-
-  it("names no sport when the customer's accounts read one, and marks no customer", async () => {
-    await openRead();
-    expect(listed()).toEqual(["[Anh An22 tài khoản]", "Chị Bình11 tài khoản"]);
-
-    choose(/^Chị Bình/);
-
-    expect(accounts("Chị Bình").getAllByRole("listitem").map(seen)).toEqual(["0912345678Căn C7"]);
-  });
-
-  it("shows another month's, or that it was not read", async () => {
-    await openRead({}, `${paths.customers}?customer=a2`);
-    const picker = within(screen.getByRole("group", { name: "Tháng" }));
-
-    fireEvent.click(picker.getByRole("button", { name: "Tháng trước" }));
-
-    // Every booking used and none to be cancelled: used up for good.
-    expect(await accounts("Chị Bình").findByTitle(/^Đã dùng hết 8 lượt/)).toHaveTextContent(
-      /^Hết hẳn/,
-    );
-    fireEvent.click(picker.getByRole("button", { name: "Tháng trước" }));
-    expect(accounts("Chị Bình").getByTitle("Chưa đọc hạn mức tháng 08/2026")).toHaveTextContent(
-      /^\?/,
-    );
-  });
-
-  it("warns when a read failed after the last whole one", async () => {
-    const failed = account("b1", {
-      quota: [quotaRead("tennis", 2)],
-      read_at: "2026-10-14T21:06:00.000",
-      not_read_at: "2026-10-15T21:07:00.000",
-      not_read_reason: "MuMu 0 did not answer",
-    });
-    await openRead({ "GET /api/customers": reply([customer("a1", { accounts: [failed] })]) });
-
-    expect(
-      card("Anh An").getByTitle("Chưa đọc được từ 21:07 T5 15/10 · MuMu 0 did not answer"),
-    ).toBeVisible();
-  });
-
-  it("says the saved password was refused, in place of the failed reads it causes", async () => {
+describe("A refused login", () => {
+  it("is a red pill on the account, saying when and what to do", async () => {
     const refused = account("b1", {
-      quota: [quotaRead("tennis", 2)],
       not_read_at: "2026-10-15T01:09:30.000",
       not_read_reason: "The app refused the saved login: Tên đăng nhập hoặc mật khẩu không đúng",
       login_refused_at: "2026-10-15T01:09:20",
     });
-    await openRead({ "GET /api/customers": reply([customer("a1", { accounts: [refused] })]) });
+    await openPage([customer("a1", { accounts: [refused] })]);
 
     const pill = card("Anh An").getByTitle(
       /^App Vinhomes báo sai mật khẩu đã lưu lúc 01:09 T5 15\/10/,
@@ -595,115 +521,16 @@ describe("A month of the accounts' quota", () => {
   });
 });
 
-describe("The tickets of the month", () => {
-  it("lists an account's tickets of the month with each status they took", async () => {
-    const tickets = [
-      {
-        code: "1001",
-        utility: "Sân Tennis",
-        court: "S6 - Sân tennis",
-        play_date: "2026-10-16",
-        slot: "18:00 - 19:00",
-        status: "cancelled",
-        status_text: "Đã hủy",
-        created_at: "2026-10-14T06:00",
-        seen_at: "2026-10-15T21:05:00.000",
-        changes: [
-          {
-            status_from: null,
-            status: "registered",
-            status_text: "Đã đăng ký",
-            seen_at: "2026-10-14T06:01:00.000",
-          },
-          {
-            status_from: "registered",
-            status: "cancelled",
-            status_text: "Đã hủy",
-            seen_at: "2026-10-15T21:05:00.000",
-          },
-        ],
-      },
-    ];
-    const { fetch } = await openRead({ "GET /api/customer-accounts/b1/tickets": reply(tickets) });
-    const [first] = card("Anh An").getAllByRole("button", { name: "Vé trong tháng" });
-
-    fireEvent.click(first!);
-
-    const list = await card("Anh An").findByRole("list", { name: "Vé trong tháng" });
-    // The slot and court written as everywhere else, not as the app writes them.
-    expect(within(list).getByText("18:00–19:00 · Tennis S6")).toBeVisible();
-    const changes = within(list).getByRole("list", { name: "Trạng thái của vé 1001" });
-    expect(
-      within(changes)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Đã đăng ký 06:01 T4 14/10", "Đã hủy 21:05 T5 15/10"]);
-    expect(first).toHaveAttribute("aria-expanded", "true");
-    const asked = fetch.mock.calls.map(([request]) => new URL(request.url));
-    expect(asked.find((url) => url.pathname.endsWith("b1/tickets"))?.search).toBe("?month=2026-10");
-  });
-
-  it("says when the month has none", async () => {
-    await openRead({ "GET /api/customer-accounts/b1/tickets": reply([]) });
-
-    fireEvent.click(card("Anh An").getAllByRole("button", { name: "Vé trong tháng" })[0]!);
-
-    expect(
-      await card("Anh An").findByText("Tài khoản chưa có vé nào trong tháng này."),
-    ).toBeInTheDocument();
-  });
-
-  it("leads to the customer's tickets", async () => {
-    await openRead({ "GET /api/tickets": reply([]) });
-
-    fireEvent.click(card("Anh An").getByRole("link", { name: "Xem vé" }));
-
-    expect(await screen.findByRole("region", { name: "Vé" })).toBeInTheDocument();
-  });
-});
-
-describe("Reading a quota again", () => {
-  it("reads the quota of an account again on machine 1, and says when it is done", async () => {
-    const { fetch } = await openRead({
-      "POST /api/machines/quota": reply(quotaTask([["b1", "running"]]), 202),
-      "GET /api/machines/quota": reply(quotaTask([["b1", "done"]], 0)),
-    });
-
-    fireEvent.click(card("Anh An").getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
-
-    expect(
-      await card("Anh An").findByText("Đã đọc lại hạn mức.", {}, { timeout: 4000 }),
-    ).toBeVisible();
-    expect(await bodiesTo(fetch, "POST /api/machines/quota")).toEqual([{ account_ids: ["b1"] }]);
-    await waitFor(() => expect(requestsTo(fetch, "GET /api/customers")).toBeGreaterThan(1));
-  });
-
-  it("says why when it is refused", async () => {
-    await openRead({
-      "POST /api/machines/quota": reply({ error: "lock_held", detail: "busy" }, 409),
-      "GET /api/machines/quota": reply(IDLE_QUOTA),
-    });
-
-    fireEvent.click(card("Anh An").getByRole("button", { name: /^Đọc lại hạn mức trên/ }));
-
-    expect(
-      await card("Anh An").findByText("Đang có một lượt chạy khác. Hãy chờ nó xong rồi thử lại."),
-    ).toBeVisible();
-  });
-});
-
-describe("Customers' quota accessibility", () => {
-  it("breaks no rule with each account's month and its tickets open", async () => {
-    await openRead({ "GET /api/customer-accounts/b1/tickets": reply([]) });
-    fireEvent.click(card("Anh An").getAllByRole("button", { name: "Vé trong tháng" })[0]!);
-    await card("Anh An").findByText("Tài khoản chưa có vé nào trong tháng này.");
-    await expectNoAxeViolations();
-  });
-});
-
 describe("Customers accessibility", () => {
   it("breaks no rule", async () => {
     await openPage();
+    await expectNoAxeViolations();
+  });
+
+  it("breaks no rule with an account's form open", async () => {
+    await openPage([AN], { "GET /api/customer-accounts/b1/login": LOGIN_B1 });
+    press("Sửa", 1);
+    await screen.findByRole("button", { name: "Xóa tài khoản" });
     await expectNoAxeViolations();
   });
 });

@@ -6,7 +6,7 @@
  */
 import { http, HttpResponse, ws } from "msw";
 import type { Customer, Settings, TaskState } from "../api/types";
-import { buildData, isoDay, monthTickets, summaryOf } from "./data";
+import { buildData, summaryOf } from "./data";
 
 const data = buildData();
 const idle: TaskState = { running: false, items: [] };
@@ -97,10 +97,6 @@ export const handlers = [
     return json(ticket);
   }),
   http.get("/api/tickets/:code/photo", () => notFound("No picture in the made-up data")),
-  http.get("/api/customer-accounts/:id/tickets", ({ params, request }) => {
-    const month = new URL(request.url).searchParams.get("month") ?? isoDay(new Date()).slice(0, 7);
-    return json(monthTickets(data, String(params.id), month));
-  }),
 
   http.get("/api/settings", () => json(data.settings)),
   http.put("/api/settings", async ({ request }) => {
