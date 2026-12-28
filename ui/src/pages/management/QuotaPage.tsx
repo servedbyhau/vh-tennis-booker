@@ -236,9 +236,8 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
 }
 
 /**
- * The Quota page, a month at a time (the month of the tickets and customers): every customer's
- * accounts with what each has left, read again in one go on machine 1. A customer's own page
- * shows the same counts by account, with its tickets and a read of that account alone.
+ * The Quota page, a month at a time (the month of the tickets): every customer's accounts with
+ * what each has left, read again in one go on machine 1, one account or several.
  */
 export function QuotaPage() {
   const { t } = useTranslation();

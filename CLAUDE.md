@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 It is also the shared project guidance for Codex, whose entry point is `AGENTS.md`.
 
-Last updated: 2026-12-24.
+Last updated: 2026-12-29.
 
 ## Project
 
@@ -150,7 +150,8 @@ npm run build-storybook                              # build it to ui/storybook-
   (data folder `%LOCALAPPDATA%\CourtBooker`, `COURT_BOOKER_HOME`), `device_setup.py`,
   `schedule.py` (Task Scheduler), `power.py`, `notify.py`, `credentials.py` (the Vinhomes
   login saved per MuMu instance in Windows Credential Manager, typed in when the app logged
-  out; never logged or answered).
+  out; never logged or answered), `refusals.py` (a saved password the app refused, not typed
+  in again until it is saved again).
 - `api/`: FastAPI backend (`court-booker serve`, 127.0.0.1:8765); errors become `Problem`
   JSON with an `error` code. `api/ui.py` serves the built UI in the packaged app;
   `api/local_only.py` refuses requests that a page of another site makes the browser send.
@@ -162,8 +163,8 @@ answers, and shows the page the backend serves; the page may call its two update
 `ui/src` (React 19, strict TypeScript, Vite): `pages/`, `components/`, `styles/` (tokens),
 `i18n/` (Vietnamese default, English), `api/` (generated types, client, React Query hooks,
 live feed), `booking.ts` (slots, and the choices read from the generated `catalog.json`),
-`months.ts` (the month the tickets, customers and history show, kept while another page shows),
-`pages/management/AccountQuota.tsx` (an account's quota and tickets of the month, on Customers).
+`months.ts` (the month the tickets, quota and history show, kept while another page shows),
+`pages/management/LoginRefused.tsx` (the red "Wrong password" pill, on Customers and Quota).
 
 Invariants that tests and reviews rely on:
 
