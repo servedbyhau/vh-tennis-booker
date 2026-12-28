@@ -27,7 +27,7 @@
 
 .field input {
   padding: 7px 10px;
-  border: var(--border-hairline) solid var(--color-rule);
+  border: var(--border-hairline) solid var(--color-field-border);
   border-radius: var(--radius-stamp);
   background: var(--color-field);
   font-size: var(--text-md);
@@ -38,6 +38,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Remove, at the far end from Save. */
+.remove {
+  margin-left: auto;
 }
 
 .error {

@@ -4,10 +4,8 @@ import { useSearchParams } from "react-router";
 import { useCustomers } from "../../api/queries";
 import type { Customer } from "../../api/types";
 import { EmptyState } from "../../components/EmptyState";
-import { MonthPicker } from "../../components/MonthPicker";
 import { PageHeader } from "../../components/PageHeader";
 import { QueryView } from "../../components/QueryView";
-import { useLatestMonth, useMonth } from "../../months";
 import styles from "./CustomersPage.module.css";
 import { CustomerDetail } from "./CustomerDetail";
 import { CustomerFile } from "./CustomerFile";
@@ -25,8 +23,6 @@ interface ColumnsProps {
 
 function Columns({ customers, chosen, onChoose }: ColumnsProps) {
   const { t } = useTranslation();
-  const [month, setMonth] = useMonth();
-  const latest = useLatestMonth();
   /** What the right column shows in place of the customer: a form or the file. */
   const [panel, setPanel] = useState<"add" | "file" | null>(null);
   const [query, setQuery] = useState("");
@@ -40,9 +36,6 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
 
   return (
     <div className={styles.page}>
-      <div className={styles.bar}>
-        <MonthPicker month={month} onMonth={setMonth} latest={latest} />
-      </div>
       <div className={styles.columns}>
         <CustomerList
           customers={found}
@@ -75,7 +68,7 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
             </div>
           ) : (
             // Another customer starts with no form open.
-            <CustomerDetail key={shown.id} customer={shown} query={query} month={month} />
+            <CustomerDetail key={shown.id} customer={shown} query={query} />
           )}
         </div>
       </div>
@@ -84,15 +77,16 @@ function Columns({ customers, chosen, onChoose }: ColumnsProps) {
 }
 
 /**
- * The Customers page, a month at a time: the month on top, the list on the left, and on the
- * right the one chosen: who they are and the Vinhomes accounts they gave, each with what it has
- * left of the month and its tickets (the Quota page reads several at once). The address keeps
- * the choice; the month stays while another page shows.
+ * The Customers page: the list on the left, and on the right the one chosen: who they are and
+ * the Vinhomes accounts they gave, each with a red pill while its saved password is refused.
+ * What the accounts have left shows on the Quota page, their tickets on Tickets. The address
+ * keeps the choice.
  */
 export function CustomersPage() {
   const { t } = useTranslation();
   const customers = useCustomers();
   const [params, setParams] = useSearchParams();
+  // A quota read started on the Quota page may refuse a login while this page shows.
   useQuotaProgress();
   return (
     // The page fills the main area; the list and the customer scroll on their own.

@@ -13,7 +13,7 @@ import { useLatestMonth, useMonth } from "../../months";
 import { leftOf, sportName } from "../../quota";
 import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
-import { LoginRefused } from "./AccountQuota";
+import { LoginRefused } from "./LoginRefused";
 import styles from "./Board.module.css";
 import own from "./Batch.module.css";
 import { useQuotaProgress, useQuotaRun } from "./quotaRefresh";

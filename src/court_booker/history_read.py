@@ -448,26 +448,3 @@ def releases(db: sqlite3.Connection) -> list[dict[str, Any]]:
     )
     columns = [column[0] for column in rows.description]
     return [dict(zip(columns, row)) for row in rows.fetchall()]
-
-
-def month_tickets(db: sqlite3.Connection, account_id: str, month: str) -> list[dict[str, Any]]:
-    """Return ``account_id``'s tickets played in ``month`` (``YYYY-MM``), by day and slot, each
-    with the statuses its reads saw it take (``changes``, the first one first)."""
-    rows = db.execute(
-        "SELECT code, utility, court, play_date, slot, status, status_text, created_at, seen_at"
-        " FROM tickets WHERE account_id = ? AND play_date >= ? AND play_date < ?"
-        " ORDER BY play_date, slot, code",
-        (account_id, f"{month}-01", f"{month}-32"),
-    )
-    columns = [column[0] for column in rows.description]
-    tickets = [dict(zip(columns, row)) for row in rows.fetchall()]
-    for ticket in tickets:
-        ticket["changes"] = [
-            {"status_from": before, "status": after, "status_text": text, "seen_at": seen}
-            for before, after, text, seen in db.execute(
-                "SELECT status_from, status_to, status_text, seen_at FROM ticket_changes"
-                " WHERE code = ? ORDER BY id",
-                (ticket["code"],),
-            )
-        ]
-    return tickets

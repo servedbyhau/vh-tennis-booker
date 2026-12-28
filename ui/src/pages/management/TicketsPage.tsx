@@ -442,8 +442,8 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
  * The Tickets page: the tickets of every customer's accounts, a month at a time, as the runs and
  * the quota reads last read them in the Vinhomes app: the month's days in a row, its tickets by
  * day of play, each opening its picture to send. The address keeps the customer chosen
- * (`?customer=`, by name), so a customer's page links to their tickets. The data folder keeps the
- * tickets a year and their pictures through their month (`retention.py`).
+ * (`?customer=`, by name). The data folder keeps the tickets a year and their pictures through
+ * their month (`retention.py`).
  */
 export function TicketsPage() {
   const { t } = useTranslation();

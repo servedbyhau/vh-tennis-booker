@@ -262,30 +262,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/customer-accounts/{account_id}/tickets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Month Tickets
-         * @description The account's tickets played in the month, by day and slot, each with the statuses its
-         *     reads saw it take: what its quota of the month is counted from.
-         *
-         *     Kept the 12 whole months before this one (``retention.kept_since``); a month before that
-         *     is empty.
-         */
-        get: operations["list_month_tickets_api_customer_accounts__account_id__tickets_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -1487,35 +1463,6 @@ export interface components {
             booked: number;
         };
         /**
-         * MonthTicket
-         * @description A ticket of an account in a month of play, with the statuses it took.
-         */
-        MonthTicket: {
-            /** Code */
-            code: string;
-            /** Utility */
-            utility: string;
-            /** Court */
-            court: string;
-            /** Play Date */
-            play_date: string;
-            /** Slot */
-            slot: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "registered" | "processing" | "cancelled" | "used" | "unused" | "other";
-            /** Status Text */
-            status_text: string;
-            /** Created At */
-            created_at: string | null;
-            /** Seen At */
-            seen_at: string;
-            /** Changes */
-            changes: components["schemas"]["TicketChange"][];
-        };
-        /**
          * MumuInstances
          * @description The MuMu instances on this PC: each is a machine the app can book with.
          */
@@ -1980,23 +1927,6 @@ export interface components {
             sent_at: string | null;
             /** Machine */
             machine: number;
-        };
-        /**
-         * TicketChange
-         * @description A status a read saw a ticket take.
-         */
-        TicketChange: {
-            /** Status From */
-            status_from: ("registered" | "processing" | "cancelled" | "used" | "unused" | "other") | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "registered" | "processing" | "cancelled" | "used" | "unused" | "other";
-            /** Status Text */
-            status_text: string;
-            /** Seen At */
-            seen_at: string;
         };
         /**
          * TimeSyncState
@@ -2556,49 +2486,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Invalid request values, one line per value */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description An error with a stable code */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    list_month_tickets_api_customer_accounts__account_id__tickets_get: {
-        parameters: {
-            query?: {
-                /** @description YYYY-MM; this month if left out */
-                month?: string | null;
-            };
-            header?: never;
-            path: {
-                account_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MonthTicket"][];
-                };
             };
             /** @description Invalid request values, one line per value */
             422: {

@@ -6,7 +6,6 @@
  */
 import type {
   Customer,
-  MonthTicket,
   Overview,
   RunDetail,
   RunSummary,
@@ -371,29 +370,4 @@ export function summaryOf(run: RunDetail): RunSummary {
   delete summary.steps;
   delete summary.log_lines;
   return summary as RunSummary;
-}
-
-/** The tickets of one account in one month of play, as its reads saw them. */
-export function monthTickets(data: MockData, accountId: string, month: string): MonthTicket[] {
-  return data.tickets
-    .filter((ticket) => ticket.account_id === accountId && ticket.play_date.startsWith(month))
-    .map((ticket) => ({
-      code: ticket.code,
-      utility: UTILITY,
-      court: ticket.court,
-      play_date: ticket.play_date,
-      slot: ticket.slot,
-      status: ticket.status,
-      status_text: ticket.status_text,
-      created_at: ticket.created_at,
-      seen_at: ticket.seen_at,
-      changes: [
-        {
-          status_from: null,
-          status: "registered",
-          status_text: "Đã đăng ký",
-          seen_at: ticket.seen_at,
-        },
-      ],
-    }));
 }

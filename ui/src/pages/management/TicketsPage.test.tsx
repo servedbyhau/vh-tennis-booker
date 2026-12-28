@@ -1032,15 +1032,13 @@ describe("Tickets of a customer", () => {
     ticket("1000004", { play_date: "2026-10-17", ...BINH, account: "Căn C", account_id: "b3" }),
   ];
 
-  it("leads from a customer to their tickets of the month shown", async () => {
-    renderApp(`${paths.customers}?customer=a2`, {
+  it("shows the tickets of the customer the address names", async () => {
+    renderApp(`${paths.tickets}?customer=${encodeURIComponent("Chị Bình")}`, {
       "GET /api/status": reply(overview()),
       "GET /api/settings": reply(settings()),
       "GET /api/customers": reply(CUSTOMERS),
       "GET /api/tickets": reply(LISTED),
     });
-
-    fireEvent.click(await screen.findByRole("link", { name: "Xem vé" }));
 
     expect(await filledDays()).toEqual(["Thứ Bảy 17/10"]);
   });

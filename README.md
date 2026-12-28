@@ -318,17 +318,12 @@ Two pages hold what was booked and for whom:
   once every machine has booked, and stay on this PC, the pictures in
   `%LOCALAPPDATA%\CourtBooker\tickets`, through the month of the day of play; the tickets, with
   each status they took and when, stay the 12 whole months before the current one too.
-- **Khách / Customers**: the people or groups you book for, a month at a time (the same
-  month as the tickets, chosen with the same arrows), each with who speaks for them, a link to
-  their tickets of the month and the Vinhomes accounts they gave. Each account shows its whole
-  phone number and a button that copies it, and what it has left of the month: a count of the
-  bookings left of each sport (named when there are several), or a lock at the limit, amber
-  while a ticket may still be cancelled ("Full for now") and red once none can ("Used up"), or
-  "?" when the month was not read; what it used and when it was read show on hover, and a sign
-  warns when a read failed since (why on hover). A button lists its tickets of the month with
-  each status they took, another reads its quota again on machine 1, whichever machine it is on
-  or none (machine 1 logs it in, then its own account again; the app logs it out on its other
-  machine or phone). A search over the list finds a customer by name or
+- **Khách / Customers**: the people or groups you book for, each with who speaks for them and
+  the Vinhomes accounts they gave. Each account shows its initials, its whole phone number with a
+  button that copies it (a check once copied) and "Wrong password" in red while the Vinhomes app
+  refuses its saved password (save the new one in its form). What an account has left shows on
+  Quota, its tickets on Tickets. A customer's or an account's form holds the button that removes
+  it, which asks first. A search over the list finds a customer by name or
   contact, or an account by its name or phone number (marked once found). The passwords are
   kept by Windows (Credential Manager) for your Windows account; an account's form shows its
   own. The customers export to an Excel file (an account a row, the passwords only when ticked:
@@ -337,7 +332,7 @@ Two pages hold what was booked and for whom:
   customer is found by name, an account by phone number; a known number gets the file's name
   and password.
 - **Hạn mức / Quota**: every customer's accounts in one table, a month at a time (the same
-  month again), each with its machine, what it has left of each sport and when it was read. Tick
+  month as the tickets), each with its machine, what it has left of each sport and when it was read. Tick
   accounts, by hand or all, those not full or those on no machine at once, and machine 1 reads
   their quota again in one go, about a minute each (it logs each in, then its own account
   again; the app logs them out on their other machine or phone), showing how each goes, with a

@@ -551,7 +551,6 @@ values 422 `invalid_request`.
 | `POST /api/runs/now` | Books for real in its own process, as by hand (`manual`): with `--at` the start time before it, at once from it; refused before the wake time and from 21:00 (`lock.check_booking_hours`), and as a dry run while something runs |
 | `GET /api/tickets`, `/api/tickets/{code}/photo` | Every machine's tickets as the runs and quota reads last read them (`history_read.list_tickets`; `month=YYYY-MM` keeps those played in that month, as the UI asks), with whose account each is of (`account_id` as the customers list it) and the machine that cancels it (`machine`: the check machine, the config's first, for a ticket of a known account; the one that read it when no chosen account did, as only that app has it logged in), and a ticket's picture from the data folder's `tickets`, by its code alone |
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
-| `GET /api/customer-accounts/{id}/tickets` | The account's tickets played in `month` (`YYYY-MM`, this one if left out), by day and slot, each with the statuses its reads saw it take from `ticket_changes` (`history_read.month_tickets`): what its quota of the month is counted from; 404 for an unknown account |
 | `GET /api/tickets/photos` | The pictures of the tickets `code` (repeated) in one zip, stored, each named as the UI saves one (`photo_name`); those without a picture left out, 404 when none has one |
 | `POST /api/tickets/{code}/cancel`, `POST /api/tickets/cancel`, `GET /api/tickets/cancel`, `POST /api/tickets/cancel/stop` | Start `court-booker cancel` for one ticket, or for `codes` (1 to 20), on their `machine` (`start_cancels`: the engine finds each ticket's account in the history; refused for a ticket cancelled already, 409 `ticket_cancelled`, of a removed account, 404 `not_found`, for tickets of different machines, 409 `many_machines`, and as a quota read below is); how the one started last goes (`code` for one ticket's, `account_id`, each ticket an item in the order the task goes, the machine's own account's first, from the `ticket_cancelled` and `ticket_not_cancelled` events, `running`, its `exit_code`); and ask it to stop after the ticket it cancels (`task.stop`, `ask_stop`) |
 | `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused as a task is (no process of its own), 503 `device` without MuMuManager |
@@ -730,26 +729,22 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   (`useCancelRun`, `useCancelProgress`), with a stop and a cancel again of those that failed
   (not of those the app found too late to cancel, `TOO_LATE`, told "Quá giờ hủy"); Escape
   closes it only while no cancel runs, and it shows by itself while one does. The address keeps
-  the customer chosen (`?customer=`, by name), where a customer's link to their tickets leads.
-- `pages/management/CustomersPage.tsx`, Khách: a month at a time, the month of `useMonth` shared
-  with the tickets: `MonthPicker` on a bar over the columns; `CustomerList` with its search beside a button
-  that adds a customer and one that opens `CustomerFile` beside the list (its heading for screen
-  readers alone, as the page's title names it), the export
-  and the import with what a file changes shown before it is applied; `customerSearch.ts`: by
-  name and facts without Vietnamese marks, an account by its name or, for digits, its phone
-  number; and `CustomerDetail` beside it, the one in the address, `?customer=`, else the first
-  found: who they are, a link to their tickets, and their accounts, each phone number whole
-  with a copy button and, from `AccountQuota.tsx`, what it has left of each sport read in the
-  month (`QuotaMarks`: a count, named when the customer's accounts read several sports,
-  `sportsOf`; at the limit a lock, amber while held, red once used up, `lockOf`; "?" when the
-  month was not read; what it used and when it was read in the tooltip), a sign when a read
-  failed since its last whole one (`ReadProblem`, the reason in the tooltip), a button that
-  opens its tickets of the month under its row, each with the statuses it took (`MonthTickets`,
-  `useMonthTickets`), and a read again on machine 1 for each account with a saved login
-  (`quotaRefresh.ts`), how it goes under the row; one form is open at a time, under what it
-  changes, an account's filled with its saved login, read then and kept nowhere else; a removal
-  asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the machines
-  left without one.
+  the customer chosen (`?customer=`, by name).
+- `pages/management/CustomersPage.tsx`, Khách: who the customers are and their logins, with no
+  month (what the accounts have left shows on Hạn mức, their tickets on Vé): `CustomerList` with
+  its search beside a button that adds a customer and one that opens `CustomerFile` beside the
+  list (its heading for screen readers alone, as the page's title names it), the export and the
+  import with what a file changes shown before it is applied; `customerSearch.ts`: by name and
+  facts without Vietnamese marks, an account by its name or, for digits, its phone number; and
+  `CustomerDetail` beside it, the one in the address, `?customer=`, else the first found: who
+  they are, then their accounts, each with its mark (`initials.ts`: the initials of its name, up
+  to three characters of a code, a key without a name), its phone number whole with a copy
+  button that turns into a check, and `LoginRefused` while its saved password is refused. One
+  form is open at a time, under what it changes, an account's filled with its saved login, read
+  then and kept nowhere else; the form of a customer or an account there is holds its removal,
+  which asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the
+  machines left without one, and goes back to the form when kept. `useQuotaProgress` reads the
+  customers again while a quota read goes on, so a refused password shows.
 - `pages/management/QuotaPage.tsx`, Hạn mức: the month of `useMonth` too, then every customer's
   accounts in one table: machine, what each has left of each sport read in the month and when
   it was last read, and how each goes in a read (`quotaRefresh.ts`). Accounts with a saved
