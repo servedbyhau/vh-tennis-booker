@@ -1,237 +1,257 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomers } from "../../api/queries";
-import type { Customer, CustomerAccount, QuotaReading, TaskItem } from "../../api/types";
+import type { Customer } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { Dialog } from "../../components/Dialog";
 import { EmptyState } from "../../components/EmptyState";
+import { FilterSelect } from "../../components/FilterSelect";
 import { MonthPicker } from "../../components/MonthPicker";
 import { PageHeader } from "../../components/PageHeader";
 import { QueryView } from "../../components/QueryView";
-import { useMachines } from "../../machines";
 import { useLatestMonth, useMonth } from "../../months";
-import { leftOf, sportName } from "../../quota";
-import { useFormat } from "../../useFormat";
-import { machineName } from "../home/ticketText";
-import { LoginRefused } from "./LoginRefused";
-import styles from "./Board.module.css";
+import { sportName } from "../../quota";
 import own from "./Batch.module.css";
+import { QuotaCard } from "./QuotaCard";
+import styles from "./QuotaPage.module.css";
+import {
+  ACCOUNT_FILTERS,
+  type AccountFilter,
+  type Entry,
+  entriesOf,
+  shows,
+  sportsOf,
+} from "./quotaBoard";
 import { useQuotaProgress, useQuotaRun } from "./quotaRefresh";
 
-/** One account to choose from, with whose it is and its readings of the month. */
-interface Entry {
-  customer: Customer;
-  account: CustomerAccount;
-  readings: QuotaReading[];
-  /** Every sport read in the month has no booking left. */
-  full: boolean;
+/** The filter's choice for every customer. */
+const ALL = "all";
+
+/** The accounts chosen, in the order they were ticked, and how to tick some or untick them. */
+function useChoice() {
+  const [chosen, setChosen] = useState<readonly string[]>([]);
+  return {
+    has: (id: string) => chosen.includes(id),
+    set: (ids: readonly string[], on: boolean) =>
+      setChosen(
+        on
+          ? [...chosen, ...ids.filter((id) => !chosen.includes(id))]
+          : chosen.filter((id) => !ids.includes(id)),
+      ),
+    /** The accounts of `ids` chosen, in the order they were ticked. */
+    among: (ids: readonly string[]) => chosen.filter((id) => ids.includes(id)),
+  };
 }
 
-/** Return every customer's accounts, in the customers' order. */
-function entriesOf(customers: readonly Customer[], month: string): Entry[] {
-  return customers.flatMap((customer) =>
-    customer.accounts.map((account) => {
-      const readings = account.quota.filter((reading) => reading.month === month);
-      const full = readings.length > 0 && readings.every((reading) => leftOf(reading) === 0);
-      return { customer, account, readings, full };
-    }),
+interface GroupBoxProps {
+  label: string;
+  /** The accounts it ticks: those that can be read. */
+  ids: readonly string[];
+  choice: ReturnType<typeof useChoice>;
+  isDisabled: boolean;
+}
+
+/** A box ticking several accounts at once: ticked when all are, a dash when some are. */
+function GroupBox({ label, ids, choice, isDisabled }: GroupBoxProps) {
+  const picked = choice.among(ids).length;
+  const all = ids.length > 0 && picked === ids.length;
+  return (
+    <Checkbox
+      aria-label={label}
+      isSelected={all}
+      isIndeterminate={!all && picked > 0}
+      isDisabled={isDisabled || ids.length === 0}
+      onChange={() => choice.set(ids, !all)}
+    />
   );
 }
-
-/** Return when the month was last read for an account, or null if it never was. */
-function lastRead(readings: readonly QuotaReading[]): string | null {
-  return readings.reduce<string | null>(
-    (latest, reading) => (latest === null || reading.read_at > latest ? reading.read_at : latest),
-    null,
-  );
-}
-
-const STATE_CLASS: Record<TaskItem["state"], string | undefined> = {
-  waiting: own.waiting,
-  running: own.running,
-  done: own.done,
-  failed: own.failed,
-};
 
 /**
- * Every customer's accounts in the month chosen, each with its machine, what it has left of
- * each sport and when it was read, to tick and read again in one go on machine 1: quick choices
- * (all, those not full, those on no machine), how each goes, a stop that waits for the account
- * being read, and a read again of those that failed.
+ * The accounts of the month chosen, a card each under its customer, to tick and read again in
+ * one go on machine 1: filters by customer, sport and what is left, a box ticking every account
+ * shown or a customer's, a question before reading (the app logs the accounts out elsewhere), how
+ * each goes, a stop that waits for the account being read, and a read again of those that failed.
  */
 function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
   const { t } = useTranslation();
-  const f = useFormat();
-  const machines = useMachines();
   const run = useQuotaRun();
   const [month, setMonth] = useMonth();
   const latest = useLatestMonth();
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  const entries = entriesOf(customers, month);
-  const readable = entries.filter((entry) => entry.account.phone !== null);
-  const picks = (
-    [
-      ["all", readable],
-      ["notFull", readable.filter((entry) => !entry.full)],
-      ["noMachine", readable.filter((entry) => entry.account.device === null)],
-    ] as const
-  ).map(([key, found]) => ({ key, ids: found.map((entry) => entry.account.id) }));
+  const [customerId, setCustomerId] = useState<string>(ALL);
+  const [sport, setSport] = useState<string | null>(null);
+  const [filter, setFilter] = useState<AccountFilter>("all");
+  const [asking, setAsking] = useState(false);
+  const choice = useChoice();
+
+  const owners = customers.filter((customer) => customer.accounts.length > 0);
+  const sports = sportsOf(customers, month);
+  // A sport chosen before is kept while the month read it; else the first one read.
+  const shownSport = sport !== null && sports.includes(sport) ? sport : sports[0];
+  const chosenCustomer = owners.some((customer) => customer.id === customerId) ? customerId : ALL;
+  const entries = entriesOf(customers, month, shownSport);
+  const shown = entries.filter(
+    (entry) =>
+      (chosenCustomer === ALL || entry.customer.id === chosenCustomer) && shows(entry, filter),
+  );
+  const groups = owners
+    .map((customer) => ({
+      customer,
+      entries: shown.filter((entry) => entry.customer.id === customer.id),
+    }))
+    .filter((group) => group.entries.length > 0);
+  const idsOf = (list: readonly Entry[]) =>
+    list.filter((entry) => entry.readable).map((entry) => entry.account.id);
+  const toRead = choice.among(idsOf(shown));
   const over = run.items.filter((item) => item.state === "done" || item.state === "failed");
   const failed = run.items.filter((item) => item.state === "failed").map((item) => item.key);
 
-  function toggle(id: string) {
-    const next = new Set(chosen);
-    if (!next.delete(id)) {
-      next.add(id);
-    }
-    setChosen(next);
+  if (entries.length === 0) {
+    return <EmptyState title={t("pages.quota.empty")} />;
   }
 
   return (
-    <>
-      <div>
+    <section aria-label={t("pages.quota.board")} className={styles.board}>
+      <div className={styles.bar}>
+        <GroupBox
+          label={t("pages.quota.selectAll")}
+          ids={idsOf(shown)}
+          choice={choice}
+          isDisabled={run.running}
+        />
         <MonthPicker month={month} onMonth={setMonth} latest={latest} />
-      </div>
-      {entries.length === 0 ? (
-        <EmptyState title={t("pages.quota.empty")} />
-      ) : (
-        <section aria-label={t("pages.quota.batch.title")} className={styles.card}>
-          <p className={styles.muted}>{t("pages.quota.batch.how")}</p>
-          <span role="group" aria-label={t("pages.quota.batch.pick")} className={styles.chips}>
-            {picks.map((pick) => (
-              <Button
-                key={pick.key}
-                size="small"
-                isDisabled={pick.ids.length === 0 || run.running}
-                onPress={() => setChosen(new Set(pick.ids))}
-              >
-                {t(`pages.quota.batch.picks.${pick.key}`, { count: pick.ids.length })}
+        {owners.length > 1 && (
+          <FilterSelect
+            label={t("pages.quota.customer")}
+            items={[
+              { id: ALL, label: t("pages.quota.allCustomers") },
+              ...owners.map((customer) => ({ id: customer.id, label: customer.name })),
+            ]}
+            selected={chosenCustomer}
+            onChange={setCustomerId}
+          />
+        )}
+        {sports.length > 1 && shownSport !== undefined && (
+          <FilterSelect
+            label={t("pages.quota.sport")}
+            items={sports.map((key) => ({ id: key, label: sportName(t, key, key) }))}
+            selected={shownSport}
+            onChange={setSport}
+          />
+        )}
+        <FilterSelect
+          label={t("pages.quota.accounts.label")}
+          items={ACCOUNT_FILTERS.map((key) => ({
+            id: key,
+            label: t(`pages.quota.accounts.${key}`),
+          }))}
+          selected={filter}
+          onChange={setFilter}
+        />
+        <span className={styles.actions}>
+          {run.running ? (
+            <>
+              <span role="status">
+                {t("pages.quota.batch.progress", { done: over.length, count: run.items.length })}
+              </span>
+              <Button onPress={run.stop} isDisabled={run.stopping}>
+                {run.stopping ? t("pages.quota.batch.stopping") : t("pages.quota.batch.stop")}
               </Button>
-            ))}
-            <Button
-              size="small"
-              variant="quiet"
-              isDisabled={run.running}
-              onPress={() => setChosen(new Set())}
-            >
-              {t("pages.quota.batch.picks.none")}
-            </Button>
-          </span>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>
-                  <span className="visually-hidden">{t("pages.quota.batch.choose")}</span>
-                </th>
-                <th>{t("pages.quota.account")}</th>
-                <th>{t("pages.quota.batch.machine")}</th>
-                <th>
-                  {t("pages.quota.month", { month: `${month.slice(5)}/${month.slice(0, 4)}` })}
-                </th>
-                <th>{t("pages.quota.batch.readAt")}</th>
-                <th>{t("pages.quota.batch.state")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map(({ customer, account, readings }) => {
-                const item = run.itemOf(account.id);
-                const name = `${customer.name} · ${account.label || (account.phone ?? "")}`;
-                const read = lastRead(readings);
-                return (
-                  <tr key={account.id}>
-                    <td>
-                      <Checkbox
-                        aria-label={name}
-                        isSelected={chosen.has(account.id)}
-                        isDisabled={account.phone === null || run.running}
-                        onChange={() => toggle(account.id)}
-                      />
-                    </td>
-                    <td>
-                      {name}
-                      <br />
-                      <span className={`${styles.muted} ${styles.mono}`}>
-                        {account.phone ?? t("pages.quota.batch.noLogin")}
-                      </span>
-                      {(account.login_refused_at ?? null) !== null && (
-                        <>
-                          {" "}
-                          <LoginRefused account={account} />
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      {account.device === null ? "–" : machineName(t, machines, account.device)}
-                    </td>
-                    <td>
-                      {readings.length === 0
-                        ? t("pages.quota.batch.unread")
-                        : readings
-                            .map((reading) =>
-                              t("quota.left", {
-                                sport: sportName(t, reading.sport, reading.utility),
-                                left: leftOf(reading),
-                                limit: reading.month_limit,
-                              }),
-                            )
-                            .join(" · ")}
-                    </td>
-                    <td className={styles.muted}>
-                      {read === null ? "–" : `${f.time(read)} ${f.date(read, "short")}`}
-                    </td>
-                    <td>
-                      {item !== undefined && (
-                        <span className={STATE_CLASS[item.state]}>{run.textOf(item)}</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <div className={own.foot}>
-            {run.running ? (
-              <>
-                <span role="status">
-                  {t("pages.quota.batch.progress", { done: over.length, count: run.items.length })}
-                </span>
-                <Button onPress={run.stop} isDisabled={run.stopping}>
-                  {run.stopping ? t("pages.quota.batch.stopping") : t("pages.quota.batch.stop")}
+            </>
+          ) : (
+            <>
+              <span role="status">
+                {run.items.length > 0 &&
+                  t("pages.quota.batch.ended", {
+                    done: run.items.length - failed.length,
+                    failed: failed.length,
+                  })}
+              </span>
+              {failed.length > 0 && (
+                <Button onPress={() => run.read(failed)}>
+                  {t("pages.quota.batch.again", { count: failed.length })}
                 </Button>
-              </>
-            ) : (
-              <>
-                <span role="status">
-                  {run.items.length > 0
-                    ? t("pages.quota.batch.ended", {
-                        done: run.items.length - failed.length,
-                        failed: failed.length,
-                      })
-                    : t("pages.quota.batch.chosen", { count: chosen.size })}
-                </span>
-                {failed.length > 0 && (
-                  <Button onPress={() => run.read(failed)}>
-                    {t("pages.quota.batch.again", { count: failed.length })}
-                  </Button>
-                )}
-                <Button
-                  variant="primary"
-                  isDisabled={chosen.size === 0}
-                  onPress={() => run.read([...chosen])}
-                >
-                  {t("pages.quota.batch.start", { count: chosen.size })}
-                </Button>
-              </>
-            )}
-          </div>
-          {run.error !== null && (
-            <p role="alert" className={own.failed}>
-              {run.error}
-            </p>
+              )}
+              <Button
+                variant="primary"
+                isDisabled={toRead.length === 0}
+                onPress={() => setAsking(true)}
+              >
+                {t("pages.quota.batch.start", { count: toRead.length })}
+              </Button>
+            </>
           )}
-        </section>
+        </span>
+      </div>
+      {run.error !== null && (
+        <p role="alert" className={own.failed}>
+          {run.error}
+        </p>
       )}
-    </>
+      {groups.length === 0 ? (
+        <p className={styles.none}>{t("pages.quota.noneShown")}</p>
+      ) : (
+        <div className={styles.groups}>
+          {groups.map(({ customer, entries: list }) => (
+            <section key={customer.id} aria-label={customer.name} className={styles.group}>
+              <div className={styles.groupHead}>
+                <GroupBox
+                  label={t("pages.quota.selectCustomer", { name: customer.name })}
+                  ids={idsOf(list)}
+                  choice={choice}
+                  isDisabled={run.running}
+                />
+                <span className={styles.customer}>{customer.name}</span>
+              </div>
+              <ul className={styles.cards}>
+                {list.map((entry) => {
+                  const item = run.itemOf(entry.account.id);
+                  return (
+                    <QuotaCard
+                      key={entry.account.id}
+                      entry={entry}
+                      chosen={choice.has(entry.account.id) && entry.readable}
+                      choosable={entry.readable && !run.running}
+                      onChoose={(on) => choice.set([entry.account.id], on)}
+                      item={item}
+                      itemText={item === undefined ? "" : run.textOf(item)}
+                    />
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+      {asking && (
+        <Dialog
+          role="alertdialog"
+          title={t("pages.quota.batch.ask", { count: toRead.length })}
+          onClose={() => setAsking(false)}
+          footer={
+            <>
+              <Button autoFocus onPress={() => setAsking(false)}>
+                {t("pages.quota.batch.keep")}
+              </Button>
+              <Button
+                variant="primary"
+                onPress={() => {
+                  setAsking(false);
+                  run.read(toRead);
+                }}
+              >
+                {t("pages.quota.batch.read")}
+              </Button>
+            </>
+          }
+        >
+          <p className="m-0">{t("pages.quota.batch.how")}</p>
+          <p className="mt-2 mb-0 text-muted">
+            {t("pages.quota.batch.minutes", { count: toRead.length })}
+          </p>
+        </Dialog>
+      )}
+    </section>
   );
 }
 

@@ -745,13 +745,18 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   which asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the
   machines left without one, and goes back to the form when kept. `useQuotaProgress` reads the
   customers again while a quota read goes on, so a refused password shows.
-- `pages/management/QuotaPage.tsx`, Hạn mức: the month of `useMonth` too, then every customer's
-  accounts in one table: machine, what each has left of each sport read in the month and when
-  it was last read, and how each goes in a read (`quotaRefresh.ts`). Accounts with a saved
-  login are ticked by hand or by a quick choice (all, not full, on no machine) and read again
-  in one go on machine 1, with a stop that waits for the account being read and a read again of
-  the failed ones; the choices are closed while a read goes on. `useQuotaProgress` reads the
-  customers again after each account, here as on Khách.
+- `pages/management/QuotaPage.tsx`, Hạn mức: the month of `useMonth` too, then a card per
+  account under its customer (`QuotaCard.tsx`): what it has left of one sport as a number and
+  steps, a lock when none (`lockOf`), marks for no saved password, a refused one and its
+  machine, and how it goes in a read (`quotaRefresh.ts`); words only on hover and for screen
+  readers. `quotaBoard.ts` holds what shows: the sports read in the month (the filter shows with
+  more than one), the filters by customer and account (not full, on no machine), and which
+  accounts machine 1 can read (`canRead`: a saved login not refused, and not every sport used up
+  for good). One bar ticks every account shown, a customer's box theirs; "Read N accounts" asks
+  first (an `alertdialog`: the app logs them out elsewhere), then reads them in one go on
+  machine 1, with a stop that waits for the account being read and a read again of the failed
+  ones; the boxes are closed while a read goes on. `useQuotaProgress` reads the customers again
+  after each account, here as on Khách. `AccountMark.tsx` is the initials both pages show.
 - `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
   a switch of links beside its title; what the sections share (whether dry runs show,
   `state.ts`) is kept while another shows. Lịch sử: `HistoryTab` (the runs that started in the
