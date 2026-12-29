@@ -334,9 +334,11 @@ Two pages hold what was booked and for whom:
 - **Hạn mức / Quota**: a card per account under its customer, a month at a time (the same
   month as the tickets): what it has left of the sport chosen as a big number and a bar, an
   amber warning at one left and a red lock when none is (why and when it was read show on
-  hover). Filter by customer, sport and account (not full, on no machine); press "Chọn nhiều /
-  Select several", then the cards of the accounts to read (or "Chọn tất cả", every one shown),
-  and machine 1 reads their quota again in one go, about a minute each, after asking
+  hover; an account whose month was read without a ticket of the sport has all 8 left). Filter
+  by customer, sport (every sport where the machines book) and account (not full, on no
+  machine); press "Chọn nhiều / Select several", then the cards of the accounts to read (or
+  "Chọn tất cả", every one shown), and machine 1 reads their quota again in one go, about a
+  minute each, after asking
   (it logs each in, then its own account again; the app logs them out on their other machine or
   phone), showing how each goes on its card, with a stop after the account being read and a
   button that reads the failed ones again.

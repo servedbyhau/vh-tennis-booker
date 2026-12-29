@@ -51,11 +51,13 @@ uses [Semantic Versioning](https://semver.org/).
   laid out as Tickets: a card per account under its customer, its name and what it has left of
   the sport chosen as a big number over a grey bar of the month's 8, a red lock when the month
   is full (for now or for good alike) and an amber warning at one left, and marks for no saved
-  password and a refused one, the details on hover. One bar holds the month,
-  filters by customer, sport and account (not full, on no machine) and "Chọn nhiều": each card is
-  then chosen by pressing it, and a bar at the foot counts those chosen and reads them in one go
-  on machine 1, after asking (the app logs those accounts out elsewhere). One used up for good
-  or with a refused password is not read.
+  password and a refused one, the details on hover. One bar holds the month, filters by
+  customer, sport (every sport of the machines' subdivisions, the one machine 1 books first; an
+  account whose month was read without a ticket of the sport has all 8 left, here and in the
+  Schedule page's choice of an account) and account (not full, on no machine) and "Chọn nhiều":
+  each card is then chosen by pressing it, and a bar at the foot counts those chosen and reads
+  them in one go on machine 1, after asking (the app logs those accounts out elsewhere). One
+  whose sport shown is used up for good, or with a refused password, is not read.
 - The History page shows a month at a time too, with the same month as the tickets: the runs
   that started in it, in place of ten days at a time with "Show more", and the statistics of
   its 06:00 runs, in place of the last 30 days. Runs can be asked for by the month they started

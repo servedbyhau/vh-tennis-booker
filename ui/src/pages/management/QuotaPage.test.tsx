@@ -149,8 +149,27 @@ describe("The Quota page", () => {
   it("shows another sport, and another month's or that it was not read", async () => {
     const board = await openQuota();
 
-    choose(board, "Môn", "Pickleball");
-    expect(cards(board)["Anh An"]).toEqual(["Căn A 1 /8 [few]", "Căn B –"]);
+    // Every sport of the machines' subdivision, machine 1's first chosen.
+    fireEvent.click(board.getByRole("button", { name: / Môn$/ }));
+    expect(
+      within(screen.getByRole("listbox"))
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([
+      "Tennis",
+      "Đa năng",
+      "Bóng chuyền",
+      "Bóng bàn",
+      "Bóng rổ",
+      "Bóng đá",
+      "Pickleball",
+      "Cầu lông",
+    ]);
+    fireEvent.click(
+      within(screen.getByRole("listbox")).getByRole("option", { name: "Pickleball" }),
+    );
+    // Căn B's month was read without a pickleball ticket: none used.
+    expect(cards(board)["Anh An"]).toEqual(["Căn A 1 /8 [few]", "Căn B 8 /8"]);
     expect(
       card(board, "Anh An", "Căn A").getAllByTitle(/^Chỉ còn 1 lượt, không đủ cho 2 slot/),
     ).toHaveLength(2);

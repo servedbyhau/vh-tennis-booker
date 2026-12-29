@@ -3,52 +3,56 @@
  * chosen, and which of them machine 1 can read.
  */
 import type { Customer, CustomerAccount, QuotaReading } from "../../api/types";
-import { leftOf, lockOf } from "../../quota";
+import { shownSubdivision } from "../../booking";
+import { leftOf, lockOf, readingOf, sportKey } from "../../quota";
 
 /** Which accounts show besides the customer and sport chosen. */
 export type AccountFilter = "all" | "notFull" | "noMachine";
 
 export const ACCOUNT_FILTERS: readonly AccountFilter[] = ["all", "notFull", "noMachine"];
 
-/** An account, whose it is, and its reads of the month. */
+/** An account, whose it is, and its read of the sport chosen in the month. */
 export interface Entry {
   customer: Customer;
   account: CustomerAccount;
-  /** Every sport read in the month. */
-  readings: QuotaReading[];
-  /** The read of the sport chosen; none while that sport was not read in the month. */
+  /** The read of the sport chosen (`readingOf`); none while the month was not read. */
   reading: QuotaReading | undefined;
   /** Whether machine 1 can read it (`canRead`). */
   readable: boolean;
 }
 
-/** Return the key a read's sport is chosen by: its sport, else the app's words for it. */
-export function sportKey(reading: QuotaReading): string {
-  return reading.sport ?? reading.utility;
-}
-
-/** Return the sports read in `month`, each once, in the order the customers' accounts read them. */
-export function sportsOf(customers: readonly Customer[], month: string): string[] {
-  const keys = customers.flatMap((customer) =>
+/**
+ * Return the sports to choose from: those of the subdivisions the machines book in (`subdivisions`,
+ * in the catalog's order), then any other read in `month`, each once.
+ */
+export function sportsOf(
+  customers: readonly Customer[],
+  month: string,
+  subdivisions: readonly string[],
+): string[] {
+  const offered = subdivisions.flatMap((id) =>
+    shownSubdivision(id, undefined).sports.map((sport) => sport.id),
+  );
+  const read = customers.flatMap((customer) =>
     customer.accounts.flatMap((account) =>
       account.quota.filter((reading) => reading.month === month).map(sportKey),
     ),
   );
-  return [...new Set(keys)];
+  return [...new Set([...offered, ...read])];
 }
 
 /**
  * Return whether machine 1 can read the account: it has a saved login the app did not refuse,
- * and not every sport read in the month is used up for good (reading again would change nothing).
+ * and the sport chosen is not used up for good (reading again would change nothing).
  */
-export function canRead(account: CustomerAccount, readings: readonly QuotaReading[]): boolean {
+export function canRead(account: CustomerAccount, reading: QuotaReading | undefined): boolean {
   if (account.phone === null || (account.login_refused_at ?? null) !== null) {
     return false;
   }
-  return readings.length === 0 || readings.some((reading) => lockOf(reading) !== "usedUp");
+  return reading === undefined || lockOf(reading) !== "usedUp";
 }
 
-/** Return every customer's accounts with their reads of `month` and of `sport` in it. */
+/** Return every customer's accounts with their read of `sport` in `month`. */
 export function entriesOf(
   customers: readonly Customer[],
   month: string,
@@ -56,9 +60,8 @@ export function entriesOf(
 ): Entry[] {
   return customers.flatMap((customer) =>
     customer.accounts.map((account) => {
-      const readings = account.quota.filter((reading) => reading.month === month);
-      const reading = readings.find((item) => sportKey(item) === sport);
-      return { customer, account, readings, reading, readable: canRead(account, readings) };
+      const reading = sport === undefined ? undefined : readingOf(account.quota, month, sport);
+      return { customer, account, reading, readable: canRead(account, reading) };
     }),
   );
 }

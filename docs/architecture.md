@@ -753,10 +753,12 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   (`--color-meter`), its mark in a round (`markOf`: a red lock when none is left, an amber
   warning at one), marks for
   no saved password and a refused one, and how it goes in a read (`quotaRefresh.ts`); words only
-  on hover and for screen readers. `quotaBoard.ts` holds what shows: the sports read in the month
-  (the filter shows whenever one was), the filters by customer and account (not full, on no
-  machine), and which accounts machine 1 can read (`canRead`: a saved login not refused, and not
-  every sport used up for good). "Chọn nhiều" (`SelectMany.tsx`, shared with Vé) makes each card
+  on hover and for screen readers. `quotaBoard.ts` holds what shows: every sport of the
+  subdivisions the machines book in, then any other read in the month (the one machine 1 books
+  chosen first), what each account has left of it (`quota.ts` `readingOf`: a read counts every
+  ticket of its month, so a sport it left out has none used; "–" while the month was not read),
+  the filters by customer and account (not full, on no machine), and which accounts machine 1 can
+  read (`canRead`: a saved login not refused, and the sport chosen not used up for good). "Chọn nhiều" (`SelectMany.tsx`, shared with Vé) makes each card
   a React Aria `Checkbox` pressed as a whole (a round tick shows when chosen and on hover; one
   that cannot be read is disabled), with "Chọn tất cả" over them and Escape or "Bỏ chọn" letting
   them go; a bar at the foot counts those chosen and "Đọc hạn mức" asks first (an `alertdialog`:
