@@ -76,6 +76,8 @@ uses [Semantic Versioning](https://semver.org/).
   "To come" reads "Upcoming".
 - The Tickets page's messages are short: a cancel asks in one line and says how long it takes,
   its failures name the cause alone, and an empty month says only that it holds no tickets.
+- Dependencies: i18next 27 with react-i18next 18, jest-dom 8, Ruff 0.17.6, and the UI's minor
+  updates (Vite, Vitest, ESLint, Prettier, React Query, React Router, Lucide and others).
 
 ### Removed
 - An account's tickets of the month listed under it, with
