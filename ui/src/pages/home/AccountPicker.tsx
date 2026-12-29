@@ -20,6 +20,7 @@ import {
   markWhy,
   monthText,
   type QuotaMark,
+  readingOf,
   sportName,
   useBookingMonth,
 } from "../../quota";
@@ -36,9 +37,12 @@ interface Need {
   month: string;
 }
 
-/** Return the read of `account`'s quota for what the machine books, if there is one. */
+/**
+ * Return the read of `account`'s quota for what the machine books (`readingOf`: none used of a
+ * sport the month's reads left out), if the month was read.
+ */
 function readingFor(account: CustomerAccount, need: Need): QuotaReading | undefined {
-  return account.quota.find((read) => read.month === need.month && read.sport === need.sport);
+  return readingOf(account.quota, need.month, need.sport);
 }
 
 /** Read what MuMu instance `mumuIndex` books, once the settings and the next day are known. */

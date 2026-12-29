@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useCustomers } from "../../api/queries";
+import { useCustomers, useSettings } from "../../api/queries";
 import type { Customer } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
@@ -62,6 +62,7 @@ function readableIds(list: readonly Entry[]): string[] {
 function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
   const { t } = useTranslation();
   const run = useQuotaRun();
+  const settings = useSettings().data;
   const [month, setMonth] = useMonth();
   const latest = useLatestMonth();
   const [customerId, setCustomerId] = useState<string>(ALL);
@@ -88,9 +89,20 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
   }, [choosing, asking]);
 
   const owners = customers.filter((customer) => customer.accounts.length > 0);
-  const sports = sportsOf(customers, month);
-  // A sport chosen before is kept while the month read it; else the first one read.
-  const shownSport = sport !== null && sports.includes(sport) ? sport : sports[0];
+  const bookings = settings === undefined ? [] : [settings, ...settings.instances];
+  const sports = sportsOf(
+    customers,
+    month,
+    bookings.map((booking) => booking.subdivision),
+  );
+  // The sport chosen, else the one machine 1 books.
+  const booked = settings?.sport;
+  const shownSport =
+    sport !== null && sports.includes(sport)
+      ? sport
+      : booked !== undefined && sports.includes(booked)
+        ? booked
+        : sports[0];
   const chosenCustomer = owners.some((customer) => customer.id === customerId) ? customerId : ALL;
   const entries = entriesOf(customers, month, shownSport);
   const shown = entries.filter(

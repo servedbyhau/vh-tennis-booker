@@ -27,6 +27,43 @@ export function readingsOf(
   return month === undefined ? [] : quota.filter((reading) => reading.month === month);
 }
 
+/** Return the key a read's sport is chosen by: its sport, else the app's words for it. */
+export function sportKey(reading: QuotaReading): string {
+  return reading.sport ?? reading.utility;
+}
+
+/**
+ * Return the read of the sport keyed `sport` in `month` among an account's reads. A read counts
+ * every ticket of its month (quota.py, `read_quotas`, which reads the sports with a ticket), so a
+ * sport the month's reads left out has none used: that is returned too, as of the month's last
+ * read. `undefined` while the month was not read, or a read of it did not keep its sport.
+ */
+export function readingOf(
+  quota: readonly QuotaReading[],
+  month: string,
+  sport: string,
+): QuotaReading | undefined {
+  const reads = quota.filter((reading) => reading.month === month);
+  const own = reads.find((reading) => sportKey(reading) === sport);
+  const last = reads.reduce<QuotaReading | undefined>(
+    (newest, reading) =>
+      newest === undefined || reading.read_at > newest.read_at ? reading : newest,
+    undefined,
+  );
+  if (own !== undefined || last === undefined || reads.some((reading) => reading.sport === null)) {
+    return own;
+  }
+  return {
+    utility: sport,
+    sport,
+    month,
+    used: 0,
+    month_limit: last.month_limit,
+    pending: 0,
+    read_at: last.read_at,
+  };
+}
+
 /**
  * Return the name of the sport read in the interface's language ("Pickleball"); the app's own
  * words ("Sân Pickleball") for a read that did not keep its sport.

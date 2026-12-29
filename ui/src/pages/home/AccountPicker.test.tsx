@@ -205,9 +205,9 @@ describe("AccountPicker", () => {
     expect(tipOf("0900000055")).toBe("0900000055 · Chưa đọc hạn mức Tennis tháng 10/2026");
   });
 
-  it("counts the sport the machine books, not another", async () => {
+  it("counts the sport the machine books: none used of one without tickets in a month read", async () => {
     const { button } = await openMachine([AN], {}, { sport: "pickleball" });
-    expect(button).toHaveTextContent("Căn A0900000011 (Chưa đọc hạn mức Pickleball tháng 10/2026)");
+    expect(button).toHaveTextContent("Căn A0900000011còn 8/8");
     const dialog = openDialog(button);
     expect(dialog.getByText("Pickleball · 10/2026")).toBeVisible();
   });
