@@ -313,8 +313,6 @@
         "notFull": "Not full",
         "noMachine": "On no machine"
       },
-      "usedUp": "Used up",
-      "held": "Full for now",
       "noneShown": "No account matches the filters.",
       "noLogin": "No saved password",
       "unread": "Not read this month",
@@ -370,7 +368,7 @@
       "name": "Customer or group name",
       "representative": "Representative",
       "contact": "Contact (phone, Zalo)",
-      "accounts": "Vinhomes accounts",
+      "accounts": "Accounts",
       "accountCount": "Accounts: {{count}}",
       "noFacts": "No contact yet.",
       "empty": "No customers yet. Press + to add one.",
@@ -673,6 +671,7 @@
   },
   "quota": {
     "left": "{{sport}} {{left}}/{{limit}} left",
+    "fewWhy": "Only {{count}} left, too few for {{slots}} slots a morning",
     "read": "{{used}}/{{limit}} of {{month}} used, read at {{time}} {{day}}",
     "refresh": {
       "button": "Read the quota again",

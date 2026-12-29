@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { QuotaReading, TaskItem } from "../../api/types";
 import { cn } from "../../cn";
 import { Icon, type IconName } from "../../components/Icon";
-import { leftOf, lockOf, monthText, sportName } from "../../quota";
+import { leftOf, lockOf, MARK_ICONS, markOf, markWhy, monthText, sportName } from "../../quota";
 import { useFormat } from "../../useFormat";
 import own from "./Batch.module.css";
 import { LoginRefused } from "./LoginRefused";
@@ -21,9 +21,9 @@ interface LeftProps {
 }
 
 /**
- * What is left of the sport chosen: a big number, grey at none, then on the right the marks and,
- * when the month is full, a word in a pill: "Hết" (red, used up for good) or "Chờ hủy" (amber,
- * full until a ticket is cancelled). Why and when it was read show on hover.
+ * What is left of the sport chosen: a big number, grey at none, then on the right the marks and
+ * the quota's own: a red lock when the month is full (for now or for good), an amber warning at
+ * one left. Why and when it was read show on hover.
  */
 function Left({ reading, children }: LeftProps) {
   const { t } = useTranslation();
@@ -41,7 +41,7 @@ function Left({ reading, children }: LeftProps) {
     );
   }
   const left = leftOf(reading);
-  const lock = lockOf(reading);
+  const mark = markOf(reading);
   const read = t("quota.read", {
     used: reading.used,
     limit: reading.month_limit,
@@ -54,14 +54,7 @@ function Left({ reading, children }: LeftProps) {
     left,
     limit: reading.month_limit,
   });
-  const why =
-    lock === null
-      ? null
-      : `${t(`pages.setup.account.${lock}`)}: ${t(`pages.setup.account.${lock}Why`, {
-          used: reading.used,
-          limit: reading.month_limit,
-          month: monthText(reading.month),
-        })}`;
+  const why = markWhy(t, reading);
   const title = why === null ? read : `${why} · ${read}`;
   return (
     <span className={styles.figure}>
@@ -76,10 +69,10 @@ function Left({ reading, children }: LeftProps) {
       </span>
       <span className={styles.marks}>
         {children}
-        {lock !== null && (
+        {mark !== null && (
           // Its words are said with the number's.
-          <span aria-hidden="true" className={cn(styles.pill, styles[lock])} title={title}>
-            {t(`pages.quota.${lock}`)}
+          <span aria-hidden="true" className={cn(styles.state, styles[mark])} title={title}>
+            <Icon name={MARK_ICONS[mark]} />
           </span>
         )}
       </span>

@@ -73,33 +73,40 @@ function customersIn() {
     });
 }
 
-/** The accounts shown, as their tooltips name them; the one in use in brackets. */
-function accountsIn() {
-  return within(within(screen.getByRole("dialog")).getByRole("region"))
-    .getAllByRole<HTMLButtonElement>("button")
-    .map((item) => {
-      const text = `${item.title}${item.disabled ? " (off)" : ""}`;
-      return item.getAttribute("aria-pressed") === "true" ? `[${text}]` : text;
-    });
+/** The accounts' lines in the dialog. */
+function accountLines() {
+  return within(
+    within(screen.getByRole("dialog")).getByRole("region"),
+  ).getAllByRole<HTMLButtonElement>("button");
 }
 
 /**
- * What each account shown says it has left, in order, as it shows it (not what is hidden): a
- * count, or a lock and the word a screen reader says for it.
+ * The accounts shown, as their tooltips name them, without what is left of their quota; the one
+ * in use in brackets.
  */
-function lefts() {
-  return within(within(screen.getByRole("dialog")).getByRole("region"))
-    .getAllByRole<HTMLButtonElement>("button")
-    .map((item) => {
-      const left = item.querySelector("[class*='left']");
-      if (left?.querySelector("svg")) {
-        return `lock ${left.querySelector(".visually-hidden")?.textContent}`;
-      }
-      return Array.from(left?.childNodes ?? [])
-        .filter((node) => node.nodeType === Node.TEXT_NODE)
-        .map((node) => node.textContent)
-        .join("");
-    });
+function accountsIn() {
+  return accountLines().map((item) => {
+    const names = Array.from(item.querySelector("[class*='text']")?.children ?? []);
+    const text = `${names.map((name) => name.textContent).join(" · ")}${item.disabled ? " (off)" : ""}`;
+    return item.getAttribute("aria-pressed") === "true" ? `[${text}]` : text;
+  });
+}
+
+/** Each account's mark, in order: "full" (a lock), "few" (a warning) or none (""). */
+function marks() {
+  return accountLines().map((item) => {
+    const mark = item.querySelector("[class*='left']");
+    if (mark === null) {
+      return "";
+    }
+    expect(mark.querySelector("svg")).not.toBeNull();
+    return mark.className.includes("full") ? "full" : "few";
+  });
+}
+
+/** The tooltip of the account whose phone number is `phone`. */
+function tipOf(phone: string) {
+  return accountLines().find((item) => item.title.startsWith(phone))?.title;
 }
 
 describe("AccountPicker", () => {
@@ -118,12 +125,15 @@ describe("AccountPicker", () => {
     // A customer without accounts is none of them.
     expect(customersIn()).toEqual(["[Anh Anđang dùng]", "Chị Bình1 tài khoản"]);
     expect(dialog.getByRole("heading", { name: "Tài khoản của Anh An" })).toBeVisible();
-    // The label alone under the number; when each was read is in its count's tooltip.
+    // The label alone under the number; no count, a warning at one left, what is left and when
+    // it was read in the line's tooltip.
     expect(accountsIn()).toEqual(["[0900000011 · Căn A]", "0900000022 · Căn B", "0900000033"]);
-    expect(lefts()).toEqual(["6", "1", "2"]);
-    expect(dialog.getByTitle(/^Còn 6 lượt tháng 10\/2026 · /)).toHaveAttribute(
-      "title",
-      expect.stringContaining("Tennis: đã dùng 2/8 của tháng 10/2026, đọc lúc 21:05"),
+    expect(marks()).toEqual(["", "few", ""]);
+    expect(tipOf("0900000011")).toBe(
+      "0900000011 · Căn A · Còn 6 lượt tháng 10/2026 · Tennis: đã dùng 2/8 của tháng 10/2026, đọc lúc 21:05 T5 15/10",
+    );
+    expect(tipOf("0900000022")).toContain(
+      "Căn B · Chỉ còn 1 lượt, không đủ cho 2 slot một sáng · Tennis: đã dùng 7/8",
     );
     // Another machine's account: a machine and its number, the words in the tooltip.
     expect(dialog.getByTitle("Đang dùng ở Máy 2")).toHaveTextContent(/^2Đang dùng ở Máy 2$/);
@@ -164,16 +174,14 @@ describe("AccountPicker", () => {
     const { button } = await openMachine([full]);
     const dialog = openDialog(button);
 
-    expect(lefts()).toEqual(["lock Tạm hết", "lock Hết hẳn", "lock Tạm hết"]);
+    // A red lock alike, why in the tooltip.
+    expect(marks()).toEqual(["full", "full", "full"]);
     expect(accountsIn().map((item) => item.endsWith(" (off)"))).toEqual([true, true, true]);
-    expect(dialog.getByText("Hết hẳn").parentElement).toHaveAttribute(
-      "title",
-      expect.stringContaining("khóa đến hết tháng 10/2026"),
-    );
-    expect(dialog.getAllByText("Tạm hết")[0]?.parentElement).toHaveAttribute(
-      "title",
-      expect.stringContaining("khi đó tự mở lại"),
-    );
+    expect(tipOf("0900000077")).toContain("Hết hẳn: Đã dùng hết 8 lượt");
+    expect(tipOf("0900000077")).toContain("khóa đến hết tháng 10/2026");
+    expect(tipOf("0900000066")).toContain("Tạm hết: ");
+    expect(tipOf("0900000066")).toContain("khi đó tự mở lại");
+    expect(dialog.getByRole("button", { name: /^0900000077/ })).toHaveAccessibleName(/\(Hết hẳn: /);
     await expectNoAxeViolations(document.body);
   });
 
@@ -182,32 +190,36 @@ describe("AccountPicker", () => {
       accounts: [account("b1", { device: 0, quota: [tennis(8, { pending: 1 })] })],
     });
     const { button } = await openMachine([full]);
-    expect(button).toHaveTextContent("Tạm hết");
+    // A lock alone, its words for screen readers and on hover.
+    expect(button.querySelector("[class*='full'] svg")).not.toBeNull();
+    expect(button).not.toHaveTextContent("còn 0/8");
+    expect(button).toHaveTextContent("(Tạm hết: ");
     openDialog(button);
     expect(accountsIn()).toEqual(["[0900000011 · Căn A]"]);
   });
 
-  it("marks a quota not read for the month", async () => {
+  it("marks nothing of a quota not read for the month, and says it on hover", async () => {
     const { button } = await openMachine([FREE]);
-    const dialog = openDialog(button);
-    expect(lefts()).toEqual(["?"]);
-    expect(dialog.getByTitle("Chưa đọc hạn mức Tennis tháng 10/2026")).toBeVisible();
+    openDialog(button);
+    expect(marks()).toEqual([""]);
+    expect(tipOf("0900000055")).toBe("0900000055 · Chưa đọc hạn mức Tennis tháng 10/2026");
   });
 
   it("counts the sport the machine books, not another", async () => {
     const { button } = await openMachine([AN], {}, { sport: "pickleball" });
-    expect(button).toHaveTextContent("Căn A0900000011?");
+    expect(button).toHaveTextContent("Căn A0900000011 (Chưa đọc hạn mức Pickleball tháng 10/2026)");
     const dialog = openDialog(button);
     expect(dialog.getByText("Pickleball · 10/2026")).toBeVisible();
   });
 
-  it("shows what the account in use has left, without a warning", async () => {
+  it("warns in amber when the account in use has one left", async () => {
     const short = customer("a1", {
       accounts: [account("b1", { device: 0, quota: [tennis(7)] })],
     });
     const { button } = await openMachine([short]);
     await waitFor(() => expect(button).toHaveTextContent("còn 1/8"));
-    expect(button).not.toHaveTextContent(/chọn tài khoản khác/);
+    expect(button.querySelector("[class*='few'] svg")).not.toBeNull();
+    expect(button).toHaveTextContent("(Chỉ còn 1 lượt, không đủ cho 2 slot một sáng · ");
   });
 
   it("books with the account pressed, with one press, and closes", async () => {

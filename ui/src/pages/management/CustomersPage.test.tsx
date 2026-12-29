@@ -240,7 +240,7 @@ describe("Management customers", () => {
       "GET /api/customers": reply([AN]),
     });
     expect(await screen.findByRole("button", { name: "Add customer" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "Vinhomes accounts" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Accounts" })).toBeVisible();
     await i18n.changeLanguage("vi");
   });
 });

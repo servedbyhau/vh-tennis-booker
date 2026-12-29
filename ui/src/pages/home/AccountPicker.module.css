@@ -164,13 +164,6 @@
   gap: var(--space-2);
 }
 
-/* Why the account is marked: fewer left than the slots the machine books. */
-.why {
-  color: var(--color-ink);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
 /* What is left of the sport's quota: a count at the end of a line. */
 .left {
   flex: none;
@@ -189,31 +182,25 @@
   color: var(--color-stamp);
 }
 
-/* A lock, alone in the list, with its word on the card. */
-.held,
-.usedUp {
+/* A mark: alone in the list, before the count on the card. */
+.full,
+.few {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
 }
 
-/* Every booking used while a ticket may still be cancelled: opens again then. */
-.held {
-  background: var(--color-warning-bg);
-  color: var(--color-warning-text);
-}
-
-/* Every booking used for good: locked to the month's end. */
-.usedUp {
+/* Every booking used, for now or for good: a lock, no choice. */
+.full {
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
 }
 
-/* Not read for this month yet. */
-.unread {
-  color: var(--color-muted);
-  font-weight: var(--weight-regular);
+/* Too few left for a morning's slots: a warning. */
+.few {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 
 /* In the dialog's foot, on the left, away from its button. */

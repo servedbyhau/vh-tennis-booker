@@ -5,7 +5,8 @@
 import type { TFunction } from "i18next";
 import { useOverview } from "./api/queries";
 import type { QuotaReading } from "./api/types";
-import { isSport } from "./booking";
+import { isSport, MAX_SLOTS } from "./booking";
+import type { IconName } from "./components/Icon";
 
 /** Return "12/2026" from "2026-12". */
 export function monthText(month: string): string {
@@ -34,7 +35,10 @@ export function sportName(t: TFunction, sport: string | null | undefined, utilit
   return sport !== null && sport !== undefined && isSport(sport) ? t(`sports.${sport}`) : utility;
 }
 
-/** An account is marked once it has this few bookings left of a sport in the month, or none. */
+/**
+ * An account is marked in amber once it has this few bookings left of a sport in the month: too
+ * few for the two slots a machine books in a morning.
+ */
 export const FEW_LEFT = 1;
 
 /** Return the bookings a read leaves in its month. */
@@ -55,6 +59,42 @@ export function lockOf(reading: QuotaReading): QuotaLock | null {
     return null;
   }
   return reading.pending === 0 ? "usedUp" : "held";
+}
+
+/**
+ * How a read is marked: "full", a red lock, with every booking used (for now or for good alike,
+ * as neither can be booked with); "few", an amber warning, at `FEW_LEFT`.
+ */
+export type QuotaMark = "full" | "few";
+
+/** The icon of each mark. */
+export const MARK_ICONS: Record<QuotaMark, IconName> = { full: "lock", few: "warn" };
+
+/** Return how a read is marked; `null` while more than `FEW_LEFT` are left. */
+export function markOf(reading: QuotaReading): QuotaMark | null {
+  if (lockOf(reading) !== null) {
+    return "full";
+  }
+  return leftOf(reading) <= FEW_LEFT ? "few" : null;
+}
+
+/**
+ * Return why a read is marked, for its tooltip and screen readers: full for now (a cancelled
+ * ticket opens it again) or for good, or too few left for a morning; `null` without a mark.
+ */
+export function markWhy(t: TFunction, reading: QuotaReading): string | null {
+  const lock = lockOf(reading);
+  if (lock !== null) {
+    const why = t(`pages.setup.account.${lock}Why`, {
+      used: reading.used,
+      limit: reading.month_limit,
+      month: monthText(reading.month),
+    });
+    return `${t(`pages.setup.account.${lock}`)}: ${why}`;
+  }
+  return markOf(reading) === "few"
+    ? t("quota.fewWhy", { count: leftOf(reading), slots: MAX_SLOTS })
+    : null;
 }
 
 /** Read the month the next booking is for, once the overview has loaded. */

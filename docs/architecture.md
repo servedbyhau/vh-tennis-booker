@@ -664,12 +664,13 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   month of the next booking ("còn 1/8", from its last quota read); a press opens a dialog named for the machine ("Chọn tài khoản
   cho Máy 1"): the customers with accounts on the left, under a search by name or phone number
   (`customerSearch.ts`), the chosen one's accounts on the right (its label under the phone
-  number), each with what it has left as a bare count ("2", "?" when not read; what it means and
-  when it was read in its tooltip), and a machine icon with the number of the machine that uses
-  it, if another; or locked with every booking used (`quota.ts` `lockOf`, as
-  `quota.lock_of`): a lock in amber while a ticket may still be cancelled ("Tạm hết"), in red
-  for good ("Hết hẳn"), the word and why in its tooltip, and not to be chosen
-  (the one in use stays pressed); a press saves one and closes, one that another machine books
+  number), each with no count but a mark (`quota.ts` `markOf`): an amber warning at `FEW_LEFT`
+  (one) left, a red lock with every booking used, for now or for good alike (`lockOf`, as
+  `quota.lock_of`), which is not to be chosen (the one in use stays pressed); what is left, why
+  it is marked ("Tạm hết" or "Hết hẳn", `markWhy`) and when it was read are the line's tooltip
+  and what a screen reader says, and a machine icon with the number of the machine that uses it,
+  if another. The account in use shows its count, with the warning, or the lock alone; nothing
+  while the month is not read. A press saves one and closes, one that another machine books
   with moves only after a question, and "Không chọn tài khoản" books with the one logged in. `components/QuotaLine.tsx` shows what is left of
   each utility's quota in the month the next booking is for (`quota.ts`, from the schedule's
   `next_play_date`), as the last run read it ("Tennis còn 1/8"), none left marked, when it was
@@ -749,7 +750,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
 - `pages/management/QuotaPage.tsx`, Hạn mức, laid out as Vé (a panel filling the window,
   `App.tsx`): the month of `useMonth` too, then a card per account under its customer
   (`QuotaCard.tsx`): what it has left of one sport as a number (grey at none) and grey steps
-  (`--color-meter`), a pill when none is left (`lockOf`: "Hết" red, "Chờ hủy" amber), marks for
+  (`--color-meter`), its mark in a round (`markOf`: a red lock when none is left, an amber
+  warning at one), marks for
   no saved password and a refused one, and how it goes in a read (`quotaRefresh.ts`); words only
   on hover and for screen readers. `quotaBoard.ts` holds what shows: the sports read in the month
   (the filter shows whenever one was), the filters by customer and account (not full, on no

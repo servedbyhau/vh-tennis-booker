@@ -310,11 +310,9 @@
       "accounts": {
         "label": "Tài khoản",
         "all": "Mọi tài khoản",
-        "notFull": "Chưa hết",
+        "notFull": "Chưa full",
         "noMachine": "Không gắn máy"
       },
-      "usedUp": "Hết",
-      "held": "Chờ hủy",
       "noneShown": "Không có tài khoản nào khớp bộ lọc.",
       "noLogin": "Chưa lưu mật khẩu",
       "unread": "Chưa đọc tháng này",
@@ -370,7 +368,7 @@
       "name": "Tên khách hoặc nhóm",
       "representative": "Người đại diện",
       "contact": "Liên hệ (SĐT, Zalo)",
-      "accounts": "Tài khoản Vinhomes",
+      "accounts": "Tài khoản",
       "accountCount": "{{count}} tài khoản",
       "noFacts": "Chưa có thông tin liên hệ.",
       "empty": "Chưa có khách nào. Bấm dấu + để thêm.",
@@ -673,6 +671,7 @@
   },
   "quota": {
     "left": "{{sport}} còn {{left}}/{{limit}}",
+    "fewWhy": "Chỉ còn {{count}} lượt, không đủ cho {{slots}} slot một sáng",
     "read": "đã dùng {{used}}/{{limit}} của tháng {{month}}, đọc lúc {{time}} {{day}}",
     "refresh": {
       "button": "Đọc lại hạn mức",

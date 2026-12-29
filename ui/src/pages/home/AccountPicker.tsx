@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -7,12 +8,22 @@ import { useCustomers, useSettings } from "../../api/queries";
 import type { Customer, CustomerAccount, QuotaReading } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
+import { cn } from "../../cn";
 import { Icon, type IconName } from "../../components/Icon";
 import { QueryView } from "../../components/QueryView";
 import { accountOn, type Machine, useMachines } from "../../machines";
 import { paths } from "../../paths";
-import { leftOf, lockOf, monthText, sportName, useBookingMonth } from "../../quota";
-import { useFormat } from "../../useFormat";
+import {
+  leftOf,
+  MARK_ICONS,
+  markOf,
+  markWhy,
+  monthText,
+  type QuotaMark,
+  sportName,
+  useBookingMonth,
+} from "../../quota";
+import { type Formatter, useFormat } from "../../useFormat";
 import { customerFound } from "../management/customerSearch";
 import styles from "./AccountPicker.module.css";
 import { machineName } from "./ticketText";
@@ -45,34 +56,25 @@ function useNeed(mumuIndex: number): Need | undefined {
     : { sport: booking.sport, slots: booking.slots.length, month };
 }
 
-interface LeftProps {
-  account: CustomerAccount;
-  need: Need;
-  /** Out of the month's limit too, on the button, where no head over the list is. */
-  full?: boolean;
+/** What an account's quota tells of what the machine books. */
+interface QuotaState {
+  reading: QuotaReading | undefined;
+  mark: QuotaMark | null;
+  /** What it means and when it was read, for the tooltip and screen readers. */
+  words: string;
 }
 
 /**
- * What `account` has left of the sport's quota in the month, as the runs, cancels and reads last
- * read it: in the list a bare count, or a lock when none is left (amber for now, red for good);
- * on the card the count out of the limit, or the lock and its word. What it means and when it
- * was read are in the tooltip and in the words a screen reader says.
+ * Return what `account` has left of the sport's quota in the month, as the runs, cancels and
+ * reads last read it, and the words for it: not read yet, why it is marked, or how many are left.
  */
-function Left({ account, need, full = false }: LeftProps) {
-  const { t } = useTranslation();
-  const f = useFormat();
+function quotaState(t: TFunction, f: Formatter, account: CustomerAccount, need: Need): QuotaState {
   const reading = readingFor(account, need);
   const sport = sportName(t, need.sport, need.sport);
   if (reading === undefined) {
-    const unread = t("pages.setup.account.unread", { sport, month: monthText(need.month) });
-    return (
-      <span className={`${styles.left} ${styles.unread}`} title={unread}>
-        ?<span className="visually-hidden"> ({unread})</span>
-      </span>
-    );
+    const words = t("pages.setup.account.unread", { sport, month: monthText(need.month) });
+    return { reading, mark: null, words };
   }
-  const left = leftOf(reading);
-  const tone = styles.enough;
   const read = `${sport}: ${t("quota.read", {
     used: reading.used,
     limit: reading.month_limit,
@@ -80,41 +82,47 @@ function Left({ account, need, full = false }: LeftProps) {
     time: f.time(reading.read_at),
     day: f.date(reading.read_at, "short"),
   })}`;
-  const lock = lockOf(reading);
-  if (lock !== null) {
-    const why = t(`pages.setup.account.${lock}Why`, {
-      used: reading.used,
-      limit: reading.month_limit,
-      month: monthText(reading.month),
-    });
-    const word = t(`pages.setup.account.${lock}`);
-    return (
-      <span className={`${styles.left} ${styles[lock]}`} title={`${why} · ${read}`}>
-        <Icon name="lock" />
-        {full ? word : <span className="visually-hidden">{word}</span>}
-        <span className="visually-hidden">
-          {" "}
-          ({why}. {read})
-        </span>
-      </span>
-    );
+  const why =
+    markWhy(t, reading) ??
+    t("pages.setup.account.leftTip", { count: leftOf(reading), month: monthText(reading.month) });
+  return { reading, mark: markOf(reading), words: `${why} · ${read}` };
+}
+
+/**
+ * What the account in use has left, on the machine's card: the count out of the limit, an amber
+ * warning beside it at one left, or a red lock alone when none is; nothing while the month is not
+ * read. What it means and when it was read are in the tooltip and the words a screen reader says.
+ */
+function Left({ state }: { state: QuotaState }) {
+  const { t } = useTranslation();
+  const { reading, mark, words } = state;
+  const said = <span className="visually-hidden"> ({words})</span>;
+  if (reading === undefined) {
+    return said;
   }
-  if (full) {
-    return (
-      <span className={`${styles.left} ${tone}`} title={read}>
-        {t("pages.setup.account.leftOf", { left, limit: reading.month_limit })}
-        <span className="visually-hidden"> ({read})</span>
-      </span>
-    );
-  }
-  const tip = t("pages.setup.account.leftTip", { count: left, month: monthText(reading.month) });
   return (
-    <span className={`${styles.left} ${tone}`} title={`${tip} · ${read}`}>
-      {left}
-      <span className="visually-hidden">
-        {" "}
-        ({tip}. {read})
-      </span>
+    <span className={cn(styles.left, styles[mark ?? "enough"])} title={words}>
+      {mark !== null && <Icon name={MARK_ICONS[mark]} />}
+      {mark !== "full" &&
+        t("pages.setup.account.leftOf", { left: leftOf(reading), limit: reading.month_limit })}
+      {said}
+    </span>
+  );
+}
+
+/**
+ * An account's mark in the list: a red lock when none is left, an amber warning at one left,
+ * else nothing; its words are the line's tooltip, and a screen reader says them.
+ */
+function Mark({ state }: { state: QuotaState }) {
+  const said = <span className="visually-hidden"> ({state.words})</span>;
+  if (state.mark === null) {
+    return said;
+  }
+  return (
+    <span className={cn(styles.left, styles[state.mark])}>
+      <Icon name={MARK_ICONS[state.mark]} />
+      {said}
     </span>
   );
 }
@@ -125,9 +133,11 @@ interface ChoiceProps {
   /** A phone number, written as one. */
   mono?: boolean;
   hint?: string;
+  /** What is left of its quota, at the end of the tooltip. */
+  note?: string;
   /** Where it is now, on another machine. */
   place?: ReactNode;
-  /** What is left of its quota, at the end of the line. */
+  /** Its quota's mark, at the end of the line. */
   end?: ReactNode;
   chosen: boolean;
   disabled: boolean;
@@ -136,12 +146,12 @@ interface ChoiceProps {
 
 /** One line to choose: an account or none, a tick in place of the icon once chosen. */
 function Choice(props: ChoiceProps) {
-  const { icon, title, mono, hint, place, end, chosen, disabled, onPick } = props;
+  const { icon, title, mono, hint, note, place, end, chosen, disabled, onPick } = props;
   return (
     <button
       type="button"
       aria-pressed={chosen}
-      title={[title, hint].filter(Boolean).join(" · ")}
+      title={[title, hint, note].filter(Boolean).join(" · ")}
       disabled={disabled}
       className={styles.choice}
       onClick={onPick}
@@ -186,6 +196,7 @@ interface PickerProps {
  */
 function Picker({ customers, mumuIndex }: PickerProps) {
   const { t } = useTranslation();
+  const f = useFormat();
   const need = useNeed(mumuIndex);
   const [open, setOpen] = useState(false);
   const attached = accountOn(customers, mumuIndex);
@@ -215,7 +226,7 @@ function Picker({ customers, mumuIndex }: PickerProps) {
           )}
         </span>
         {attached !== null && need !== undefined && (
-          <Left account={attached.account} need={need} full />
+          <Left state={quotaState(t, f, attached.account, need)} />
         )}
         <span className={styles.chevron}>
           <Icon name="go" />
@@ -246,6 +257,7 @@ interface AccountDialogProps extends PickerProps {
  */
 function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogProps) {
   const { t } = useTranslation();
+  const f = useFormat();
   const machines = useMachines();
   const attach = useAttachAccount();
   const detach = useDetachAccount();
@@ -365,9 +377,13 @@ function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogPro
                 {t("pages.setup.account.accountsOf", { name: shown.name })}
               </h3>
               {shown.accounts.map((account) => {
-                const reading = need === undefined ? undefined : readingFor(account, need);
+                // An account without a saved login has nothing read to show.
+                const state =
+                  need === undefined || account.phone === null
+                    ? undefined
+                    : quotaState(t, f, account, need);
                 // A month used up, for now or for good, is no choice (the backend refuses it).
-                const locked = reading !== undefined && lockOf(reading) !== null;
+                const locked = state?.mark === "full";
                 return (
                   <div
                     key={account.id}
@@ -380,16 +396,13 @@ function AccountDialog({ customers, mumuIndex, need, onClose }: AccountDialogPro
                       title={account.phone ?? t("pages.customers.noLogin")}
                       mono={account.phone !== null}
                       hint={account.label}
+                      note={state?.words}
                       place={
                         account.device === null || account.device === mumuIndex ? undefined : (
                           <OnMachine machines={machines} device={account.device} />
                         )
                       }
-                      end={
-                        need === undefined || account.phone === null ? undefined : (
-                          <Left account={account} need={need} />
-                        )
-                      }
+                      end={state === undefined ? undefined : <Mark state={state} />}
                       chosen={account.device === mumuIndex}
                       disabled={
                         pending ||
