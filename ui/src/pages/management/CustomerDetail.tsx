@@ -8,7 +8,7 @@ import { IconButton } from "../../components/IconButton";
 import styles from "./CustomerDetail.module.css";
 import { AccountForm, CustomerForm } from "./CustomerForms";
 import { accountFound } from "./customerSearch";
-import { initialsOf } from "./initials";
+import { AccountMark } from "./AccountMark";
 import { LoginRefused } from "./LoginRefused";
 import { RemoveQuestion } from "./RemoveQuestion";
 
@@ -137,16 +137,6 @@ function CopyPhone({ phone }: { phone: string }) {
   );
 }
 
-/** The account's mark: its name's initials, or a key while it has no name. */
-function AccountMark({ label }: { label: string }) {
-  const initials = initialsOf(label);
-  return (
-    <span className={cn(styles.mark, initials.length > 2 && styles.long)} aria-hidden="true">
-      {initials === "" ? <Icon name="key" /> : initials}
-    </span>
-  );
-}
-
 interface AccountRowProps {
   customerId: string;
   account: CustomerAccount;
@@ -168,7 +158,7 @@ function AccountRow({ customerId, account, found, open, onOpen }: AccountRowProp
   return (
     <li className={styles.account}>
       <div className={cn(styles.row, found && styles.found)}>
-        <AccountMark label={account.label} />
+        <AccountMark label={account.label} className={styles.mark} />
         <span className={styles.login}>
           <span className={styles.phone}>{account.phone ?? t("pages.customers.noLogin")}</span>
           {account.label !== "" && <span className={styles.label}>{account.label}</span>}

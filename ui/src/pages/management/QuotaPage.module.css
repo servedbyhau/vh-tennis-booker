@@ -1,0 +1,220 @@
+/*
+ * The Quota page: one bar of choices over the accounts, a card each under its customer, with
+ * what it has left as a big number and steps, and marks instead of words.
+ */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+/* The bar's box ticking every account shown sits where a card's box does. */
+.bar > label:first-child {
+  margin: 0 var(--space-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+
+.none {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+/* The customers side by side while they fit, their cards together under their name. */
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-7);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+}
+
+.customer {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 216px;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+}
+
+.chosen {
+  border-color: var(--color-field-border);
+}
+
+.refused {
+  border-color: var(--color-danger-border);
+}
+
+/* The card's box with its mark and name. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.who .initials {
+  width: 28px;
+  height: 28px;
+  font-size: var(--text-xs);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+}
+
+/* What is left: big, the month's limit small beside it. */
+.big {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.big small {
+  margin-left: 2px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.lock {
+  display: inline-flex;
+  font-size: var(--text-xl);
+}
+
+.unread,
+.noLogin {
+  color: var(--color-muted);
+}
+
+.few,
+.held {
+  color: var(--color-warning-text);
+}
+
+.usedUp {
+  color: var(--color-danger-text);
+}
+
+.marks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.mark {
+  display: inline-flex;
+  font-size: var(--text-lg);
+}
+
+.machine {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--color-tint);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.steps {
+  display: flex;
+  gap: 3px;
+}
+
+.steps > span {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-bar);
+  background: var(--color-hairline);
+}
+
+.steps > .stepOn {
+  background: var(--color-success-text);
+}
+
+.steps > .stepFew {
+  background: var(--color-warning-text);
+}
+
+/* The mark of the account being read turns, unless the system asks for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .turning svg {
+    animation: turn 1.2s linear infinite;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

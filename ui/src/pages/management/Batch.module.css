@@ -1,18 +1,4 @@
-/* A task on several accounts or tickets (the quota read, the cancel): its foot, how each goes. */
-
-/* The quota read's count and buttons, under its accounts. */
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2) var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.foot > [role="status"] {
-  margin-right: auto;
-}
+/* A task on several accounts or tickets (the quota read, the cancel): how each goes. */
 
 /* How an account or ticket goes. */
 .waiting {
