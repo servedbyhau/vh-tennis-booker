@@ -9,9 +9,11 @@ uses [Semantic Versioning](https://semver.org/).
 ### Changed
 - The Schedule page says less: no line under its title, each machine's state a mark before its
   name with why on hover, "No account chosen" alone, and "Run now" in place of "Try it first",
-  its last dry run as its day, time and a mark. In the choice of an account, each shows a bare
-  count of what it has left, or a lock, with what it means and when it was read on hover, and
-  the machine that uses it as a machine icon and its number.
+  its last dry run as its day, time and a mark. In the choice of an account, none shows a count
+  or a "?" any more: a red lock when its month is full (for now or for good alike), an amber
+  warning at one left, what it has left and when it was read on hover, and the machine that uses
+  it as a machine icon and its number. The account in use shows its count, with the warning at
+  one left, or the lock alone.
 - A logo of its own: "courtbooker", its "o" a clock at 06:00, with the version installed beside
   it at the top of the side bar; the narrow side bar and the app's icon show the clock alone, on
   blue.
@@ -39,16 +41,17 @@ uses [Semantic Versioning](https://semver.org/).
   listing that day's alone; a filter chooses all, those to come, not sent, played or cancelled. The
   week view and the button that took a cancelled ticket off the list are gone, with
   `DELETE /api/tickets/{code}`: a month shows each of its tickets. "Copy" reads "Sao chép".
-- Customers shows who each customer is and the accounts they gave, with no month: each account
+- Customers shows who each customer is and the accounts they gave ("Tài khoản", no longer
+  "Tài khoản Vinhomes"), with no month: each account
   its initials (a key without a name), its phone number with a copy button that turns into a
   check, and "Wrong password" while its saved one is refused. What an account has left shows on
   Quota, its tickets on Tickets; removing a customer or an account is a button in its form. No
   customer is marked as running out any more.
 - Quota ("Hạn mức") is a page of its own in the side bar, by month too, with few words and
   laid out as Tickets: a card per account under its customer, its name and what it has left of
-  the sport chosen as a big number over a grey bar of the month's 8, "Hết" (used up) in red when
-  used up for good or "Chờ hủy" (full for now) in amber while a cancel may free one, and marks
-  for no saved password and a refused one, the details on hover. One bar holds the month,
+  the sport chosen as a big number over a grey bar of the month's 8, a red lock when the month
+  is full (for now or for good alike) and an amber warning at one left, and marks for no saved
+  password and a refused one, the details on hover. One bar holds the month,
   filters by customer, sport and account (not full, on no machine) and "Chọn nhiều": each card is
   then chosen by pressing it, and a bar at the foot counts those chosen and reads them in one go
   on machine 1, after asking (the app logs those accounts out elsewhere). One used up for good

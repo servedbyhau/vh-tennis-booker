@@ -216,11 +216,11 @@ red on **Overview** counts what would stop the next 06:00 run.
   number, and how many slots it has left this month). A press on the
   account opens a window named for the machine: the customers on the left, with a search by
   name or phone number, the chosen customer's accounts on the right, each with how many it has
-  left (when it was read on hover) and, when another machine uses it, that machine's number;
+  left and when it was read on hover and, when another machine uses it, that machine's number;
   one press books with it (an account another machine uses moves after a question). An account
-  with the month's bookings all used is locked, a lock in place of the count: amber (**Full for
-  now**) while a ticket may still be cancelled or refunded for rain, as it opens again then, red
-  (**Used up**) once none can, until the month ends. A
+  with one booking left this month shows an amber warning (too few for a morning's two slots);
+  one with the month's bookings all used shows a red lock and cannot be chosen: on hover, whether
+  a ticket may still be cancelled or refunded for rain, as it opens again then, or none can. A
   press on the machine shows its **ticket** on the right, a card drawn like a ticket: on top
   what is set, the play day, court and slots; below, the subdivision, the sport, the court and
   up to two slots to choose, each press saved at once. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
@@ -332,9 +332,9 @@ Two pages hold what was booked and for whom:
   customer is found by name, an account by phone number; a known number gets the file's name
   and password.
 - **Hạn mức / Quota**: a card per account under its customer, a month at a time (the same
-  month as the tickets): what it has left of the sport chosen as a big number and a bar, and
-  "Hết / Used up" or "Chờ hủy / Full for now" when none is left; when it was read shows on
-  hover. Filter by customer, sport and account (not full, on no machine); press "Chọn nhiều /
+  month as the tickets): what it has left of the sport chosen as a big number and a bar, an
+  amber warning at one left and a red lock when none is (why and when it was read show on
+  hover). Filter by customer, sport and account (not full, on no machine); press "Chọn nhiều /
   Select several", then the cards of the accounts to read (or "Chọn tất cả", every one shown),
   and machine 1 reads their quota again in one go, about a minute each, after asking
   (it logs each in, then its own account again; the app logs them out on their other machine or

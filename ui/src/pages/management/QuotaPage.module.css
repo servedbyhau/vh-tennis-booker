@@ -229,24 +229,22 @@
   font-size: var(--text-lg);
 }
 
-/* A full month in words: used up for good in red, full until a ticket is cancelled in amber. */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 var(--space-2);
+/* The quota's mark, an icon in a round: a lock in red when full, a warning in amber at one left. */
+.state {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-pill);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
+  font-size: var(--text-md);
 }
 
-.usedUp {
+.full {
   background: var(--color-danger-bg);
   color: var(--color-danger-text);
 }
 
-.held {
+.few {
   background: var(--color-warning-bg);
   color: var(--color-warning-text);
 }

@@ -58,10 +58,17 @@ async function openQuota(extra: Record<string, Reply> = {}, address: string = pa
   return Object.assign(board, app);
 }
 
-/** The words an element shows, those for screen readers alone left out, one space apart. */
+/**
+ * The words an element shows, those for screen readers alone left out, one space apart; a quota's
+ * mark as "[full]" (a lock) or "[few]" (a warning).
+ */
 function seen(element: Element): string {
   const copy = element.cloneNode(true) as Element;
   copy.querySelectorAll(".visually-hidden").forEach((hidden) => hidden.remove());
+  copy.querySelectorAll("[class*='_full_'], [class*='_few_']").forEach((mark) => {
+    expect(mark.querySelector("svg")).not.toBeNull();
+    mark.replaceWith(mark.className.includes("_full_") ? "[full]" : "[few]");
+  });
   const words: string[] = [];
   const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -123,19 +130,17 @@ describe("The Quota page", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Hạn mức" })).toBeInTheDocument();
     expect(cards(board)).toEqual({
-      "Anh An": ["Căn A 6 /8", "Căn B 0 /8 Chờ hủy"],
+      "Anh An": ["Căn A 6 /8", "Căn B 0 /8 [full]"],
       "Chị Bình": ["Căn C 7 /8"],
     });
     expect(
       card(board, "Anh An", "Căn A").getByText(/^Tennis còn 6\/8\. đã dùng 2\/8/),
     ).toBeVisible();
-    // Căn B has no saved password; its month is full until a ticket is cancelled.
+    // Căn B has no saved password; its month is full until a ticket is cancelled, which a lock
+    // shows as it shows one full for good, why on hover.
     expect(card(board, "Anh An", "Căn B").getByTitle("Chưa lưu mật khẩu")).toBeVisible();
     expect(card(board, "Anh An", "Căn B").getByText(/\. Tạm hết: Đã dùng 8\/8/)).toBeVisible();
-    expect(card(board, "Anh An", "Căn B").getByText("Chờ hủy")).toHaveAttribute(
-      "title",
-      expect.stringMatching(/^Tạm hết: /),
-    );
+    expect(card(board, "Anh An", "Căn B").getAllByTitle(/^Tạm hết: /)).toHaveLength(2);
     // Nothing to tick until "Chọn nhiều", nor a bar at the foot.
     expect(board.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(board.queryByRole("group", { name: "Tài khoản đã chọn" })).not.toBeInTheDocument();
@@ -145,7 +150,10 @@ describe("The Quota page", () => {
     const board = await openQuota();
 
     choose(board, "Môn", "Pickleball");
-    expect(cards(board)["Anh An"]).toEqual(["Căn A 1 /8", "Căn B –"]);
+    expect(cards(board)["Anh An"]).toEqual(["Căn A 1 /8 [few]", "Căn B –"]);
+    expect(
+      card(board, "Anh An", "Căn A").getAllByTitle(/^Chỉ còn 1 lượt, không đủ cho 2 slot/),
+    ).toHaveLength(2);
 
     choose(board, "Môn", "Tennis");
     fireEvent.click(
@@ -155,7 +163,7 @@ describe("The Quota page", () => {
     );
     expect(cards(board)).toEqual({
       "Anh An": ["Căn A –", "Căn B –"],
-      "Chị Bình": ["Căn C 0 /8 Hết"],
+      "Chị Bình": ["Căn C 0 /8 [full]"],
     });
     expect(card(board, "Anh An", "Căn A").getByText("Chưa đọc tháng này")).toBeInTheDocument();
     // A month used up for good is not read again.
@@ -189,9 +197,9 @@ describe("The Quota page", () => {
 
     choose(board, "Tài khoản", "Không gắn máy");
     expect(Object.keys(cards(board))).toEqual(["Anh An", "Chị Bình"]);
-    expect(cards(board)["Anh An"]).toEqual(["Căn B 0 /8 Chờ hủy"]);
+    expect(cards(board)["Anh An"]).toEqual(["Căn B 0 /8 [full]"]);
 
-    choose(board, "Tài khoản", "Chưa hết");
+    choose(board, "Tài khoản", "Chưa full");
     expect(cards(board)).toEqual({ "Anh An": ["Căn A 6 /8"], "Chị Bình": ["Căn C 7 /8"] });
 
     choose(board, "Khách", "Chị Bình");
@@ -199,7 +207,7 @@ describe("The Quota page", () => {
 
     choose(board, "Tài khoản", "Không gắn máy");
     choose(board, "Khách", "Anh An");
-    choose(board, "Tài khoản", "Chưa hết");
+    choose(board, "Tài khoản", "Chưa full");
     choose(board, "Khách", "Mọi khách");
     choose(board, "Tài khoản", "Mọi tài khoản");
     expect(board.getAllByRole("listitem")).toHaveLength(3);
