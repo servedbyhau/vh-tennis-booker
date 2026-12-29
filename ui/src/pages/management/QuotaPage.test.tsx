@@ -125,13 +125,26 @@ function read(board: Awaited<ReturnType<typeof openQuota>>, count: number) {
 }
 
 describe("The Quota page", () => {
-  it("shows each customer's accounts as cards with what each has left of the sport", async () => {
+  it("shows an account without a name by its phone number once", async () => {
+    const board = await openQuota({
+      "GET /api/customers": reply([
+        customer("a1", {
+          name: "Anh An",
+          accounts: [account("b1", { label: "", quota: [quotaRead("tennis", 2)] })],
+        }),
+      ]),
+    });
+
+    expect(cards(board)).toEqual({ "Anh An": ["0900000011 6 /8"] });
+  });
+
+  it("shows each customer's accounts as cards with their phone and what each has left", async () => {
     const board = await openQuota();
 
     expect(screen.getByRole("heading", { level: 1, name: "Hạn mức" })).toBeInTheDocument();
     expect(cards(board)).toEqual({
-      "Anh An": ["Căn A 6 /8", "Căn B 0 /8 [full]"],
-      "Chị Bình": ["Căn C 7 /8"],
+      "Anh An": ["Căn A 0900000011 6 /8", "Căn B 0 /8 [full]"],
+      "Chị Bình": ["Căn C 0912345678 7 /8"],
     });
     expect(
       card(board, "Anh An", "Căn A").getByText(/^Tennis còn 6\/8\. đã dùng 2\/8/),
@@ -169,7 +182,7 @@ describe("The Quota page", () => {
       within(screen.getByRole("listbox")).getByRole("option", { name: "Pickleball" }),
     );
     // Căn B's month was read without a pickleball ticket: none used.
-    expect(cards(board)["Anh An"]).toEqual(["Căn A 1 /8 [few]", "Căn B 8 /8"]);
+    expect(cards(board)["Anh An"]).toEqual(["Căn A 0900000011 1 /8 [few]", "Căn B 8 /8"]);
     expect(
       card(board, "Anh An", "Căn A").getAllByTitle(/^Chỉ còn 1 lượt, không đủ cho 2 slot/),
     ).toHaveLength(2);
@@ -181,8 +194,8 @@ describe("The Quota page", () => {
       }),
     );
     expect(cards(board)).toEqual({
-      "Anh An": ["Căn A –", "Căn B –"],
-      "Chị Bình": ["Căn C 0 /8 [full]"],
+      "Anh An": ["Căn A 0900000011 –", "Căn B –"],
+      "Chị Bình": ["Căn C 0912345678 0 /8 [full]"],
     });
     expect(card(board, "Anh An", "Căn A").getByText("Chưa đọc tháng này")).toBeInTheDocument();
     // A month used up for good is not read again.
@@ -219,7 +232,10 @@ describe("The Quota page", () => {
     expect(cards(board)["Anh An"]).toEqual(["Căn B 0 /8 [full]"]);
 
     choose(board, "Tài khoản", "Chưa full");
-    expect(cards(board)).toEqual({ "Anh An": ["Căn A 6 /8"], "Chị Bình": ["Căn C 7 /8"] });
+    expect(cards(board)).toEqual({
+      "Anh An": ["Căn A 0900000011 6 /8"],
+      "Chị Bình": ["Căn C 0912345678 7 /8"],
+    });
 
     choose(board, "Khách", "Chị Bình");
     expect(Object.keys(cards(board))).toEqual(["Chị Bình"]);
