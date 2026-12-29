@@ -44,15 +44,15 @@ uses [Semantic Versioning](https://semver.org/).
   check, and "Wrong password" while its saved one is refused. What an account has left shows on
   Quota, its tickets on Tickets; removing a customer or an account is a button in its form. No
   customer is marked as running out any more.
-- Quota ("Hạn mức") is a page of its own in the side bar, by month too, with few words: a
-  card per account under its customer, its initials and name, what it has left of the sport
-  chosen as a big number over a bar of the month's 8 (amber at the last one), a red lock when
-  used up for good, an amber hourglass while a cancel may free one, and marks for no saved
-  password, a refused one and its machine, the details on hover. One bar holds a box ticking
-  every account shown, the month, filters by customer, sport (with more than one) and account
-  (not full, on no machine), and "Read N accounts", which asks first, saying the app logs those
-  accounts out elsewhere; machine 1 then reads them in one go. A customer's box ticks their
-  accounts; one used up for good or with a refused password is not read.
+- Quota ("Hạn mức") is a page of its own in the side bar, by month too, with few words and
+  laid out as Tickets: a card per account under its customer, its name and what it has left of
+  the sport chosen as a big number over a grey bar of the month's 8, "Hết" (used up) in red when
+  used up for good or "Chờ hủy" (full for now) in amber while a cancel may free one, and marks
+  for no saved password and a refused one, the details on hover. One bar holds the month,
+  filters by customer, sport and account (not full, on no machine) and "Chọn nhiều": each card is
+  then chosen by pressing it, and a bar at the foot counts those chosen and reads them in one go
+  on machine 1, after asking (the app logs those accounts out elsewhere). One used up for good
+  or with a refused password is not read.
 - The History page shows a month at a time too, with the same month as the tickets: the runs
   that started in it, in place of ten days at a time with "Show more", and the statistics of
   its 06:00 runs, in place of the last 30 days. Runs can be asked for by the month they started

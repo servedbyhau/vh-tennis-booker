@@ -98,7 +98,7 @@ export function TicketActions({ tickets, cancelling, onCancel, onClear }: Ticket
       )}
       <span className={styles.clear} title={t("pages.tickets.select.hint")}>
         <Button size="small" variant="quiet" onPress={onClear}>
-          {t("pages.tickets.select.clear")}
+          {t("common.clearSelection")}
         </Button>
       </span>
       <p role="status" className={styles.notice}>

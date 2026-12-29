@@ -74,6 +74,7 @@
   --color-ink: var(--palette-zinc-900); /* text, the page shown */
   --color-muted: var(--palette-zinc-600); /* secondary text */
   --color-faint: var(--palette-zinc-500); /* pending marks, the edge of a mark: 3:1; never text */
+  --color-meter: var(--palette-zinc-700); /* the filled part of a meter, such as bookings left */
 
   /* Lines */
   --color-rule: var(--palette-zinc-300); /* scroll bars, rules between parts */
