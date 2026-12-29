@@ -689,7 +689,7 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   `KEPT_MONTHS` before this one as `retention.py` keeps them, to the next booking's month; a
   bar of `FilterSelect`s, dropdowns (React Aria `Select`), for the kind (`TicketKind` in `tickets.ts`: all that hold their slot,
   to come, `toSend`, played, cancelled; this month starts on those to come, another on all),
-  the customer and the sport, then the "Chọn nhiều" toggle, an icon with its words in a tooltip,
+  the customer and the sport, then the "Chọn nhiều" toggle (`SelectMany.tsx`), an icon with its words in a tooltip,
   on the right of the month; `DayStrip` (the month's days in a row that scrolls sideways, two weeks in sight
   whatever the width, `IconButton` arrows a week either way, a wheel turned sideways; it opens
   with today in the middle, in another month its first day with a ticket; each day a button with
@@ -737,26 +737,31 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   import with what a file changes shown before it is applied; `customerSearch.ts`: by name and
   facts without Vietnamese marks, an account by its name or, for digits, its phone number; and
   `CustomerDetail` beside it, the one in the address, `?customer=`, else the first found: who
-  they are, then their accounts, each with its mark (`initials.ts`: the initials of its name, up
-  to three characters of a code, a key without a name), its phone number whole with a copy
-  button that turns into a check, and `LoginRefused` while its saved password is refused. One
+  they are, then their accounts, each with its mark (`AccountMark.tsx`, `initials.ts`: the
+  initials of its name, up to three characters of a code, a key without a name), its phone
+  number whole with a copy button that turns into a check, and `LoginRefused` while its saved
+  password is refused. One
   form is open at a time, under what it changes, an account's filled with its saved login, read
   then and kept nowhere else; the form of a customer or an account there is holds its removal,
   which asks first (`RemoveQuestion`, an `alertdialog`), naming the accounts lost and the
   machines left without one, and goes back to the form when kept. `useQuotaProgress` reads the
   customers again while a quota read goes on, so a refused password shows.
-- `pages/management/QuotaPage.tsx`, Hạn mức: the month of `useMonth` too, then a card per
-  account under its customer (`QuotaCard.tsx`): what it has left of one sport as a number and
-  steps, a lock when none (`lockOf`), marks for no saved password, a refused one and its
-  machine, and how it goes in a read (`quotaRefresh.ts`); words only on hover and for screen
-  readers. `quotaBoard.ts` holds what shows: the sports read in the month (the filter shows with
-  more than one), the filters by customer and account (not full, on no machine), and which
-  accounts machine 1 can read (`canRead`: a saved login not refused, and not every sport used up
-  for good). One bar ticks every account shown, a customer's box theirs; "Read N accounts" asks
-  first (an `alertdialog`: the app logs them out elsewhere), then reads them in one go on
-  machine 1, with a stop that waits for the account being read and a read again of the failed
-  ones; the boxes are closed while a read goes on. `useQuotaProgress` reads the customers again
-  after each account, here as on Khách. `AccountMark.tsx` is the initials both pages show.
+- `pages/management/QuotaPage.tsx`, Hạn mức, laid out as Vé (a panel filling the window,
+  `App.tsx`): the month of `useMonth` too, then a card per account under its customer
+  (`QuotaCard.tsx`): what it has left of one sport as a number (grey at none) and grey steps
+  (`--color-meter`), a pill when none is left (`lockOf`: "Hết" red, "Chờ hủy" amber), marks for
+  no saved password and a refused one, and how it goes in a read (`quotaRefresh.ts`); words only
+  on hover and for screen readers. `quotaBoard.ts` holds what shows: the sports read in the month
+  (the filter shows whenever one was), the filters by customer and account (not full, on no
+  machine), and which accounts machine 1 can read (`canRead`: a saved login not refused, and not
+  every sport used up for good). "Chọn nhiều" (`SelectMany.tsx`, shared with Vé) makes each card
+  a React Aria `Checkbox` pressed as a whole (a round tick shows when chosen and on hover; one
+  that cannot be read is disabled), with "Chọn tất cả" over them and Escape or "Bỏ chọn" letting
+  them go; a bar at the foot counts those chosen and "Đọc hạn mức" asks first (an `alertdialog`:
+  the app logs them out elsewhere), then reads them in one go on machine 1. The same bar shows
+  how the read goes, a stop that waits for the account being read and a read again of the failed
+  ones; nothing is chosen while a read goes on. `useQuotaProgress` reads the customers again
+  after each account, here as on Khách.
 - `pages/SectionsPage.tsx` holds a page of sections, each at an address of its own, named on
   a switch of links beside its title; what the sections share (whether dry runs show,
   `state.ts`) is kept while another shows. Lịch sử: `HistoryTab` (the runs that started in the

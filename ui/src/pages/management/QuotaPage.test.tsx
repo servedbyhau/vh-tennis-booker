@@ -85,9 +85,13 @@ function cards(board: Awaited<ReturnType<typeof openQuota>>): Record<string, str
   );
 }
 
-/** The card of the account `name` ("Anh An · Căn A"). */
-function card(board: Awaited<ReturnType<typeof openQuota>>, name: string) {
-  return within(board.getByRole("checkbox", { name }).closest("li")!);
+/** The card of the account `name` of `customer`. */
+function card(board: Awaited<ReturnType<typeof openQuota>>, customer: string, name: string) {
+  return within(
+    within(board.getByRole("region", { name: customer }))
+      .getByText(name)
+      .closest("li")!,
+  );
 }
 
 /** Choose `option` in the filter `name`. */
@@ -96,9 +100,19 @@ function choose(board: Awaited<ReturnType<typeof openQuota>>, name: string, opti
   fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: option }));
 }
 
-/** Read the accounts ticked: press the button, then answer the question. */
+/** Press "Chọn nhiều". */
+function startChoosing(board: Awaited<ReturnType<typeof openQuota>>) {
+  fireEvent.click(board.getByRole("button", { name: "Chọn nhiều" }));
+}
+
+/** The bar at the foot, of the accounts chosen and the read going on. */
+function foot(board: Awaited<ReturnType<typeof openQuota>>) {
+  return within(board.getByRole("group", { name: "Tài khoản đã chọn" }));
+}
+
+/** Read the accounts chosen: press the button, then answer the question. */
 function read(board: Awaited<ReturnType<typeof openQuota>>, count: number) {
-  fireEvent.click(board.getByRole("button", { name: `Đọc ${count} tài khoản` }));
+  fireEvent.click(foot(board).getByRole("button", { name: "Đọc hạn mức" }));
   const question = screen.getByRole("alertdialog", { name: `Đọc hạn mức ${count} tài khoản?` });
   fireEvent.click(within(question).getByRole("button", { name: "Đọc" }));
 }
@@ -109,24 +123,29 @@ describe("The Quota page", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "Hạn mức" })).toBeInTheDocument();
     expect(cards(board)).toEqual({
-      "Anh An": ["CA Căn A 6 /8 1", "CB Căn B 0 /8"],
-      "Chị Bình": ["CC Căn C 7 /8"],
+      "Anh An": ["Căn A 6 /8", "Căn B 0 /8 Chờ hủy"],
+      "Chị Bình": ["Căn C 7 /8"],
     });
     expect(
-      card(board, "Anh An · Căn A").getByText(/^Tennis còn 6\/8\. đã dùng 2\/8/),
+      card(board, "Anh An", "Căn A").getByText(/^Tennis còn 6\/8\. đã dùng 2\/8/),
     ).toBeVisible();
-    expect(card(board, "Anh An · Căn A").getByTitle("Máy 1")).toBeVisible();
-    // Căn B has no saved password and is not read; its month is held, not used up.
-    expect(board.getByRole("checkbox", { name: "Anh An · Căn B" })).toBeDisabled();
-    expect(card(board, "Anh An · Căn B").getByTitle("Chưa lưu mật khẩu")).toBeVisible();
-    expect(card(board, "Anh An · Căn B").getByText(/\. Tạm hết: Đã dùng 8\/8/)).toBeVisible();
+    // Căn B has no saved password; its month is full until a ticket is cancelled.
+    expect(card(board, "Anh An", "Căn B").getByTitle("Chưa lưu mật khẩu")).toBeVisible();
+    expect(card(board, "Anh An", "Căn B").getByText(/\. Tạm hết: Đã dùng 8\/8/)).toBeVisible();
+    expect(card(board, "Anh An", "Căn B").getByText("Chờ hủy")).toHaveAttribute(
+      "title",
+      expect.stringMatching(/^Tạm hết: /),
+    );
+    // Nothing to tick until "Chọn nhiều", nor a bar at the foot.
+    expect(board.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(board.queryByRole("group", { name: "Tài khoản đã chọn" })).not.toBeInTheDocument();
   });
 
   it("shows another sport, and another month's or that it was not read", async () => {
     const board = await openQuota();
 
     choose(board, "Môn", "Pickleball");
-    expect(cards(board)["Anh An"]).toEqual(["CA Căn A 1 /8 1", "CB Căn B –"]);
+    expect(cards(board)["Anh An"]).toEqual(["Căn A 1 /8", "Căn B –"]);
 
     choose(board, "Môn", "Tennis");
     fireEvent.click(
@@ -135,14 +154,18 @@ describe("The Quota page", () => {
       }),
     );
     expect(cards(board)).toEqual({
-      "Anh An": ["CA Căn A – 1", "CB Căn B –"],
-      "Chị Bình": ["CC Căn C 0 /8"],
+      "Anh An": ["Căn A –", "Căn B –"],
+      "Chị Bình": ["Căn C 0 /8 Hết"],
     });
-    expect(card(board, "Anh An · Căn A").getByText("Chưa đọc tháng này")).toBeInTheDocument();
+    expect(card(board, "Anh An", "Căn A").getByText("Chưa đọc tháng này")).toBeInTheDocument();
     // A month used up for good is not read again.
-    expect(card(board, "Chị Bình · Căn C").getByText(/^Tennis còn 0\/8\. Hết hẳn: /)).toBeVisible();
+    expect(
+      card(board, "Chị Bình", "Căn C").getByText(/^Tennis còn 0\/8\. Hết hẳn: /),
+    ).toBeVisible();
+    startChoosing(board);
     expect(board.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeDisabled();
-    expect(board.queryByRole("button", { name: / Môn$/ })).not.toBeInTheDocument();
+    // The sport the numbers are of shows even when the month read one alone.
+    expect(board.getByRole("button", { name: / Môn$/ })).toHaveTextContent("Tennis");
   });
 
   it("marks an account whose saved password the app refused, and does not read it", async () => {
@@ -153,10 +176,11 @@ describe("The Quota page", () => {
     });
 
     expect(
-      card(board, "Chị Bình · Căn C").getByTitle(
+      card(board, "Chị Bình", "Căn C").getByTitle(
         /^App Vinhomes báo sai mật khẩu đã lưu lúc 01:09 T5 15\/10/,
       ),
     ).toHaveTextContent(/^Sai mật khẩu/);
+    startChoosing(board);
     expect(board.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeDisabled();
   });
 
@@ -165,10 +189,10 @@ describe("The Quota page", () => {
 
     choose(board, "Tài khoản", "Không gắn máy");
     expect(Object.keys(cards(board))).toEqual(["Anh An", "Chị Bình"]);
-    expect(cards(board)["Anh An"]).toEqual(["CB Căn B 0 /8"]);
+    expect(cards(board)["Anh An"]).toEqual(["Căn B 0 /8 Chờ hủy"]);
 
     choose(board, "Tài khoản", "Chưa hết");
-    expect(cards(board)).toEqual({ "Anh An": ["CA Căn A 6 /8 1"], "Chị Bình": ["CC Căn C 7 /8"] });
+    expect(cards(board)).toEqual({ "Anh An": ["Căn A 6 /8"], "Chị Bình": ["Căn C 7 /8"] });
 
     choose(board, "Khách", "Chị Bình");
     expect(Object.keys(cards(board))).toEqual(["Chị Bình"]);
@@ -181,26 +205,38 @@ describe("The Quota page", () => {
     expect(board.getAllByRole("listitem")).toHaveLength(3);
   });
 
-  it("ticks every account shown, or a customer's, that can be read", async () => {
+  it("chooses accounts by pressing their cards, or every one shown, and lets them go", async () => {
     const board = await openQuota();
-    const start = () => board.getByRole("button", { name: /^Đọc \d tài khoản$/ });
-    expect(start()).toHaveTextContent("Đọc 0 tài khoản");
-    expect(start()).toBeDisabled();
+    startChoosing(board);
 
-    fireEvent.click(board.getByRole("checkbox", { name: "Chọn mọi tài khoản đang hiện" }));
+    expect(board.getByRole("button", { name: "Chọn nhiều" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // Căn B has no saved password: it cannot be read.
+    expect(board.getByRole("checkbox", { name: "Anh An · Căn B" })).toBeDisabled();
+    fireEvent.click(board.getByRole("checkbox", { name: "Anh An · Căn A" }));
     expect(board.getByRole("checkbox", { name: "Anh An · Căn A" })).toBeChecked();
-    expect(board.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeChecked();
-    expect(start()).toHaveTextContent("Đọc 2 tài khoản");
+    expect(foot(board).getByText("1 tài khoản · 1 khách")).toBeVisible();
 
-    fireEvent.click(board.getByRole("checkbox", { name: "Chọn các tài khoản của Anh An" }));
+    fireEvent.click(board.getByRole("button", { name: "Chọn tất cả" }));
+    expect(board.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeChecked();
+    expect(foot(board).getByText("2 tài khoản · 2 khách")).toBeVisible();
+    expect(board.getByRole("button", { name: "Chọn tất cả" })).toBeDisabled();
+
+    fireEvent.click(foot(board).getByRole("button", { name: "Bỏ chọn" }));
+    expect(board.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(board.queryByRole("group", { name: "Tài khoản đã chọn" })).not.toBeInTheDocument();
+
+    // Choosing starts again with none chosen; Escape ends it.
+    startChoosing(board);
     expect(board.getByRole("checkbox", { name: "Anh An · Căn A" })).not.toBeChecked();
-    expect(
-      board.getByRole("checkbox", { name: "Chọn mọi tài khoản đang hiện" }),
-    ).toBePartiallyChecked();
-    expect(start()).toHaveTextContent("Đọc 1 tài khoản");
+    fireEvent.click(board.getByRole("checkbox", { name: "Anh An · Căn A" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(board.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
-  it("asks before reading, then reads the accounts ticked and shows how each goes", async () => {
+  it("asks before reading, then reads the accounts chosen and shows how each goes", async () => {
     const board = await openQuota({
       "POST /api/machines/quota": reply(
         quotaTask([
@@ -210,23 +246,26 @@ describe("The Quota page", () => {
         202,
       ),
     });
+    startChoosing(board);
     fireEvent.click(board.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
     fireEvent.click(board.getByRole("checkbox", { name: "Anh An · Căn A" }));
 
-    fireEvent.click(board.getByRole("button", { name: "Đọc 2 tài khoản" }));
+    fireEvent.click(foot(board).getByRole("button", { name: "Đọc hạn mức" }));
     const question = screen.getByRole("alertdialog", { name: "Đọc hạn mức 2 tài khoản?" });
     expect(question).toHaveTextContent(/đăng xuất các tài khoản này ở máy hoặc điện thoại khác/);
     expect(question).toHaveTextContent("Khoảng 2 phút.");
     fireEvent.click(within(question).getByRole("button", { name: "Thôi" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     expect(requestsTo(board.fetch, "POST /api/machines/quota")).toBe(0);
+    expect(board.getByRole("checkbox", { name: "Anh An · Căn A" })).toBeChecked();
 
     read(board, 2);
 
-    expect(await board.findByText("Đã đọc 0/2 tài khoản")).toBeVisible();
-    expect(card(board, "Chị Bình · Căn C").getByTitle("Chờ đọc")).toBeVisible();
-    expect(board.getByRole("checkbox", { name: "Chị Bình · Căn C" })).toBeDisabled();
-    expect(board.getByRole("checkbox", { name: "Chọn mọi tài khoản đang hiện" })).toBeDisabled();
+    expect(await foot(board).findByText("Đã đọc 0/2 tài khoản")).toBeVisible();
+    expect(card(board, "Chị Bình", "Căn C").getByTitle("Chờ đọc")).toBeVisible();
+    // Nothing is chosen while a read goes on.
+    expect(board.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(board.getByRole("button", { name: "Chọn nhiều" })).toBeDisabled();
     expect(await bodiesTo(board.fetch, "POST /api/machines/quota")).toEqual([
       { account_ids: ["b3", "b1"] },
     ]);
@@ -244,8 +283,8 @@ describe("The Quota page", () => {
     });
 
     expect(await board.findByText("Đã đọc 1/2 tài khoản")).toBeVisible();
-    expect(card(board, "Anh An · Căn A").getByTitle("Đã đọc lại hạn mức.")).toBeVisible();
-    fireEvent.click(board.getByRole("button", { name: "Dừng" }));
+    expect(card(board, "Anh An", "Căn A").getByTitle("Đã đọc lại hạn mức.")).toBeVisible();
+    fireEvent.click(foot(board).getByRole("button", { name: "Dừng" }));
 
     expect(
       await board.findByRole("button", { name: "Sẽ dừng sau tài khoản đang đọc…" }),
@@ -268,13 +307,14 @@ describe("The Quota page", () => {
       "POST /api/machines/quota": reply(quotaTask([["b3", "running"]]), 202),
     });
     // Started on this page: once over, how it ended still shows.
+    startChoosing(board);
     fireEvent.click(board.getByRole("checkbox", { name: "Chị Bình · Căn C" }));
     read(board, 1);
     await waitFor(() => expect(requestsTo(board.fetch, "POST /api/machines/quota")).toBe(1));
 
     expect(await board.findByText("Xong: 1 đọc được, 1 lỗi", {}, { timeout: 4000 })).toBeVisible();
-    expect(card(board, "Chị Bình · Căn C").getByTitle("Đã dừng, chưa đọc")).toBeVisible();
-    fireEvent.click(board.getByRole("button", { name: "Đọc lại 1 tài khoản lỗi" }));
+    expect(card(board, "Chị Bình", "Căn C").getByTitle("Đã dừng, chưa đọc")).toBeVisible();
+    fireEvent.click(foot(board).getByRole("button", { name: "Đọc lại 1 tài khoản lỗi" }));
     await waitFor(() => expect(requestsTo(board.fetch, "POST /api/machines/quota")).toBe(2));
     expect((await bodiesTo(board.fetch, "POST /api/machines/quota"))[1]).toEqual({
       account_ids: ["b3"],
@@ -294,8 +334,12 @@ describe("The Quota page", () => {
     ).toBeVisible();
   });
 
-  it("breaks no accessibility rule", async () => {
-    await openQuota();
+  it("breaks no accessibility rule, nor while choosing", async () => {
+    const board = await openQuota();
+    await expectNoAxeViolations();
+
+    startChoosing(board);
+    fireEvent.click(board.getByRole("checkbox", { name: "Anh An · Căn A" }));
     await expectNoAxeViolations();
   });
 });

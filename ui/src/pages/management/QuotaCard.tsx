@@ -1,13 +1,11 @@
+import type { ReactNode } from "react";
+import { Checkbox } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import type { QuotaReading, TaskItem } from "../../api/types";
 import { cn } from "../../cn";
-import { Checkbox } from "../../components/Checkbox";
 import { Icon, type IconName } from "../../components/Icon";
-import { useMachines } from "../../machines";
-import { FEW_LEFT, leftOf, lockOf, monthText, sportName } from "../../quota";
+import { leftOf, lockOf, monthText, sportName } from "../../quota";
 import { useFormat } from "../../useFormat";
-import { machineName } from "../home/ticketText";
-import { AccountMark } from "./AccountMark";
 import own from "./Batch.module.css";
 import { LoginRefused } from "./LoginRefused";
 import styles from "./QuotaPage.module.css";
@@ -16,16 +14,29 @@ import type { Entry } from "./quotaBoard";
 /** The most steps a card's bar draws, whatever the month's limit. */
 const MAX_STEPS = 12;
 
-/** What the bookings left of the sport chosen look like: a big number, a lock when none. */
-function Left({ reading }: { reading: QuotaReading | undefined }) {
+interface LeftProps {
+  reading: QuotaReading | undefined;
+  /** The marks of what needs a look, on the right of the number. */
+  children: ReactNode;
+}
+
+/**
+ * What is left of the sport chosen: a big number, grey at none, then on the right the marks and,
+ * when the month is full, a word in a pill: "Hết" (red, used up for good) or "Chờ hủy" (amber,
+ * full until a ticket is cancelled). Why and when it was read show on hover.
+ */
+function Left({ reading, children }: LeftProps) {
   const { t } = useTranslation();
   const f = useFormat();
   if (reading === undefined) {
     const unread = t("pages.quota.unread");
     return (
-      <span className={cn(styles.big, styles.unread)} title={unread}>
-        <span aria-hidden="true">–</span>
-        <span className="visually-hidden">{unread}</span>
+      <span className={styles.figure}>
+        <span className={cn(styles.big, styles.zero)} title={unread}>
+          <span aria-hidden="true">–</span>
+          <span className="visually-hidden">{unread}</span>
+        </span>
+        <span className={styles.marks}>{children}</span>
       </span>
     );
   }
@@ -51,42 +62,39 @@ function Left({ reading }: { reading: QuotaReading | undefined }) {
           limit: reading.month_limit,
           month: monthText(reading.month),
         })}`;
+  const title = why === null ? read : `${why} · ${read}`;
   return (
-    <span
-      className={cn(
-        styles.big,
-        lock !== null && styles[lock],
-        lock === null && left <= FEW_LEFT && styles.few,
-      )}
-      title={why === null ? read : `${why} · ${read}`}
-    >
-      {lock !== null && (
-        <span className={styles.lock}>
-          <Icon name={lock === "usedUp" ? "lock" : "left"} />
+    <span className={styles.figure}>
+      <span className={cn(styles.big, left === 0 && styles.zero)} title={title}>
+        <span aria-hidden="true">
+          {left}
+          <small>{`/${reading.month_limit}`}</small>
         </span>
-      )}
-      <span aria-hidden="true">
-        {left}
-        <small>{`/${reading.month_limit}`}</small>
+        <span className="visually-hidden">
+          {`${said}. ${why === null ? read : `${why}. ${read}`}`}
+        </span>
       </span>
-      <span className="visually-hidden">
-        {`${said}. ${why === null ? read : `${why}. ${read}`}`}
+      <span className={styles.marks}>
+        {children}
+        {lock !== null && (
+          // Its words are said with the number's.
+          <span aria-hidden="true" className={cn(styles.pill, styles[lock])} title={title}>
+            {t(`pages.quota.${lock}`)}
+          </span>
+        )}
       </span>
     </span>
   );
 }
 
-/** The bookings left as steps of the month's limit: green, amber at the last few, none locked. */
+/** The bookings left as steps of the month's limit, filled in grey; none when it is full. */
 function Steps({ reading }: { reading: QuotaReading | undefined }) {
   const limit = Math.min(reading?.month_limit ?? 8, MAX_STEPS);
   const left = reading === undefined || lockOf(reading) !== null ? 0 : leftOf(reading);
   return (
     <span className={styles.steps} aria-hidden="true">
       {Array.from({ length: limit }, (_, step) => (
-        <span
-          key={step}
-          className={cn(step < left && (left <= FEW_LEFT ? styles.stepFew : styles.stepOn))}
-        />
+        <span key={step} className={cn(step < left && styles.stepOn)} />
       ))}
     </span>
   );
@@ -112,9 +120,9 @@ function RunMark({ item, text }: { item: TaskItem; text: string }) {
 
 interface QuotaCardProps {
   entry: Entry;
+  /** Whether choosing goes on ("Chọn nhiều"): the card is then chosen by pressing it. */
+  choosing: boolean;
   chosen: boolean;
-  /** Whether its box can be ticked: it can be read and no read is going on. */
-  choosable: boolean;
   onChoose: (chosen: boolean) => void;
   /** How the read going on, or just over, goes for it, and those words. */
   item: TaskItem | undefined;
@@ -122,51 +130,54 @@ interface QuotaCardProps {
 }
 
 /**
- * An account on the Quota page: a box to choose it with its mark and name, what it has left of
- * the sport chosen as a big number and steps, and marks for what needs a look (no saved
- * password, a refused one, how a read goes) and the machine it is on. Details show on hover.
+ * An account on the Quota page: its name, what it has left of the sport chosen as a big number
+ * and grey steps, and marks for what needs a look (no saved password, a refused one, how a read
+ * goes). While choosing, the whole card is a box to tick: a round tick shows on it when chosen
+ * and on hover; one that cannot be read is faded. Details show on hover.
  */
-export function QuotaCard({ entry, chosen, choosable, onChoose, item, itemText }: QuotaCardProps) {
+export function QuotaCard({ entry, choosing, chosen, onChoose, item, itemText }: QuotaCardProps) {
   const { t } = useTranslation();
-  const machines = useMachines();
-  const { customer, account, reading } = entry;
+  const { customer, account, reading, readable } = entry;
   const name = account.label || (account.phone ?? "");
   const refused = (account.login_refused_at ?? null) !== null;
-  const machine = account.device === null ? null : machineName(t, machines, account.device);
-  const place = machines.find((each) => each.mumuIndex === account.device)?.place;
+  const body = (
+    <>
+      <span className={styles.top}>
+        <span className={styles.name}>{name}</span>
+        {choosing && (
+          <span className={styles.tick} aria-hidden="true">
+            <Icon name="check" />
+          </span>
+        )}
+      </span>
+      <Left reading={reading}>
+        {item !== undefined && <RunMark item={item} text={itemText} />}
+        {account.phone === null && (
+          <span className={cn(styles.mark, styles.noLogin)} title={t("pages.quota.noLogin")}>
+            <Icon name="key" />
+            <span className="visually-hidden">{t("pages.quota.noLogin")}</span>
+          </span>
+        )}
+        <LoginRefused account={account} compact />
+      </Left>
+      <Steps reading={reading} />
+    </>
+  );
   return (
-    <li className={cn(styles.card, chosen && styles.chosen, refused && styles.refused)}>
-      <span className={styles.who}>
+    <li className={styles.item}>
+      {choosing ? (
         <Checkbox
           aria-label={`${customer.name} · ${name}`}
           isSelected={chosen}
-          isDisabled={!choosable}
+          isDisabled={!readable}
           onChange={onChoose}
-        />
-        <AccountMark label={account.label} className={styles.initials} />
-        <span className={styles.name}>{name}</span>
-      </span>
-      <span className={styles.figure}>
-        <Left reading={reading} />
-        <span className={styles.marks}>
-          {item !== undefined && <RunMark item={item} text={itemText} />}
-          {account.phone === null && (
-            <span className={cn(styles.mark, styles.noLogin)} title={t("pages.quota.noLogin")}>
-              <Icon name="key" />
-              <span className="visually-hidden">{t("pages.quota.noLogin")}</span>
-            </span>
-          )}
-          <LoginRefused account={account} compact />
-          {machine !== null && (
-            <span className={styles.machine} title={machine}>
-              <Icon name="machine" />
-              <span aria-hidden="true">{place === undefined ? machine : place + 1}</span>
-              <span className="visually-hidden">{machine}</span>
-            </span>
-          )}
-        </span>
-      </span>
-      <Steps reading={reading} />
+          className={cn(styles.card, styles.choice, refused && styles.refused)}
+        >
+          {body}
+        </Checkbox>
+      ) : (
+        <div className={cn(styles.card, refused && styles.refused)}>{body}</div>
+      )}
     </li>
   );
 }

@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ToggleButton, Tooltip, TooltipTrigger } from "react-aria-components";
 import { useSearchParams } from "react-router";
 import { useTickets } from "../../api/queries";
 import type { Ticket } from "../../api/types";
 import { findCourt } from "../../booking";
 import { cn } from "../../cn";
-import { buttonVariants } from "../../components/buttonVariants";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../components/EmptyState";
 import { FilterSelect } from "../../components/FilterSelect";
@@ -32,6 +30,7 @@ import { machineName } from "../home/ticketText";
 import { useCancelProgress, useCancelRun } from "./cancelling";
 import { DayStrip } from "./DayStrip";
 import { type TicketSelection, useTicketSelection } from "./selection";
+import { SelectMany } from "./SelectMany";
 import { TicketActions } from "./TicketActions";
 import { TicketCancels } from "./TicketCancels";
 import { TicketCard } from "./TicketCard";
@@ -347,25 +346,10 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
             />
           )}
           {groups.length > 0 && (
-            <TooltipTrigger delay={400} closeDelay={0}>
-              <ToggleButton
-                aria-label={t("pages.tickets.select.many")}
-                isSelected={selecting}
-                onChange={(on) => (on ? selection.start() : selection.clear())}
-                className={cn(
-                  buttonVariants({ variant: "quiet", size: "small" }),
-                  "w-9 px-0 selected:bg-highlight-soft selected:text-info-text",
-                )}
-              >
-                <Icon name="tasks" />
-              </ToggleButton>
-              <Tooltip
-                offset={6}
-                className="rounded-control bg-ink px-2 py-1 text-xs font-medium text-on-ink shadow-md"
-              >
-                {t("pages.tickets.select.many")}
-              </Tooltip>
-            </TooltipTrigger>
+            <SelectMany
+              isSelected={selecting}
+              onChange={(on) => (on ? selection.start() : selection.clear())}
+            />
           )}
         </span>
       </div>
@@ -379,7 +363,7 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
                 isIndeterminate={!allPicked && selection.selected.length > 0}
                 onChange={(all) => selection.set(allCodes, all)}
               >
-                {t("pages.tickets.select.all")}
+                {t("common.selectAll")}
               </Checkbox>
             </div>
           )}

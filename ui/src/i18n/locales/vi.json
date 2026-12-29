@@ -5,7 +5,10 @@
   "common": {
     "loading": "Đang tải…",
     "retry": "Thử lại",
-    "close": "Đóng"
+    "close": "Đóng",
+    "selectMany": "Chọn nhiều",
+    "selectAll": "Chọn tất cả",
+    "clearSelection": "Bỏ chọn"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -234,8 +237,6 @@
       "select": {
         "actions": "Vé đã chọn",
         "one": "Chọn {{row}}",
-        "all": "Chọn tất cả",
-        "many": "Chọn nhiều",
         "count": "{{count}} vé · {{customers}} khách",
         "hint": "Shift + bấm để chọn cả dãy, Esc để bỏ chọn",
         "copy": "Sao chép thông tin",
@@ -249,8 +250,7 @@
         "photos": "Tải ảnh ({{count}})",
         "markSent": "Đã gửi ({{count}})",
         "markUnsent": "Bỏ đã gửi ({{count}})",
-        "cancel": "Hủy {{count}} vé",
-        "clear": "Bỏ chọn"
+        "cancel": "Hủy {{count}} vé"
       },
       "cancels": {
         "title": "Hủy {{count}} vé",
@@ -313,8 +313,8 @@
         "notFull": "Chưa hết",
         "noMachine": "Không gắn máy"
       },
-      "selectAll": "Chọn mọi tài khoản đang hiện",
-      "selectCustomer": "Chọn các tài khoản của {{name}}",
+      "usedUp": "Hết",
+      "held": "Chờ hủy",
       "noneShown": "Không có tài khoản nào khớp bộ lọc.",
       "noLogin": "Chưa lưu mật khẩu",
       "unread": "Chưa đọc tháng này",
@@ -324,7 +324,9 @@
         "ask": "Đọc hạn mức {{count}} tài khoản?",
         "keep": "Thôi",
         "read": "Đọc",
-        "start": "Đọc {{count}} tài khoản",
+        "start": "Đọc hạn mức",
+        "count": "{{count}} tài khoản · {{customers}} khách",
+        "actions": "Tài khoản đã chọn",
         "progress": "Đã đọc {{done}}/{{count}} tài khoản",
         "stop": "Dừng",
         "stopping": "Sẽ dừng sau tài khoản đang đọc…",

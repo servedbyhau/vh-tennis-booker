@@ -332,10 +332,11 @@ Two pages hold what was booked and for whom:
   customer is found by name, an account by phone number; a known number gets the file's name
   and password.
 - **Hạn mức / Quota**: a card per account under its customer, a month at a time (the same
-  month as the tickets): what it has left of the sport chosen as a big number and a bar, a lock
-  when none is left, and its machine; when it was read shows on hover. Filter by customer,
-  sport and account (not full, on no machine), tick accounts one by one, a customer's or every
-  one shown, and machine 1 reads their quota again in one go, about a minute each, after asking
+  month as the tickets): what it has left of the sport chosen as a big number and a bar, and
+  "Hết / Used up" or "Chờ hủy / Full for now" when none is left; when it was read shows on
+  hover. Filter by customer, sport and account (not full, on no machine); press "Chọn nhiều /
+  Select several", then the cards of the accounts to read (or "Chọn tất cả", every one shown),
+  and machine 1 reads their quota again in one go, about a minute each, after asking
   (it logs each in, then its own account again; the app logs them out on their other machine or
   phone), showing how each goes on its card, with a stop after the account being read and a
   button that reads the failed ones again.
