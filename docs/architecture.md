@@ -39,7 +39,11 @@ Details live in the docstrings; this page says where things are and what must st
 - `lock.py` + `processes.py`: the run lock `run.lock` in the data folder (pid and process start
   time, so a reused pid is never taken for the holder). A scheduled run takes over a holder
   2 minutes before the start; a stale lock is cleared. The quiet time refuses a dry run or auto
-  setup from `wake_at` to start + 5 min.
+  setup from `wake_at` to start + 5 min. A task on a machine (a cancel, a quota read, an app
+  install, a new machine) is refused from 30 minutes earlier (`TASK_AHEAD`, `check_task_time`:
+  05:15 for a 05:45 wake): it logs other accounts in on the check machine and may last many
+  minutes, and one still going on after a booking machine's run logged its account in would log
+  it out a second time, which ends that run.
 - `ready.Supervisor` gets the run ready and repairs what fails, until a minute before the
   warm-up (`setup_deadline`: 05:58 for 06:00; at least 2 minutes for a run started late, 5 for
   an untimed one). A run rests on four layers, bottom up: MuMu (`emulator.py`, MuMuManager),
@@ -146,8 +150,8 @@ Details live in the docstrings; this page says where things are and what must st
   recognised by their shape, not by captions, so in either language. A picture counts only if
   the directions link is at the same place before and after it.
 - `machine_task.py`: a task on one machine's app outside any run, `court-booker cancel` and
-  `court-booker quota`, each a task of its own like auto setup: refused in the scheduled run's
-  quiet time, the machine's run lock held (its trigger the task's name), no run in the history,
+  `court-booker quota`, each a task of its own like auto setup: refused from 30 minutes before
+  the wake time to the end of the quiet time (`check_task_time`), the machine's run lock held (its trigger the task's name), no run in the history,
   its steps in the activity log (a failure as the task's own error step, with the reason). It
   brings MuMu, the driver and the app up as a run does, checks the account, does its work and
   shuts MuMu again if it started it. A machine switched off in the Setup is driven with the
@@ -166,7 +170,9 @@ Details live in the docstrings; this page says where things are and what must st
   task, the jobs left reported, without logging the own account in; a machine with none stays
   logged in with the last account.
   Between two jobs the task stops when the data folder holds `task.stop` (the jobs left
-  reported `Stopped by the user`). Refused (exit 2, every job reported) for an account
+  reported `Stopped by the user`), and once 30 minutes before the wake time is reached
+  (`task_window`; reported `Stopped before the scheduled run`), the machine's own account
+  logged in again as for any end. Refused (exit 2, every job reported) for an account
   without a saved login, and for a machine without one of its own; a failed switch back only
   logs, as the next run reads the account and changes it. The account check of a task names its machine
   in the event, so `History.last_account` counts it: a run near the start never takes the
@@ -556,11 +562,11 @@ values 422 `invalid_request`.
 | `PUT /api/tickets/{code}/sent` | Mark the ticket sent to its customer now (`sent_at`, schema 7), or not; a later run reading it again keeps the mark |
 | `GET /api/tickets/photos` | The pictures of the tickets `code` (repeated) in one zip, stored, each named as the UI saves one (`photo_name`); those without a picture left out, 404 when none has one |
 | `POST /api/tickets/{code}/cancel`, `POST /api/tickets/cancel`, `GET /api/tickets/cancel`, `POST /api/tickets/cancel/stop` | Start `court-booker cancel` for one ticket, or for `codes` (1 to 20), on their `machine` (`start_cancels`: the engine finds each ticket's account in the history; refused for a ticket cancelled already, 409 `ticket_cancelled`, of a removed account, 404 `not_found`, for tickets of different machines, 409 `many_machines`, and as a quota read below is); how the one started last goes (`code` for one ticket's, `account_id`, each ticket an item in the order the task goes, the machine's own account's first, from the `ticket_cancelled` and `ticket_not_cancelled` events, `running`, its `exit_code`); and ask it to stop after the ticket it cancels (`task.stop`, `ask_stop`) |
-| `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused as a task is (no process of its own), 503 `device` without MuMuManager |
+| `POST /api/machines/{mumu_index}/open` | Launch the machine's MuMu, or show its window if it runs (`MuMu.show_window`); refused in the quiet time alone (it cannot last into the run) and while a run, a dry run or a task goes on (409 `lock_held`), 503 `device` without MuMuManager |
 | `POST /api/app/install`, `GET /api/app/install` | Start `court-booker install-app` with the file sent as it is (`application/octet-stream`, 400 for an empty one or one past 1 GB), and how the one started last goes (2: not the app's own file); a task as below |
 | `GET /api/machines/room` | Whether one more MuMu instance would fit (`check_room`), and why not (`ram`, `disk`); room is assumed where MuMu cannot be asked |
 | `POST /api/machines/new`, `GET /api/machines/new` | Start `court-booker new-machine` (409 `no_room` without the RAM or disk, 503 `device` without MuMuManager), and how the one started last goes; a task as below |
-| `POST /api/machines/quota`, `GET /api/machines/quota`, `POST /api/machines/quota/stop` | Start `court-booker quota` with an `--account` for each of `account_ids` (1 to 50) on the check machine, the config's first, whichever machine each is on or none, its own first (refused for an account without a saved login, 409 `no_login`; a check machine without an account of its own stays logged in with the last one); how the one started last goes, each account an item (`waiting`, `running`, `done`, `failed` with its reason) from the `quota_read` and `quota_not_read` events since it started (`history_read.task_outcomes`); and ask it to stop after the account it reads (`task.stop`). Both are tasks (`api/tasks.py`): each in its own process like the dry run, one at a time, refused in the quiet time and while a run, a dry run or another task goes on (409 `lock_held`); `/api/status` shows one running (its kind as the trigger), and no dry run starts meanwhile |
+| `POST /api/machines/quota`, `GET /api/machines/quota`, `POST /api/machines/quota/stop` | Start `court-booker quota` with an `--account` for each of `account_ids` (1 to 50) on the check machine, the config's first, whichever machine each is on or none, its own first (refused for an account without a saved login, 409 `no_login`; a check machine without an account of its own stays logged in with the last one); how the one started last goes, each account an item (`waiting`, `running`, `done`, `failed` with its reason) from the `quota_read` and `quota_not_read` events since it started (`history_read.task_outcomes`); and ask it to stop after the account it reads (`task.stop`). Both are tasks (`api/tasks.py`): each in its own process like the dry run, one at a time, refused from 30 minutes before the wake time to the end of the quiet time (`check_task_time`) and while a run, a dry run or another task goes on (409 `lock_held`); `/api/status` shows one running (its kind as the trigger), and no dry run starts meanwhile |
 | `GET`, `POST /api/customers`, `PUT`, `DELETE /api/customers/{id}` | The customers with their accounts (phone numbers whole, never a password; logs and events still mask them), each with the last quota read of every utility and month from this one on (`quota`, from the `quota_read` events of the runs that knew the account, `history_read.quota_readings`; the app shows the month of the next booking), when its history page was last read whole (`read_at`) and a read that failed after it (`not_read_at`, `not_read_reason`, from `quota_not_read`; `history_read.account_reads`); one with an attached account is not removed (409 `account_attached`) unless `detach` is asked for |
 | `POST /api/customers/{id}/accounts`, `PUT`, `DELETE /api/customer-accounts/{id}` | A customer's accounts; one phone number, one account (409 `phone_taken`); a new phone number or password is its machine's too, refused while a run goes on (409 `lock_held`) |
 | `GET /api/customer-accounts/{id}/login` | The saved phone number and password, whole, for the account's form; `no-store`, and only this PC reaches it (`local_only.py`). With the file below, the only routes that answer a password |
@@ -618,6 +624,9 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   a blue tile, as on the app's icon) and the version installed, counts on "Tổng quan" what
   stops the next 06:00 run and shows at its foot the run going on (`RunningStatus`) and the
   update button; the language is in the Settings.
+- `taskTime.ts` (`useTaskLock`) says, from 30 minutes before the wake time to the start + 5
+  minutes (`quiet.ts` `inTaskTime`, as `check_task_time`), why no cancel, quota read, app install
+  or new machine starts: their buttons are disabled with those words beside them or on hover.
 - `blockers.ts` (`useBlockers`) lists what stops the next 06:00 run or costs it a slot, each with
   the page that sets it right (`Blocker.to`): the daily switch off, Windows keeping the PC from
   waking, what the setup lacks for a machine that books (`setupProblem`: MuMu Player, its MuMu

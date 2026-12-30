@@ -3,6 +3,7 @@ import type { TaskItem, Ticket } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { useMachines } from "../../machines";
+import { useTaskLock } from "../../taskTime";
 import { ticketCustomer } from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { machineName } from "../home/ticketText";
@@ -40,6 +41,8 @@ export function TicketCancels(props: TicketCancelsProps) {
   const { t } = useTranslation();
   const f = useFormat();
   const machines = useMachines();
+  // No cancel starts in the time before the morning booking (lock.py check_task_time).
+  const lock = useTaskLock();
   const started = !asking;
   const rows =
     started && run.items.length > 0
@@ -75,7 +78,7 @@ export function TicketCancels(props: TicketCancelsProps) {
               </Button>
               <Button
                 variant="danger"
-                isDisabled={places.size > 1}
+                isDisabled={places.size > 1 || lock !== null}
                 onPress={() => onStart(asked.map((ticket) => ticket.code))}
               >
                 {t("pages.tickets.cancels.yes", { count: asked.length })}
@@ -104,7 +107,7 @@ export function TicketCancels(props: TicketCancelsProps) {
                 })}
               </span>
               {again.length > 0 && (
-                <Button onPress={() => run.cancel(again)}>
+                <Button isDisabled={lock !== null} onPress={() => run.cancel(again)}>
                   {t("pages.tickets.cancels.again", { count: again.length })}
                 </Button>
               )}
@@ -126,6 +129,7 @@ export function TicketCancels(props: TicketCancelsProps) {
         </p>
       )}
       {!started && <p className={own.failed}>{t("pages.tickets.cancels.warning")}</p>}
+      {!run.running && lock !== null && <p className={own.locked}>{lock}</p>}
       <ul className={styles.cancelsList}>
         {rows.map(({ code, ticket, item }) => (
           <li key={code}>

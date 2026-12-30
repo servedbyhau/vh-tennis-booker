@@ -27,6 +27,12 @@ TAKE_OVER_AHEAD = timedelta(minutes=2)
 """The scheduled run stops a run still holding the lock this long before the start time."""
 SCHEDULE_AFTER = timedelta(minutes=5)
 """How long after the start time the scheduled run keeps the emulator to itself."""
+TASK_AHEAD = timedelta(minutes=30)
+"""How long before the wake time a task on a machine may no longer start or take its next job.
+
+A task logs other accounts in on the check machine and may last many minutes; one going on after
+a booking machine logged its account in at the wake time would log it out a second time, which
+ends that machine's run. The evening quota read ends this long before the wake time too."""
 
 _ATTEMPTS = 3
 """Tries to take the lock when others clear or release it at the same moment."""
@@ -95,6 +101,29 @@ def check_quiet_time(now: datetime, wake_at: str, start_at: str, task: str) -> N
     """Refuse ``task`` (a dry run, auto setup) while the scheduled run owns the emulator."""
     begin, end = schedule_window(now.date(), wake_at, start_at)
     if begin <= now < end:
+        raise RequestError(
+            f"No {task} from {begin:%H:%M} to {end:%H:%M}: the scheduled run uses the emulator"
+        )
+
+
+def task_window(now: datetime, wake_at: str, start_at: str) -> tuple[datetime, datetime] | None:
+    """Return the window around the scheduled run that ``now`` falls in, from
+    :data:`TASK_AHEAD` before the wake time to the end of :func:`schedule_window`; ``None``
+    outside it."""
+    for day in (now.date(), now.date() + timedelta(days=1)):  # a wake time just past midnight
+        begin, end = schedule_window(day, wake_at, start_at)
+        if begin - TASK_AHEAD <= now < end:
+            return begin - TASK_AHEAD, end
+    return None
+
+
+def check_task_time(now: datetime, wake_at: str, start_at: str, task: str) -> None:
+    """Refuse ``task`` on a machine (a cancel, a quota read, an app install, a new machine,
+    opening MuMu) from :data:`TASK_AHEAD` before the wake time to the end of the quiet time, so
+    it is over before the scheduled run logs its machines in."""
+    window = task_window(now, wake_at, start_at)
+    if window is not None:
+        begin, end = window
         raise RequestError(
             f"No {task} from {begin:%H:%M} to {end:%H:%M}: the scheduled run uses the emulator"
         )

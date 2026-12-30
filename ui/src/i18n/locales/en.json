@@ -6,6 +6,7 @@
     "loading": "Loading…",
     "retry": "Try again",
     "close": "Close",
+    "taskLocked": "Locked from {{from}} to {{to}}: the morning booking uses the machines",
     "selectMany": "Select several",
     "selectAll": "Select all",
     "clearSelection": "Clear selection"
@@ -271,6 +272,7 @@
           "done": "Cancelled",
           "failed": "Not cancelled",
           "stopped": "Stopped",
+          "morning": "Stopped before the morning booking",
           "tooLate": "Too late to cancel"
         }
       },
@@ -679,6 +681,7 @@
       "running": "Reading the quota in the Vinhomes app, about a minute…",
       "done": "Quota read again.",
       "stopped": "Stopped, not read",
+      "morning": "Stopped before the morning booking, not read",
       "failed": {
         "1": "The quota was not read in the app. See the activity log.",
         "2": "No quota read during the morning booking.",

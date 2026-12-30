@@ -996,7 +996,9 @@ export interface paths {
          * Open Machine
          * @description Launch the MuMu instance of machine ``mumu_index``, or show its window if it runs.
          *
-         *     Refused as :func:`start` refuses (a run starts and shuts MuMu itself), and (503 ``device``)
+         *     Refused (400 ``bad_request``) from the wake time to 5 minutes after the start (a run starts
+         *     and shuts MuMu itself; showing it before cannot last into the run, so it is not refused
+         *     earlier as a task is), (409 ``lock_held``) as :func:`start` refuses, and (503 ``device``)
          *     when MuMuManager is not found or fails.
          */
         post: operations["open_machine_api_machines__mumu_index__open_post"];

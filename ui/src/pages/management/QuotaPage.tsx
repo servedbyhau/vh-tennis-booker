@@ -12,6 +12,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { QueryView } from "../../components/QueryView";
 import { useLatestMonth, useMonth } from "../../months";
 import { sportName } from "../../quota";
+import { useTaskLock } from "../../taskTime";
 import own from "./Batch.module.css";
 import { QuotaCard } from "./QuotaCard";
 import styles from "./QuotaPage.module.css";
@@ -62,6 +63,8 @@ function readableIds(list: readonly Entry[]): string[] {
 function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
   const { t } = useTranslation();
   const run = useQuotaRun();
+  // No read starts in the time before the morning booking (lock.py check_task_time).
+  const lock = useTaskLock();
   const settings = useSettings().data;
   const [month, setMonth] = useMonth();
   const latest = useLatestMonth();
@@ -176,7 +179,7 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
           {readableIds(entries).length > 0 && (
             <SelectMany
               isSelected={choosing}
-              isDisabled={run.running}
+              isDisabled={run.running || lock !== null}
               onChange={(on) => {
                 choice.clear();
                 setSelecting(on);
@@ -203,6 +206,7 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
             {run.error}
           </p>
         )}
+        {lock !== null && !run.running && <p className={own.locked}>{lock}</p>}
         {groups.length === 0 ? (
           <p className={styles.none}>{t("pages.quota.noneShown")}</p>
         ) : (
@@ -243,7 +247,7 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
               <span className={styles.count}>
                 {t("pages.quota.batch.count", { count: toRead.length, customers: customersChosen })}
               </span>
-              <Button size="small" onPress={() => setAsking(true)}>
+              <Button size="small" isDisabled={lock !== null} onPress={() => setAsking(true)}>
                 <Icon name="refresh" />
                 {t("pages.quota.batch.start")}
               </Button>
@@ -255,7 +259,7 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
             </>
           ) : (
             failed.length > 0 && (
-              <Button size="small" onPress={() => run.read(failed)}>
+              <Button size="small" isDisabled={lock !== null} onPress={() => run.read(failed)}>
                 {t("pages.quota.batch.again", { count: failed.length })}
               </Button>
             )
@@ -274,6 +278,7 @@ function QuotaBoard({ customers }: { customers: readonly Customer[] }) {
               </Button>
               <Button
                 variant="primary"
+                isDisabled={lock !== null}
                 onPress={() => {
                   setAsking(false);
                   run.read(toRead);

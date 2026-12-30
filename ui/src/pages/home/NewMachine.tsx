@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useRoom } from "../../api/queries";
 import { Button } from "../../components/Button";
 import type { Machine } from "../../machines";
+import { useTaskLock } from "../../taskTime";
 import { useNewMachine } from "./machineMaking";
 import { SetupRow } from "./SetupRow";
 import styles from "./SetupRow.module.css";
@@ -18,9 +19,13 @@ export function NewMachineRow({ machine, running }: { machine: Machine; running:
   const made = useNewMachine();
   const room = useRoom(!made.running).data;
   const full = room?.room === false;
+  // No machine is made in the time before the morning booking (lock.py check_task_time).
+  const lock = useTaskLock();
   let idle = t("pages.setup.machine.missing");
   if (full) {
     idle = t(`pages.setup.machine.noRoom.${room.reason === "disk" ? "disk" : "ram"}`);
+  } else if (lock !== null) {
+    idle = lock;
   }
   const title = t("pages.ticket.instanceName", { number: machine.place + 1 });
   const hint = asked ? t("pages.setup.machine.ask") : (made.text ?? idle);
@@ -50,7 +55,7 @@ export function NewMachineRow({ machine, running }: { machine: Machine; running:
       ) : (
         <Button
           size="small"
-          isDisabled={running || made.running || full}
+          isDisabled={running || made.running || full || lock !== null}
           onPress={() => setAsked(true)}
         >
           {t("pages.setup.machine.create")}

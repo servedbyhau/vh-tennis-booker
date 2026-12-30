@@ -416,8 +416,8 @@ def test_the_command_cancels_records_the_ticket_and_reads_its_quota(command, dat
     assert made[0].device.closed == 1  # the driver is stopped once done
 
 
-def test_no_cancel_in_the_quiet_time(command, data_home, monkeypatch):
-    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 5, 50))
+def test_no_cancel_from_half_an_hour_before_the_wake_time(command, data_home, monkeypatch):
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 5, 20))
 
     assert command("2546028") == cli.EXIT_BAD_REQUEST
 
@@ -425,7 +425,7 @@ def test_no_cancel_in_the_quiet_time(command, data_home, monkeypatch):
     ((kind, data),) = events(data_home)
     assert kind == "ticket_not_cancelled"
     assert data["code"] == "2546028"
-    assert "No cancel from 05:45" in data["reason"]
+    assert "No cancel from 05:15 to 06:05" in data["reason"]
 
 
 def test_a_ticket_the_app_keeps_fails_the_command(command, data_home, monkeypatch):

@@ -10,7 +10,7 @@ import {
 } from "../../api/mutations";
 import { queryKeys, useCancelState } from "../../api/queries";
 import type { Ticket, TaskItem } from "../../api/types";
-import { STOPPED } from "./quotaRefresh";
+import { MORNING, STOPPED } from "./quotaRefresh";
 import { localToday, slotStart } from "../../format";
 
 /** The exit codes of `court-booker cancel` that have words of their own. */
@@ -146,9 +146,11 @@ export function useCancelRun() {
       const state =
         item.state === "failed" && item.reason === STOPPED
           ? "stopped"
-          : tooLate(item)
-            ? "tooLate"
-            : item.state;
+          : item.state === "failed" && item.reason === MORNING
+            ? "morning"
+            : tooLate(item)
+              ? "tooLate"
+              : item.state;
       return t(`pages.tickets.cancels.state.${state}`);
     },
     cancel(codes: string[]) {

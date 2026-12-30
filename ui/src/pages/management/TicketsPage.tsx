@@ -16,6 +16,7 @@ import { localToday, relativeDay } from "../../format";
 import { useMachines } from "../../machines";
 import { thisMonth, useLatestMonth, useMonth } from "../../months";
 import { sportName } from "../../quota";
+import { useTaskLock } from "../../taskTime";
 import {
   holdsSlot,
   isKind,
@@ -35,6 +36,7 @@ import { TicketActions } from "./TicketActions";
 import { TicketCancels } from "./TicketCancels";
 import { TicketCard } from "./TicketCard";
 import { TicketDialog } from "./TicketDialog";
+import own from "./Batch.module.css";
 import styles from "./TicketsPage.module.css";
 
 /** The choice of every customer, sport or kind: no filter. */
@@ -294,6 +296,9 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
   const [cancelling, setCancelling] = useState<{ asked: Ticket[]; asking: boolean } | null>(null);
   const run = useCancelRun();
   useCancelProgress();
+  // No cancel starts in the time before the morning booking (lock.py check_task_time).
+  const lock = useTaskLock();
+  const noCancel = run.running || run.busy || lock !== null;
   // Shown by itself while a cancel of several runs, as after the page is opened again.
   const panel =
     cancelling ?? (run.running && run.items.length > 0 ? { asked: [], asking: false } : null);
@@ -367,6 +372,7 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
               </Checkbox>
             </div>
           )}
+          {lock !== null && groups.length > 0 && <p className={own.locked}>{lock}</p>}
           {days.map((item) => (
             <DayTickets
               key={item.day}
@@ -379,7 +385,7 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
               selection={selection}
               onOpen={setOpenCode}
               onCancel={(asked) => setCancelling({ asked, asking: true })}
-              cancelling={run.running || run.busy}
+              cancelling={noCancel}
             />
           ))}
           {days.length === 0 && (
@@ -392,7 +398,7 @@ function TicketMonth({ month, onMonth, tickets, customer, onCustomer }: TicketMo
       {selection.selected.length > 0 && (
         <TicketActions
           tickets={selection.selected}
-          cancelling={run.running || run.busy}
+          cancelling={noCancel}
           onCancel={(asked) => setCancelling({ asked, asking: true })}
           onClear={selection.clear}
         />

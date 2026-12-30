@@ -13,6 +13,12 @@ const QUOTA_FAILURES = ["1", "2", "3", "4", "5"] as const;
 export const STOPPED = "Stopped by the user";
 
 /**
+ * The reason the engine gives each job left when a task reached the time before the morning
+ * booking (`MORNING` in src/court_booker/machine_task.py).
+ */
+export const MORNING = "Stopped before the scheduled run";
+
+/**
  * The quota read on machine 1, of one account or several: start it, stop it, and how each
  * account goes, read every 2 s while it runs. Each part of the page that starts one has its
  * own, so a refusal shows where it was asked; how the accounts go shows everywhere while the
@@ -42,6 +48,9 @@ export function useQuotaRun() {
     }
     if (item.reason === STOPPED) {
       return t("quota.refresh.stopped");
+    }
+    if (item.reason === MORNING) {
+      return t("quota.refresh.morning");
     }
     const exit = String(task?.exit_code);
     if (items.length === 1 && task?.running === false) {

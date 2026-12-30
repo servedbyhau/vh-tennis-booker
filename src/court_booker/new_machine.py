@@ -246,7 +246,7 @@ def main(argv: list[str]) -> int:
     """Run ``court-booker new-machine``; exit codes as a run's (0 made, 1 not, 2 refused,
     3 MuMu failed, 5 a run goes on)."""
     from court_booker import cli
-    from court_booker.lock import RunLock, check_quiet_time
+    from court_booker.lock import RunLock, check_task_time
     from court_booker.logging_setup import add_file_handler, configure_logging
     from court_booker.paths import data_folder
     from court_booker.ready import find_manager
@@ -265,7 +265,7 @@ def main(argv: list[str]) -> int:
         if config.log_dir:
             folder = Path(args.config).resolve().parent / config.log_dir
             add_file_handler(folder, suffix="-new-machine")
-        check_quiet_time(datetime.now(), config.wake_at, config.start_at, "new machine")
+        check_task_time(datetime.now(), config.wake_at, config.start_at, "new machine")
         manager = find_manager(config.mumu_manager)
         lock = RunLock(data_folder().lock)
         lock.acquire("new_machine")

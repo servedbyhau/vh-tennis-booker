@@ -856,6 +856,17 @@ describe("Cancelling a ticket", () => {
     ).toBeVisible();
   });
 
+  it("cancels nothing in the time before the morning booking, and says why", async () => {
+    vi.setSystemTime(new Date(2026, 9, 15, 5, 20)); // half an hour before the 05:50 wake time
+    const { dialog } = await openWith({ "GET /api/tickets/cancel": reply({}) });
+
+    const why = "Tạm khóa từ 05:20 đến 06:05: lượt đặt sân buổi sáng dùng máy";
+    expect(await screen.findByText(why)).toBeInTheDocument(); // on the page, under the dialog
+    const button = within(dialog).getByRole("button", { name: "Hủy vé" });
+    expect(button).toBeDisabled();
+    expect(button.parentElement).toHaveAttribute("title", why);
+  });
+
   it("offers no cancel for a slot begun already", async () => {
     await openTab([ticket("1000006", { play_date: "2026-10-15", slot: "08:00 - 09:00" })], {
       "GET /api/tickets/cancel": reply({}),

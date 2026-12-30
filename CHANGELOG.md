@@ -98,6 +98,11 @@ uses [Semantic Versioning](https://semver.org/).
   customer's that machine 1 read the quota of, whose bookings it would have used.
 - A cancel the Vinhomes app shows late is no longer told failed: the ticket list may still read
   "Registered" over a minute after the confirm, so it is now read again for up to 90 s, not 8 s.
+- A cancel or quota read started shortly before the morning run can no longer log a booking
+  machine's account out after that run logged it in, which cost the machine its morning: no
+  cancel, quota read, app install or new machine starts from half an hour before the wake time
+  (05:15 for 05:45) to 5 minutes after the start, their buttons disabled with why, and one going
+  on stops before its next ticket or account then.
 
 ## [1.3.0] - 2026-12-19
 

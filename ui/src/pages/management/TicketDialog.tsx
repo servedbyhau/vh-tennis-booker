@@ -13,6 +13,7 @@ import { copyPicture, photoFileName, photoUrl } from "../../tickets";
 import { useFormat } from "../../useFormat";
 import { TicketCancel } from "./TicketCancel";
 import { cancellable, useTicketCancel } from "./cancelling";
+import { useTaskLock } from "../../taskTime";
 import styles from "./TicketDialog.module.css";
 
 /** How long it shows how a copy went. */
@@ -43,6 +44,8 @@ export function TicketDialog({ tickets, place, onPlace, onClose }: TicketDialogP
   const [copy, setCopy] = useState<"copied" | "copyFailed" | null>(null);
   const ticket = tickets[place];
   const cancel = useTicketCancel(ticket);
+  // No cancel starts in the time before the morning booking (lock.py check_task_time).
+  const lock = useTaskLock();
   const mark = useMarkSent();
 
   useEffect(() => {
@@ -131,14 +134,17 @@ export function TicketDialog({ tickets, place, onPlace, onClose }: TicketDialogP
             {t("pages.tickets.sent")}
           </ToggleButton>
           {cancellable(ticket) && (
-            <Button
-              variant="danger"
-              isDisabled={cancel.phase.kind === "running"}
-              onPress={cancel.ask}
-            >
-              <Icon name="cancel" />
-              {t("pages.tickets.cancel.button")}
-            </Button>
+            // A disabled button takes no pointer, so the words of why are on what holds it.
+            <span title={lock ?? undefined}>
+              <Button
+                variant="danger"
+                isDisabled={cancel.phase.kind === "running" || lock !== null}
+                onPress={cancel.ask}
+              >
+                <Icon name="cancel" />
+                {t("pages.tickets.cancel.button")}
+              </Button>
+            </span>
           )}
         </>
       }
