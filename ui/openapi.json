@@ -1759,7 +1759,7 @@
           "customers"
         ],
         "summary": "Detach Account",
-        "description": "Let a machine book with whichever account its app has logged in.\n\nA run then stops when the app logged out. Refused while a run goes on (409 ``lock_held``).",
+        "description": "Take the account off a machine: no real run books with it then, once some account has\na saved login, as its app may be logged in with another one; before, it books with\nwhichever account its app has logged in, and stops when the app logged out. Refused while a\nrun goes on (409 ``lock_held``).",
         "operationId": "detach_account_api_machines__mumu_index__account_delete",
         "parameters": [
           {
@@ -2720,7 +2720,7 @@
           "runs"
         ],
         "summary": "Start Booking",
-        "description": "Book for real now, as by hand (``manual``): before the start time the run gets ready\nand books at it (``--at``), as the scheduled run would; from it, at once.\n\nFor a morning the scheduled run missed (the PC did not wake) or one booked by hand. Refused\n(400 ``bad_request``) before the wake time and from 21:00, when the app is closed, and (409\n``lock_held``) while a run holds the lock, or while a run or a task started last from the\napp is still running. Every machine books, whatever its days.",
+        "description": "Book for real now, as by hand (``manual``): before the start time the run gets ready\nand books at it (``--at``), as the scheduled run would; from it, at once.\n\nFor a morning the scheduled run missed (the PC did not wake) or one booked by hand. Refused\n(400 ``bad_request``) before the wake time and from 21:00, when the app is closed, and (409\n``lock_held``) while a run holds the lock, or while a run or a task started last from the\napp is still running. Every machine books, whatever its days, but one with no account\nchosen, as in the daily task: its app may be logged in with another account.",
         "operationId": "start_booking_api_runs_now_post",
         "responses": {
           "202": {

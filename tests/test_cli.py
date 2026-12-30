@@ -628,6 +628,76 @@ def test_accounts_that_cannot_be_read_leave_every_machine_booking(
     ).read_text(encoding="utf-8")
 
 
+def test_a_run_by_hand_leaves_out_a_machine_without_an_account(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins, windows_notifications
+):
+    # Book now: its app may be logged in with an account taken off it, or with a customer's
+    # the check machine read, which no run books with.
+    choose_account(data_home, saved_logins, 0)
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    run = fake_run([("20:00 - 21:00", True)])
+    monkeypatch.setattr(cli, "run_booking", run)
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1"]) == cli.EXIT_OK
+
+    assert supervisors == []
+    assert not hasattr(run, "config")
+    assert windows_notifications == []
+    log = next((tmp_path / "logs").glob("court-booker-*-mumu1.log")).read_text(encoding="utf-8")
+    assert "MuMu 1 has no account chosen: it does not book" in log
+    with sqlite3.connect(data_home / "booker.db") as db:
+        assert db.execute("SELECT COUNT(*) FROM runs").fetchone() == (0,)
+
+
+def test_a_run_by_hand_does_not_wait_for_a_machine_without_an_account(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins
+):
+    choose_account(data_home, saved_logins, 1)
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    monkeypatch.setattr(cli, "run_booking", fake_run([("20:00 - 21:00", True)]))
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1"]) == cli.EXIT_OK
+
+    assert [supervisor.launch_after for supervisor in supervisors] == [[]]
+
+
+def test_a_run_by_hand_books_with_a_machine_off_that_day(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins
+):
+    choose_account(data_home, saved_logins, 0)
+    choose_account(data_home, saved_logins, 1, "0900000022")
+    path = days_config(tmp_path, top_days="days = [6]", instance_days="days = [0, 2]")
+    supervisors = use_connect(monkeypatch, fake_connect)
+    run = fake_run([("20:00 - 21:00", True)])
+    monkeypatch.setattr(cli, "run_booking", run)
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1"]) == cli.EXIT_OK
+
+    assert run.config.days == [0, 2]
+    assert [supervisor.launch_after for supervisor in supervisors] == [[0]]
+
+
+def test_a_dry_run_goes_through_a_machine_without_an_account(
+    monkeypatch, tmp_path, data_home, spawned, saved_logins
+):
+    choose_account(data_home, saved_logins, 0)
+    path = days_config(tmp_path)
+    supervisors = use_connect(monkeypatch, fake_connect)
+    run = fake_run([("20:00 - 21:00", True)])
+    monkeypatch.setattr(cli, "run_booking", run)
+    monkeypatch.setattr(cli, "datetime", FixedDatetime)
+
+    assert cli.main(["--config", str(path), "--instance", "1", "--dry-run"]) == cli.EXIT_OK
+
+    assert len(supervisors) == 1
+    assert run.config.mumu_index == 1
+
+
 def test_a_machine_on_that_day_books(monkeypatch, tmp_path, data_home, spawned):
     path = days_config(tmp_path, instance_days="days = [5]")
     run = fake_run([("20:00 - 21:00", True)])

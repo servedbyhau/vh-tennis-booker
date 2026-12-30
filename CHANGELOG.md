@@ -93,6 +93,9 @@ uses [Semantic Versioning](https://semver.org/).
   each evening, which could lock the account after 5 wrong ones: it waits until the password is
   saved again on Customers, a Windows notification says so once, and Customers and Quota show
   "Wrong password" on the account. A server error at login is not taken for a wrong password.
+- Book now no longer books with a machine that has no account chosen, as the 06:00 run already
+  did not: its Vinhomes app could still be logged in with an account taken off it, or with a
+  customer's that machine 1 read the quota of, whose bookings it would have used.
 
 ## [1.3.0] - 2026-12-19
 
