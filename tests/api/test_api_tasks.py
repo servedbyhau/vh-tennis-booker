@@ -171,9 +171,10 @@ def test_one_task_at_a_time_across_kinds(app, client, launched):
     assert second.json()["detail"] == "Another task is in progress: quota on MuMu 0"
 
 
-def test_no_quota_read_around_the_scheduled_run(client, launched, monkeypatch):
+@pytest.mark.parametrize("minute", [15, 50])
+def test_no_quota_read_around_the_scheduled_run(client, launched, monkeypatch, minute):
     own = attach_account(client, 0)
-    monkeypatch.setattr(At, "moment", datetime(2026, 10, 2, 5, 50))
+    monkeypatch.setattr(At, "moment", datetime(2026, 10, 2, 5, minute))
 
     assert client.post("/api/machines/quota", json={"account_ids": [own]}).status_code == 400
     assert launched == []
@@ -234,6 +235,12 @@ def test_no_machine_opens_around_the_scheduled_run(client, mumu, monkeypatch):
 
     assert client.post("/api/machines/0/open").status_code == 400
     assert mumu.asked == []
+
+
+def test_a_machine_opens_before_the_wake_time(client, mumu, monkeypatch):
+    monkeypatch.setattr(At, "moment", datetime(2026, 10, 2, 5, 20))  # it only shows MuMu
+
+    assert client.post("/api/machines/0/open").status_code == 204
 
 
 def test_without_mumumanager_nothing_opens(client, mumu, monkeypatch):

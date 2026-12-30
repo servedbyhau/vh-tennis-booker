@@ -18,3 +18,9 @@
   margin: 0;
   color: var(--color-danger-text);
 }
+
+/* Why no quota read or cancel may start now: the time before the morning booking. */
+.locked {
+  margin: 0;
+  color: var(--color-muted);
+}

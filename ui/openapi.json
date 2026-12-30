@@ -2889,7 +2889,7 @@
           "tasks"
         ],
         "summary": "Open Machine",
-        "description": "Launch the MuMu instance of machine ``mumu_index``, or show its window if it runs.\n\nRefused as :func:`start` refuses (a run starts and shuts MuMu itself), and (503 ``device``)\nwhen MuMuManager is not found or fails.",
+        "description": "Launch the MuMu instance of machine ``mumu_index``, or show its window if it runs.\n\nRefused (400 ``bad_request``) from the wake time to 5 minutes after the start (a run starts\nand shuts MuMu itself; showing it before cannot last into the run, so it is not refused\nearlier as a task is), (409 ``lock_held``) as :func:`start` refuses, and (503 ``device``)\nwhen MuMuManager is not found or fails.",
         "operationId": "open_machine_api_machines__mumu_index__open_post",
         "parameters": [
           {

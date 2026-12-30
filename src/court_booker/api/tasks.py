@@ -37,7 +37,7 @@ from court_booker.emulator import MuMu
 from court_booker.engine import engine_command
 from court_booker.errors import EmulatorError, LockHeldError, MuMuNotFoundError, RequestError
 from court_booker.events import EventKind
-from court_booker.lock import RunLock, check_quiet_time
+from court_booker.lock import RunLock, check_quiet_time, check_task_time
 from court_booker.machine_task import MAX_ACCOUNTS
 from court_booker.new_machine import NoRoomError, check_room
 
@@ -191,12 +191,13 @@ def start(
 ) -> TaskState:
     """Start the engine's ``argv`` as the task ``kind`` on ``machine``, once nothing uses it.
 
-    Refused (400 ``bad_request``) from the wake time to 5 minutes after the start, and (409
-    ``lock_held``) while a run, a dry run or another task goes on. The task checks again itself.
+    Refused (400 ``bad_request``) from half an hour before the wake time to 5 minutes after the
+    start (:func:`~court_booker.lock.check_task_time`), and (409 ``lock_held``) while a run, a
+    dry run or another task goes on. The task checks again itself, and before each job.
     """
     config = context.config()
     now = datetime.now()
-    check_quiet_time(now, config.wake_at, config.start_at, kind)
+    check_task_time(now, config.wake_at, config.start_at, kind)
     with starting:
         check_free(request, context, machine)
         process = launcher(context.config_path.resolve(), [*argv, *instance_argv(context, machine)])
@@ -298,7 +299,9 @@ def ask_stop(context: AppContext, request: Request, kind: str) -> None:
 def open_machine(context: Context, request: Request, mumu_index: MumuIndex) -> Response:
     """Launch the MuMu instance of machine ``mumu_index``, or show its window if it runs.
 
-    Refused as :func:`start` refuses (a run starts and shuts MuMu itself), and (503 ``device``)
+    Refused (400 ``bad_request``) from the wake time to 5 minutes after the start (a run starts
+    and shuts MuMu itself; showing it before cannot last into the run, so it is not refused
+    earlier as a task is), (409 ``lock_held``) as :func:`start` refuses, and (503 ``device``)
     when MuMuManager is not found or fails.
     """
     config = context.config()
@@ -362,7 +365,7 @@ def start_new_machine(context: Context, request: Request) -> TaskState:
     without MuMuManager, and as :func:`start` refuses; the first machine is the one it uses.
     """
     config = context.config()
-    check_quiet_time(datetime.now(), config.wake_at, config.start_at, "new machine")
+    check_task_time(datetime.now(), config.wake_at, config.start_at, "new machine")
     manager = find_mumu_manager(config.mumu_manager)
     if manager is None:
         raise MuMuNotFoundError("MuMuManager not found")
@@ -401,7 +404,7 @@ async def start_app_install(context: Context, request: Request) -> TaskState:
     refuses, before the file is read; a file not signed by the app ends the task with 2.
     """
     config = context.config()
-    check_quiet_time(datetime.now(), config.wake_at, config.start_at, "app install")
+    check_task_time(datetime.now(), config.wake_at, config.start_at, "app install")
     check_free(request, context, config.mumu_index)
     upload = context.data.root / UPLOAD_NAME
     upload.parent.mkdir(parents=True, exist_ok=True)

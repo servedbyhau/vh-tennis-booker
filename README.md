@@ -314,8 +314,9 @@ Two pages hold what was booked and for whom:
   on, Win+V in Zalo pastes each), saves their pictures in one zip, marks them sent or not, or
   cancels those still to play in one go, after a question that names each, showing how each
   goes, with a stop and a cancel again of those that failed; a ticket cancelled is pictured
-  again as the app shows it, "Đã huỷ", in place of its old picture. Not around the 06:00
-  booking, nor while a run uses that machine. They are read from the Vinhomes app at 06:03,
+  again as the app shows it, "Đã huỷ", in place of its old picture. Not from half an hour
+  before the wake time to 06:05 (a cancel going on stops before its next ticket then), nor while
+  a run uses that machine. They are read from the Vinhomes app at 06:03,
   once every machine has booked, and stay on this PC, the pictures in
   `%LOCALAPPDATA%\CourtBooker\tickets`, through the month of the day of play; the tickets, with
   each status they took and when, stay the 12 whole months before the current one too.
@@ -342,7 +343,9 @@ Two pages hold what was booked and for whom:
   minute each, after asking
   (it logs each in, then its own account again; the app logs them out on their other machine or
   phone), showing how each goes on its card, with a stop after the account being read and a
-  button that reads the failed ones again.
+  button that reads the failed ones again. Not from half an hour before the wake time to 06:05
+  (a read going on stops before its next account then), so a booking machine's account is never
+  logged out after its morning run logged it in.
 
 On the **History** page, two sections, each a month at a time (this month at first, with arrows
 back through the 12 months kept):

@@ -83,7 +83,7 @@ def test_the_quota_is_read_for_the_day_the_next_run_books(command, data_home, mo
     assert (day, moment, account) == (date(2026, 11, 27), "asked", None)
     assert made[0].config.mumu_index == 0
 
-    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 5, 30))
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 5, 0))
     command()
     assert command.reads[-1][0] == date(2026, 11, 26)  # before the opening: today's
 
@@ -249,14 +249,17 @@ def test_a_page_not_read_far_enough_fails_the_command(command, data_home):
     assert "not read whole" in failed["reason"]
 
 
-def test_no_quota_read_in_the_quiet_time(command, data_home, monkeypatch):
-    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 5, 50))
+@pytest.mark.parametrize("moment", [datetime(2026, 11, 24, 5, 15), datetime(2026, 11, 24, 6, 4)])
+def test_no_quota_read_from_half_an_hour_before_the_wake_time(
+    command, data_home, monkeypatch, moment
+):
+    monkeypatch.setattr(At, "moment", moment)
 
     assert command() == cli.EXIT_BAD_REQUEST
     assert made == []
     ((kind, data),) = events(data_home)
     assert kind == "quota_not_read"
-    assert "No quota from 05:45" in data["reason"]
+    assert "No quota from 05:15 to 06:05" in data["reason"]
 
 
 def test_a_machine_busy_with_a_run_reads_nothing(command, monkeypatch):
@@ -443,6 +446,29 @@ def test_a_task_stopped_by_the_user_reads_no_more_and_logs_its_own_in(
     assert failed == [{"account_id": third, "reason": "Stopped by the user"}]
     assert [login.phone for login in switched] == ["0900000011"]
     assert not (data_home / "task.stop").exists()
+
+
+def test_a_task_reaching_the_morning_reads_no_more_and_logs_its_own_in(
+    command, accounts, third, switched, monkeypatch, data_home
+):
+    _, guest = accounts
+    monkeypatch.setattr(At, "moment", datetime(2026, 11, 24, 5, 10))
+    read = []
+
+    def read_quotas(booker, play_date, moment, report, account_id=None, seen=None, expected=None):
+        read.append(account_id)
+        At.moment = datetime(2026, 11, 24, 5, 15)  # half an hour before the 05:45 wake time
+        return command.found
+
+    monkeypatch.setattr(quota_command, "read_quotas", read_quotas)
+
+    assert command("--account", guest, "--account", third) == cli.EXIT_ROUND_FAILED
+
+    assert read == [guest]
+    failed = [data for kind, data in events(data_home) if kind == "quota_not_read"]
+    assert failed == [{"account_id": third, "reason": "Stopped before the scheduled run"}]
+    # The machine's own account is logged in again, well before the run needs it.
+    assert [login.phone for login in switched] == ["0900000011"]
 
 
 def test_a_job_the_device_failed_is_done_again_once_mumu_is_back(

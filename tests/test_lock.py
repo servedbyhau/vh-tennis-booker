@@ -7,7 +7,15 @@ import pytest
 
 from court_booker.errors import LockHeldError, RequestError
 from court_booker.events import EventKind, MemorySink, Reporter
-from court_booker.lock import UNREADABLE, Holder, RunLock, check_quiet_time, schedule_window
+from court_booker.lock import (
+    UNREADABLE,
+    Holder,
+    RunLock,
+    check_quiet_time,
+    check_task_time,
+    schedule_window,
+    task_window,
+)
 
 NOW = datetime(2026, 10, 13, 10, 43, 10)
 
@@ -265,6 +273,22 @@ def test_quiet_time_refuses_a_task_inside_the_window():
 
     with pytest.raises(RequestError, match="No dry run from 05:50 to 06:05"):
         check_quiet_time(datetime(2026, 10, 14, 5, 50), "05:50", "06:00", "dry run")
+
+
+def test_a_task_is_refused_from_half_an_hour_before_the_wake_time():
+    check_task_time(datetime(2026, 10, 14, 5, 14), "05:45", "06:00", "cancel")
+    check_task_time(datetime(2026, 10, 14, 6, 5), "05:45", "06:00", "cancel")
+
+    for moment in (datetime(2026, 10, 14, 5, 15), datetime(2026, 10, 14, 6, 4)):
+        with pytest.raises(RequestError, match="No cancel from 05:15 to 06:05"):
+            check_task_time(moment, "05:45", "06:00", "cancel")
+
+
+def test_the_task_window_of_a_wake_time_past_midnight_begins_the_day_before():
+    window = task_window(datetime(2026, 10, 14, 23, 50), "00:10", "00:30")
+
+    assert window == (datetime(2026, 10, 14, 23, 40), datetime(2026, 10, 15, 0, 35))
+    assert task_window(datetime(2026, 10, 14, 23, 30), "00:10", "00:30") is None
 
 
 def test_the_running_holder_is_told_without_touching_the_lock(tmp_path, machine):

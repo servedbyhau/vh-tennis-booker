@@ -1,8 +1,9 @@
 """A task on one machine's app, outside any run: ``court-booker cancel`` and ``court-booker quota``.
 
 Each is a task of its own, like auto setup: no run in the history, its steps in the activity
-log, refused in the scheduled run's quiet time, the machine's run lock held while it drives the
-app. It brings MuMu, the driver and the app up as a run does (repairs included), checks the
+log, refused from half an hour before the scheduled run's wake time to the end of its quiet
+time and stopped between two jobs once that begins, the machine's run lock held while it drives
+the app. It brings MuMu, the driver and the app up as a run does (repairs included), checks the
 account, does its work, then puts MuMu back as it was: shut again if the task started it.
 
 The app starts them all on the check machine, the config's first: with ``--account`` it logs in
@@ -37,9 +38,9 @@ from court_booker.errors import (
 from court_booker.events import EventKind, LogSink, MultiSink, Reporter
 from court_booker.flow import Booker
 from court_booker.history import History, Holder, close_history, open_history
-from court_booker.lock import RunLock, check_quiet_time
+from court_booker.lock import RunLock, check_task_time, task_window
 from court_booker.logging_setup import add_file_handler, configure_logging
-from court_booker.paths import data_folder
+from court_booker.paths import DataFolder, data_folder
 from court_booker.ready import AUTO_DRIVER, Supervisor
 from court_booker.refusals import saved_refusals
 
@@ -53,6 +54,10 @@ MAX_REPAIRS = 2
 """The most times one task brings MuMu back after it stopped answering in a job."""
 STOPPED = "Stopped by the user"
 """The reason of each job left when the user stopped the task (:attr:`DataFolder.task_stop`)."""
+MORNING = "Stopped before the scheduled run"
+"""The reason of each job left when the task reached the scheduled run's window
+(:func:`~court_booker.lock.task_window`): another account logged in then could log a booking
+machine out after its run logged it in."""
 
 Work = Callable[[Booker, Config, "History | None", Reporter], int]
 """What a job does once the app is ready with its account; returns the exit code."""
@@ -142,7 +147,7 @@ def run_task(args: argparse.Namespace, task: str, jobs: Sequence[Job], failed: E
         history = open_history(data_folder().database)
         if history is not None:
             report = Reporter(MultiSink(LogSink(), history))
-        check_quiet_time(datetime.now(), config.wake_at, config.start_at, task)
+        check_task_time(datetime.now(), config.wake_at, config.start_at, task)
         code = on_machine(args, config, history, report, task, pending, failed)
     except KeyboardInterrupt:
         logger.warning("Interrupted")
@@ -179,7 +184,8 @@ def on_machine(
     Each job is done with its account logged in (:meth:`Booker.switch_account` from the second
     account on), and taken off ``pending`` once done or reported failed. The user may stop the
     task between two jobs (:attr:`~court_booker.paths.DataFolder.task_stop`): the jobs left are
-    reported failed, :data:`STOPPED`. A failure the device
+    reported failed, :data:`STOPPED`; so they are, :data:`MORNING`, once the scheduled run's
+    window begins (:func:`~court_booker.lock.task_window`). A failure the device
     can go on after is the job's alone; any other stops the task, the jobs left in ``pending``.
     The machine's own account is logged in again once a customer's was, done or not
     (:func:`log_in_own`); a machine without one stays logged in with the last.
@@ -207,12 +213,13 @@ def on_machine(
         repairs = 0
         _unlink(folder.task_stop)  # one left by a task before asks this one nothing
         for step in steps:
-            if folder.task_stop.exists():
-                logger.warning("Stopped by the user: %d job(s) left undone", len(pending))
+            reason = _stop_reason(folder, config)
+            if reason is not None:
+                logger.warning("%s: %d job(s) left undone", reason, len(pending))
                 for job in list(pending):
-                    report(failed, **job.fields, reason=STOPPED)
+                    report(failed, **job.fields, reason=reason)
                     pending.remove(job)
-                    errors.append(RequestError(STOPPED))
+                    errors.append(RequestError(reason))
                 break
             if history is not None:
                 history.holder = step.holder
@@ -290,6 +297,16 @@ def on_machine(
             cli.close_emulator(config)
         _unlink(folder.task_stop)
         lock.release()
+
+
+def _stop_reason(folder: DataFolder, config: Config) -> str | None:
+    """Return why the task takes no next job: the user stopped it (:data:`STOPPED`) or the
+    scheduled run's window began (:data:`MORNING`); ``None`` to go on."""
+    if folder.task_stop.exists():
+        return STOPPED
+    if task_window(datetime.now(), config.wake_at, config.start_at) is not None:
+        return MORNING
+    return None
 
 
 def plan(jobs: Sequence[Job], config: Config, store: CredentialStore) -> list[_Step]:

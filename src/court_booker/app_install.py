@@ -219,7 +219,7 @@ def main(argv: list[str]) -> int:
     from court_booker import cli
     from court_booker.adb import find_adb
     from court_booker.config import load_config
-    from court_booker.lock import RunLock, check_quiet_time
+    from court_booker.lock import RunLock, check_task_time
     from court_booker.logging_setup import add_file_handler, configure_logging
     from court_booker.paths import data_folder
     from court_booker.ready import find_manager
@@ -243,7 +243,7 @@ def main(argv: list[str]) -> int:
         if config.log_dir:
             logs = Path(args.config).resolve().parent / config.log_dir
             add_file_handler(logs, suffix="-install-app")
-        check_quiet_time(datetime.now(), config.wake_at, config.start_at, "app install")
+        check_task_time(datetime.now(), config.wake_at, config.start_at, "app install")
         apks = unpack(args.file, folder)
         check_signed(apks)
         manager = find_manager(config.mumu_manager)

@@ -5,6 +5,7 @@ import { errorMessage } from "../../api/errors";
 import { useStartAppInstall } from "../../api/mutations";
 import { queryKeys, useAppInstallTask } from "../../api/queries";
 import { IconButton } from "../../components/IconButton";
+import { useTaskLock } from "../../taskTime";
 import { SetupRow } from "./SetupRow";
 
 /** The exit codes of `court-booker install-app` that have words of their own. */
@@ -21,6 +22,8 @@ export function AppInstallRow({ running }: { running: boolean }) {
   const picker = useRef<HTMLInputElement>(null);
   const task = useAppInstallTask().data;
   const start = useStartAppInstall();
+  // No install starts in the time before the morning booking (lock.py check_task_time).
+  const lock = useTaskLock();
   const busy = task?.running === true || start.isPending;
   const ended = start.isSuccess && task !== undefined && !task.running;
 
@@ -44,6 +47,8 @@ export function AppInstallRow({ running }: { running: boolean }) {
     text = failed
       ? t(`pages.setup.app.failed.${FAILURES.find((known) => known === exit) ?? "other"}`)
       : t("pages.setup.app.done");
+  } else if (lock !== null) {
+    text = lock;
   }
   const title = t("pages.setup.app.title");
   return (
@@ -71,7 +76,7 @@ export function AppInstallRow({ running }: { running: boolean }) {
       <IconButton
         icon="upload"
         label={t("pages.setup.app.choose")}
-        isDisabled={running || busy}
+        isDisabled={running || busy || lock !== null}
         onPress={() => picker.current?.click()}
       />
     </SetupRow>

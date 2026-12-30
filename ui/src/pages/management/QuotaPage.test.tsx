@@ -364,6 +364,31 @@ describe("The Quota page", () => {
     });
   });
 
+  it("reads nothing in the time before the morning booking, and says why", async () => {
+    vi.setSystemTime(new Date(2026, 9, 15, 5, 20)); // half an hour before the 05:50 wake time
+    const board = await openQuota();
+
+    expect(
+      await board.findByText("Tạm khóa từ 05:20 đến 06:05: lượt đặt sân buổi sáng dùng máy"),
+    ).toBeVisible();
+    expect(board.getByRole("button", { name: "Chọn nhiều" })).toBeDisabled();
+  });
+
+  it("says an account was left when the read stopped before the morning booking", async () => {
+    const board = await openQuota({
+      "GET /api/machines/quota": reply(
+        quotaTask([
+          ["b1", "done"],
+          ["b3", "failed", "Stopped before the scheduled run"],
+        ]),
+      ),
+    });
+
+    expect(
+      await card(board, "Chị Bình", "Căn C").findByTitle("Dừng trước giờ đặt sân sáng, chưa đọc"),
+    ).toBeVisible();
+  });
+
   it("says where to add accounts when there are none", async () => {
     renderApp(paths.quota, {
       "GET /api/status": reply(overview()),
