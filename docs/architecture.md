@@ -749,7 +749,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   customers again while a quota read goes on, so a refused password shows.
 - `pages/management/QuotaPage.tsx`, Hạn mức, laid out as Vé (a panel filling the window,
   `App.tsx`): the month of `useMonth` too, then a card per account under its customer
-  (`QuotaCard.tsx`): what it has left of one sport as a number (grey at none) and grey steps
+  (`QuotaCard.tsx`): its name with its phone number below (the phone alone when it has no
+  name), what it has left of one sport as a number (grey at none) and grey steps
   (`--color-meter`), its mark in a round (`markOf`: a red lock when none is left, an amber
   warning at one), marks for
   no saved password and a refused one, and how it goes in a read (`quotaRefresh.ts`); words only

@@ -48,8 +48,8 @@ uses [Semantic Versioning](https://semver.org/).
   Quota, its tickets on Tickets; removing a customer or an account is a button in its form. No
   customer is marked as running out any more.
 - Quota ("Hạn mức") is a page of its own in the side bar, by month too, with few words and
-  laid out as Tickets: a card per account under its customer, its name and what it has left of
-  the sport chosen as a big number over a grey bar of the month's 8, a red lock when the month
+  laid out as Tickets: a card per account under its customer, its name with its phone number
+  below and what it has left of the sport chosen as a number over a grey bar of the month's 8, a red lock when the month
   is full (for now or for good alike) and an amber warning at one left, and marks for no saved
   password and a refused one, the details on hover. One bar holds the month, filters by
   customer, sport (every sport of the machines' subdivisions, the one machine 1 books first; an

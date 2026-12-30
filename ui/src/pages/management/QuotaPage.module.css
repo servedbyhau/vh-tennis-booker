@@ -169,13 +169,20 @@
   visibility: hidden;
 }
 
-/* The account's name, with the round tick on its right while choosing. */
+/* The account's name and phone number, with the round tick on their right while choosing. */
 .top {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
   min-height: 24px;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .name {
@@ -186,6 +193,12 @@
   font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.phone {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .figure {
@@ -199,7 +212,7 @@
 .big {
   display: inline-flex;
   align-items: center;
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   line-height: 1;
   font-variant-numeric: tabular-nums;

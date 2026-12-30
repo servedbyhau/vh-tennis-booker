@@ -123,7 +123,7 @@ interface QuotaCardProps {
 }
 
 /**
- * An account on the Quota page: its name, what it has left of the sport chosen as a big number
+ * An account on the Quota page: its name and phone number below, what it has left of the sport chosen as a big number
  * and grey steps, and marks for what needs a look (no saved password, a refused one, how a read
  * goes). While choosing, the whole card is a box to tick: a round tick shows on it when chosen
  * and on hover; one that cannot be read is faded. Details show on hover.
@@ -136,7 +136,12 @@ export function QuotaCard({ entry, choosing, chosen, onChoose, item, itemText }:
   const body = (
     <>
       <span className={styles.top}>
-        <span className={styles.name}>{name}</span>
+        <span className={styles.who}>
+          <span className={styles.name}>{name}</span>
+          {account.label && account.phone !== null && (
+            <span className={styles.phone}>{account.phone}</span>
+          )}
+        </span>
         {choosing && (
           <span className={styles.tick} aria-hidden="true">
             <Icon name="check" />
