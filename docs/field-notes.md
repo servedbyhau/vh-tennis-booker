@@ -138,7 +138,9 @@ English. It opens at any hour (02:12 to 02:43 on 2026-11-23), while the calendar
   dialog titled the same, "Bạn chắc chắn muốn hủy tiện ích?", with `Hủy bỏ` and `Xác nhận`.
   `Xác nhận` shows "Huỷ tiện ích thành công" for about a second over the history page, whose
   card still reads `Đã đăng ký`; the page opened again reads `Đã huỷ`. The cancelled slot's
-  quota came back at once (0/8 of badminton read right after). Not seen in English.
+  quota came back at once (0/8 of badminton read right after). Not seen in English. Twice in
+  45 cancels (2026-12-21, 2026-12-30) the page opened again still read `Đã đăng ký` for over
+  8 s and read `Đã huỷ` 47 s and 77 s after `Xác nhận`: the ticket had been cancelled.
 - **Too late to cancel** (the user, 2026-12-18): a few hours before the slot (about 4-5, not
   measured) the ticket's page no longer shows `Hủy tiện ích`; the cancel cannot be done in the
   app then.

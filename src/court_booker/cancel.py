@@ -50,8 +50,9 @@ from court_booker.tickets import CANCELLED, Ticket, TicketReader, cards, ticket_
 
 logger = logging.getLogger(__name__)
 
-CANCEL_SECONDS = 75.0
-"""Longest time from the history page to the ticket shown cancelled and pictured again."""
+CANCEL_SECONDS = 150.0
+"""Longest time from the history page to the ticket shown cancelled and pictured again; the
+page may show the cancel well over a minute late (:data:`_SHOWN_WAIT`)."""
 _CARD_PAGES = 3
 """Swipes down the history page to find the card: a ticket still to be played was booked at
 most two days before, so it is among the newest."""
@@ -63,9 +64,13 @@ TOO_LATE = "The app no longer offers to cancel this ticket"
 _DIALOG_WAIT = 5.0
 _GONE_WAIT = 10.0
 """How long the question may stay after "Xác nhận"."""
-_CHECKS = 3
-"""Times the history page is opened again to see the ticket cancelled."""
-_CHECK_PAUSE = 1.0
+_SHOWN_WAIT = 90.0
+"""How long after "Xác nhận" the history page is opened again until it shows the ticket
+cancelled. It most often does at once, but twice in 45 cancels it read the old status for the
+8 s then given, and the ticket read cancelled 47 and 77 s after the confirm (2026-12-21,
+2026-12-30): it had been cancelled all the same."""
+_CHECK_PAUSE = 3.0
+"""Pause between two openings of the history page while it still reads the old status."""
 MAX_CANCELS = 20
 """The most tickets one task cancels, about a minute each."""
 
@@ -136,7 +141,8 @@ def cancel_ticket(
     if gone is None:
         raise TicketNotCancelledError("The question before cancelling stayed after the confirm")
     status = ticket.status_text
-    for _ in range(_CHECKS):
+    until = min(deadline, clock() + _SHOWN_WAIT)
+    while True:
         try:
             now, _, listed = _find(booker, reader, code, clock, sleep)
         except NavigationError as exc:  # read again, as the page may not have loaded
@@ -146,7 +152,8 @@ def cancel_ticket(
             if now.status == CANCELLED:
                 logger.info("Ticket %s cancelled: %s", code, status)
                 return listed, None if folder is None else _picture(reader, now)
-        if clock() >= deadline:
+            logger.info("Ticket %s still reads %r: the page is opened again", code, status)
+        if clock() + _CHECK_PAUSE >= until:
             break
         sleep(_CHECK_PAUSE)
     raise TicketNotCancelledError(f"Ticket {code} still reads {status!r} after the cancel")

@@ -180,7 +180,8 @@ Details live in the docstrings; this page says where things are and what must st
   question nothing is confirmed. A ticket's page that shows for `_BUTTON_WAIT` (3 s) without
   the cancel button, as the app shows it a few hours before the slot, ends that ticket as too
   late (`TicketTooLateError`, reason `TOO_LATE`), with nothing tapped. The page the app shows after it still holds the old status,
-  so the ticket counts as cancelled once a page opened again shows it so; the tickets read
+  so the ticket counts as cancelled once a page opened again shows it so, opened every 3 s
+  for up to `_SHOWN_WAIT` (90 s), as it may show the cancel late; the tickets read
   then are saved, the ticket opened from them and pictured again (`TicketReader.take_picture`
   into the tickets folder: its page then reads "Đã huỷ"; the picture takes the booked one's
   place, and one that fails only logs), and the quota of the ticket's utility is read again (`moment` `cancel`,

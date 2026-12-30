@@ -58,13 +58,16 @@ class CancelApp:
     the next four. After "Xác nhận" the page shows again with the card's old status until it
     is opened again, as the app does; ``refuse`` keeps the ticket booked, without ``ask`` the
     cancel button opens no question, and ``late`` shows the ticket without it, as the app does a
-    few hours before its slot.
+    few hours before its slot. ``slow`` is how many times the page opened again after the
+    confirm still reads the old status, as it did twice in 45 cancels.
     """
 
-    def __init__(self, *codes, cancelled=(), refuse=False, ask=True, late=False):
+    def __init__(self, *codes, cancelled=(), refuse=False, ask=True, late=False, slow=0):
         self.codes = list(codes)
         self.status = {code: "Đã huỷ" if code in cancelled else "Đã đăng ký" for code in codes}
         self.shown = dict(self.status)
+        self.before = dict(self.status)
+        self.slow = slow
         self.refuse = refuse
         self.ask = ask
         self.late = late
@@ -125,7 +128,10 @@ class CancelApp:
         desc, box = hits[0]
         if self.screen == "list" and box == ICON:
             self.taps.append("history")
-            self.screen, self.top, self.shown = "history", 0, dict(self.status)
+            stale = "Xác nhận" in self.taps and self.slow > 0
+            self.slow -= stale
+            self.screen, self.top = "history", 0
+            self.shown = dict(self.before if stale else self.status)
         elif self.screen == "history" and desc:
             self.ticket = desc.split("\n")[1].removeprefix("Mã đặt: ")
             self.taps.append(self.ticket)
@@ -137,6 +143,7 @@ class CancelApp:
             self.taps.append(desc)
             if desc == "Xác nhận":
                 self.screen = "history"  # the old statuses still show
+                self.before = dict(self.status)
                 if not self.refuse:
                     self.status[self.ticket] = "Đã huỷ"
             else:
@@ -265,11 +272,36 @@ def test_a_ticket_too_close_to_its_slot_is_told_too_late_and_never_tapped(monkey
 
 def test_a_ticket_the_app_keeps_is_not_cancelled():
     app = CancelApp("2546028", refuse=True)
+    clock = Clock()
+    booker = Booker(app, Config(sport="badminton", timeout=0.2))
 
     with pytest.raises(TicketNotCancelledError, match="still reads 'Đã đăng ký'"):
-        run(app, "2546028")
-    # The page is opened again after the confirm, as the one it shows holds the old status.
-    assert app.taps.count("history") == 1 + cancel._CHECKS
+        cancel_ticket(booker, "2546028", 1000.0, clock, clock.sleep)
+    # The page is opened again after the confirm, as the one it shows holds the old status,
+    # until it has been given its time to show the cancel.
+    assert app.taps.count("history") > 3
+    assert cancel._SHOWN_WAIT - cancel._CHECK_PAUSE <= clock.now < cancel._SHOWN_WAIT + 10
+
+
+def test_a_cancel_the_page_shows_late_is_waited_for():
+    # On 2026-12-30 the page read "Đã đăng ký" three times in the 8 s after the confirm, and
+    # the cancel was told failed although the app had cancelled the ticket.
+    app = CancelApp("2546028", slow=5)
+
+    listed = run(app, "2546028", seconds=200.0)
+
+    assert app.taps.count("history") == 1 + 6
+    assert next(t for t in listed if t.code == "2546028").status == CANCELLED
+
+
+def test_the_wait_for_the_cancel_to_show_ends_at_the_deadline():
+    app = CancelApp("2546028", refuse=True)
+    clock = Clock()
+    booker = Booker(app, Config(sport="badminton", timeout=0.2))
+
+    with pytest.raises(TicketNotCancelledError):
+        cancel_ticket(booker, "2546028", 20.0, clock, clock.sleep)
+    assert clock.now < 20.0 + cancel._CHECK_PAUSE
 
 
 def test_the_page_shown_after_the_confirm_is_not_trusted():

@@ -96,6 +96,8 @@ uses [Semantic Versioning](https://semver.org/).
 - Book now no longer books with a machine that has no account chosen, as the 06:00 run already
   did not: its Vinhomes app could still be logged in with an account taken off it, or with a
   customer's that machine 1 read the quota of, whose bookings it would have used.
+- A cancel the Vinhomes app shows late is no longer told failed: the ticket list may still read
+  "Registered" over a minute after the confirm, so it is now read again for up to 90 s, not 8 s.
 
 ## [1.3.0] - 2026-12-19
 
