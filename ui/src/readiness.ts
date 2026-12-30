@@ -12,8 +12,9 @@ import { accountOn, enabledMachines, type Machine, useMachines } from "./machine
 import { useNow } from "./useNow";
 
 /**
- * Return the machines that book with whichever account their app has logged in: logged out,
- * they book nothing. None while no customer has an account, as before there were customers.
+ * Return the machines switched on with no account chosen: no real run books with them, as their
+ * app may be logged in with another account. None while no customer has an account, as before
+ * there were customers.
  */
 export function withoutAccount(
   machines: readonly Machine[],

@@ -286,7 +286,7 @@ export function attachAccount(mumuIndex: number, accountId: string): Promise<Cus
   );
 }
 
-/** Let MuMu instance `mumuIndex` book with whichever account its app has logged in. */
+/** Take the account off MuMu instance `mumuIndex`: no real run books with it then. */
 export async function detachAccount(mumuIndex: number): Promise<void> {
   await call(
     client.DELETE("/api/machines/{mumu_index}/account", {

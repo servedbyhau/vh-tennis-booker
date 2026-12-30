@@ -312,7 +312,9 @@ class CustomerBook:
         return self.account(account_id)
 
     def detach(self, device: int) -> None:
-        """Let MuMu instance ``device`` book with whichever account its app has logged in."""
+        """Take the account off MuMu instance ``device``: no real run books with it then, once
+        some account has a saved login (:func:`without_account`); before, it books with
+        whichever account its app has logged in."""
         self.store.delete(device)
         self._forget_release(device)
 
@@ -401,8 +403,9 @@ def without_account(path: Path, store: CredentialStore, devices: list[int]) -> l
     """Return the MuMu instances of ``devices`` no account with a saved login is attached to.
 
     Such a machine would book with whichever account its app has logged in, and the check
-    machine logs customers' accounts in each evening. None when no account has a saved login
-    at all: the config alone books, as from the command line. ``path`` is the database.
+    machine logs customers' accounts in each evening, so no real run books with it, scheduled
+    or started by hand. None when no account has a saved login at all: the config alone books,
+    as from the command line. ``path`` is the database.
     """
     connection = connect(path)
     try:

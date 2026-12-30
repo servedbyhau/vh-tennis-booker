@@ -226,7 +226,8 @@ red on **Overview** counts what would stop the next 06:00 run.
   up to two slots to choose, each press saved at once. During a run the ticket shows the steps as they happen; those of the 06:00 race (from
   a minute before to the last slot) show once it is over, so writing them takes nothing from
   the booking. Under the cards, **Run now**: a dry run and **Book now**, with every machine
-  switched on, and when the last dry run went with a mark (why it did not pass on hover).
+  switched on (one with no account chosen books nothing, by hand either), and when the last
+  dry run went with a mark (why it did not pass on hover).
   Before booking, a run reads the phone number logged in on the machine's Vinhomes app, and
   logs out and in if it is not the chosen account's, trying the password once; a machine that
   cannot be sure books nothing.

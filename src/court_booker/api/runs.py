@@ -81,7 +81,8 @@ def start_booking(context: Context, request: Request) -> DryRunStarted:
     For a morning the scheduled run missed (the PC did not wake) or one booked by hand. Refused
     (400 ``bad_request``) before the wake time and from 21:00, when the app is closed, and (409
     ``lock_held``) while a run holds the lock, or while a run or a task started last from the
-    app is still running. Every machine books, whatever its days.
+    app is still running. Every machine books, whatever its days, but one with no account
+    chosen, as in the daily task: its app may be logged in with another account.
     """
     config = context.config()
     now = datetime.now()

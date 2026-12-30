@@ -678,16 +678,19 @@ def main(argv: list[str] | None = None) -> int:
         start_text = config.start_at if args.scheduled else args.at
         start = resolve_start(start_text, now) if start_text else None
         play_day = (start or now).date() + timedelta(days=DAYS_AHEAD)
-        if args.scheduled:
-            # A machine off that day, or with no account chosen, neither books nor boots: the
-            # ones after it need not wait.
+        if not args.dry_run:
+            # A machine with no account chosen neither books nor boots, in any real run, and the
+            # ones after it need not wait: its app may still be logged in with an account taken
+            # off it, or with a customer's the check machine read. One off that day does the
+            # same in the daily task only; a run started by hand books whatever the day.
             no_account = idle_machines([i for i in order if isinstance(i, int)])
             launch_after = [
                 i
                 for i in launch_after
-                if books_on(machine_of(full, i), play_day) and i not in no_account
+                if i not in no_account
+                and (not args.scheduled or books_on(machine_of(full, i), play_day))
             ]
-            off_day = not books_on(config, play_day)
+            off_day = args.scheduled and not books_on(config, play_day)
             idle = off_day or config.mumu_index in no_account
         if off_day:
             logger.info(

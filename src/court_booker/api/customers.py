@@ -449,9 +449,10 @@ def check_not_locked(
 
 @router.delete("/machines/{mumu_index}/account", status_code=204, response_class=Response)
 def detach_account(context: Context, book: Book, mumu_index: MumuIndex) -> Response:
-    """Let a machine book with whichever account its app has logged in.
-
-    A run then stops when the app logged out. Refused while a run goes on (409 ``lock_held``).
+    """Take the account off a machine: no real run books with it then, once some account has
+    a saved login, as its app may be logged in with another one; before, it books with
+    whichever account its app has logged in, and stops when the app logged out. Refused while a
+    run goes on (409 ``lock_held``).
     """
     with _changing:
         check_no_run(context)

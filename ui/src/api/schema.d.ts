@@ -557,9 +557,10 @@ export interface paths {
         post?: never;
         /**
          * Detach Account
-         * @description Let a machine book with whichever account its app has logged in.
-         *
-         *     A run then stops when the app logged out. Refused while a run goes on (409 ``lock_held``).
+         * @description Take the account off a machine: no real run books with it then, once some account has
+         *     a saved login, as its app may be logged in with another one; before, it books with
+         *     whichever account its app has logged in, and stops when the app logged out. Refused while a
+         *     run goes on (409 ``lock_held``).
          */
         delete: operations["detach_account_api_machines__mumu_index__account_delete"];
         options?: never;
@@ -920,7 +921,8 @@ export interface paths {
          *     For a morning the scheduled run missed (the PC did not wake) or one booked by hand. Refused
          *     (400 ``bad_request``) before the wake time and from 21:00, when the app is closed, and (409
          *     ``lock_held``) while a run holds the lock, or while a run or a task started last from the
-         *     app is still running. Every machine books, whatever its days.
+         *     app is still running. Every machine books, whatever its days, but one with no account
+         *     chosen, as in the daily task: its app may be logged in with another account.
          */
         post: operations["start_booking_api_runs_now_post"];
         delete?: never;
