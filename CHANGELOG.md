@@ -98,6 +98,8 @@ uses [Semantic Versioning](https://semver.org/).
   customer's that machine 1 read the quota of, whose bookings it would have used.
 - A cancel the Vinhomes app shows late is no longer told failed: the ticket list may still read
   "Registered" over a minute after the confirm, so it is now read again for up to 90 s, not 8 s.
+- The Overview lists each machine's slots in the order the run tries them, as the Schedule page
+  does, no longer sorted by time: a later slot put first showed second.
 
 ## [1.3.0] - 2026-12-19
 

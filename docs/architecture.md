@@ -634,7 +634,8 @@ After a route, model or catalog change: `python tools/export_openapi.py` (writes
   newest scheduled run of each MuMu instance, `useRuns` limited to 60), only to look at: what
   is changed is changed on its own page. Two tables alike (`MachineTable.tsx`, a row group per
   machine, `components/table.ts`: a mark before the machine's name, its account, court and
-  slots, the day of play), each with one button: `Morning.tsx`, "Lượt trước", the newest 06:00
+  slots in the order the run tries them, round 1 first, the day of play), each with one
+  button: `Morning.tsx`, "Lượt trước", the newest 06:00
   run (none before the first; the mark from the slots booked of those tried, `countTone`), each
   slot booked or not, why one failed on hover (`failureReason`, the run's error when it failed
   before any slot), the machine's name linking to its run, a button to the Tickets;

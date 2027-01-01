@@ -24,6 +24,9 @@ function renderOverview(status: Overview = overview(), extra: Record<string, Rep
   });
 }
 
+/** A slot as the tables show it, "15:00–16:00". */
+const SLOT_TEXT = /^\d\d:\d\d–\d\d:\d\d$/;
+
 /** The part that says whether the next 06:00 run will book. */
 async function readiness() {
   return within(await screen.findByRole("region", { name: "Lượt tới" }));
@@ -151,6 +154,16 @@ describe("OverviewPage readiness", () => {
     ).toBeInTheDocument();
   });
 
+  it("lists the slots in the order the run tries them, a later one first", async () => {
+    renderOverview(overview(), {
+      "GET /api/settings": reply(settings({ slots: ["16:00 - 17:00", "15:00 - 16:00"] })),
+    });
+
+    const row = await machineRow(1);
+    const slots = (await row.findAllByText(SLOT_TEXT)).map((slot) => slot.textContent);
+    expect(slots).toEqual(["16:00–17:00", "15:00–16:00"]);
+  });
+
   it("leaves two machines on the same court and slot to the user", async () => {
     const same = {
       mumu_index: 1,
@@ -240,6 +253,21 @@ describe("OverviewPage this morning", () => {
     expect(morning.queryByText("Hết chỗ")).not.toBeInTheDocument();
     expect(morning.getByRole("img", { name: "Đã đặt" })).toBeInTheDocument();
     expect(morning.getByRole("img", { name: "1/2 ca đã đặt" })).toBeInTheDocument();
+  });
+
+  it("lists the slots in the order they were tried, a later one first", async () => {
+    const run = runSummary(41, {
+      device: 0,
+      slots: [
+        { ...SLOT, slot: "16:00 - 17:00", ok: true, reason: null },
+        { ...SLOT, slot: "15:00 - 16:00", ok: true, reason: null },
+      ],
+    });
+    renderOverview(overview(), { "GET /api/runs": reply([run]) });
+
+    const morning = within(await screen.findByRole("region", { name: "Lượt trước" }));
+    const slots = (await morning.findAllByText(SLOT_TEXT)).map((slot) => slot.textContent);
+    expect(slots).toEqual(["16:00–17:00", "15:00–16:00"]);
   });
 
   it("leaves the tickets to the Tickets page", async () => {
