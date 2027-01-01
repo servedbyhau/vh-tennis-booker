@@ -22,7 +22,8 @@ function Machine({ row, playDate }: { row: NextRow; playDate: string }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { machine, booking, attached } = row.facts;
-  const slots = [...(booking?.slots ?? [])].sort();
+  // In the order the run tries them, as the Schedule page lists them: the first is round 1.
+  const slots = booking?.slots ?? [];
   const dropped = row.tone === "danger" || row.tone === "neutral";
   const state =
     row.tone === "neutral"

@@ -17,7 +17,7 @@ function Machine({ row }: { row: MorningRow }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { machine, run } = row;
-  const slots = [...run.slots].sort((a, b) => a.slot.localeCompare(b.slot));
+  const slots = run.slots; // in the order they were tried, as the backend gives them
   const failed = t("pages.overview.slot.failed");
   return (
     <MachineRow
