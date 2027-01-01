@@ -1,4 +1,5 @@
 import logging
+import re
 import sys
 from datetime import date
 
@@ -18,7 +19,8 @@ def test_file_gets_debug_and_console_gets_info(tmp_path, capsys):
     assert path.name == "court-booker-2026-10-08.log"
     text = path.read_text(encoding="utf-8")
     assert "retrying tap" in text
-    assert "2026-" in text and "Booking confirmed" in text
+    # Stamped with the time it was logged, whatever the year.
+    assert re.search(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} .*Booking confirmed$", text, re.M)
     console = capsys.readouterr().out
     assert "Booking confirmed" in console
     assert "retrying tap" not in console
